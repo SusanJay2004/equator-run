@@ -4,6 +4,7 @@ import {loadPosters,loadSky,makeSigns,noiseTexture,loadInteriors,loadMurals} fro
 import {bloomFragment,cityFragment,cityVertex,postFragment,quadVertex,skyFragment,skyVertex} from './shaders'
 import {color} from './geometry'
 import {Driver,paint} from './vehicles'
+import {Cockpit} from './cockpit'
 
 export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5,DETAIL=6,FINE=7
 export type Lighting={time:number;hour:number;rain:number;wet:number;flash:number;damage:number;alert:number;boost:number;braking:number;filter:number}
@@ -35,6 +36,9 @@ export class Display{
  private width=1;private height=1
  private hdr:boolean
  private frames=0
+ private cockpit?:Cockpit
+ inCar=false
+ radio=1
  private look=v3()
  private tmp=v3()
  private screenSize=new T.Vector2()
@@ -134,7 +138,12 @@ export class Display{
   const r=this.renderer,cam=this.camera
   r.info.reset();this.lighting(p,state)
   this.shadows(p);this.mirror(p)
+  if(this.inCar){
+   this.cockpit??=new Cockpit(this)
+   this.cockpit.prepare(p,state,this.radio)
+  }
   r.setRenderTarget(this.color);r.render(this.scene,cam)
+  if(this.inCar)this.cockpit!.draw()
   if(this.quality){
    const b=this.bloomPass.uniforms
    this.plane.material=this.bloomPass

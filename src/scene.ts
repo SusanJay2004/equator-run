@@ -27,6 +27,8 @@ export class City{
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
   const hide=photo?false:this.cam.update(p,dt,light.time,snap)
+  this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse
+  this.display.radio=g?.prefs.radio??1
   this.scenery.update(this.display.camera.position)
   const rivals=g?.job?.rivals
   this.actors.update(p,t,parked,light.time,hide,rivals)

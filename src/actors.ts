@@ -158,8 +158,13 @@ export class ChaseCam{
    alt-=dh*.8;lookY+=dh*.42
   }
   if(dash){
-   pos=offset(p,a,boat?-1.4:.63);alt=p.y+(boat?2.34:p.model===1||p.model===7?1.77:1.31)
-   lookY=alt-.16
+   pos=offset(p,a,boat?-1.4:.16,boat?0:.39);alt=p.y+(boat?2.34:p.model===1||p.model===7?1.77:1.28)
+   if(!boat){
+    const forward=offset(pos,a,f)
+    target.x=forward.x;target.z=forward.z
+   }
+   const slope=boat?0:clamp((this.w.ground(offset(p,a,3))-this.w.ground(offset(p,a,-3)))/6,-.09,.09)
+   lookY=alt-.04+f*(p.air?p.pitch*.31:slope)
   }else{
    const steps=walk?12:14
    for(let i=1;i<=steps;i++){

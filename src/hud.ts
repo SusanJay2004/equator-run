@@ -89,7 +89,8 @@ export class HUD{
   show('notice',t<this.newsUntil);show('banner',t<this.titleUntil&&!j);show('saved',t<this.saveUntil)
   const foot=p.mode==='foot',car=p.mode==='car',air=p.mode==='heli'
   if(this.lastMode!==p.mode){this.lastMode=p.mode;this.hintUntil=max(t+12,this.hintUntil)}
-  show('dashboard',!foot)
+  el('hud').classList.toggle('inCar',c.display.inCar)
+  show('dashboard',!foot&&!c.display.inCar)
   if(!foot){
    html('rideName',(air?round(p.y)+' m　/　':'')+p.name.toUpperCase())
    const v=String(p.kmh).padStart(3,'0')

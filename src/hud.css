@@ -54,6 +54,11 @@
 .portrait{width:49px;height:49px;flex-shrink:0;border-radius:5px;background:asset(cast.webp) 0 0/200% 200%}
 #talk b{font-size:.9em;color:var(--sea);display:block;margin-bottom:2px}
 #talk span{font-size:1.04em;font-weight:600;color:white}
+#hud.inCar #talk{bottom:34%;font-size:.95em}
+#hud.inCar #hint{display:none}
+#hud.inCar #interact{bottom:32%;left:80%;white-space:nowrap}
+#hud.inCar:before{opacity:.4}
+#hud.inCar #nav{left:auto;right:var(--edge);transform:scale(.71);transform-origin:right bottom}
 #notice{right:var(--edge);top:34%;display:flex;flex-direction:column;align-items:flex-end;text-align:right;max-width:27vw;padding:8px 13px;background:linear-gradient(90deg,transparent,#041724ae);border-right:2px solid var(--sea)}
 #notice strong{font-size:1.03em}
 #notice b{color:var(--sea)}
