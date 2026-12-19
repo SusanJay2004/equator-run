@@ -4,7 +4,9 @@ import {Batch,S,V,Ink,color} from './geometry'
 import {docks,garages,helipads,ramps,stations,water,World} from './world'
 import {Game} from './game'
 import {tapes} from './content'
-import {stalls,counter} from './food'
+import {stalls} from './food'
+import {kitchens,dining} from './streetLife'
+import {nearBoutique} from './atelier'
 import {Display,FX} from './render'
 import {place} from './actors'
 import {carShell} from './models'
@@ -43,7 +45,7 @@ class Sprites{
  }
  upload(){
   this.geo.setDrawRange(0,this.count)
-  this.mat.uniforms.screen.value=this.d.canvas.height
+  this.mat.uniforms.screen.value=this.d.height
   this.pos.needsUpdate=this.rgba.needsUpdate=this.data.needsUpdate=true;this.count=0
  }
 }
@@ -155,7 +157,7 @@ export class Effects{
   const darkness=1-this.d.uniforms.uDay.value*.86
   this.time=t
   const camera=this.d.camera.position
-  const shelter=dist2(camera,hall)<59**2&&camera.y<24
+  const shelter=dist2(camera,hall)<59**2&&camera.y<24||nearBoutique(camera)&&camera.y<5.5||p.rail?.aboard&&p.rail.view<3
   this.rain.visible=rain>.06&&!shelter
   const shader=this.rain.material as T.ShaderMaterial
   shader.uniforms.time.value=t;shader.uniforms.weight.value=rain
@@ -168,17 +170,23 @@ export class Effects{
    this.lights=this.poles.filter(q=>(q[0]-cam.x)**2+(q[2]-cam.z)**2<228**2)
   }
   for(const [x,y,z] of this.lights)this.flames.put(x,y-.16,z,7,0xffca83,.41*darkness,2)
-  for(const s of stalls){
-   if(dist2(s,cam)>137**2)continue
-   const q=counter(s)
+  for(const q of kitchens){
+   if(dist2(q,cam)>112**2)continue
    for(const side of [-1,1]){
-    const pot=offset(q,s.yaw,1.79,-1.85+side*.48)
+    const pot=offset(q,q.yaw,1.79,-1.85+side*.48)
     for(let i=0;i<7;i++){
      const f=mod(t*.87+i/7,1)
      this.smoke.put(pot.x+sin(t*3+f*4)*f*.19,1.74+f*1.13,pot.z+.13*f,.65+f*.53,0xfff3ed,.16*(1-f),1)
     }
-    const lamp=offset(q,s.yaw,2.1,side*3.42)
+    const lamp=offset(q,q.yaw,2.1,side*3.42)
     this.flames.put(lamp.x,2.34,lamp.z,2.15,0xff8834,.67*darkness)
+   }
+  }
+  for(const q of dining)if(dist2(q,cam)<22**2){
+   for(let i=0;i<8;i++){
+    const f=mod(t*.841+i*.441,1)
+    const x=q.x+(i%2?1:-1)*.377,z=q.z+(i%4<2?-1:1)*.377
+    this.smoke.put(x+.047*f*sin(t*5+f*4),1.22+f*.51,z+f*.06,.193+f*.206,0xfff2dd,.137*(1-f),1)
    }
   }
   const car=p.mode==='car',boat=p.mode==='boat',heli=p.mode==='heli'

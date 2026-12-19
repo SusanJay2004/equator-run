@@ -9,7 +9,7 @@ import {loadGalleria,loadPaving,loadFestival} from './textures'
 import {Driver,paint} from './vehicles'
 import {Cockpit} from './cockpit'
 
-export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5,DETAIL=6,FINE=7,REFLECT=8,SHADE=9
+export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5,DETAIL=6,FINE=7,REFLECT=8,SHADE=9,PASSERS=10
 export type Lighting={time:number;hour:number;rain:number;wet:number;flash:number;damage:number;alert:number;boost:number;braking:number;filter:number}
 export type Quality=0|1|2
 const v3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
@@ -38,13 +38,14 @@ export class Display{
  private shadow=new T.WebGLRenderTarget(1536,1536,{depthTexture:new T.DepthTexture(1536,1536,T.UnsignedIntType)})
  private reflections=rt(false,true)
  private color:T.WebGLRenderTarget
+ private frame=rt(false)
  private blur:T.WebGLRenderTarget
  private glow:T.WebGLRenderTarget
  private plane=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial())
  private ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
  private bloomPass:T.ShaderMaterial
  private output:T.ShaderMaterial
- private width=1;private height=1
+ width=1;height=1
  private hdr:boolean
  private frames=0
  private cockpit?:Cockpit
@@ -93,23 +94,32 @@ export class Display{
  // assembling buildings. Reuse the material instances for the first frame.
  prepare(){
   this.renderer.compile(this.scene,this.camera)
+  this.renderer.setRenderTarget(this.frame)
   for(const material of [this.output,this.bloomPass]){
    this.plane.material=material
    this.renderer.compile(this.plane,this.ortho)
   }
+  this.renderer.setRenderTarget(null)
+  this.plane.material=this.output
+  this.renderer.compile(this.plane,this.ortho)
  }
- resize(quality:Quality=this.quality,scale=this.scale){
+ resize(quality:Quality=this.quality,scale=this.scale,print?:[number,number],adaptive=false){
   this.quality=quality;this.scale=scale;this.lastMirror=this.lastShadow=-100
   // These passes may be skipped at night or on low quality. Do not let a
   // sampler re-upload a disposed depth texture at its previous resolution
   // before the next shadow pass has allocated the resized attachments.
   this.uniforms.uShadowTex.value=null
   this.uniforms.uMirror.value=null
-  const cw=innerWidth,ch=innerHeight
-  const ratio=min(devicePixelRatio,Math.sqrt([.84,1.64,2.85][quality]*1e6/(cw*ch)))*scale
+  const [cw,ch]=print??[innerWidth,innerHeight]
+  const ratio=print?1:min(devicePixelRatio,Math.sqrt([.84,1.64,2.85][quality]*1e6/(cw*ch)))*scale
   this.width=Math.max(2,Math.round(cw*ratio));this.height=Math.max(2,Math.round(ch*ratio))
   const w=this.width,h=this.height
-  this.renderer.setSize(w,h,false);this.screenSize.set(w,h)
+  // Changing the browser's drawing buffer flushes all queued GPU work.
+  // Adaptive quality only reallocates offscreen buffers. The last pass
+  // blits the graded frame to the original drawing buffer without a readback.
+  if(!adaptive&&(this.canvas.width!==w||this.canvas.height!==h))this.renderer.setSize(w,h,false)
+  this.screenSize.set(w,h)
+  this.frame.setSize(w,h)
   this.camera.aspect=cw/ch;this.camera.updateProjectionMatrix()
   this.color.setSize(w,h)
   const down=quality===2?4:6
@@ -169,7 +179,7 @@ export class Display{
  private mirror(p:Driver){
   const r=this.renderer,cam=this.camera,mirror=this.mirrorCam,u=this.uniforms
   const h=p.mode==='boat'||p.y>1.6&&p.mode!=='foot'?-1.7:0
-  u.uMirrorOn.value=this.quality>0&&cam.position.y>h+.05?1:0
+  u.uMirrorOn.value=this.quality>0&&cam.position.y>h+.05&&!(p.rail?.aboard&&p.rail.view<3&&Math.abs(cam.position.z-p.rail.train.z)<1.6)?1:0
   if(u.uMirrorOn.value===0)return
   // Reuse the previous projected image for slow movement. The exact view
   // projection that produced it stays bound until we draw the next mirror.
@@ -197,7 +207,7 @@ export class Display{
   const a=offset(p,p.yaw,p.bike?-.68:-2.46,p.bike?0:.19),b=offset(p,p.yaw,-95,.19)
   const lens=this.rear,u=this.uniforms
   lens.layers.set(0)
-  for(const z of [GROUND,SKY,SMALL])lens.layers.enable(z)
+  for(const z of [GROUND,SKY,SMALL,PASSERS])lens.layers.enable(z)
   if(this.quality===2)lens.layers.enable(DETAIL)
   lens.position.set(a.x,p.y+(p.bike?1.23:1.37),a.z)
   lens.lookAt(b.x,p.y-1.65,b.z)
@@ -229,7 +239,19 @@ export class Display{
    b.source.value=this.blur.texture;b.threshold.value=-.4;b.stride.value.set(0,1/this.glow.height)
    r.setRenderTarget(this.glow);r.render(this.plane,this.ortho)
   }
-  this.plane.material=this.output;r.setRenderTarget(null);r.render(this.plane,this.ortho)
+  const {width:w,height:h,canvas}=this
+  // Prime the scaled presentation path during the loading screen. Some
+  // drivers defer final linking and attachment creation until a real draw.
+  const scale=this.frames===1||w!==canvas.width||h!==canvas.height
+  this.plane.material=this.output
+  r.setRenderTarget(scale?this.frame:null);r.render(this.plane,this.ortho)
+  if(scale){
+   const gl=r.getContext() as WebGL2RenderingContext
+   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null)
+   gl.blitFramebuffer(0,0,w,h,0,0,canvas.width,canvas.height,gl.COLOR_BUFFER_BIT,gl.LINEAR)
+   // Rebind both READ and DRAW. Three still tracks the source FBO here.
+   r.setRenderTarget(null)
+  }
   this.metrics.draws=r.info.render.calls;this.metrics.tris=r.info.render.triangles
  }
 }

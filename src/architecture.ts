@@ -65,11 +65,18 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
       shrub(flowers,u.x,u.z,seeds,seeds.chance(.3)?7:id,seeds.range(.78,1.25),.362)
      }
     }else if(seeds.chance(.76))shrub(flowers,p.x,p.z,seeds,6,1.12)
-    if(r.chance(.3))bench(near,p.x+2*cos(yaw),p.z+2*sin(yaw),yaw)
+    if(r.chance(.3)){
+     const pos=offset(p,yaw,ch?0:1.233,2)
+     bench(near,pos.x,pos.z,yaw)
+     sc.placeBench?.({...pos,yaw,seed:Math.floor(block.seed+side*937+i*11),cover:false})
+    }
    }
    if(!park&&r.chance(.44)){
     const pos=offset(block,yaw,depth*.5+3.4,span*.22)
-    if(stallNear(pos,11)<0&&!atPlatform(pos,6))near.place(pos.x,0,pos.z,yaw,()=>shelter(near,r))
+    if(stallNear(pos,11)<0&&!atPlatform(pos,6)){
+     near.place(pos.x,0,pos.z,yaw,()=>shelter(near,r))
+     sc.placeBench?.({...offset(pos,yaw,.4,-1.4),yaw,seed:block.seed+side*937,cover:true})
+    }
    }
   }
   if(green){

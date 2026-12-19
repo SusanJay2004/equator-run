@@ -100,5 +100,12 @@ export function wayfinding(){
  tile(85,()=>{rect('#c33a23');word('PRIORITY    优先座',256,53,57,459);word('Please   give   up   this   seat',256,101,27,428)})
  tile(86,()=>{rect('#103647');word('M A R E A',256,50,66,478,'#8cebe2','Georgia');word('S I N G A P O R E     /     都 市 捷 运',256,101,22,464)})
  tile(87,()=>{rect('#17293a');word('TICKETS  /  车票',256,46,51,487);word('TOP   UP     •     ASSISTANCE',256,98,30,468,'#5cdabe')})
+ tile(88,()=>{
+  word('S E L A',256,51,102,483,'#fff0c7','Georgia','normal')
+  word('潮 线 洋 服      •      O R C H A R D',256,112,22,469,'#ffcc83')
+ })
+ tile(89,()=>word('S E L A',256,66,126,492,'#ffe6b7','Georgia','normal'))
+ tile(90,()=>{word('FITTING  ROOM',256,48,56,479);word('试    衣    间',256,104,29,412,'#ffc968')})
+ tile(91,()=>{word('潮   线   洋   服',256,48,57,449);word('S I N G A P O R E     •     1 9 8 2',256,104,24,461,'#ffc968')})
  const m=new T.CanvasTexture(c);m.anisotropy=5;return m
 }

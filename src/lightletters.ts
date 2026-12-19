@@ -154,7 +154,7 @@ export class LightLetters{
   this.group.visible=true
   this.float(t,scene)
   illuminate(t,launches(show),this.glow.emit,d.quality>0)
-  const scale=d.canvas.height*.5/Math.tan(cam.fov*TAU/720)
+  const scale=d.height*.5/Math.tan(cam.fov*TAU/720)
   this.glow.commit(scale);this.jets.time.value=t;this.jets.density.value=scale
  }
 }

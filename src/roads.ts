@@ -13,11 +13,14 @@ const ice=0xb8ffff,orange=0xffb25f,metal=0x84919c,steel=0x596574,black=0x242837,
 type Sector=P&{mesh:T.Mesh,range:number,layer:number}
 export type LightingMap=Pick<Scenery,'glow'|'shade'>
 export type StreetRole='trunk'|'leaf'
+export type Seat=P & {yaw:number;seed:number;cover:boolean}
 export type StreetBuilder=LightingMap & {
  attach(b:Batch,layer:number,range:number,x:number,z:number,role?:StreetRole):void
+ placeBench?(a:Seat):void
 }
 export class Scenery{
  sectors:Sector[]=[]
+ benches:Seat[]=[]
  // Project the spill from many static lamps into one low-cost ground map.
  // One texel covers 2.25 m. Night, wetness and height are applied in GLSL.
  private pixels=new Uint8Array(1024*1024*4)

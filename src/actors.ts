@@ -60,9 +60,10 @@ export class Actors{
   for(let i=0;i<28;i++)this.cabins.add(cab.clone())
   this.cabins.position.set(wheel.x,80,wheel.z);this.cabins.rotation.y=-.37;display.scene.add(this.cabins)
   const shadow=new T.ShaderMaterial({
+   uniforms:{person:{value:0}},
    transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,
    vertexShader:'varying vec2 t;void main(){t=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:'varying vec2 t;void main(){vec2 q=abs(t-.5)*2.;float d=pow(q.x,3.)+pow(q.y,3.);gl_FragColor=vec4(.005,.012,.022,.78*(1.-smoothstep(.12,1.,d)));}'
+   fragmentShader:'varying vec2 t;uniform float person;void main(){vec2 q=abs(t-.5)*2.;float d=mix(pow(q.x,3.)+pow(q.y,3.),dot(q,q),person);gl_FragColor=vec4(.005,.012,.022,(.78-.213*person)*(1.-smoothstep(.055,1.,d)));}'
   })
   this.shadow=new T.Mesh(new T.PlaneGeometry(3.34,6.18),shadow);this.shadow.layers.set(FX);display.scene.add(this.shadow)
  }
@@ -111,11 +112,16 @@ export class Actors{
   this.blade.rotation.y=t*36;this.tail.rotation.x=t*57
   this.shadow.visible=!riding&&!hide&&p.mode!=='boat'&&p.swim<.3
   if(this.shadow.visible){
-   this.shadow.rotation.set(-Math.PI/2+this.car.rotation.x,-p.yaw,0,'YXZ')
-   this.shadow.position.set(p.x,(p.rail?platformHeight:p.deck?deckY(p.deck):this.w.ground(p))+.09,p.z)
-   if(p.bus)this.shadow.scale.set(1.28,2.427,1)
+   const walk=p.mode==='foot'
+   const shader=this.shadow.material as T.ShaderMaterial
+   shader.uniforms.person.value=walk?1:0
+   this.shadow.rotation.set(-Math.PI/2+(walk?0:this.car.rotation.x),-p.yaw,0,'YXZ')
+   const base=p.rail?platformHeight:p.deck?deckY(p.deck):this.w.ground(p)
+   this.shadow.position.set(p.x,walk?Math.min(base+.036,p.y+.019):base+.09,p.z)
+   this.shadow.visible=!walk||Math.abs(p.y-base)<1.25
+   if(walk)this.shadow.scale.set(.321,.175,1)
+   else if(p.bus)this.shadow.scale.set(1.28,2.427,1)
    else if(p.bike)this.shadow.scale.set(.397,.523,1)
-   else if(p.mode==='foot')this.shadow.scale.set(.237,.123,1)
    else this.shadow.scale.setScalar(p.mode==='heli'?1.4:1)
   }
   for(let i=0;i<this.sea.length;i++){

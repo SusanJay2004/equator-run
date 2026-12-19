@@ -3950,17 +3950,24 @@ var RNG = class {
 var calls = ["赤隼", "海燕", "云豹", "鲸鲨", "金鸢", "青鹭", "白鹳", "黑鳍"];
 var version = 2;
 var carTypes = ["car", "foot", "boat", "heli"];
-function packet(p) {
+function packet(p, kit = p.kit ?? 0) {
   const state = { x: p.x, y: p.y, z: p.z, yaw: wrap(p.yaw), mode: p.mode, model: p.model, color: p.color, speed: p.speed };
   if (p.mode === "car" && p.model === 9) {
     state.roll = p.roll || 0;
     state.pitch = p.pitch || 0;
     state.wheelie = p.wheelie || 0;
   }
+  if (p.mode === "foot") {
+    state.kit = kit;
+    state.step = wrap(p.step || 0);
+    state.duck = p.duck || 0;
+    state.swim = p.swim || 0;
+    state.air = !!p.air;
+  }
   return state;
 }
 function validState(v) {
-  return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 10 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.roll, v.pitch, v.wheelie].every((n) => n === void 0 || typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 1) && [v.x, v.y, v.z, v.yaw, v.speed].every((n) => typeof n === "number" && Number.isFinite(n)) && Math.abs(v.x) < 1600 && Math.abs(v.z) < 1500 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
+  return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 10 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.roll, v.pitch, v.wheelie].every((n) => n === void 0 || typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 1) && (v.kit === void 0 || Number.isInteger(v.kit) && v.kit >= 0 && v.kit < 8) && (v.air === void 0 || typeof v.air === "boolean") && (v.step === void 0 || Number.isFinite(v.step) && Math.abs(v.step) <= 3.142) && [v.swim, v.duck].every((n) => n === void 0 || Number.isFinite(n) && n >= 0 && n <= 1) && [v.x, v.y, v.z, v.yaw, v.speed].every((n) => typeof n === "number" && Number.isFinite(n)) && Math.abs(v.x) < 1600 && Math.abs(v.z) < 1500 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
 }
 
 // src/food.ts
@@ -4110,6 +4117,141 @@ function orchardFront(p, side) {
   return p.x < 0 && abs(p.z + 465) < 65 && side === (p.z < -465 ? 2 : 0);
 }
 
+// src/wardrobe.ts
+function look(name, en, price, top, hair, colors, notes) {
+  return { name, en, price, top, hair, swatch: [...colors.slice(0, 6), 2432295, 14852469, 10895679, colors[6]], notes };
+}
+var collection = [
+  look("赤道日落", "Equator Sunset", 0, 0, 1, [1079167, 16772556, 16741931, 1385781, 2634052, 15787471, 4612725], "林岚的第一件飞行夹克。袖口还留着电台旧队服的条纹。"),
+  look("夜班信使", "Night Courier", 0, 0, 3, [2630461, 5785989, 6815709, 1974323, 2433077, 14537952, 5651046], "夜跑专用的反光织带，搭配高马尾和轻便鞋。"),
+  look("加东假日", "Katong Holiday", 460, 2, 6, [15230282, 15787465, 8836018, 9126955, 13346423, 16183264, 16766331], "棉麻印花衫、卡其长裤和编织遮阳帽，适合海边散步。"),
+  look("霓虹球场", "Voltage", 680, 4, 5, [5589160, 2301254, 15071066, 1580088, 3419752, 12706115, 9072618], "亮色球衣与运动腕带。球场里的灯一亮，就该你上场了。"),
+  look("雨季", "Monsoon", 920, 3, 4, [16753696, 1585741, 10024429, 1520714, 1584958, 15655883, 16742216], "姜黄色防风衣，雨幕里的青色滚边像一束穿过巷子的灯。"),
+  look("珊顿道", "Shenton After Six", 1250, 7, 7, [2303285, 16774365, 13793626, 1053470, 2106161, 2630700, 5325653], "双排扣西装，铜色金属配件。六点以后不用再系领带。"),
+  look("南洋玉兰", "White Magnolia", 1680, 6, 2, [607050, 1861991, 16764018, 2503744, 15983034, 1654080, 15095376], "玉兰纹短褂、立领和手工盘扣，灵感来自牛车水老店的窗花。"),
+  look("最后一班", "Last Express", 2130, 0, 8, [10690873, 3545905, 16762741, 2366514, 2367015, 16115931, 6832219], "枣红刺绣、金色旭日和复古耳机。为夜间快车的乘客准备。")
+];
+
+// src/atelier.ts
+var shop = { x: -257.48, z: -436.87 };
+var runway = { x: shop.x, z: shop.z + 1.871, y: 0.183, yaw: 0 };
+var outside = { x: shop.x, z: shop.z - 13.064, y: 0.156, yaw: Math.PI };
+var mirrorZ = shop.z + 6.681;
+var mirrorX = shop.x + 1.32;
+var nearBoutique = (p) => abs(p.x - shop.x) < 7.77 && abs(p.z - shop.z) < 7.42;
+function shopVolumes(add) {
+  const { x, z } = shop;
+  add(x, z, 16.91, 15.715, 7.316, 5.52);
+  add(x, z + 7.519, 16.78, 0.411, 5.57);
+  add(x + 1.32, z + 7.13, 5.11, 0.97, 3.86);
+  add(x + 4.763, z + 3.989, 3.53, 1.323, 1.4);
+  for (const k of [-1, 1]) {
+    add(x + 8.108 * k, z, 0.453, 15.232, 5.87);
+    add(x + 5.007 * k, z - 7.211, 6.511, 0.412, 5.566);
+    add(x + 5.555 * k, z - 5.932, 5.18, 2.589, 0.522);
+    add(x + 7.526 * k, z, 1.359, 7.797, 2.743);
+    add(x + 4.638 * k, z - 0.771, 1.596, 3.96, 1.676);
+  }
+  add(x - 5.682, z + 5.918, 4.35, 2.608, 3.73);
+}
+
+// src/guild.ts
+var guild = at(-435, -10);
+var gateCorners = [-65, 45];
+var stallPitch = 11.36;
+var bays = [-24, -16, -8, 8, 16, 24];
+var galleryLine = [-28, -21, -14, -7, 7, 14, 21, 28];
+function guildSolids() {
+  const result = [];
+  const put = (...box) => result.push(box);
+  put(0, -44, 63, 39, 14, 7.35);
+  put(0, -44, 53, 32, 22, 13);
+  put(0, -44, 42, 26, 29.4, 21.7);
+  put(0, -44, 32, 21, 38, 28.9);
+  put(0, -60.14, 51.2, 0.73, 8.8);
+  put(0, -53.2, 14.5, 5.47, 3.6);
+  for (const k of [-1, 1]) {
+    put(k * 25.33, -44, 0.83, 32.59, 9.5);
+    put(k * 42.86, -33.57, 0.83, 60.91, 5.6);
+    put(k * 42.86, 26.26, 0.83, 46.64, 5.6);
+    put(k * 42.86, 0, 1.89, 7.22, 6.8, 5.29);
+    put(k * 25.09, 49, 35.58, 0.83, 5.62);
+    put(k * 25.09, -64, 35.58, 0.83, 5.62);
+    put(k * 35.45, 0, 9.23, 63.65, 8.64, 5.49);
+    for (const z of galleryLine) for (const a of [32.3, 38.55]) put(k * a, z, 0.614, 0.614, 5.83);
+    for (const i of [-1, 1]) {
+      put(8.87 * k, 49 + 2.8 * i, 0.99, 0.99, 8.7);
+      put(3.84 * k, 49 + 2.8 * i, 0.92, 0.92, 8.7);
+      put(k * 35.5, i * 41.53, 9.78, 9.76, 15.28);
+    }
+    for (const x of bays) put(x, -44 + k * 13.4, 1.02, 1.02, 7.92);
+    for (const z of [-18, 18]) put(k * 19.36, z, 1.47, 1.47, 4.61);
+  }
+  put(0, 49, 24.7, 10.3, 13.1, 6.64);
+  return result;
+}
+function guildVolumes(put) {
+  for (const [x, z, w2, d, h2, c] of guildSolids()) put(x + guild.x, z + guild.z, w2, d, h2, c);
+  for (const z of gateCorners) {
+    for (const k of [-1, 1]) put(-520 + k * 11.542, z, 1.42, 1.42, 9.45);
+    put(-520, z, 25.64, 3.44, 11.45, 6.64);
+  }
+}
+
+// src/quay.ts
+var sentinel = { x: -143.67, z: 4.71, y: 0.153, yaw: 1.126 };
+var nozzle = { ...offset(sentinel, sentinel.yaw, 3.688), y: 8.659 };
+var westEnd = -72;
+var eastEnd = 73;
+var showSpot = { x: -131.56, y: 0.184, z: 48.5, yaw: 1.503 };
+var anchor = at(-47, 42);
+var sightline = heading(showSpot, anchor);
+var marquee = at(-159.73, 51.4);
+var citrus = at(-151.62, -44.54);
+var tea = at(-151.62, -57.2);
+var kiosks = [citrus, tea, at(-153.52, 132.51), at(-153.52, 146.71), at(-153.52, 160.91)];
+var trees = [-68, -35, -19, 3, 25, 40, 64, 114, 140, 168, 188, 207].map((z, i) => at(i > 6 ? -161.9 : -161.69, z));
+var cafes = Array.from({ length: 6 }, (_, i) => at(-151.83, 177 + i * 6.35));
+var seats = [-60, -46, -31, -10, 15, 33, 57, 122, 154, 176, 202].map((z) => at(-162.48, z));
+function quayEdge(z) {
+  if (z <= westEnd || z >= eastEnd) return -148;
+  const crest = (cz, w2, size) => w2 * Math.sqrt(max(0, 1 - ((z - cz) / size) ** 2));
+  const ledge = 6.16 * smooth(-72, -46, z) * (1 - smooth(62, 73, z));
+  return -148 + max(ledge, crest(5, 19.61, 25.31), crest(47, 24.28, 22.09));
+}
+function quayVolumes(add) {
+  for (let i = -5; i <= 5; i++) {
+    const x = i * 1.105;
+    add(sentinel.x + x, sentinel.z, 1.146, Math.sqrt(6.33 ** 2 - x * x) * 2, i >= -3 && i <= 4 ? 11.904 : 2);
+  }
+  add(marquee.x, marquee.z, 0.98, 3.65, 3.119);
+  for (const a of kiosks) add(a.x, a.z, 3.2, 6.98, 3.763);
+  for (const a of trees) add(a.x, a.z, 1.33, 1.33, 8.3);
+  for (const a of seats) add(a.x, a.z, 0.82, 2.6, 0.877);
+  for (const a of cafes) add(a.x, a.z, 2.886, 2.834, 2.798);
+}
+
+// src/streetLife.ts
+var kitchens = [];
+var dining = [];
+for (const [i, s] of stalls.entries()) {
+  const q = counter(s), yaw = s.yaw;
+  kitchens.push({ ...q, yaw, id: i, seed: 35421 + i * 673 });
+  if (!i) {
+    for (const k of [-3, -2, -1, 1, 2, 3]) {
+      const dz = k * stallPitch;
+      kitchens.push({ ...q, z: q.z + dz, yaw, id: (k + 6) % 6, seed: 34241 + 433 * k });
+      dining.push({ x: s.x - 1.9, z: s.z + dz, yaw: 0, seed: 72161 + k * 331, cover: true });
+      dining.push({ x: s.x - 1.9, z: s.z + dz + 3.96 * Math.sign(k), yaw: 0, seed: 77513 + k * 331, cover: false });
+    }
+  } else if (i !== 1) for (const j of [-1, 1]) {
+    dining.push({ ...offset(q, yaw, 5.3, j * 3.17), yaw, seed: 12933 + i * 1037 + j * 132, cover: true });
+  }
+}
+for (const [i, a] of cafes.entries()) dining.push({ ...a, yaw: 0, seed: 1051 + i * 157, cover: true, quay: true });
+var pi = Math.PI;
+var waterfront = seats.map((p, i) => ({ ...p, yaw: pi * 0.5, seed: 14517 + i * 137, cover: false }));
+
 // src/line.ts
 var r = 23.8;
 var half = Math.PI / 2;
@@ -4215,9 +4357,9 @@ var lifts = [
   })
 ];
 var palms = [217, 238, 260, 282, 303, 324, 360, 379, 426, 453, 484, 507].map((x, i) => at(x, i % 2 ? -212 : -205));
-var seats = Array.from({ length: 10 }, (_, i) => at(239 + 12.45 * i, -188.32));
+var seats2 = Array.from({ length: 10 }, (_, i) => at(239 + 12.45 * i, -188.32));
 var club = at(451, -192);
-var boxes = [...seats.map((p) => ({ ...p, w: 5.2, d: 3.35 })), { x: 342, z: -204, w: 12, d: 5 }];
+var boxes = [...seats2.map((p) => ({ ...p, w: 5.2, d: 3.35 })), { x: 342, z: -204, w: 12, d: 5 }];
 function deckVolumes(add) {
   add(342, -151.8, 12, 5, 5.62);
   for (let i = 0; i < 32; i++) {
@@ -4301,82 +4443,6 @@ function festiveVolumes(buildings, put) {
     const q = displayStand(b);
     if (q) put(q.x, q.z, q.w, q.d, 1.69);
   }
-}
-
-// src/guild.ts
-var guild = at(-435, -10);
-var gateCorners = [-65, 45];
-var stallPitch = 11.36;
-var bays = [-24, -16, -8, 8, 16, 24];
-var galleryLine = [-28, -21, -14, -7, 7, 14, 21, 28];
-function guildSolids() {
-  const result = [];
-  const put = (...box) => result.push(box);
-  put(0, -44, 63, 39, 14, 7.35);
-  put(0, -44, 53, 32, 22, 13);
-  put(0, -44, 42, 26, 29.4, 21.7);
-  put(0, -44, 32, 21, 38, 28.9);
-  put(0, -60.14, 51.2, 0.73, 8.8);
-  put(0, -53.2, 14.5, 5.47, 3.6);
-  for (const k of [-1, 1]) {
-    put(k * 25.33, -44, 0.83, 32.59, 9.5);
-    put(k * 42.86, -33.57, 0.83, 60.91, 5.6);
-    put(k * 42.86, 26.26, 0.83, 46.64, 5.6);
-    put(k * 42.86, 0, 1.89, 7.22, 6.8, 5.29);
-    put(k * 25.09, 49, 35.58, 0.83, 5.62);
-    put(k * 25.09, -64, 35.58, 0.83, 5.62);
-    put(k * 35.45, 0, 9.23, 63.65, 8.64, 5.49);
-    for (const z of galleryLine) for (const a of [32.3, 38.55]) put(k * a, z, 0.614, 0.614, 5.83);
-    for (const i of [-1, 1]) {
-      put(8.87 * k, 49 + 2.8 * i, 0.99, 0.99, 8.7);
-      put(3.84 * k, 49 + 2.8 * i, 0.92, 0.92, 8.7);
-      put(k * 35.5, i * 41.53, 9.78, 9.76, 15.28);
-    }
-    for (const x of bays) put(x, -44 + k * 13.4, 1.02, 1.02, 7.92);
-    for (const z of [-18, 18]) put(k * 19.36, z, 1.47, 1.47, 4.61);
-  }
-  put(0, 49, 24.7, 10.3, 13.1, 6.64);
-  return result;
-}
-function guildVolumes(put) {
-  for (const [x, z, w2, d, h2, c] of guildSolids()) put(x + guild.x, z + guild.z, w2, d, h2, c);
-  for (const z of gateCorners) {
-    for (const k of [-1, 1]) put(-520 + k * 11.542, z, 1.42, 1.42, 9.45);
-    put(-520, z, 25.64, 3.44, 11.45, 6.64);
-  }
-}
-
-// src/quay.ts
-var sentinel = { x: -143.67, z: 4.71, y: 0.153, yaw: 1.126 };
-var nozzle = { ...offset(sentinel, sentinel.yaw, 3.688), y: 8.659 };
-var westEnd = -72;
-var eastEnd = 73;
-var showSpot = { x: -131.56, y: 0.184, z: 48.5, yaw: 1.503 };
-var anchor = at(-47, 42);
-var sightline = heading(showSpot, anchor);
-var marquee = at(-159.73, 51.4);
-var citrus = at(-151.62, -44.54);
-var tea = at(-151.62, -57.2);
-var kiosks = [citrus, tea, at(-153.52, 132.51), at(-153.52, 146.71), at(-153.52, 160.91)];
-var trees = [-68, -35, -19, 3, 25, 40, 64, 114, 140, 168, 188, 207].map((z, i) => at(i > 6 ? -161.9 : -161.69, z));
-var cafes = Array.from({ length: 6 }, (_, i) => at(-151.83, 177 + i * 6.35));
-var seats2 = [-60, -46, -31, -10, 15, 33, 57, 122, 154, 176, 202].map((z) => at(-162.48, z));
-function quayEdge(z) {
-  if (z <= westEnd || z >= eastEnd) return -148;
-  const crest = (cz, w2, size) => w2 * Math.sqrt(max(0, 1 - ((z - cz) / size) ** 2));
-  const ledge = 6.16 * smooth(-72, -46, z) * (1 - smooth(62, 73, z));
-  return -148 + max(ledge, crest(5, 19.61, 25.31), crest(47, 24.28, 22.09));
-}
-function quayVolumes(add) {
-  for (let i = -5; i <= 5; i++) {
-    const x = i * 1.105;
-    add(sentinel.x + x, sentinel.z, 1.146, Math.sqrt(6.33 ** 2 - x * x) * 2, i >= -3 && i <= 4 ? 11.904 : 2);
-  }
-  add(marquee.x, marquee.z, 0.98, 3.65, 3.119);
-  for (const a of kiosks) add(a.x, a.z, 3.2, 6.98, 3.763);
-  for (const a of trees) add(a.x, a.z, 1.33, 1.33, 8.3);
-  for (const a of seats2) add(a.x, a.z, 0.82, 2.6, 0.877);
-  for (const a of cafes) add(a.x, a.z, 2.886, 2.834, 2.798);
 }
 
 // src/rail.ts
@@ -4696,6 +4762,7 @@ var World = class {
     galleryVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     quayVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     railFixtures((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
+    shopVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     dockVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     for (const z of [-689, -760]) this.building(727, z, 96, 49, 18, "shed");
     airportVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
@@ -4711,6 +4778,7 @@ var World = class {
     for (const i of [-3, -2, -1, 1, 2, 3]) {
       this.building(-493.9, -10 + i * stallPitch, 4.5, 8.74, 4.5, "landmark");
     }
+    for (const q of dining) if (!q.quay) this.fixture(q.x, q.z, 2.084, 2.084, 1.192);
   }
   near(p) {
     return this.grid.get(cell(p.x, p.z)) || [];
@@ -4722,6 +4790,9 @@ var World = class {
     return (!water(p.x, p.z) || this.road.nearest(p, true).d < ROAD - r2) && !this.inside(p, r2);
   }
   ground(p) {
+    if (nearBoutique(p)) return 0.183;
+    if (abs(p.x + 499) < 10 && abs(p.z + 10) < 39.5) return 0.223;
+    if (p.x > -164.8 && p.x < -148 && (abs(p.z) < 75 || abs(p.z - 160) < 56)) return 0.173;
     const a = this.road.nearest(p, true);
     if (a.d < ROAD + 1 && a.e.kind) return a.y;
     return a.d > ROAD && !water(p.x, p.z) ? 0.14 : 0;
@@ -4891,11 +4962,12 @@ var Room = class {
     if (!this.people.size) this.race = null;
   }
   message(id, body, now) {
-    const m = this.people.get(id);
+    let m = this.people.get(id);
     if (!m || !body || typeof body !== "object") return;
     if (body.type === "pose") {
       if (!validState(body.state)) return;
-      Object.assign(m, packet(body.state));
+      m = { id, emote: m.emote, ...packet(body.state) };
+      this.people.set(id, m);
     }
     if (body.type === "wave") m.emote = 2.55;
     if (body.type === "host" && Number.isInteger(body.track) && this.courses[body.track] && (!this.race || this.race.phase === "ended")) {

@@ -4,6 +4,7 @@ import type {Greenery} from './greenery'
 import type {Scenery} from './roads'
 import {SHADE} from './render'
 import type {World} from './world'
+import type {Cast} from './cast'
 
 declare const __STREET_WORKER__:string
 type Progress=(done:number,total:number)=>void
@@ -65,11 +66,12 @@ export class BlockLoader{
   if(this.url)URL.revokeObjectURL(this.url)
   this.url=''
  }
- async install(sc:Scenery,green:Greenery){
+ async install(sc:Scenery,green:Greenery,cast:Cast){
   await this.background
   let last=performance.now()
   for(let id=0;id<this.packets.length;id++){
    const block=this.packets[id]||bakeBlock(this.world,id)
+   if(block.costume)cast.packets.set(...block.costume)
    if(!this.packets[id])this.progress(++this.count,this.packets.length)
    for(const m of block.meshes){
     const mesh=sc.addGeometry(unpack(m.data),m.layer,m.range,m.x,m.z)
@@ -77,6 +79,7 @@ export class BlockLoader{
     else if(m.role==='trunk')mesh.layers.enable(SHADE)
    }
    for(const a of block.lights)sc.glow(...a)
+   sc.benches.push(...block.benches)
    for(const a of block.shades)sc.shade(...a)
    this.packets[id]=undefined
    if(performance.now()-last>53){await breathe();last=performance.now()}

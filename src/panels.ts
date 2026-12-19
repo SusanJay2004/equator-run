@@ -14,6 +14,7 @@ import {glideRoutes} from './glide'
 import {views} from './postcards'
 import {courts} from './hoops'
 import {stalls,Shift,shiftLength,orderTarget} from './food'
+import {collection} from './wardrobe'
 
 export type Tab='atlas'|'jobs'|'collection'|'options'|'guide'|'network'
 const tabs:[Tab,string,Icon][]=[['atlas','城市地图','map'],['jobs','任务电台','radio'],['collection','夜航档案','trophy'],['options','设置','settings'],['guide','操作指南','book'],['network','联机','wave']]
@@ -34,6 +35,7 @@ function range(id:string,name:string,value:number){
  return '<label class="setting"><span>'+name+'</span><input type="range" data-setting="'+id+'" value="'+round(value*100)+'" min="0" max="100"></label>'
 }
 export const howTo:[string,string[][]][]=[
+ ['潮线洋服',[['I','前往乌节路试衣'],['W S','试穿上一套、下一套'],['A D','转身，也可以拖动'],['Space','切换姿势'],['V','全身 / 特写'],['P','保存穿搭海报'],['Enter','购买或穿上'],['Esc','返回店内']]],
  ['地铁',[['M','选择地铁站，登上站台'],['E','排队候车或预约下车'],['X','快进到列车开门'],['F','在中途站换方向'],['V','前窗、靠窗、车厢、车外'],['R','返回街道']]],
  ['滨海来信',[['1–4','燃放并记录烟花'],['T','写寄语，预览第四幕'],['C','复制演出链接给朋友'],['← →','前后切幕'],['V','岸边 / 航拍 / 水面'],['Enter','暂停或继续'],['R','重播'],['H','隐藏按钮'],['P','保存无界面照片'],['Esc','返回栈道']]],
  ['双层巴士',[['M','选择「巴士」查看 12 站环线'],['Tab','乌节西上车 / 36 路当班'],['V','前排、侧窗、车外视角'],['E','乘客按铃，再按可取消'],['R','乘客返回上一站'],['E','司机停进黄框后开门'],['S','平稳制动，避免急刹']]],
@@ -106,7 +108,7 @@ export class Panels{
  }
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
-  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场'],['spar','擂台'],['bay','演出']]
+  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场'],['spar','擂台'],['bay','演出'],['shop','洋服']]
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
@@ -128,6 +130,7 @@ export class Panels{
    '<div class="stack">'+
     (a?.kind==='race'?button('race-'+a.id,'开始计时赛','flag','primary',g.inRun):'')+
     (a?.kind==='garage'?button('garage','进入车行','car','primary',g.inRun):'')+
+    (a?.kind==='shop'?button('tryOn','进入试衣间','play','primary',g.inRun)+button('boutique','到店门口','map','secondary',g.inRun):'')+
     (g.waypoint?button('resume','跟随导航','next','primary')+(a?.kind==='lift'||a?.kind==='view'?'':button('warp','快移到附近道路','bolt','secondary',g.inRun))+button('unpin','清除标记','close','simple'):button('resume','继续游戏','play','primary'))+
    '</div>'
   el('mapInfo').innerHTML=info
@@ -150,6 +153,9 @@ export class Panels{
     const record=v.id==='relay'&&a.relayBest?'　最佳 '+a.relayBest+' 分':v.id==='bike'&&a.bikeBest?'　最佳 '+a.bikeBest+' 分':v.id==='spar'&&a.sparBest?'　最佳 '+a.sparBest+' 分':v.id==='bus'&&a.busBest?'　★ '+(a.busBest/10).toFixed(1):v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
     return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car','trophy','speed','star','bolt'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
    }).join('')+'</div>'+
+   section('潮线洋服　'+a.closet.length+' / '+collection.length,'SELA  /  ORCHARD')+
+   '<div class="models">'+button('tryOn','试衣间 · '+collection[a.kit].name,'play','secondary',g.inRun)+button('boutique','逛逛乌节路','map','secondary',g.inRun)+'</div>'+
+   '<p class="fine">沿橱窗走进店里按 E，或按 I 直接试穿。拖动转身，空格摆姿势，按 P 把穿搭拍成海报。</p>'+
    section('翼装滑翔　'+a.glides.filter(Boolean).length+' / 3','SKY DIVE')+
    '<div class="courtGrid">'+glideRoutes.map((s,i)=>'<button class="hoopCard" data-action="flight-'+i+'"><small>'+s.title+'　/　'+cash(s.reward)+'</small><strong>'+s.name+'</strong><span>穿过 '+s.need+' 环并着陆　·　'+(a.glides[i]?a.glides[i]+' 分':'开始')+'</span></button>').join('')+'</div>'+
    '<p class="fine">轻点 A / D 转向。W 俯冲，S 抬头。青色准星表示预计穿过靶心，红色表示偏离。过第 7 环按空格开伞。伞下 W 向前，S 减速。降到 3 米再按空格拉平。V 切换第一视角。</p>'+
@@ -304,10 +310,11 @@ export class Panels{
   el('controls').classList.toggle('sport',sport)
   const bike=this.g.p.bike
   document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('walking',mode==='foot'&&!fly||bike)
-  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('stealth',stealth)
+  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('stealth',stealth||this.g.canWave)
   const txt=(id:string,t:string)=>{const b=document.querySelector<HTMLElement>('[data-key="'+id+'"]');if(b)b.textContent=t}
   txt('KeyF',deck?'下楼':rescue?'悬停':mode==='heli'?'降落':mode==='boat'?'靠岸':mode==='car'?'下车':'上车')
   txt('KeyX',bike?'抬轮':'潜行')
+  txt('KeyJ',this.g.canWave?'挥手':'脉冲')
   txt('Space',fly?(fly.opened?'拉平':'开伞'):sport?'投篮':mode==='heli'?'爬升':mode==='foot'?'跳跃':bike?'后刹':'手刹')
   txt('KeyW',fly?(fly.opened?'前进':'俯冲'):mode==='foot'||mode==='heli'?'前进':'油门');txt('KeyS',fly?(fly.opened?'减速':'抬头'):mode==='foot'||mode==='heli'?'后退':'制动')
   txt('KeyE',ride?(this.g.ride?.canExit?'下车':this.g.ride?.requested?'取消':'按铃'):bus?'开门':sport?'点投':mode==='heli'?'下降':'互动')

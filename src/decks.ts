@@ -44,7 +44,7 @@ export function tourists(eye:P&{y:number},range:number,t:number,show:(a:Walker)=
   const p=supertrees[i],yaw=i*2.399+2.861
   const q=offset(p,yaw,8.14)
   if(spanDistance(q)<halfSpan+.46)continue
-  show({...q,y:walkY+.008,yaw:yaw+.286*sin(t*.474+i),speed:0,step:0,skin:(i*5)%12,seed:117+i*72,panic:0})
+  show({...q,y:walkY+.008,yaw:yaw+.286*sin(t*.474+i),speed:0,step:0,skin:(i*5)%12,seed:117+i*72,panic:0,activity:i%3?'camera':'sip'})
  }
 }
 const ribs=bridges.flatMap(path=>path.slice(1).map((b,i)=>({a:path[i],b})))

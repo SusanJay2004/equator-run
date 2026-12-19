@@ -23,12 +23,14 @@ import {Shift,stalls,stallNear,orderTarget} from './food'
 import {activities,cast,chapters,challenges,courses,finales,Line,Race,Stage,tapeLines,tapes,taxiStops} from './content'
 import {cleanProfile,defaultOptions,GhostFrame,Preferences,Profile} from './save'
 import {Relay,relayStart,finalPickup} from './relay'
+import {outside,atBoutique,runway,dress} from './atelier'
+import {collection} from './wardrobe'
 import type {Lighting} from './render'
 
 export type JobId='race'|'taxi'|'courier'|'drift'|'heat'|'yard'|'hoops'|'sea'|'rescue'|'concert'|'bus'|'flight'|'spar'|'bike'|'bay'|'relay'
 export type Sound='click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab'|'horn'|'enter'|'exit'|'boost'|'pass'|'thunder'|'snap'|'stamp'|'pulse'|'bell'|'busDoor'|'busNext'|'railOpen'|'railApproach'|'railClose'|PlaySound|TapSound|SparSound
 export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[];yard?:Infiltration;hoops?:CourtSession;sea?:Regatta;rescue?:Airlift;concert?:Concert;bus?:BusShift;flight?:Wings;spar?:Sparring;bike?:StuntRun;bay?:BayShow;relay?:Relay}
-export type Panel='choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'
+export type Panel='choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'|'outfit'
 export type Event={sound?:Sound;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
 export type PointOfInterest=P&{name:string;kind:string;id:number}
 export type Objective=P&{text:string;name:string;kind:string;radius:number;alt?:number}
@@ -59,11 +61,13 @@ export class Game{
  gps:P[]=[];remaining=0;turn=0;turnDistance=0
  ghost:Pose|null=null
  online=false
+ greeting=-10
  kitchen:Shift|null=null
  picture=0
  nourished=0
  result:Result=blankResult()
  pausedFor:Panel|null=null
+ fitting:{kit:number;pose:number}|null=null
  events:Event[]=[]
  autoSave=false
  private rng=new RNG(3761)
@@ -153,6 +157,13 @@ export class Game{
   return {...s,name:this.chapter.name,kind:'story',alt:s.altitude}
  }
  get nearbyTape(){return nearest(tapes.filter(a=>!this.profile.found.includes(a.id)),this.p,64)}
+ get canWave(){return this.p.mode==='foot'&&!this.p.swim&&!this.job&&!this.ride&&!this.rail?.aboard&&!this.heat}
+ greet(){
+  if(!this.canWave)return false
+  this.greeting=this.t
+  this.sound('click')
+  return true
+ }
  get poi():PointOfInterest[]{
   const add=(p:P,name:string,kind:string,id:number)=>({x:p.x,z:p.z,name,kind,id})
   return [
@@ -164,6 +175,7 @@ export class Game{
    ...lifts.map((p,i)=>add(p,p.name,'lift',i)),
    add(showSpot,'滨海来信 · 水上光影秀','bay',0),
    add(pier,'莲花影廊','gallery',0),
+   add(outside,'潮线洋服 · 乌节路','shop',0),
    add(guild,dojoName+' · 南拳擂台','spar',0),
    ...trapSites.map((p,i)=>add(p,'测速相机','trap',i)),
    ...views.map((p,i)=>add(p,p.name,'view',i)),
@@ -248,6 +260,7 @@ export class Game{
  }
  arrive(place:P){
   if(this.inRun){this.notice('当前无法快移','先结束挑战或摆脱追捕');return false}
+  if(dist2(place,outside)<.25)return this.tailor(false)
   const spot=views.find(a=>dist2(a,place)<.38**2)
   if(dist2(place,pier)<.25){
    this.warp(pier,'foot');this.waypoint=null;this.navigate()
@@ -386,6 +399,7 @@ export class Game{
   if(l)return '乘电梯 · '+l.name
   if(!this.inRun&&p.mode==='foot'&&stopNear(p)>=0)return '乘坐 36 路双层巴士'
   if(!this.inRun&&p.mode==='foot'&&atRing(p))return '南拳擂台 · 三场切磋'
+  if(!this.inRun&&p.mode==='foot'&&atBoutique(p))return '潮线洋服 · 试衣'
   if(!this.inRun&&p.mode==='foot'){
    const k=boothNear(p)
    if(dist2(showSpot,p)<9.5**2)return '滨海来信 · 编排水上光影秀'
@@ -443,8 +457,32 @@ export class Game{
   this.sound('exit');this.navigate()
   this.notice('已下车 · '+a.name,'按 R 呼叫座驾')
  }
+ tailor(tryOn=true){
+  if(this.inRun||this.online||this.fitting)return false
+  if(this.p.mode==='car'&&this.p.kmh<9&&dist2(this.p,outside)<28**2)this.leaveCar()
+  this.applyCar();this.warp(tryOn?runway:outside,'foot')
+  this.waypoint=null;this.navigate()
+  if(tryOn){
+   this.fitting={kit:this.profile.kit,pose:0}
+   this.open('outfit')
+  }else this.notice('乌节路 · 潮线洋服','进门按 E 试穿，按 R 呼叫座驾')
+  return true
+ }
+ wear(){
+  const f=this.fitting
+  if(!f||this.pausedFor!=='outfit'||!dress(this.profile,f.kit))return false
+  this.save();this.sound('stamp')
+  return true
+ }
+ leaveFitting(){
+  if(!this.fitting)return
+  this.pausedFor=null;this.fitting=null;this.p.yaw=0
+  this.notice(collection[this.profile.kit].name,'已穿着 · 按 R 呼叫座驾')
+  this.emit({snap:true})
+ }
  use(){
   const p=this.p,s=this.stage,d=this.dock()
+  if(!this.inRun&&p.mode==='foot'&&atBoutique(p)){this.tailor();return}
   if(this.relay){this.relay.request();return}
   if(this.rail){this.useTrain();return}
   if(this.job?.bike)return

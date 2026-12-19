@@ -48,9 +48,15 @@ try{
   }
   const draw=hour=>c.draw(g.p,g.traffic,g.parked,{...g.state,hour},.016,true,false,g)
   try{
-   for(const [quality,scale] of [[2,1],[1,.76],[0,.71],[2,.92],[1,1],[2,1]]){
-    d.resize(quality,scale)
+   for(const [quality,scale,adaptive] of [[2,1],[1,.76,true],[0,.71,true],[2,.92,true],[1,.76],[0,.71],[2,.92],[1,1],[2,1]]){
+    d.resize(quality,scale,undefined,!!adaptive)
     draw(21.33);draw(21.33);draw(12);draw(18.5)
+    if(adaptive){
+     if(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)!==null||gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)!==null)faults.push('A framebuffer remained bound')
+     const pixels=new Uint8Array(64*64*4)
+     gl.readPixels(Math.floor(gl.drawingBufferWidth*.5)-32,Math.floor(gl.drawingBufferHeight*.5)-32,64,64,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+     if(new Set(pixels).size<9)faults.push('The scaled frame is blank')
+    }
    }
   }finally{r.setRenderTarget=set}
   return {passes,faults,gl:gl.getError()}
@@ -67,6 +73,21 @@ try{
  await page.evaluate(()=>{lab.app.state='play';lab.app.snap=true})
  await key('Escape');await page.waitForFunction(()=>!lab.g.bay&&lab.g.p.mode==='foot')
  await page.setViewportSize({width:1280,height:720})
+ await key('i');await page.waitForFunction(()=>lab.app.state==='outfit')
+ const wallet=await page.evaluate(()=>lab.g.profile.money)
+ await key('3');await key('Space');await key('v')
+ await page.waitForFunction(()=>lab.g.fitting.pose===1&&lab.g.fitting.kit===2)
+ assert.equal(await page.evaluate(()=>lab.g.profile.money),wallet)
+ await key('Enter');await key('Enter')
+ assert.equal(await page.evaluate(()=>lab.g.profile.money),wallet-460)
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('equator.run.1')).kit),2)
+ await shot('outfit')
+ const poster=page.waitForEvent('download')
+ await key('p')
+ const file=await poster
+ assert.match(file.suggestedFilename(),/^SELA-03-.*\.png$/)
+ await file.saveAs('output/check-look.png')
+ await key('Escape');await page.waitForFunction(()=>!lab.g.fitting&&lab.g.p.mode==='foot')
  await key('r');await page.waitForFunction(()=>lab.g.p.mode==='car')
  await key('v');await key('v')
  await page.waitForFunction(()=>lab.c.display.inCar)
@@ -91,5 +112,5 @@ try{
  assert.equal(await page.locator('#fault').isVisible(),false)
  assert.deepEqual(network,[])
  assert.deepEqual(errors,[])
- console.log('PASS · offline game, dedication, on foot, cockpit, elevated train, night express · '+checks+' framebuffer checks · no network or rendering errors')
+ console.log('PASS · offline game, dedication, on foot, wardrobe, poster, cockpit, elevated train, night express · '+checks+' framebuffer checks · no network or rendering errors')
 }finally{await browser.close()}

@@ -24,8 +24,9 @@ import {RelayHUD} from './relayHUD'
 import {BayHUD,still} from './bayHUD'
 import {BayShow,bayKeys,decodeBay} from './bay'
 import {railViews} from './rail'
+import {Fitting} from './fitting'
 
-type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'
+type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'|'outfit'
 type Dialog=Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'
 const query=new URLSearchParams(location.search)
 const waitPaint=()=>new Promise<void>(res=>requestAnimationFrame(()=>requestAnimationFrame(()=>res())))
@@ -49,6 +50,7 @@ class Application{
  board=new Scoreboard(i=>this.hotkey('Key'+laneKeys[i]))
  duelHUD=new SparHUD()
  relayHUD=new RelayHUD()
+ outfit=new Fitting()
  letter=decodeBay(location.hash)
  bayHUD=new BayHUD(s=>this.bayAction(s))
  audio=new Soundscape(this.prefs)
@@ -80,6 +82,7 @@ class Application{
  constructor(){
   this.controls=new Controls(k=>this.hotkey(k),(dx,dy)=>this.drag(dx,dy),delta=>{
    if(this.state==='photo')this.director?.zoom(delta)
+   if(this.state==='outfit')this.outfit.zoom(delta)
   })
   this.ui.letter=!!this.letter;this.ui.title(!!this.initial)
   window.addEventListener('hashchange',()=>{
@@ -162,6 +165,7 @@ class Application{
   this.controls.clear()
   const old=this.state;this.state=next
   if(old==='garage'&&next!=='garage')this.director?.leave()
+  if(old==='outfit'&&next!=='outfit'){this.g.leaveFitting();this.snap=true}
   if(next==='garage')this.net.hide()
   if(old==='photo'||old==='garage')this.snap=true
   show('title',next==='title'||!this.started&&next==='menu'||!this.started&&next==='modal')
@@ -173,8 +177,9 @@ class Application{
   show('loading',next==='loading');show('hud',freeHUD&&this.prefs.hud)
   show('controls',freeHUD&&this.touch);show('menu',next==='menu')
   show('modal',next==='modal');show('garage',next==='garage')
+  show('outfit',next==='outfit')
   show('photo',next==='photo'&&!this.director?.hidden)
-  el('city').style.cursor=next==='play'?'grab':next==='photo'||next==='garage'?'move':'auto'
+  el('city').style.cursor=next==='play'?'grab':next==='photo'||next==='garage'||next==='outfit'?'move':'auto'
   this.last=performance.now();this.tick=0
   if(next==='play'){this.frameCounter=0;this.startTime=performance.now()}
  }
@@ -297,6 +302,20 @@ class Application{
   }
   if(a==='story'||a==='free'||a==='challenges'||a==='letter'){this.start(a);return}
   if(id==='bay'){this.bayAction(raw);return}
+  if(id==='outfit'&&this.state==='outfit'&&this.city){
+   if(raw==='back')this.resume()
+   else this.outfit.action(raw,g,this.city)
+   this.process();return
+  }
+  if(a==='tryOn'||a==='boutique'){
+   if(g.tailor(a==='tryOn')){
+    this.hud.clearDialogue()
+    if(a==='boutique')this.resume()
+    this.process()
+   }else if(this.state==='menu')ui.info('结束挑战或追逐后再前往潮线洋服')
+   else g.notice('结束挑战或追逐后再试衣')
+   return
+  }
   if(id==='lift'){
    if(g.ascend(n)){this.hud.clearDialogue();this.resume();this.process()}
    return
@@ -456,12 +475,18 @@ class Application{
   }else if(this.state==='play')this.city?.cam.orbit(dx,dy)
   if(this.state==='photo')this.director?.drag(dx,dy)
   if(this.state==='garage')this.ui.yaw+=dx*.009
+  if(this.state==='outfit')this.outfit.drag(dx,dy)
  }
  private hotkey(k:string){
   this.audio.unlock()
   const g=this.g
   if(k==='F2'){this.perf=!this.perf;show('perf',this.perf);return}
   if(k==='KeyB'){this.action('full');return}
+  if(this.state==='outfit'){
+   const a=this.outfit.input(k)
+   if(a)this.action('outfit-'+a)
+   return
+  }
   if(this.state==='play'&&g.bay){
    if(k==='KeyK'){this.action('mute');return}
    const id=bayKeys[k]
@@ -554,14 +579,18 @@ class Application{
   if(k==='Escape'||k==='KeyM'){this.menu('atlas');return}
   if(k==='Tab'){this.menu('jobs');return}
   if(k==='KeyP'){this.photo();return}
+  if(k==='KeyI'){this.action('tryOn');return}
   if(k==='KeyG'){this.garage();return}
   if(k==='KeyF')g.toggleVehicle()
   if(k==='KeyX'&&g.rail)g.waitForTrain()
   else if(k==='KeyX'&&!g.ride&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.p.crouch=!g.p.crouch
-  if(k==='KeyJ')g.pulse()
+  if(k==='KeyJ'&&!g.canWave)g.pulse()
   if(k==='KeyE'&&g.p.mode!=='heli')g.use()
   if(k==='KeyR')g.reset()
-  if(k==='KeyH'){g.sound('horn');this.net.wave()}
+  if(k==='KeyH'||k==='KeyJ'&&g.canWave){
+   if(!g.greet()&&g.p.mode!=='foot')g.sound('horn')
+   this.net.wave()
+  }
   if(k==='KeyN')this.radio()
   if(k==='KeyV'){
    if(g.rail?.aboard){
@@ -592,6 +621,7 @@ class Application{
    if(e.snap){this.snap=true;this.rewind.clear()}
    if(e.panel){
     if(e.panel==='garage')this.garage()
+    else if(e.panel==='outfit'){this.outfit.open(g);this.switchState('outfit')}
     else this.dialog(e.panel)
    }
    if(e.sound==='bump'&&this.city&&this.prefs.shake)this.city.cam.shake=.25*g.damage
@@ -629,6 +659,7 @@ class Application{
   }
   if(active){light.filter=2;light.boost=.47}
   this.net.draw(city.display,dt)
+  city.people.friends=this.net.walkers
   this.ui.map.remote=this.net.remote
   city.draw(p,g.traffic,g.parked,light,dt,this.snap,false,g);this.snap=false
   if(g.relay){
@@ -646,7 +677,8 @@ class Application{
   }else if(this.prefs.hud)this.hud.update(g,city,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
   const touchMode=g.rail?'rail'+[g.rail.aboard,g.rail.waiting,g.rail.request].join():g.flight?(g.flight.opened?'chute':'flight'):p.deck|| (g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':p.bike?'bike':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode)
-  if(this.lastMode!==touchMode){this.lastMode=touchMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball,!!g.job?.rescue)}
+  const currentMode=touchMode+(g.canWave?'-wave':'')
+  if(this.lastMode!==currentMode){this.lastMode=currentMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball,!!g.job?.rescue)}
   this.frames++
  }
  private stats(now:number){
@@ -656,18 +688,18 @@ class Application{
   const c=this.city
   if(!c||this.state!=='play')return
   const d=c.display
-  if(this.perf)el('perf').textContent=round(this.fps)+' FPS · '+d.canvas.width+'×'+d.canvas.height+' · Q'+d.quality+' · '+round(d.metrics.tris/1000)+'k △ · '+d.metrics.draws+' calls'
+  if(this.perf)el('perf').textContent=round(this.fps)+' FPS · '+d.width+'×'+d.height+' · Q'+d.quality+' · '+round(d.metrics.tris/1000)+'k △ · '+d.metrics.draws+' calls'
   if(this.prefs.quality!==3)return
   this.lowFrames=this.fps<34?this.lowFrames+(this.fps<22?3:this.fps<29?2:1):0;this.highFrames=this.fps>56?this.highFrames+1:0
   if(this.lowFrames>=3){
-   if(d.quality===2)d.resize(1,this.fps<22?.76:this.fps<26?.83:.93)
-   else if(d.scale>.687)d.resize(d.quality,max(.68,d.scale-.1))
-   else if(d.quality>0&&this.fps<28)d.resize(0,.94)
+   if(d.quality===2)d.resize(1,this.fps<22?.76:this.fps<26?.83:.93,undefined,true)
+   else if(d.scale>.687)d.resize(d.quality,max(.68,d.scale-.1),undefined,true)
+   else if(d.quality>0&&this.fps<28)d.resize(0,.94,undefined,true)
    this.lowFrames=0
   }
   if(this.highFrames>=9){
-   if(d.scale<.98)d.resize(d.quality,min(1,d.scale+.08))
-   else if(d.quality<2&&!this.touch)d.resize((d.quality+1) as Quality,.88)
+   if(d.scale<.98)d.resize(d.quality,min(1,d.scale+.08),undefined,true)
+   else if(d.quality<2&&!this.touch)d.resize((d.quality+1) as Quality,.88,undefined,true)
    this.highFrames=0
   }
  }
@@ -697,6 +729,9 @@ class Application{
   }else if(this.state==='garage'&&this.director){
    this.ui.yaw+=dt*(this.controls.get('ArrowRight')-this.controls.get('ArrowLeft'))*1.62
    this.director.garage(this.g,dt)
+  }else if(this.state==='outfit'&&this.city){
+   const k=this.controls
+   this.outfit.draw(this.g,this.city,dt,k.get('KeyD')+k.get('ArrowRight')-k.get('KeyA')-k.get('ArrowLeft'))
   }else if(this.state==='photo'&&this.director){
    const d=this.director
    d.lookY=clamp(d.lookY+dt*(this.controls.get('KeyE')-this.controls.get('KeyQ'))*6,-2,71)

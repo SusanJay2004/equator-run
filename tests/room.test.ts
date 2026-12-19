@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import {Room} from '../server/room'
 import {courses} from '../src/content'
 import {World} from '../src/world'
-import {blend,validState} from '../src/link'
+import {blend,validState,packet} from '../src/link'
 
 test('Rooms hold 8 drivers and clean up leavers',()=>{
  const room=new Room()
@@ -40,4 +40,26 @@ test('Packets with non-numeric positions and impossible modes are ignored',()=>{
  r.message(0,{type:'pose',state:{...m,x:100000}},5)
  assert.equal(r.tick(6).states[0].x,m.x)
  assert.ok(Math.abs(blend({...m,yaw:3.13},{...m,yaw:-3.13},.5).yaw)>3)
+})
+test('Foot traffic carries only equipped clothing, bounded limb motion and a time-limited greeting',()=>{
+ const r=new Room(),id=r.enter()
+ const p=r.tick(0).states[0]
+ const state=packet({...p,mode:'foot',duck:.37,swim:.2,step:753.98,air:true},6)
+ assert.ok(validState(state))
+ assert.ok(Math.abs(state.step!)<Math.PI)
+ r.message(id,{type:'pose',state},1)
+ r.message(id,{type:'wave'},2)
+ const q=r.tick(6).states[0]
+ assert.equal(q.kit,6);assert.equal(q.duck,.37);assert.equal(q.air,true)
+ assert.ok(q.emote>2)
+ assert.ok(!('money' in q)&&!('closet' in q))
+ for(const extra of [{kit:-1},{kit:8},{kit:.5},{step:400},{step:NaN},{air:10},{duck:1.3},{swim:'1'}]){
+  assert.equal(validState({...q,...extra}),false)
+ }
+ const a={...q,step:3.12},b={...q,step:-3.12}
+ assert.ok(Math.abs(blend(a,b,.5).step!)>3)
+ r.message(id,{type:'pose',state:p},8)
+ assert.equal(r.tick(9).states[0].kit,undefined)
+ for(let i=1;i<45;i++)r.tick(10+i*66)
+ assert.equal(r.tick(3010).states[0].emote,0)
 })

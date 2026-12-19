@@ -4,7 +4,9 @@ import {Node,World} from './world'
 
 export interface Walker extends Pose {
  speed:number;step:number;skin:number;seed:number;panic:number;cover?:boolean;bag?:boolean;sit?:number;grip?:boolean
+ activity?:Activity
 }
+export type Activity='sip'|'text'|'call'|'camera'|'chat'|'eat'|'cook'|'wave'|'serve'
 const pi=Math.PI
 export function crossing(n:Node,k:number,t:number):Walker{
  // Each trip begins after the parallel signals turn green. At the other

@@ -5,6 +5,7 @@ import {readPictures} from './postcards'
 import {foodRecords} from './food'
 import {courtStats} from './hoops'
 import {glideRecord} from './glide'
+import {owned} from './wardrobe'
 export type GhostFrame=[number,number,number,number]
 export interface Profile{
  version:1;money:number;chapter:number;stage:number;ending:number;time:number;hour:number;story:boolean
@@ -14,6 +15,7 @@ export interface Profile{
  seaBest:number;seaWins:number;rescueBest:number;rescues:number
  concertBest:number;encores:number
  busBest:number;riders:number
+ kit:number;closet:number[]
  relayBest:number;relayRuns:number;relayClean:number
  bikeBest:number;airTricks:number;quay:number
  sparBest:number;sparWins:number;parries:number
@@ -24,7 +26,7 @@ export type Preferences={quality:number;volume:number;radio:number;songs:number;
 export const defaultOptions=():Preferences=>({quality:3,volume:.62,radio:1,songs:.63,shake:true,hud:true,touch:false,autoTime:true,weather:0,assist:true})
 export function cleanProfile():Profile{
  return {version:1,money:1600,chapter:0,stage:0,ending:-1,time:0,hour:18.42,story:true,model:0,
-  unlocked:[0],colors:cars.map(c=>c.color),tune:cars.map(()=>0),found:[],awards:[],pictures:readPictures(null),
+  unlocked:[0],kit:0,closet:owned(null),colors:cars.map(c=>c.color),tune:cars.map(()=>0),found:[],awards:[],pictures:readPictures(null),
   servings:foodRecords(),tasted:foodRecords(),vaults:0,quiet:0,yardBest:0,baskets:courtStats(),
   seaBest:0,seaWins:0,rescueBest:0,rescues:0,
   concertBest:0,encores:0,busBest:0,riders:0,glides:glideRecord(),relayBest:0,relayRuns:0,relayClean:0,bikeBest:0,airTricks:0,quay:0,sparBest:0,sparWins:0,parries:0,
@@ -35,6 +37,7 @@ export function readProfile(data:string):Profile{
  const obj=JSON.parse(data)
  if(!obj||obj.version!==1||typeof obj.chapter!=='number'||!Array.isArray(obj.unlocked))throw Error('存档格式不正确')
  const p=cleanProfile()
+ p.closet=owned(obj.closet);p.kit=p.closet.includes(obj.kit)?obj.kit:0
  for(const k of ['money','time','top','distance','jump','passes','escapes','taxi','orders','drift'] as const)p[k]=number(obj[k],p[k])
  p.hour=mod(number(obj.hour,18.42),24)
  p.chapter=Math.floor(number(obj.chapter,0,chapters.length))

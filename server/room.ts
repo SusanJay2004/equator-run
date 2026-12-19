@@ -23,11 +23,12 @@ export class Room{
   if(!this.people.size)this.race=null
  }
  message(id:number,body:ClientMessage,now:number){
-  const m=this.people.get(id)
+  let m=this.people.get(id)
   if(!m||!body||typeof body!=='object')return
   if(body.type==='pose'){
    if(!validState(body.state))return
-   Object.assign(m,packet(body.state))
+   m={id,emote:m.emote,...packet(body.state)}
+   this.people.set(id,m)
   }
   if(body.type==='wave')m.emote=2.55
   if(body.type==='host'&&Number.isInteger(body.track)&&this.courses[body.track]&&(!this.race||this.race.phase==='ended')){

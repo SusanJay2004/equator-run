@@ -2,6 +2,8 @@ import {abs,at,clamp,cos,dist,dist2,floor,heading,hypot,lerp,max,min,mix,offset,
 import {counter,stalls} from './food'
 import {airportVolumes} from './airfield'
 import {crosswalks,orchardFront} from './streets'
+import {shopVolumes,nearBoutique} from './atelier'
+import {dining} from './streetLife'
 import {platformVolumes} from './line'
 import {deckVolumes,supertrees,crowns} from './decks'
 import {profileOf} from './crown'
@@ -255,6 +257,7 @@ export class World{
   galleryVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   quayVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   railFixtures((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
+  shopVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   dockVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   for(const z of [-689,-760])this.building(727,z,96,49,18,'shed')
   airportVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
@@ -270,11 +273,15 @@ export class World{
   for(const i of [-3,-2,-1,1,2,3]){
    this.building(-493.9,-10+i*stallPitch,4.5,8.74,4.5,'landmark')
   }
+  for(const q of dining)if(!q.quay)this.fixture(q.x,q.z,2.084,2.084,1.192)
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}
  inside(p:P,r=1,y=0){return this.near(p).some(b=>b.h>y&&(!b.clearance||y+1.94>b.clearance)&&abs(b.x-p.x)<b.w*.5+r&&abs(b.z-p.z)<b.d*.5+r)}
  canStand(p:P,r=.6){return (!water(p.x,p.z)||this.road.nearest(p,true).d<ROAD-r)&&!this.inside(p,r)}
  ground(p:P){
+  if(nearBoutique(p))return .183
+  if(abs(p.x+499)<10&&abs(p.z+10)<39.5)return .223
+  if(p.x> -164.8&&p.x< -148&&(abs(p.z)<75||abs(p.z-160)<56))return .173
   const a=this.road.nearest(p,true)
   if(a.d<ROAD+1&&a.e.kind)return a.y
   return a.d>ROAD&&!water(p.x,p.z)?.14:0

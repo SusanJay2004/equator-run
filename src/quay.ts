@@ -54,7 +54,8 @@ export function quayCrowd(eye:P,range:number,t:number,show:(a:Walker)=>void){
  function person(q:P,yaw:number,i:number,step=0,speed=0,cover=false){
   if(dist2(q,eye)>range*range)return
   const seed=10711+i*17
-  show({...q,y:.184,yaw,seed,speed,step:step*3.27+i,skin:seed%12,panic:0,cover,bag:i%3===1})
+  const activity=i<50?undefined:i<96?i%5<2?'camera':i%5===2?'sip':i%5===3?'chat':'text':i<109?'serve':i%3?'sip':'chat'
+  show({...q,y:.184,yaw,seed,speed,step:step*3.27+i,skin:seed%12,panic:0,cover,bag:i%3===1,activity})
  }
  for(let i=0;i<43;i++){
   const a=mod(t*(.91+(i%5)*.154)+i*31.23,464),u=a<232?a:464-a

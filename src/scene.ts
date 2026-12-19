@@ -24,6 +24,7 @@ import {StuntStage} from './stuntStage'
 import {JetStream} from './jetstream'
 import {Railway} from './railway'
 import {RelayView} from './relayView'
+import {Shopfront} from './boutique'
 import {LightLetters,bayClock} from './lightletters'
 
 export class City{
@@ -45,6 +46,7 @@ export class City{
  private exhibition?:StuntStage
  private jetstream:JetStream
  private railway:Railway
+ private tailor:Shopfront
  private relay?:RelayView
  private letters?:LightLetters
  effects:Effects
@@ -79,7 +81,7 @@ export class City{
    if(__DEV__)performance.mark('city.models')
    landmarks=true
    blocks(installed,world.blocks.length)
-   await loader.install(city.scenery,city.vegetation)
+   await loader.install(city.scenery,city.vegetation,city.people.cast)
    if(__DEV__)performance.mark('city.blocks')
    city.blocks={workers:loader.workers,built:loader.completedInWorkers}
    return city
@@ -93,7 +95,7 @@ export class City{
   this.gallery=gallery
   this.dockside=new Dockside(this.scenery)
   this.actors=new Actors(this.display,world)
-  this.people=new People(this.display,world)
+  this.people=new People(this.display,world,this.scenery.benches)
   this.effects=new Effects(this.display,world)
   this.yard=new YardFX(this.display)
   this.sport=new CourtFX(this.display)
@@ -105,6 +107,7 @@ export class City{
   this.aerial=new Aerial(this.display)
   this.jetstream=new JetStream(this.display)
   this.railway=new Railway(this.display)
+  this.tailor=new Shopfront(this.scenery)
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
   const hide=photo?false:this.cam.update(p,dt,light.time,snap)
@@ -143,6 +146,7 @@ export class City{
   this.yard.update(g)
   if(g)this.effects.update(g,photo?0:dt,photo,light.rain)
   else this.effects.hide()
+  this.tailor.update(p,light.time,photo)
   this.display.render(p,light)
  }
 }

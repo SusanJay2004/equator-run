@@ -19,28 +19,6 @@ export function lampion(b:Batch,x:number,y:number,z:number,c:Ink,s=1){
  b.cyl(x,y+.342*s,z,.112*s,.085*s,black,0,6)
 }
 const black=0x211c24
-function hawker(b:Batch,x:number,z:number,id:number,c:Ink){
- const skin=[0xbf7b4f,0x9b603a,0xe6aa75,0xc08154][id%4]
- b.place(x,0,z,0,()=>{
-  b.cyl(0,1.28,0,.163,.53,cream,S.cloth,9,.227)
-  b.oval(0,1.545,0,.23,.104,.16,cream,S.cloth,9,5)
-  b.cyl(0,1.607,0,.063,.155,skin,S.skin,8)
-  b.box(0,1.3,-.183,.288,.401,.043,c,S.cloth)
-  b.box(0,1.213,-.206,.164,.11,.01,ink,S.cloth)
-  b.oval(0,1.764,-.069,.131,.164,.114,skin,S.skin,10,6)
-  b.cyl(0,1.874,-.047,.14,.097,cream,S.cloth,10,.129)
-  b.box(0,1.847,-.151,.263,.019,.147,c)
-  b.box(0,1.923,-.056,.13,.009,.119,cream)
-  for(const s of [-1,1]){
-   b.beam([s*.141,1.43,-.17],[s*.174,1.595,-.1],.026,c,S.cloth)
-   b.oval(.047*s,1.773,-.173,.014,.009,.012,black,S.eye,6,3)
-   b.tube([s*.202,1.531,0],[s*.257,1.314,-.106],.079,cream,S.cloth,8,.062)
-   b.tube([s*.257,1.314,-.106],[s*.14,1.219,-.379],.055,skin,S.skin,7,.038)
-   b.oval(s*.133,1.222,-.387,.057,.052,.079,skin,S.skin,6,3)
-  }
-  b.oval(0,1.717,-.173,.031,.006,.006,wood,S.skin,6,3)
- })
-}
 export function mealTable(b:Batch,x:number,z:number,parasol:boolean,c:Ink){
  b.cyl(x,.648,z,.104,.932,steel,S.chrome,7)
  b.cyl(x,1.06,z,.788,.094,cream,0,12)
@@ -50,10 +28,19 @@ export function mealTable(b:Batch,x:number,z:number,parasol:boolean,c:Ink){
    const dx=x+s*.834,dz=z+t*.834
    b.cyl(dx,.456,dz,.064,.527,steel,0,6)
    b.cyl(dx,.705,dz,.222,.076,c,0,9)
+   const u=x+s*.377,v=z+t*.377
+   b.cyl(u,1.119,v,.172,.023,s*t<0?teal:wood,S.enamel,9)
+   b.cyl(u,1.177,v,.094,.091,cream,S.enamel,9,.147)
+   b.cyl(u,1.221,v,.139,.011,t>0?0xe46620:0xbb671e,0,9)
+   b.cyl(u+.027,1.228,v-.031,.042,.012,0xffde99,0,6)
+   b.cyl(u-.046,1.228,v+.009,.036,.011,0x739132,0,5)
+   b.cyl(u+.036,1.23,v+.053,.022,.017,red,0,5)
   }
-  b.cyl(x+s*.376,1.166,z,.127,.109,cream,0,7,.161)
-  b.cyl(x+s*.376,1.22,z,.143,.012,0xee8734,0,8)
+  b.cyl(x+s*.222,1.218,z,.054,.22,s>0?red:brass,0,7,.051)
+  b.cyl(x+s*.222,1.364,z,.043,.073,cream,0,6,.014)
  }
+ b.box(x,1.194,z+.15,.166,.159,.099,teal,S.paint)
+ b.box(x,1.29,z+.15,.118,.056,.016,cream,S.cloth)
  if(parasol){
   b.cyl(x,1.68,z,.035,3.08,ink,0,7)
   const point=(i:number,y:number,r:number):V=>[x+sin(i*TAU/12)*r,y,z+cos(i*TAU/12)*r]
@@ -80,7 +67,16 @@ function kiosk(b:Batch,m:Batch,s:Stall,id:number){
   b.box(side*4.267,1.66,-2.267,.099,1.92,.06,gold,S.lamp)
   b.label(side*2.193,.658,-2.394,2.087,.47,0,s.sign,false)
   b.box(side*3,.53,-3.27,.773,.688,.772,wood,S.brick)
-  b.oval(side*3,1.22,-3.27,.51,.47,.48,0x398642,S.foliage,7,4,true)
+  b.box(side*3,.868,-3.27,.831,.087,.831,0xa75b41,S.brick)
+  b.tile(side*3,.914,-3.27,.735,.736,0x462f26)
+  for(let i=0;i<26;i++){
+   const a=i*2.399,r=.317+.181*sin(i*6.763),rise=.573+.374*cos(i*4.35),tone=[0x589928,0x2a7343,0x89af3d,0x256842][i%4]
+   const p=(d:number,y:number,w=0):V=>[side*3+d*sin(a)+w*cos(a),.909+y,-3.27+d*cos(a)-w*sin(a)]
+   const root=p(.047,0),l=p(r*.75,rise*.835,-.073),right=p(r*.75,rise*.835,.073)
+   const peak=p(r*.688,rise*.873),tip=p(r*1.524,rise*.76)
+   b.quad(root,l,tip,peak,tone,S.foliage)
+   b.quad(root,peak,tip,right,tone,S.foliage)
+  }
   b.box(0,4.293,side*1.54,8.998,.174,3.03,teal)
   b.quad([-4.6,4.129,3.18*side],[4.6,4.129,3.18*side],[4.6,5.113,0],[-4.6,5.113,0],c,S.tileRoof,[0,0,9.2,3.4])
   b.box(0,4.135,side*3.155,9.204,.133,.18,teal)
@@ -93,7 +89,6 @@ function kiosk(b:Batch,m:Batch,s:Stall,id:number){
   m.cyl(i*2.33,2.36,-1.79,.251,.227,c,0,9,.123)
   m.cyl(i*2.33,2.245,-1.79,.201,.064,bulb,S.lamp,9)
  }
- hawker(m,.46,-1.329,id,c)
  for(const i of [-3,-2,-1,0,1,2,3]){
   const x=1.91+i*.396
   m.cyl(x,1.305,-1.992,.158,.169,cream,0,8,.171)
@@ -106,7 +101,9 @@ function kiosk(b:Batch,m:Batch,s:Stall,id:number){
  }
  for(let i=0;i<6;i++){
   m.cyl(-3.11,1.283+i*.061,-1.62,.135,.126,cream,0,7,.201)
-  m.cyl(-.842+i*.189,1.338,-2.125,.071,.213,[red,brass,ink][i%3],0,6,.059)
+  const x=2.584+i*.189
+  m.cyl(x,1.338,-2.125,.071,.213,[red,brass,ink][i%3],0,6,.059)
+  m.cyl(x,1.474,-2.125,.042,.062,cream,0,6,.017)
  }
  for(const k of [-1,1])lampion(m,k*3.42,2.34,-2.043,id%2?0xf77526:0xf53f26)
  m.box(-3.98,1.13,-3.965,.135,1.862,1.37,ink)

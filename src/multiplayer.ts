@@ -11,7 +11,6 @@ import {button} from './panels'
 import {icon} from './icons'
 import {Display,FX} from './render'
 import {boat,carShell,helicopter,rotor} from './models'
-import {Batch,S} from './geometry'
 import {paint} from './vehicles'
 import {place} from './actors'
 
@@ -19,6 +18,7 @@ export class Multiplayer{
  readonly available=/^\/room\/[a-f0-9]{24}$/.test(location.pathname)&&location.protocol==='http:'
  id=-1;invite='';race:GroupRace|null=null
  participants:Member[]=[]
+ walkers:Member[]=[]
  connected=false;connectedOnce=false;started=0
  private ws?:WebSocket
  private sent=0;private backoff=0
@@ -86,7 +86,7 @@ export class Multiplayer{
    return
   }
   if(now-this.sent>(playing||this.racing?58:780)){
-   this.sent=now;this.send({type:'pose',state:packet(g.p)})
+   this.sent=now;this.send({type:'pose',state:packet(g.p,g.profile.kit)})
   }
   const race=this.race
   this.points=race?g.courses[race.track].points:[]
@@ -110,7 +110,7 @@ export class Multiplayer{
     else g.job.elapsed=max(.001,(now-this.deadline)/1000)
    }
   }else if(this.racing){
-   if(g.pausedFor==='result'){this.send({type:'pose',state:packet(g.p)})}
+   if(g.pausedFor==='result'){this.send({type:'pose',state:packet(g.p,g.profile.kit)})}
    else this.send({type:'leave'})
    this.finished=this.started;this.started=0;g.online=false
   }
@@ -129,6 +129,7 @@ export class Multiplayer{
   return p&&q?dist(p,q):0
  }
  draw(d:Display,dt:number,showNames=true){
+  this.walkers.length=0
   for(const m of this.meshes.values())m.visible=false
   for(const e of this.names)e.hidden=true
   if(!this.connected)return
@@ -138,42 +139,33 @@ export class Multiplayer{
    const m=blend(this.others.get(q.id)||q,q,1-Math.exp(-dt*17))
    this.others.set(q.id,m)
    const distToCamera=dist(m,eye)
-   if(distToCamera>530||distToCamera<2&&abs(m.y-eye.y)<3)continue
-   let obj=this.meshes.get(q.id)
-   const key=m.mode+' '+m.model+' '+m.color
-   let geometry=this.geometry.get(key)
-   if(!geometry){
-    let b:Batch
-    if(m.mode==='car')b=m.model===coachModel?decker(true):m.model===bikeModel?streetBike(paint[m.color],true):carShell(m.model,paint[m.color],false)
-    else if(m.mode==='boat')b=boat()
-    else if(m.mode==='heli')b=helicopter()
-    else{
-     b=new Batch()
-     b.cyl(0,1.13,0,.174,.51,badges[q.id],S.cloth,10,.225)
-     b.oval(0,1.567,0,.129,.17,.13,0xdf9c6b,S.skin)
-     b.oval(0,1.639,.02,.143,.13,.15,0x1b1f28,S.cloth)
-     for(const s of [-1,1]){
-      b.beam([.093*s,.9,0],[.102*s,.058,0],.15,0x223045,S.cloth)
-      b.beam([s*.22,1.37,0],[s*.27,.79,0],.118,0xd2946c,S.skin)
-     }
+   if(distToCamera>530||distToCamera<(m.mode==='foot'?.76:2)&&abs(m.y-eye.y)<3)continue
+   if(m.mode==='foot')this.walkers.push(m)
+   else{
+    let obj=this.meshes.get(q.id)
+    const key=m.mode+' '+m.model+' '+m.color
+    let geometry=this.geometry.get(key)
+    if(!geometry){
+     const b=m.mode==='car'?m.model===coachModel?decker(true):m.model===bikeModel?streetBike(paint[m.color],true):carShell(m.model,paint[m.color],false):
+      m.mode==='boat'?boat():helicopter()
+     geometry=b.geometry();this.geometry.set(key,geometry)
     }
-    geometry=b.geometry();this.geometry.set(key,geometry)
+    if(!obj){
+     obj=new T.Mesh(geometry,d.mat);obj.layers.set(0);d.scene.add(obj);this.meshes.set(q.id,obj)
+     const blade=rotor().mesh(d.mat);blade.position.set(0,3.39,.03);obj.add(blade)
+    }
+    obj.geometry=geometry;place(obj,m);obj.visible=true
+    if(m.mode==='car'&&m.model===bikeModel)balance(obj,m.roll||0,m.pitch||0,m.wheelie||0)
+    obj.children[0].visible=m.mode==='heli';obj.children[0].rotation.y+=dt*35
    }
-   if(!obj){
-    obj=new T.Mesh(geometry,d.mat);obj.layers.set(0);d.scene.add(obj);this.meshes.set(q.id,obj)
-    const blade=rotor().mesh(d.mat);blade.position.set(0,3.39,.03);obj.add(blade)
-   }
-   obj.geometry=geometry;place(obj,m);obj.visible=true
-   if(m.mode==='car'&&m.model===bikeModel)balance(obj,m.roll||0,m.pitch||0,m.wheelie||0)
-   obj.children[0].visible=m.mode==='heli';obj.children[0].rotation.y+=dt*35
-   this.labelPos.set(m.x,m.y+(m.mode==='heli'?5:3),m.z).project(d.camera)
+   this.labelPos.set(m.x,m.y+(m.mode==='heli'?5:m.mode==='foot'?2.11:3),m.z).project(d.camera)
    if(!showNames||this.labelPos.z>1||abs(this.labelPos.x)>.92||abs(this.labelPos.y)>.85)continue
    const e=this.names[q.id]
    e.hidden=false;e.style.left=(50+this.labelPos.x*50)+'%';e.style.top=(50-this.labelPos.y*50)+'%'
    e.textContent=(m.emote>0?'嗨！　':'')+label(q.id)+' · '+meters(distToCamera)
   }
  }
- hide(){for(const o of this.meshes.values())o.visible=false}
+ hide(){this.walkers.length=0;for(const o of this.meshes.values())o.visible=false}
  get remote(){return this.participants.filter(p=>p.id!==this.id)}
  panel(g:Game){
   const race=this.race,offline=!this.available||!this.connected
