@@ -6,6 +6,8 @@
 
 **单人 · 中文 · 3D 自由驾驶 · 可完全离线运行**
 
+**[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
+
 ## 开始游戏
 
 下载并解压 [Release 离线包](https://github.com/SusanJay2004/equator-run/releases/latest)，或克隆仓库。双击根目录的 `index.html`，用支持 WebGL 2 的桌面浏览器打开。全部代码、字体、音乐和纹理已包含在这个文件里。无需运行服务器、安装 Node.js 或登录游戏账号。
