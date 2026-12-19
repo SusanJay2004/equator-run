@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import {mkdir} from 'node:fs/promises'
+import {pathToFileURL} from 'node:url'
+import {chromium} from 'playwright-core'
+
+await mkdir('output',{recursive:true})
+process.argv.push('--test')
+await import('./build.mjs')
+const browser=await chromium.launch({channel:process.env.ER_BROWSER||'chrome',headless:true})
+try{
+ const context=await browser.newContext({viewport:{width:1280,height:720},offline:true})
+ const page=await context.newPage()
+ const errors=[],network=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ page.on('console',m=>{
+  if(m.type()==='error'||m.type()==='warning'&&/GL_INVALID|WebGL:|shader error|THREE\./i.test(m.text())){
+   if(errors.length<8)errors.push(m.text().slice(0,220))
+  }
+ })
+ page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url())})
+ const button=name=>page.locator('[data-action="'+name+'"]:visible').first().click({timeout:6000})
+ const key=name=>page.keyboard.press(name)
+ const shot=name=>page.screenshot({path:'output/check-'+name+'.png'})
+ await page.goto(pathToFileURL('output/test.html').href)
+ await button('free')
+ await page.waitForFunction(()=>window.lab?.frames()>4,null,{timeout:70000})
+ await key('Tab');await button('job-bay')
+ await page.waitForFunction(()=>window.lab.g.bay?.playing)
+ await key('t');await page.fill('#bayMessage','今晚滨海湾见');await key('Enter')
+ await page.waitForFunction(()=>window.lab.g.bay.t>51)
+ await key('Digit3');await page.waitForFunction(()=>window.lab.g.bay.cues.length===1)
+ await key('Enter')
+ assert.equal(await page.evaluate(()=>lab.g.bay.message),'今晚滨海湾见')
+ await shot('bay')
+ // Force both target reallocation and several draws with the shadow map
+ // inactive before the sun comes out. Check each GPU pass, including clears.
+ const exercise=async()=>{
+  const {app,c,g}=window.lab
+  app.state='capture'
+  const d=c.display,r=d.renderer,gl=r.getContext(),set=r.setRenderTarget.bind(r)
+  const faults=[]
+  let passes=0
+  r.setRenderTarget=(rt,...args)=>{
+   set(rt,...args)
+   const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER)
+   if(status!==gl.FRAMEBUFFER_COMPLETE)faults.push([passes,status,rt?.width,rt?.height])
+   passes++
+  }
+  const draw=hour=>c.draw(g.p,g.traffic,g.parked,{...g.state,hour},.016,true,false,g)
+  try{
+   for(const [quality,scale] of [[2,1],[1,.76],[0,.71],[2,.92],[1,1],[2,1]]){
+    d.resize(quality,scale)
+    draw(21.33);draw(21.33);draw(12);draw(18.5)
+   }
+  }finally{r.setRenderTarget=set}
+  return {passes,faults,gl:gl.getError()}
+ }
+ let checks=0
+ for(const [width,height] of [[1280,720],[390,844],[844,390]]){
+  await page.setViewportSize({width,height})
+  const result=await page.evaluate(exercise)
+  assert.deepEqual(result.faults,[])
+  assert.equal(result.gl,0)
+  assert.ok(result.passes>50)
+  checks+=result.passes
+ }
+ await page.evaluate(()=>{lab.app.state='play';lab.app.snap=true})
+ await key('Escape');await page.waitForFunction(()=>!lab.g.bay&&lab.g.p.mode==='foot')
+ await page.setViewportSize({width:1280,height:720})
+ await key('r');await page.waitForFunction(()=>lab.g.p.mode==='car')
+ await key('v');await key('v')
+ await page.waitForFunction(()=>lab.c.display.inCar)
+ await shot('driver')
+ assert.equal(await page.locator('#fault').isVisible(),false)
+ assert.deepEqual(network,[])
+ assert.deepEqual(errors,[])
+ console.log('PASS · offline game, dedication, on foot, cockpit · '+checks+' framebuffer checks · no network or rendering errors')
+}finally{await browser.close()}

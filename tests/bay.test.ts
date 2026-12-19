@@ -13,6 +13,7 @@ test('Letters survive transport without evaluating HTML, importing profile field
  b.message='一路顺风 A+B ♥'
  assert.equal(messageForSky(b.message+'！！!'),b.message+'!')
  assert.equal(messageForSky('赤道夜航新加坡站前广场'),'赤道夜航新加坡站')
+ assert.equal(messageForSky('今晚 🎶 来吗'),'今晚 来吗')
  for(let i=0;i<cueLimit;i++){
   b.update(.452)
   assert.ok(b.fire(i%4))

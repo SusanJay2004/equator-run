@@ -100,6 +100,11 @@ export class Display{
  }
  resize(quality:Quality=this.quality,scale=this.scale){
   this.quality=quality;this.scale=scale;this.lastMirror=this.lastShadow=-100
+  // These passes may be skipped at night or on low quality. Do not let a
+  // sampler re-upload a disposed depth texture at its previous resolution
+  // before the next shadow pass has allocated the resized attachments.
+  this.uniforms.uShadowTex.value=null
+  this.uniforms.uMirror.value=null
   const cw=innerWidth,ch=innerHeight
   const ratio=min(devicePixelRatio,Math.sqrt([.84,1.64,2.85][quality]*1e6/(cw*ch)))*scale
   this.width=Math.max(2,Math.round(cw*ratio));this.height=Math.max(2,Math.round(ch*ratio))
