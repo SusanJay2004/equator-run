@@ -208,6 +208,9 @@ input:focus-visible+.switch{outline:2px solid var(--gold)}
 .touchTop .touch{width:37px;height:37px}.touch:active,.touch.held{color:var(--ink);background:var(--sea);text-shadow:none}
 .touchKeyW{grid-row:1/3;grid-column:4;height:115px;border-radius:30px;background:#ff814a9e}
 .sport .touchRight{display:flex;align-items:center}
+.passenger .touchRight{display:flex;gap:12px}
+.passenger .touchRight .touch:not(.touchKeyE):not(.touchKeyR),.passenger .touchLeft,.coach .touchKeyF,.coach .touchShiftLeft,.sport .touchKeyV{display:none}
+.passenger .touchKeyE,.coach .touchKeyE{color:#e6ff9a;border-color:#d2ef5d;background:#214129da}
 .sport .touchKeyW,.sport .touchKeyF,.sport .touchKeyR,.sport .touchKeyS,.sport .touchShiftLeft,.sport .touchKeyX{display:none}
 .sport .touchSpace{background:#ef7834c9;border-color:#fadea7;width:66px;height:66px}
 .courtGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -254,6 +257,7 @@ input:focus-visible+.switch{outline:2px solid var(--gold)}
  .garagePanel{width:auto;left:8px;right:8px;max-height:49%;top:auto;bottom:8px}#garageKeys{display:none}
  #garageHead{font-size:1.1em}
  .touchTop{top:auto;bottom:127px}.touchLeft{gap:4px}.touching #dashboard,.touching #nav{bottom:182px}
- .touching #interact{bottom:37%}.touching #hud #talk{display:flex;bottom:20%;max-width:84%}
+ .touching #interact{bottom:37%}.touching #hud #talk{display:flex;top:max(136px,17%);bottom:auto;max-width:84%}
+ .touching #mission{max-width:52vw;padding-right:9px}
  .touching #zone{display:none}.touching #target{max-width:48%}
 }

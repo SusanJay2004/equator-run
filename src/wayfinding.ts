@@ -2,6 +2,7 @@ import * as T from 'three'
 import {UV} from './geometry'
 import {businesses} from './retail'
 import {plate,roads} from './streets'
+import {stops} from './line'
 export const wordmarkUV=(n:number):UV=>{
  const x=n%4*.25,y=1-Math.floor(n/4)/16
  return [x+.001,y-.0615,x+.249,y-.001]
@@ -43,19 +44,16 @@ export function wayfinding(){
   rect('#1b2a29',397,22,88,77);rect('#e0f975',406,36,70,32)
   for(const x of [410,460])rect('#172323',x,96,15,14)
  })
- tile(37,()=>{rect('#19272b');word('7    14    36    77    106',256,47,59,444);word('TOWARDS    /    CITY    CENTRE',256,101,24,481,'#f4e591')})
+ tile(37,()=>{rect('#19272b');word('36    CITY LOOP',256,47,72,459,'#ddf854');word('ORCHARD    /    CHANGI    /    BAYFRONT',256,101,23,476,'#f4e591')})
  tile(38,()=>{rect('#162228');word('O R C H A R D',256,46,59,451,'#edffd4');word('T A X I    •    P I C K  U P',256,99,30,425,'#d1f46f')})
  tile(39,()=>{rect('#18373a');word('EXIT   /   出口',251,64,72,458)})
  tile(40,()=>{rect('#09283a');word('S I N G A P O R E',256,54,63,455);word('C I T Y     •     L I N K',256,102,26,460,'#bef34b')})
- tile(41,()=>{rect('#162325');word('36    ORCHARD RD',251,63,69,475,'#ffb72d','Barlow Condensed')})
- tile(42,()=>{rect('#162325');word('7    MARINA BAY',251,63,70,475,'#ffc646','Barlow Condensed')})
- tile(43,()=>{rect('#162325');word('14    EAST COAST',251,63,70,475,'#ffc646','Barlow Condensed')})
- tile(44,()=>{rect('#162325');word('77    CHANGI',251,63,70,475,'#ffc646','Barlow Condensed')})
- tile(45,()=>{rect('#162325');word('106   CHINATOWN',251,63,70,475,'#ffc646','Barlow Condensed')})
- tile(46,()=>{rect('#e8f3cd');word('E Q U A T O R',256,46,62,457,'#162526');word('SINGAPORE  •  TRANSIT',256,101,30,446,'#162526')})
- tile(47,()=>{rect('#101c21');word('N O T   I N   S E R V I C E',251,63,47,485,'#ffa336','Barlow Condensed')})
- for(const [i,t] of ['S B   1706','SG   7843','SG   1568','SL   2390','SK   6502','SG   7329','SA   2260','SG   0831'].entries())tile(48+i,()=>{
-  rect(i%2?'#feb728':'#ede8d6');word(t,256,71,103,472,'#152232','Barlow Condensed')
+ tile(41,()=>{rect('#141b1b');word('36',82,69,108,138,'#ffc440','Barlow Condensed');word('CITY LOOP',330,54,66,329,'#ffa22a');word('环  城  巴  士',330,100,32,307,'#ffb529')})
+ for(const [i,p] of stops.entries())tile(42+i,()=>{
+  rect('#192428');word(p.label,255,48,60,480,'#ecefdb')
+  word(p.name.split('').join(' '),255,100,35,475,'#d2ef6c')
  })
+ tile(54,()=>{rect('#f3c653');word('SG  1706  E',256,71,105,474,'#171f1f','Barlow Condensed')})
+ tile(55,()=>{rect('#e8f3cd');word('E Q U A T O R',256,46,62,457,'#162526');word('SINGAPORE  •  TRANSIT',256,101,30,446,'#162526')})
  const m=new T.CanvasTexture(c);m.anisotropy=5;return m
 }

@@ -6,6 +6,7 @@ import {Display,GROUND,SMALL,DETAIL,FINE,REFLECT} from './render'
 import {murals} from './postcards'
 import {plate,streetIndex} from './streets'
 import {wordmarkUV} from './wayfinding'
+import {atPlatform} from './line'
 
 const ice=0xb8ffff,orange=0xffb25f,metal=0x84919c,steel=0x596574,black=0x242837,white=0xf5e7d3,amber=0xfeb933,red=0xff4538
 type Sector=P&{mesh:T.Mesh,range:number,layer:number}
@@ -168,6 +169,7 @@ export function buildRoads(world:World,sc:Scenery){
      const target=abs(e.a.z-wall.z)<len*.5?wall.z+13:wall.z-13
      p=point((target-e.a.z)/(e.b.z-e.a.z),s*11.5)
     }
+    if(!e.kind&&atPlatform(at(p[0],p[2]),.95))continue
     lamp(small,p,dir,s,e.kind?1:0)
     sc.glow(offset({x:p[0],z:p[2]},dir,0,-s*2.5),16,e.kind?0xdfffff:0xffcf8f,.49)
    }

@@ -3854,7 +3854,7 @@ var require_websocket_server = __commonJS({
       socket.once("finish", socket.destroy);
       socket.end(
         `HTTP/1.1 ${code} ${http.STATUS_CODES[code]}\r
-` + Object.keys(headers).map((h) => `${h}: ${headers[h]}`).join("\r\n") + "\r\n\r\n" + message
+` + Object.keys(headers).map((h2) => `${h2}: ${headers[h2]}`).join("\r\n") + "\r\n\r\n" + message
       );
     }
     function abortHandshakeOrEmitwsClientError(server2, req, socket, code, message, headers) {
@@ -3896,6 +3896,7 @@ var smooth = (a, b, n) => {
   return u * u * (3 - 2 * u);
 };
 var wrap = (n) => n - Math.floor((n + Math.PI) / TAU) * TAU;
+var mod = (n, d) => (n % d + d) % d;
 var at = (x, z) => ({ x, z });
 var mix = (a, b, t) => at(lerp(a.x, b.x, t), lerp(a.z, b.z, t));
 var dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
@@ -3953,7 +3954,7 @@ function packet(p) {
   return { x: p.x, y: p.y, z: p.z, yaw: wrap(p.yaw), mode: p.mode, model: p.model, color: p.color, speed: p.speed };
 }
 function validState(v) {
-  return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 8 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.x, v.y, v.z, v.yaw, v.speed].every((n) => typeof n === "number" && Number.isFinite(n)) && Math.abs(v.x) < 1600 && Math.abs(v.z) < 1500 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
+  return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 9 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.x, v.y, v.z, v.yaw, v.speed].every((n) => typeof n === "number" && Number.isFinite(n)) && Math.abs(v.x) < 1600 && Math.abs(v.z) < 1500 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
 }
 
 // src/food.ts
@@ -4102,6 +4103,77 @@ function orchardFront(p, side) {
   return p.x < 0 && abs(p.z + 465) < 65 && side === (p.z < -465 ? 2 : 0);
 }
 
+// src/line.ts
+var r = 23.8;
+var half = Math.PI / 2;
+var x0 = -907.44;
+var x1 = 1027.44;
+var z0 = -472.44;
+var z1 = -102.56;
+var w = x1 - x0 - 2 * r;
+var h = z1 - z0 - 2 * r;
+var bend = r * half;
+var east = w + bend;
+var south = east + h + bend;
+var west = south + w + bend;
+var lapLength = west + h + bend;
+var leg = (s, length, x, z, yaw, curve = false) => ({ s, length, x, z, y: 0, yaw, curve });
+var pieces = [
+  leg(0, w, x0 + r, z0, half),
+  leg(w, bend, x1 - r, z0, half, true),
+  leg(east, h, x1, z0 + r, Math.PI),
+  leg(east + h, bend, x1, z1 - r, Math.PI, true),
+  leg(south, w, x1 - r, z1, -half),
+  leg(south + w, bend, x0 + r, z1, -half, true),
+  leg(west, h, x0, z1 - r, 0),
+  leg(west + h, bend, x0, z0 + r, 0, true)
+];
+function linePose(s) {
+  const d = mod(s, lapLength), p = pieces.find((a) => a.s + a.length > d) || pieces[0];
+  const u = d - p.s;
+  if (!p.curve) return { ...offset(p, p.yaw, u), yaw: p.yaw, y: 0 };
+  const yaw = p.yaw + u / r;
+  return { ...offset(p, p.yaw, r * sin(u / r), r * (1 - cos(u / r))), yaw, y: 0 };
+}
+var toProgress = (p, i) => {
+  const a = pieces[i], dx = p.x - a.x, dz = p.z - a.z;
+  return a.s + clamp(sin(a.yaw) * dx - cos(a.yaw) * dz, 0, a.length);
+};
+function stop(leg2, x, z, name, label, plate) {
+  const s = toProgress(at(x, z), leg2), q = linePose(s);
+  const platform = offset(q, q.yaw, 0, -5.653), wait = offset(q, q.yaw, 4.16, -4.312);
+  return { ...q, s, name, label, plate, platform, wait };
+}
+var stops = [
+  stop(0, -838, 0, "乌节西", "ORCHARD WEST", 0),
+  stop(0, -609, 0, "史各士路口", "SCOTTS RD", 12),
+  stop(0, -279, 0, "乌节商廊", "ORCHARD GALLERIA", 0),
+  stop(0, 92, 0, "小印度", "LITTLE INDIA", 1),
+  stop(0, 506, 0, "惹兰勿刹", "JALAN BESAR", 22),
+  stop(0, 741, 0, "樟宜穹顶", "CHANGI DOME", 8),
+  stop(2, 0, -191, "花园市集", "BAY GARDENS", 17),
+  stop(4, 699, 0, "擎天树", "SUPERTREE WALK", 17),
+  stop(4, 326, 0, "海湾舫", "BAYFRONT", 4),
+  stop(4, -84, 0, "滨海艺术区", "ESPLANADE", 4),
+  stop(4, -435, 0, "牛车水", "CHINATOWN", 13),
+  stop(4, -807, 0, "克拉码头", "CLARKE QUAY", 13)
+];
+function platformVolumes(put) {
+  for (const stop2 of stops) {
+    const { platform: q, yaw } = stop2, side = abs(cos(yaw)) < 0.5;
+    const piece = (f, l, w2, d, height2, clearance) => {
+      const p = offset(q, yaw, f, -l);
+      put(p.x, p.z, side ? w2 : d, side ? d : w2, height2, clearance);
+    };
+    piece(0, 0, 12.51, 3.63, 3.79, 3.06);
+    piece(0, 1.24, 11.62, 0.13, 3.3);
+    piece(-4.61, 0.31, 0.32, 2.19, 3.24);
+    piece(-0.31, 0.558, 4.88, 0.59, 1.12);
+    piece(5.42, -0.733, 0.214, 0.216, 3.19);
+  }
+}
+var linePoints = Array.from({ length: Math.ceil(lapLength / 5) + 1 }, (_, i) => linePose(min(lapLength, i * 5)));
+
 // src/world.ts
 var X = [-900, -705, -520, -350, -175, 0, 200, 400, 610, 825, 1020];
 var Z = [-820, -635, -465, -290, -110, 90, 275, 465, 670, 855];
@@ -4162,8 +4234,8 @@ function height(e, t) {
   return 0;
 }
 function cubic(a, b, c, d, t) {
-  const p = mix(a, b, t), q = mix(b, c, t), r = mix(c, d, t);
-  return mix(mix(p, q, t), mix(q, r, t), t);
+  const p = mix(a, b, t), q = mix(b, c, t), r2 = mix(c, d, t);
+  return mix(mix(p, q, t), mix(q, r2, t), t);
 }
 var RoadNetwork = class {
   nodes = [];
@@ -4277,8 +4349,8 @@ var RoadNetwork = class {
 function cell(x, z) {
   return floor(x / 64) * 256 + floor(z / 64);
 }
-function fillGrid(grid, x1, z1, x2, z2, value) {
-  for (let x = floor(x1 / 64); x <= floor(x2 / 64); x++) for (let z = floor(z1 / 64); z <= floor(z2 / 64); z++) {
+function fillGrid(grid, x12, z12, x2, z2, value) {
+  for (let x = floor(x12 / 64); x <= floor(x2 / 64); x++) for (let z = floor(z12 / 64); z <= floor(z2 / 64); z++) {
     const key = x * 256 + z;
     if (!grid.has(key)) grid.set(key, []);
     grid.get(key).push(value);
@@ -4300,8 +4372,8 @@ var World = class {
   grid = /* @__PURE__ */ new Map();
   units = 0;
   seed = new RNG(61683);
-  building(x, z, w, d, h, style, side = 0) {
-    const b = { x, z, w, d, h, style, side, seed: this.seed.int(1e7) + 1 };
+  building(x, z, w2, d, h2, style, side = 0) {
+    const b = { x, z, w: w2, d, h: h2, style, side, seed: this.seed.int(1e7) + 1 };
     if (style === "hdb") {
       b.clearance = 4.1;
       b.unit = this.units++;
@@ -4309,54 +4381,54 @@ var World = class {
       this.fixture(core.x, core.z, 7.2, 7.5, 5);
       for (const p of pillars(b)) this.fixture(p.x, p.z, 0.79, 0.79, 4.23);
     } else if (style === "glass" || style === "hotel" || style === "mall") {
-      this.fixture(x, z, w + 0.89, d + 0.89, 6.13);
+      this.fixture(x, z, w2 + 0.89, d + 0.89, 6.13);
       const s = z < -465 ? 1 : -1;
-      if (orchardFront(b, s === 1 ? 2 : 0)) this.fixture(x, z + s * d * 0.5, w + 0.44, 1.69, 13.2);
+      if (orchardFront(b, s === 1 ? 2 : 0)) this.fixture(x, z + s * d * 0.5, w2 + 0.44, 1.69, 13.2);
     }
     this.buildings.push(b);
-    fillGrid(this.grid, x - w / 2 - 7, z - d / 2 - 7, x + w / 2 + 7, z + d / 2 + 7, b);
+    fillGrid(this.grid, x - w2 / 2 - 7, z - d / 2 - 7, x + w2 / 2 + 7, z + d / 2 + 7, b);
   }
-  fixture(x, z, w, d, h, clearance) {
-    const b = { x, z, w, d, h, style: "landmark", seed: 0, side: 0, clearance };
-    fillGrid(this.grid, x - w / 2 - 7, z - d / 2 - 7, x + w / 2 + 7, z + d / 2 + 7, b);
+  fixture(x, z, w2, d, h2, clearance) {
+    const b = { x, z, w: w2, d, h: h2, style: "landmark", seed: 0, side: 0, clearance };
+    fillGrid(this.grid, x - w2 / 2 - 7, z - d / 2 - 7, x + w2 / 2 + 7, z + d / 2 + 7, b);
   }
   constructor() {
     const rng = this.seed;
     for (let i = 1; i < X.length; i++) for (let j = 1; j < Z.length; j++) {
-      const x = (X[i - 1] + X[i]) / 2, z = (Z[j - 1] + Z[j]) / 2, w = X[i] - X[i - 1] - SIDE * 2, d = Z[j] - Z[j - 1] - SIDE * 2;
+      const x = (X[i - 1] + X[i]) / 2, z = (Z[j - 1] + Z[j]) / 2, w2 = X[i] - X[i - 1] - SIDE * 2, d = Z[j] - Z[j - 1] - SIDE * 2;
       if (water(x, z)) continue;
       const zone = district(x, z);
-      const special = j === 4 && i >= 6 || j === 5 && i === 9 || helipads.some((p) => abs(p.x - x) < w / 2 && abs(p.z - z) < d / 2);
+      const special = j === 4 && i >= 6 || j === 5 && i === 9 || helipads.some((p) => abs(p.x - x) < w2 / 2 && abs(p.z - z) < d / 2);
       const park = special || zone === "gardens" || zone === "coast" && rng.chance(0.45) || zone === "airport" || rng.chance(0.065);
-      const block = { x, z, w, d, zone, park, seed: rng.int(9e6) + 1 };
+      const block = { x, z, w: w2, d, zone, park, seed: rng.int(9e6) + 1 };
       this.blocks.push(block);
       if (park) continue;
       if (zone === "chinatown" || zone === "india") {
         for (const side of [0, 1, 2, 3]) {
-          const turn = side % 2 === 1, span = turn ? d - 53 : w - 6, n = Math.floor(span / 13), step = span / n;
+          const turn = side % 2 === 1, span = turn ? d - 53 : w2 - 6, n = Math.floor(span / 13), step = span / n;
           for (let k = 0; k < n; k++) {
             if (k === floor(n / 2) && n > 5) continue;
-            const p = offset(block, side * Math.PI / 2, (turn ? w : d) / 2 - 13, (k + 0.5) * step - span / 2);
+            const p = offset(block, side * Math.PI / 2, (turn ? w2 : d) / 2 - 13, (k + 0.5) * step - span / 2);
             this.building(p.x, p.z, turn ? 20 : step - 0.15, turn ? step - 0.15 : 20, 10 + 3.6 * rng.int(3), "shophouse", side);
           }
         }
-        this.building(x, z, w * 0.37, d * 0.34, rng.range(10, 30), "mall");
+        this.building(x, z, w2 * 0.37, d * 0.34, rng.range(10, 30), "mall");
       } else if (zone === "port") {
-        for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) {
+        for (let r2 = -2; r2 <= 2; r2++) for (let c = -2; c <= 2; c++) {
           if (rng.chance(0.18)) continue;
-          this.building(x + r * 24, z + c * 25, 15, 13, rng.range(4, 14), "container");
+          this.building(x + r2 * 24, z + c * 25, 15, 13, rng.range(4, 14), "container");
         }
       } else if (zone === "estate" || zone === "coast") {
         for (const dx of [-1, 1]) for (const dz of [-1, 1])
-          this.building(x + dx * w * 0.28, z + dz * d * 0.28, w * 0.38, 24, 31 + rng.int(10) * 3.3, "hdb");
+          this.building(x + dx * w2 * 0.28, z + dz * d * 0.28, w2 * 0.38, 24, 31 + rng.int(10) * 3.3, "hdb");
       } else {
         const tall = zone === "cbd", medium = zone === "orchard";
         for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
-          const bw = rng.range(0.27, 0.43) * w, bd = rng.range(0.26, 0.42) * d;
-          let h = tall ? rng.range(55, 203) : medium ? rng.range(24, 108) : rng.range(28, 136);
-          if (rng.chance(0.24)) h = rng.range(13, 29);
-          if (i === 5 && j === 7 && dx === 1 && dz === 1) h = 244;
-          this.building(x + dx * w * 0.26, z + dz * d * 0.26, bw, bd, h, h < 31 ? "mall" : rng.chance(0.65) ? "glass" : "hotel");
+          const bw = rng.range(0.27, 0.43) * w2, bd = rng.range(0.26, 0.42) * d;
+          let h2 = tall ? rng.range(55, 203) : medium ? rng.range(24, 108) : rng.range(28, 136);
+          if (rng.chance(0.24)) h2 = rng.range(13, 29);
+          if (i === 5 && j === 7 && dx === 1 && dz === 1) h2 = 244;
+          this.building(x + dx * w2 * 0.26, z + dz * d * 0.26, bw, bd, h2, h2 < 31 ? "mall" : rng.chance(0.65) ? "glass" : "hotel");
         }
       }
     }
@@ -4365,7 +4437,8 @@ var World = class {
     this.building(wheel.x, wheel.z, 58, 15, 12, "landmark");
     this.building(43, -48, 39, 34, 28, "landmark");
     for (const z of [-689, -760]) this.building(727, z, 96, 49, 18, "shed");
-    airportVolumes((x, z, w, d, h, clearance) => this.fixture(x, z, w, d, h, clearance));
+    airportVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
+    platformVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     for (const x of crosswalks) this.fixture(x, -465, 7.82, 62.5, 14.91, 8.44);
     this.building(875, -538, 20, 20, 64, "landmark");
     for (const stall of stalls) {
@@ -4379,11 +4452,11 @@ var World = class {
   near(p) {
     return this.grid.get(cell(p.x, p.z)) || [];
   }
-  inside(p, r = 1, y = 0) {
-    return this.near(p).some((b) => b.h > y && (!b.clearance || y + 1.94 > b.clearance) && abs(b.x - p.x) < b.w * 0.5 + r && abs(b.z - p.z) < b.d * 0.5 + r);
+  inside(p, r2 = 1, y = 0) {
+    return this.near(p).some((b) => b.h > y && (!b.clearance || y + 1.94 > b.clearance) && abs(b.x - p.x) < b.w * 0.5 + r2 && abs(b.z - p.z) < b.d * 0.5 + r2);
   }
-  canStand(p, r = 0.6) {
-    return (!water(p.x, p.z) || this.road.nearest(p, true).d < ROAD - r) && !this.inside(p, r);
+  canStand(p, r2 = 0.6) {
+    return (!water(p.x, p.z) || this.road.nearest(p, true).d < ROAD - r2) && !this.inside(p, r2);
   }
   ground(p) {
     const a = this.road.nearest(p, true);
@@ -4396,7 +4469,7 @@ function roadPose(e, t, forward = true, lane = 2.55) {
   const u = forward ? t : 1 - t;
   return { ...offset(mix(e.a, e.b, u), yaw, 0, -lane), yaw, y: height(e, u) };
 }
-var spawn = (w) => roadPose(w.road.bridge, 0.092, true, 2.58);
+var spawn = (w2) => roadPose(w2.road.bridge, 0.092, true, 2.58);
 
 // src/content.ts
 function goal(x, z, text, voice, extra = {}) {
@@ -4530,9 +4603,9 @@ var taxiStops = [
 
 // server/room.ts
 var Room = class {
-  constructor(w = new World()) {
-    this.w = w;
-    this.courses = courses(w);
+  constructor(w2 = new World()) {
+    this.w = w2;
+    this.courses = courses(w2);
   }
   people = /* @__PURE__ */ new Map();
   race = null;
@@ -4567,27 +4640,27 @@ var Room = class {
       this.deadline = now + 75e3;
       return;
     }
-    const r = this.race;
-    if (!r) return;
-    const player = r.players.find((a) => a.id === id);
-    if (body.type === "join" && r.phase === "forming" && !player) r.players.push({ id, gate: 0, time: 0, out: false });
+    const r2 = this.race;
+    if (!r2) return;
+    const player = r2.players.find((a) => a.id === id);
+    if (body.type === "join" && r2.phase === "forming" && !player) r2.players.push({ id, gate: 0, time: 0, out: false });
     if (body.type === "leave" && player) {
-      if (r.phase === "forming") {
-        r.players = r.players.filter((a) => a !== player);
-        if (!r.players.length) {
+      if (r2.phase === "forming") {
+        r2.players = r2.players.filter((a) => a !== player);
+        if (!r2.players.length) {
           this.race = null;
           return;
         }
-        r.owner = r.players[0].id;
+        r2.owner = r2.players[0].id;
       } else if (!player.time) player.out = true;
     }
-    if (body.type === "cancel" && r.phase === "forming" && r.owner === id) this.race = null;
-    if (body.type === "start" && r.phase === "forming" && r.owner === id && r.players.length >= 2) {
-      r.phase = "countdown";
+    if (body.type === "cancel" && r2.phase === "forming" && r2.owner === id) this.race = null;
+    if (body.type === "start" && r2.phase === "forming" && r2.owner === id && r2.players.length >= 2) {
+      r2.phase = "countdown";
       this.deadline = now + 5500;
     }
-    if (body.type === "pose" && player && !player.time && !player.out && r.phase === "live" && m.mode === "car") {
-      const points = this.courses[r.track].points, q = points[player.gate];
+    if (body.type === "pose" && player && !player.time && !player.out && r2.phase === "live" && m.mode === "car") {
+      const points = this.courses[r2.track].points, q = points[player.gate];
       if (q && dist(m, q) <= 26 && Math.abs(m.y - this.w.ground(q)) < 5) {
         player.gate++;
         if (player.gate === points.length) player.time = Math.max(1e-3, (now - this.deadline) / 1e3);
@@ -4596,15 +4669,15 @@ var Room = class {
   }
   tick(now) {
     for (const m of this.people.values()) m.emote = Math.max(0, m.emote - 1 / 15);
-    const r = this.race;
-    if (r) {
-      if (r.phase === "countdown" && now >= this.deadline) r.phase = "live";
-      if (r.phase === "live" && (now - this.deadline > 55e4 || r.players.every((a) => a.time || a.out))) {
-        r.phase = "ended";
+    const r2 = this.race;
+    if (r2) {
+      if (r2.phase === "countdown" && now >= this.deadline) r2.phase = "live";
+      if (r2.phase === "live" && (now - this.deadline > 55e4 || r2.players.every((a) => a.time || a.out))) {
+        r2.phase = "ended";
         this.deadline = now + 45e3;
       }
-      if ((r.phase === "forming" || r.phase === "ended") && now >= this.deadline) this.race = null;
-      r.remaining = (this.deadline - now) * 1e-3;
+      if ((r2.phase === "forming" || r2.phase === "ended") && now >= this.deadline) this.race = null;
+      r2.remaining = (this.deadline - now) * 1e-3;
     }
     return { type: "world", states: Array.from(this.people.values()), race: this.race };
   }

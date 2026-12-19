@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {decker} from './decker'
+import {coachModel} from './line'
 import {Game} from './game'
 import {badges,blend,ClientMessage,GroupRace,label,Member,packet,Snapshot,version,Welcome} from './link'
 import {abs,clamp,dist,fmtTime,max,meters,min,offset,Pose,round,sin} from './math'
@@ -140,7 +142,7 @@ export class Multiplayer{
    let geometry=this.geometry.get(key)
    if(!geometry){
     let b:Batch
-    if(m.mode==='car')b=carShell(m.model,paint[m.color],false)
+    if(m.mode==='car')b=m.model===coachModel?decker(true):carShell(m.model,paint[m.color],false)
     else if(m.mode==='boat')b=boat()
     else if(m.mode==='heli')b=helicopter()
     else{

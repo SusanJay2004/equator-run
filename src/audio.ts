@@ -35,6 +35,7 @@ export class Soundscape{
  private waterfall!:GainNode;private waterfallPan!:StereoPannerNode
  private turbine!:GainNode;private turbinePan!:StereoPannerNode
  private whine!:OscillatorNode
+ private electric!:GainNode;private traction!:OscillatorNode;private electricPan!:StereoPannerNode
  private lastChime=-90
  private performing?:Concert
  private nextShow=-16
@@ -88,6 +89,10 @@ export class Soundscape{
    this.alarm=this.gain(this.fx);this.siren=this.osc(this.alarm,'triangle',620);this.siren.start()
    const panner=()=>{const pan=c.createStereoPanner();pan.connect(this.fx);return pan}
    this.waterfallPan=panner();this.turbinePan=panner()
+   this.electricPan=panner();this.electric=this.gain(this.electricPan)
+   this.traction=this.osc(this.gain(this.electric,.119),'triangle',167);this.traction.start()
+   this.loopNoise(this.gain(this.electric,1.54),172,'lowpass',1.12)
+   this.loopNoise(this.gain(this.electric,.32),753,'bandpass',1.89)
    this.waterfall=this.gain(this.waterfallPan);this.turbine=this.gain(this.turbinePan)
    this.loopNoise(this.waterfall,1690,'lowpass',.92)
    this.loopNoise(this.gain(this.waterfall,.53),4820,'bandpass',.62)
@@ -136,6 +141,15 @@ export class Soundscape{
    this.burst(t,.32,.23,4861);this.note(66,t+.15,.66,.31,'sine',undefined,39)
   }
   if(s==='stamp'){this.note(114,t,.2,.38,'sine',undefined,35);arp([67,74],.089,.156)}
+  if(s==='bell'){
+   this.note(1118,t,.97,.215,'sine');this.note(2207,t,.54,.061,'sine')
+   this.note(874,t+.171,.62,.104,'sine')
+  }
+  if(s==='busNext'||s==='busDoor'){
+   arp(s==='busDoor'?[79,79]:[76,71,79],.212,.141,'sine')
+   this.burst(t+.111,.72,.281,2140);this.burst(t+.34,.31,.26,370)
+   this.note(183,t+.263,.27,.178,'triangle',this.fx,66)
+  }
   if(s==='gate')arp([74,81],.053,.119)
   if(s==='win')arp([57,64,69,72,76,81],.077,.21,'triangle')
   if(s==='fail')arp([47,43,38],.164,.34,'triangle')
@@ -250,11 +264,19 @@ export class Soundscape{
   const hz=p.mode==='heli'?39+p.rpm*18:p.mode==='boat'?54+p.rpm*69:31+p.rpm*94
   this.motor.forEach((o,i)=>param(o.frequency,hz*[.504,1,1.019,2.014,3.005][i],t,.033))
   param(this.motorFilter.frequency,172+p.rpm*630+(p.boosting?418:0),t)
-  param(this.hum.gain,on?.111+p.rpm*.128:0,t)
+  param(this.hum.gain,on&&!p.bus?.111+p.rpm*.128:0,t)
   param(this.rotor.gain,p.mode==='heli'?.54+.48*sin(t*62):0,t,.009)
   const radius=hypot(dist(p,hall),p.y),atten=smooth(48,69,radius)
   param(this.hiss.gain,game.rain*.12*(.23+.77*atten)+.004,t)
   const pan=(n:StereoPannerNode,q:P)=>param(n.pan,.8*sin(heading(p,q)-cameraYaw),t,.09)
+  const bus=game.ride?.bus||game.fleet.buses.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b)
+  const aboard=!!game.ride||p.bus
+  const near=aboard?1:game.online?0:1-smooth(4,52,dist(p,bus))
+  const speed=p.bus?Math.abs(p.speed):bus.speed
+  if(aboard)param(this.electricPan.pan,0,t,.1)
+  else if(near>0)pan(this.electricPan,bus)
+  param(this.traction.frequency,105+speed*24,t,.112)
+  param(this.electric.gain,near*(.057+speed*.009),t,.14)
   if(radius<87)pan(this.waterfallPan,hall)
   param(this.waterfall.gain,(1-smooth(6,78,radius))*(.365+.024*sin(t*1.93))*(show?.25:1),t,.23)
   if(!paused&&!show&&radius<92&&t-this.lastChime>31){

@@ -13,6 +13,7 @@ import {YardFX} from './signal'
 import {Maritime} from './marine'
 import {FlightTraffic} from './jet'
 import {ShowLights} from './performance'
+import {Transit} from './transit'
 
 export class City{
  display:Display
@@ -25,6 +26,7 @@ export class City{
  marine:Maritime
  flights:FlightTraffic
  lights:ShowLights
+ transit:Transit
  effects:Effects
  constructor(canvas:HTMLCanvasElement,public world:World){
   this.display=new Display(canvas)
@@ -39,6 +41,7 @@ export class City{
   this.marine=new Maritime(this.display)
   this.flights=new FlightTraffic(this.display)
   this.lights=new ShowLights(this.display)
+  this.transit=new Transit(this.display)
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
   const hide=photo?false:this.cam.update(p,dt,light.time,snap)
@@ -47,13 +50,14 @@ export class City{
   this.marine.update(g,photo)
   this.flights.update(light.time)
   this.lights.draw(g?.concert,photo)
+  this.transit.update(g,this.cam,photo)
   this.sport.update(g?.basketball)
-  this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse
+  this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse&&!p.bus
   this.display.radio=g?.prefs.radio??1
   this.scenery.update(this.display.camera.position)
   const rivals=g?.job?.rivals
-  this.actors.update(p,t,parked,light.time,hide,rivals)
-  this.people.update(p,t.people,light.time,g?.basketball,light.rain)
+  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride)
+  this.people.update(p,t.people,light.time,g?.basketball,light.rain,g)
   this.yard.update(g)
   if(g)this.effects.update(g,photo?0:dt,photo,light.rain)
   else this.effects.hide()

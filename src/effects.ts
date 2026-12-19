@@ -199,7 +199,7 @@ export class Effects{
       this.tyreData.needsUpdate=true
      }
     }else if(g.wet>.48&&p.kmh>70&&dt&&this.rng.chance(.47*factor))this.puff(q,p.y+.12,.43,0xb0cede,.25,false)
-    const tail=offset(p,p.yaw,-2.43,.648*side)
+    const tail=offset(p,p.yaw,p.bus?-6.09:-2.43,(p.bus?.991:.648)*side)
     this.flames.put(tail.x,p.y+.883,tail.z,1.67,0xff1f0a,.38+.61*g.braking,2)
     if(p.boosting)for(let i=0;i<5;i++){
      const a=offset(tail,p.yaw,-.19*i)
@@ -286,7 +286,7 @@ export class Effects{
    const gate=this.gate
    gate.position.set(o.x,o.alt|| (p.mode==='boat'?-1.59:this.w.ground(o)+.06),o.z)
    const airborne=p.mode==='heli'
-   gate.rotation.y=g.job?.sea?-seaGates[g.job.index].yaw:-heading(p,o)
+   gate.rotation.y=g.job?.bus?-g.job.bus.target.yaw:g.job?.sea?-seaGates[g.job.index].yaw:-heading(p,o)
    gate.scale.setScalar(o.radius<8?.38:airborne?3.9:p.mode==='boat'?1.64:1)
    if(g.job?.sea)gate.scale.x=seaWidth/7.6
    this.arrow.position.y=5.73+sin(t*3.2)*.42
@@ -302,7 +302,7 @@ export class Effects{
      const s=g.stealth?1.75+i*2.5+mod(t*1.88,2.5):7+i*7.5+mod(t*4.5,7.5)
      if(s>d-2)break
      const q=along(g.gps,s),q2=along(g.gps,s+(g.stealth?1:3)),a=heading(q,q2)
-     const loc=p.mode==='car'&&s>11&&d-s>16?offset(q,a,0,-2.4):q
+     const loc=p.mode==='car'&&!p.bus&&s>11&&d-s>16?offset(q,a,0,-2.4):q
      const h=p.mode==='boat'?-1.46:this.w.ground(loc)+.112
      mat.makeRotationY(-a).setPosition(loc.x,h,loc.z)
      this.guide.setMatrixAt(this.guide.count++,mat)

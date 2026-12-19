@@ -313,6 +313,19 @@ void main(){
   float grout=step(.018,min(stone.x,stone.y));
   float grain=texture2D(uPaving,uv*.18).g;
   rgb*=mix(.59,.82+grain*.52,grout);rgb+=lamps*.58;
+ }else if(id==58){
+  vec2 p=uv;
+  float head=1.-smoothstep(.091,.106,length((p-vec2(.612,.48))*vec2(1.26,1.)));
+  float shoulders=(1.-smoothstep(.17,.205,length((p-vec2(.602,.207))*vec2(1.,.47))))*step(p.y,.379);
+  float seat=(1.-smoothstep(.096,.124,abs(p.x-.747)))*step(p.y,.418);
+  float frame=step(.039,abs(p.x-.077))*step(.023,abs(p.x-.913))*step(p.y,.912);
+  vec3 inside=mix(vec3(.05,.12,.16),vec3(.53,.63,.61),smoothstep(.065,.88,p.y));
+  inside*=.36+.64*night;
+  inside*=1.-.815*max(seat,max(shoulders,head));
+  inside+=vec3(1.,.87,.61)*step(.809,p.y)*(.25+.77*night);
+  vec3 reflection=skyColor(normalize(r+vec3(0.,.129,0.)));
+  rgb=mix(vec3(.044,.083,.104),inside*.6+reflection*(.142+.517*fres)+lamps*.264,frame);
+  rgb+=uLight*spec*.49;
  }else if(id==56||id==57){
   vec4 sign=texture2D(uWay,uv);
   if(sign.a<.36)discard;

@@ -2,6 +2,7 @@ import {abs,at,clamp,cos,dist,dist2,floor,heading,hypot,lerp,max,min,mix,offset,
 import {counter,stalls} from './food'
 import {airportVolumes} from './airfield'
 import {crosswalks,orchardFront} from './streets'
+import {platformVolumes} from './line'
 export const X=[-900,-705,-520,-350,-175,0,200,400,610,825,1020]
 export const Z=[-820,-635,-465,-290,-110,90,275,465,670,855]
 export const BAY={left:-148,right:583,top:-83,bottom:438}
@@ -243,6 +244,7 @@ export class World{
   this.building(43,-48,39,34,28,'landmark')
   for(const z of [-689,-760])this.building(727,z,96,49,18,'shed')
   airportVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
+  platformVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   for(const x of crosswalks)this.fixture(x,-465,7.82,62.5,14.91,8.44)
   this.building(875,-538,20,20,64,'landmark')
   for(const stall of stalls){

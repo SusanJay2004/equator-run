@@ -2,9 +2,11 @@ import {abs,at,clamp,cos,dist,dist2,heading,max,min,mix,offset,P,sin,TAU} from '
 import {World,water,island,BAY,hotelX,supertrees,wheel} from './world'
 import {Game,PointOfInterest} from './game'
 import {badges,Member} from './link'
+import {linePoints} from './line'
 const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
+ bus:['B','#c5f053'],
  garage:['G','#ff8660'],heli:['H','#e5e6ff'],tape:['♫','#ffcd68'],metro:['M','#f77287'],race:['⚑','#ff785a'],dock:['⚓','#73d8ff'],trap:['»','#ad93fa'],view:['◎','#a8dae3'],food:['食','#f7b06c'],hoops:['球','#ff9145']
 }
 const labels:[number,number,string,string][]=[
@@ -137,6 +139,11 @@ export class Navigator{
     ctx.fillStyle='#d6f2f4';ctx.shadowColor='#04111a';ctx.shadowBlur=4;ctx.font='bold '+clamp(10+size*14,11,17)+'px "Microsoft YaHei",sans-serif'
     ctx.fillText(cn,0,-6);ctx.fillStyle='#b0cbd6';ctx.font='600 9px "Space",sans-serif';ctx.fillText(en,0,8);ctx.restore()
    }
+  }
+  if(full&&this.filter==='bus'||g.job?.bus||g.ride){
+   path(ctx,linePoints,'#315320',5.8/scale)
+   path(ctx,linePoints,'#cdff6d',3.6/scale)
+   for(const bus of g.fleet.buses)disc(ctx,bus.x,bus.z,3.4/scale,'#d8ff62')
   }
   if(g.job?.sea||g.job?.rescue){
    const remaining=g.job.points.slice(g.job.index)

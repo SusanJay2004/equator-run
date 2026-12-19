@@ -16,7 +16,7 @@ export function packet(p:NetPose):NetPose{
  return {x:p.x,y:p.y,z:p.z,yaw:wrap(p.yaw),mode:p.mode,model:p.model,color:p.color,speed:p.speed}
 }
 export function validState(v:any):v is NetPose{
- return v&&carTypes.includes(v.mode)&&Number.isInteger(v.model)&&v.model>=0&&v.model<8&&Number.isInteger(v.color)&&v.color>=0&&v.color<12&&
+ return v&&carTypes.includes(v.mode)&&Number.isInteger(v.model)&&v.model>=0&&v.model<9&&Number.isInteger(v.color)&&v.color>=0&&v.color<12&&
    [v.x,v.y,v.z,v.yaw,v.speed].every(n=>typeof n==='number'&&Number.isFinite(n))&&
    Math.abs(v.x)<1600&&Math.abs(v.z)<1500&&v.y>=-3&&v.y<=400&&Math.abs(v.speed)<150
 }

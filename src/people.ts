@@ -9,6 +9,8 @@ import {luggage,passengerCount,visitor} from './passengers'
 import {hall} from './airfield'
 import {World} from './world'
 import {promenade,Walker} from './promenade'
+import type {Game} from './game'
+import {queueAtStops} from './commuters'
 
 const aqua=0x13747a,cream=0xf1e9cd,orange=0xff7825,ink=0x14242e,jeans=0x263140,sole=0xebdfc3,black=0x151522
 const skins=[0xd49167,0x85533c,0xa5613a,0xf1bc8d,0xbd7955,0xdc9e74]
@@ -157,6 +159,8 @@ function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,s
 export class People{
  private bags:T.InstancedMesh
  private grip=new T.Vector3()
+ private view=new T.Frustum()
+ private sphere=new T.Sphere(new T.Vector3(),3.9)
  private umbrellas:T.InstancedMesh
  private cases:T.InstancedMesh
  private matrix=new T.Matrix4()
@@ -209,10 +213,10 @@ export class People{
    this.groups.push(group)
   }
  }
- update(p:Driver,crowd:Pedestrian[],t:number,sport?:CourtSession,rain=0){
+ update(p:Driver,crowd:Pedestrian[],t:number,sport?:CourtSession,rain=0,game?:Game){
   for(const g of this.groups)for(const m of Object.values(g))m.count=0
   const foot=p.mode==='foot',eye=this.d.camera.position
-  const visible=foot&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
+  const visible=foot&&!game?.ride&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
   for(const m of this.hero)m.visible=visible
   if(visible){
    let i=0
@@ -235,10 +239,16 @@ export class People{
    this.count[style]++
   }
   const range=[62,91,127][this.d.quality],cam=this.d.camera.position
+  this.view.setFromProjectionMatrix(this.matrix.multiplyMatrices(this.d.camera.projectionMatrix,this.d.camera.matrixWorldInverse))
+  const hidden=(p:{x:number;z:number},h:number)=>{
+   if(dist2(p,cam)<13**2)return false
+   this.sphere.center.set(p.x,h+.86,p.z)
+   return !this.view.intersectsSphere(this.sphere)
+  }
   this.cases.count=0
   if(dist2(hall,cam)<(range+118)**2)for(let i=0;i<passengerCount;i++){
    const a=visitor(i,t)
-   if(dist2(a,cam)>range*range||dist2(a,cam)<2.61||dist2(a,p)<(foot?.5:4.66))continue
+   if(dist2(a,cam)>range*range||dist2(a,cam)<2.61||dist2(a,p)<(foot?.5:4.66)||hidden(a,.17))continue
    const style=i%4,g=this.groups[style]
    this.tint.setRGB(...color(outfits[a.skin]))
    pose(a.x,.178,a.z,a.yaw,a.size,a.step,a.speed,false,t+i,(name,m)=>{
@@ -260,7 +270,7 @@ export class People{
   if(this.cases.instanceColor)this.cases.instanceColor.needsUpdate=true
   this.bags.count=0
   const show=(a:Walker)=>{
-   if(dist2(a,cam)>range*range||dist2(a,cam)<2.9||abs(a.y-p.y)<2&&dist2(a,p)<(foot?.36:3.8))return
+   if(dist2(a,cam)>range*range||dist2(a,cam)<2.9||abs(a.y-p.y)<2&&dist2(a,p)<(foot?.36:3.8)||hidden(a,a.y))return
    const style=a.skin%4,g=this.groups[style]
    if(this.count[style]>=90)return
    this.tint.setRGB(...color(outfits[a.skin]))
@@ -291,6 +301,7 @@ export class People{
   }
   for(const a of crowd)show(a)
   promenade(this.world,cam,range,t,show)
+  if(game&&!game.online)queueAtStops(game,cam,range,show)
   this.bags.visible=!!this.bags.count
   this.bags.instanceMatrix.needsUpdate=true
   if(this.bags.instanceColor)this.bags.instanceColor.needsUpdate=true

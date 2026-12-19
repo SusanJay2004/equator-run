@@ -1,6 +1,7 @@
 import {abs,at,clamp,cos,decay,dist,dist2,heading,hypot,lerp,max,min,mix,offset,P,Pose,RNG,sin,smooth,turn,wrap} from './math'
 import {Block,Edge,green,height,Node,other,roadPose,World} from './world'
 import {CarPose,Driver,modelRadius} from './vehicles'
+import {bodyOffsets,coachModel} from './line'
 
 export interface TrafficCar extends CarPose{
  wheel:number;braking:boolean;bend:number
@@ -101,7 +102,7 @@ export class Traffic{
     a.from=n;a.e=a.next;a.s-=e.length;a.next=this.choose(a.e,other(a.e,n))
    }
    Object.assign(a,carPosition(a))
-   if(!far&&p.mode==='car'&&dist2(a,p)<23&&abs(a.y-p.y)<1.8){
+   if(!far&&p.mode==='car'&&dist2(a,p)<(p.bus?90:23)&&abs(a.y-p.y)<1.8){
     const v=resolveVehicle(p,a,a.speed)
     // A single collision can last many ticks. Reapplying the stop on every
     // tick used to permanently pin cross traffic against a car's bonnet.
@@ -167,7 +168,7 @@ export class Traffic{
 export function resolveVehicle(p:Driver,a:CarPose,speed:number){
  const radius=p.radius+modelRadius(a.model)
  let deepest=0,nx=0,nz=0
- for(const i of [-1,1])for(const j of (p.mode==='foot'?[0]:[-1,1])){
+ for(const i of (a.model===coachModel?bodyOffsets:[-1,1]))for(const j of (p.bus?bodyOffsets:p.mode==='foot'?[0]:[-1,1])){
   const dx=a.x+sin(a.yaw)*i-p.x-sin(p.yaw)*j,dz=a.z-cos(a.yaw)*i-p.z+cos(p.yaw)*j
   const d=hypot(dx,dz)||.001
   if(radius-d>deepest){deepest=radius-d;nx=dx/d;nz=dz/d}

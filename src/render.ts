@@ -26,6 +26,9 @@ export class Display{
  uniforms:any
  private mirrorCam=new T.PerspectiveCamera()
  private lastMirror=-100
+ private lastShadow=-100
+ private shadowTarget=new T.Vector3()
+ private shadowSun=new T.Vector3()
  private reflectPos=new T.Vector3()
  private reflectRot=new T.Quaternion()
  private reflectHeight=NaN
@@ -81,7 +84,7 @@ export class Display{
   this.resize()
  }
  resize(quality:Quality=this.quality,scale=this.scale){
-  this.quality=quality;this.scale=scale;this.lastMirror=-100
+  this.quality=quality;this.scale=scale;this.lastMirror=this.lastShadow=-100
   const cw=innerWidth,ch=innerHeight
   const ratio=min(devicePixelRatio,Math.sqrt([.84,1.64,2.85][quality]*1e6/(cw*ch)))*scale
   this.width=Math.max(2,Math.round(cw*ratio));this.height=Math.max(2,Math.round(ch*ratio))
@@ -106,7 +109,7 @@ export class Display{
   u.uZenith.value.copy(tint(0x061127)).lerp(tint(0x2886bb),day).lerp(tint(0x164371),dusk).lerp(tint(day>.4?0x3e536c:0x081427),r*.87)
   u.uTime.value=state.time;u.uWet.value=state.wet;u.uRain.value=r;u.uFlash.value=state.flash
   u.uFog.value=this.quality===0?1.36:1
-  u.uCar.value.set(p.x,p.mode==='foot'?p.y+40:p.y,p.z)
+  u.uCar.value.set(p.x+(p.bus?3.68*sin(p.yaw):0),p.mode==='foot'?p.y+40:p.y,p.z-(p.bus?3.68*cos(p.yaw):0))
   u.uDownwash.value=p.mode==='heli'?1-smooth(11,45,p.y):0
   u.uHeading.value.set(sin(p.yaw),0,-cos(p.yaw))
   u.uBrake.value=state.braking;u.uBoost.value=state.boost;u.uAlert.value=state.alert
@@ -119,9 +122,16 @@ export class Display{
   const u=this.uniforms,cam=this.sunCam,r=this.renderer,scene=this.scene
   // Night street lights use the static irradiance map. When there is no
   // directional light left, its depth pass cannot change any surface.
-  u.uShadows.value=this.quality&&(.58*u.uDay.value+.19*u.uDusk.value)>.034?1:0
+  const high=this.quality===2,key=(.58*u.uDay.value+.19*u.uDusk.value)*(1-.66*u.uRain.value)
+  u.uShadows.value=this.quality&&key>(high?.065:.124)?1:0
   if(!u.uShadows.value)return
-  if(this.quality===2)cam.layers.enable(SHADE)
+  const age=this.frames-this.lastShadow
+  const moved=(p.x-this.shadowTarget.x)**2+(p.y-this.shadowTarget.y)**2+(p.z-this.shadowTarget.z)**2
+  const skip=high?(key>.28?2:3):(key>.28?3:4)
+  if(age<skip&&moved<(high?.734:2.1)&&this.shadowSun.distanceToSquared(u.uSun.value)<.000011)return
+  this.lastShadow=this.frames
+  this.shadowTarget.set(p.x,p.y,p.z);this.shadowSun.copy(u.uSun.value)
+  if(high)cam.layers.enable(SHADE)
   else cam.layers.disable(SHADE)
   const dir=this.tmp.copy(u.uSun.value)
   dir.y=max(.54,dir.y);dir.normalize()
@@ -133,7 +143,7 @@ export class Display{
  }
  private mirror(p:Driver){
   const r=this.renderer,cam=this.camera,mirror=this.mirrorCam,u=this.uniforms
-  const h=p.mode==='boat'||p.y>1.6?-1.7:0
+  const h=p.mode==='boat'||p.y>1.6&&p.mode!=='foot'?-1.7:0
   u.uMirrorOn.value=this.quality>0&&cam.position.y>h+.05?1:0
   if(u.uMirrorOn.value===0)return
   // Reuse the previous projected image for slow movement. The exact view

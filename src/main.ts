@@ -253,6 +253,11 @@ class Application{
    return
   }
   if(a==='story'||a==='free'||a==='challenges'){this.start(a);return}
+  if(id==='board'){
+   if(g.board(n)){this.hud.clearDialogue();this.resume();this.process()}
+   return
+  }
+  if(id==='alight'){g.alight();this.resume();this.process();return}
   if(a==='mute'){
    this.audio.muted=!this.audio.muted
    const b=el('topButtons').querySelector<HTMLElement>('[data-action="mute"]')!
@@ -378,7 +383,10 @@ class Application{
   this.syncTouch();this.storage.setOptions(o)
  }
  private drag(dx:number,dy:number){
-  if(this.state==='play')this.city?.cam.orbit(dx,dy)
+  if(this.state==='play'&&this.g.ride){
+   this.g.ride.look=clamp(this.g.ride.look+dx*.0037,-1.42,1.42)
+   this.g.ride.tilt=clamp(this.g.ride.tilt+dy*.0029,-.63,.54)
+  }else if(this.state==='play')this.city?.cam.orbit(dx,dy)
   if(this.state==='photo')this.director?.drag(dx,dy)
   if(this.state==='garage')this.ui.yaw+=dx*.009
  }
@@ -455,18 +463,23 @@ class Application{
   if(k==='KeyP'){this.photo();return}
   if(k==='KeyG'){this.garage();return}
   if(k==='KeyF')g.toggleVehicle()
-  if(k==='KeyX'&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.p.crouch=!g.p.crouch
+  if(k==='KeyX'&&!g.ride&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.p.crouch=!g.p.crouch
   if(k==='KeyJ')g.pulse()
   if(k==='KeyE'&&g.p.mode!=='heli')g.use()
   if(k==='KeyR')g.reset()
   if(k==='KeyH'){g.sound('horn');this.net.wave()}
   if(k==='KeyN')this.radio()
   if(k==='KeyV'){
+   if(g.ride){
+    const ride=g.ride
+    ride.view=(ride.view+1)%3;ride.look=0;ride.tilt=0
+    g.notice(['上层前排','上层侧窗','车外视角'][ride.view]);return
+   }
    c.cam.view=(c.cam.view+1)%(g.p.mode==='car'||g.p.mode==='boat'?3:2)
    c.cam.lookTime=0;g.notice(['跟随视角','远景视角','驾驶视角'][c.cam.view])
   }
   if(k==='KeyZ'&&g.inRun)g.notice('此时不能回溯','挑战和追逐期间暂停回溯')
-  if(k==='Space'&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.sound('jump')
+  if(k==='Space'&&!g.ride&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.sound('jump')
   this.process()
  }
  private process(){
@@ -512,7 +525,7 @@ class Application{
    show('hud',false);show('controls',false)
   }else if(this.prefs.hud)this.hud.update(g,city,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
-  const touchMode=g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode
+  const touchMode=g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode
   if(this.lastMode!==touchMode){this.lastMode=touchMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball,!!g.job?.rescue)}
   this.frames++
  }
