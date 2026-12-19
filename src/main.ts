@@ -22,6 +22,7 @@ import {sparKeys} from './spar'
 import {SparHUD} from './sparHUD'
 import {BayHUD,still} from './bayHUD'
 import {BayShow,bayKeys,decodeBay} from './bay'
+import {railViews} from './rail'
 
 type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'
 type Dialog=Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'
@@ -370,6 +371,11 @@ class Application{
   if(a==='unpin'){g.routeTo(null);ui.map.selection=null;ui.mapInfo();return}
   if(a==='warp'&&g.waypoint){if(g.arrive(g.waypoint))this.resume();return}
   if(id==='travel'){if(g.travel(n))this.resume();return}
+  if(id==='platform'||id==='east'||id==='west'){
+   if(g.platform(n,id==='platform'?undefined:id==='east'?1:-1)){this.hud.clearDialogue();this.resume();this.process()}
+   return
+  }
+  if(id==='street'){g.street();this.resume();this.process();return}
   if(id==='food'&&stalls[n]){
    if(g.inRun){ui.info('先结束当前挑战，再去逛夜市。');return}
    ui.drawTab('atlas');g.routeTo(stalls[n]);ui.map.filter='food';ui.map.focus(stalls[n])
@@ -440,9 +446,10 @@ class Application{
   this.syncTouch();this.storage.setOptions(o)
  }
  private drag(dx:number,dy:number){
-  if(this.state==='play'&&this.g.ride){
-   this.g.ride.look=clamp(this.g.ride.look+dx*.0037,-1.42,1.42)
-   this.g.ride.tilt=clamp(this.g.ride.tilt+dy*.0029,-.63,.54)
+  const seat=this.g.rail?.aboard?this.g.rail:this.g.ride
+  if(this.state==='play'&&seat){
+   seat.look=clamp(seat.look+dx*.0037,-1.42,1.42)
+   seat.tilt=clamp(seat.tilt+dy*.0029,-.63,.54)
   }else if(this.state==='play')this.city?.cam.orbit(dx,dy)
   if(this.state==='photo')this.director?.drag(dx,dy)
   if(this.state==='garage')this.ui.yaw+=dx*.009
@@ -533,13 +540,19 @@ class Application{
   if(k==='KeyP'){this.photo();return}
   if(k==='KeyG'){this.garage();return}
   if(k==='KeyF')g.toggleVehicle()
-  if(k==='KeyX'&&!g.ride&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.p.crouch=!g.p.crouch
+  if(k==='KeyX'&&g.rail)g.waitForTrain()
+  else if(k==='KeyX'&&!g.ride&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.p.crouch=!g.p.crouch
   if(k==='KeyJ')g.pulse()
   if(k==='KeyE'&&g.p.mode!=='heli')g.use()
   if(k==='KeyR')g.reset()
   if(k==='KeyH'){g.sound('horn');this.net.wave()}
   if(k==='KeyN')this.radio()
   if(k==='KeyV'){
+   if(g.rail?.aboard){
+    const a=g.rail
+    a.view=(a.view+1)%railViews.length;a.look=a.tilt=0
+    g.notice(railViews[a.view]+'视角');return
+   }
    if(g.flight){
     g.flight.firstPerson=!g.flight.firstPerson
     g.notice(g.flight.firstPerson?'头盔视角':'跟随视角');return
@@ -553,7 +566,7 @@ class Application{
    c.cam.lookTime=0;g.notice(['跟随视角','远景视角',g.p.bike?'头盔视角':'驾驶视角'][c.cam.view])
   }
   if(k==='KeyZ'&&g.inRun)g.notice('此时不能回溯','挑战和追逐期间暂停回溯')
-  if(k==='Space'&&!g.flight&&!g.ride&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.sound('jump')
+  if(k==='Space'&&!g.flight&&!g.ride&&!g.rail?.aboard&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.sound('jump')
   this.process()
  }
  private process(){
@@ -607,7 +620,7 @@ class Application{
    show('hud',false);show('controls',false)
   }else if(this.prefs.hud)this.hud.update(g,city,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
-  const touchMode=g.flight?(g.flight.opened?'chute':'flight'):p.deck|| (g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':p.bike?'bike':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode)
+  const touchMode=g.rail?'rail'+[g.rail.aboard,g.rail.waiting,g.rail.request].join():g.flight?(g.flight.opened?'chute':'flight'):p.deck|| (g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':p.bike?'bike':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode)
   if(this.lastMode!==touchMode){this.lastMode=touchMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball,!!g.job?.rescue)}
   this.frames++
  }

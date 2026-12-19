@@ -4,6 +4,7 @@ import {abs,at,clamp,clock,dist,fmtTime,max,meters,min,pad,round} from './math'
 import {Game,JobId,Panel,PointOfInterest,upgrade} from './game'
 import {Navigator} from './map'
 import {stamps} from './quay'
+import {direction,nearStation,goesFrom,railNames,railOrder,serviceFor,destination,incoming} from './rail'
 import {cast,chapters,tapes,tapeLines,challenges,activities,finales} from './content'
 import {cars,paint,modelsForSale} from './vehicles'
 import {districtNames,stations,World} from './world'
@@ -33,6 +34,7 @@ function range(id:string,name:string,value:number){
  return '<label class="setting"><span>'+name+'</span><input type="range" data-setting="'+id+'" value="'+round(value*100)+'" min="0" max="100"></label>'
 }
 export const howTo:[string,string[][]][]=[
+ ['地铁',[['M','选择地铁站，登上站台'],['E','排队候车或预约下车'],['X','快进到列车开门'],['F','在中途站换方向'],['V','前窗、靠窗、车厢、车外'],['R','返回街道']]],
  ['滨海来信',[['1–4','燃放并记录烟花'],['T','写寄语，预览第四幕'],['C','复制演出链接给朋友'],['← →','前后切幕'],['V','岸边 / 航拍 / 水面'],['Enter','暂停或继续'],['R','重播'],['H','隐藏按钮'],['P','保存无界面照片'],['Esc','返回栈道']]],
  ['双层巴士',[['M','选择「巴士」查看 12 站环线'],['Tab','乌节西上车 / 36 路当班'],['V','前排、侧窗、车外视角'],['E','乘客按铃，再按可取消'],['R','乘客返回上一站'],['E','司机停进黄框后开门'],['S','平稳制动，避免急刹']]],
  ['驾驶与步行',[['W S','油门 / 制动 / 倒车'],['A D','转向 / 左右移动'],['Shift','氮气加速 / 奔跑'],['Space','手刹 / 跳跃'],['F','上车或下车，低于 35 km/h'],['E','设施互动 / 上船 / 靠岸'],['R','道路复位 / 呼叫座驾'],['H','鸣笛'],['Z','短时回溯 · 自由驾驶'],['X','步行时切换潜行'],['W X','摩托起步抬前轮，腾空按 X 做特技'],['J','西港暗线 · 脉冲压制巡逻机']]],
@@ -117,6 +119,8 @@ export class Panels{
     (a?.kind==='bus'?'<p>36 路环线　·　12 个站<br>上层前排观景，E 按铃下车。</p>'+button('board-'+a.id,'在此站上车','play','primary',g.inRun):'')+
     (a?.kind==='lift'?'<p>'+(a.id?'步行探索七棵超级树':'在 181 米的高空游泳')+'，按 R 下楼。</p>'+button('lift-'+a.id,'直达观景台','play','primary',g.inRun):'')+
     (a?.kind==='gallery'?button('gallery','去看我的摄影展','camera','primary',g.inRun):'')+
+    (a?.kind==='metro'?'<p>'+stations[a.id].code+'　'+railNames[stations[a.id].line]+'<br>'+stations[a.id].english+'</p>'+this.platforms(a.id):'')+
+    (g.rail?button('street','地铁出站','back','secondary'):'')+
     (g.p.deck?button('descend','乘电梯下楼','back','secondary'):'')+
     (g.ride?button('alight','返回上一站下车','back','secondary'):'')+
     (a?.kind==='food'?'<div class="dishPin">'+dish(a.id)+'<p>'+stalls[a.id].dish+'<br>走到摊前按 E</p></div>':'')+
@@ -155,6 +159,9 @@ export class Panels{
    section('双层巴士　·　观光','LINE 36')+
    '<div class="models">'+(g.ride?button('alight','返回上一站下车','back','secondary'):button('board-0','乌节西上车','play','secondary',g.inRun)+button('board-3','小印度上车','play','secondary',g.inRun)+button('board-6','花园市集上车','play','secondary',g.inRun))+'</div>'+
    '<p class="fine">12 个站循环运行。V 切换前排、侧窗和车外视角。按 E 预约下车，R 立刻回到上个车站。地图可选任意巴士站上车。你已作为司机运送 '+a.riders+' 名乘客。</p>'+
+   section('高架地铁　·　观光','ISLAND TRANSIT')+
+   (g.rail?button('street','地铁出站','back','secondary'):this.railDiagram('platform'))+
+   '<p class="fine">选站进入站台，按 E 排队，或按 X 快进上车。V 在前窗、靠窗、车厢和车外之间切换。E 预约下车，R 出站。中途站按 F 换向。</p>'+
    section('组屋球场　'+courts.filter((s,i)=>a.baskets[i]>=s.goal).length+' / 3','SHOOTAROUND')+
    '<div class="courtGrid">'+courts.map((s,i)=>'<button class="hoopCard" data-action="hoop-'+i+'"><small>'+s.label+'　/　'+cash(s.reward)+'</small><strong>'+s.name+'</strong><span>目标 '+s.goal+' 分　·　最佳 '+a.baskets[i]+' 分</span></button>').join('')+'</div>'+
    '<p class="fine">每场 10 投。A / D 把方向调进绿区，按住空格蓄力，指针进入金区时松开。也可按两次 E。三场达标加奖 S$ 1,500。</p>'+
@@ -217,6 +224,18 @@ export class Panels{
    '<div class="spread tuneRow"><div><b>动力套件　Lv. '+(this.tune+1)+'</b><small>'+(this.tune===3?'满级':'下一级　'+cash(upgrade(this.tune)))+'</small></div><div class="hgroup">'+button('tuneDown','', 'minus','iconbtn',this.tune<=p.tune[this.car],'降低升级等级')+button('tuneUp','','plus','iconbtn',this.tune>=3,'添加升级')+'</div></div>'+
    button('buy',fee>p.money?'余额不足　'+cash(fee):fee?'确认购买　'+cash(fee):'整备并驾驶','key','primary',fee>p.money)+'</aside>'
  }
+ private railDiagram(id:string){
+  return railOrder.map((ids,index)=>'<div class="metroLine line'+index+'">'+ids.map(i=>
+   '<button type="button" data-action="'+id+'-'+i+'" '+(this.g.inRun?'disabled':'')+'><b>'+stations[i].code+'</b><i></i>'+stations[i].name+'</button>').join('')+'</div>').join('')
+ }
+ private platforms(id:number){
+  const primary=direction(id)
+  return '<div class="railBtns">'+([primary,primary===1?-1:1] as const).map(dir=>{
+   if(!goesFrom(id,dir))return ''
+   const route=serviceFor(id,dir),s=incoming(route,id,this.g.railTime)
+   return button((dir===1?'east-':'west-')+id,'上站台 · 往'+destination(route)+'　'+(s.wait<.1?'开门中':Math.ceil(s.wait)+'s'),'play','secondary',this.g.inRun)
+  }).join('')+'</div>'
+ }
  modal(panel:Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'){
   const g=this.g,a=g.profile,r=g.result
   if(panel==='stall'&&g.kitchen){this.kitchen(g.kitchen);return}
@@ -232,7 +251,11 @@ export class Panels{
    const f=finales[a.ending]
    content=section(f.name,'FINALE 0'+(a.ending+1))+'<div class="storyHead"><div class="portrait" style="background-position:'+portrait(f.voice[0])+'"></div><div><b>'+cast[f.voice[0]]+'</b><p>'+f.voice[1]+'</p></div></div><p>'+f.detail+'</p>'+chip('结局奖励 + '+cash(f.reward))+button('resume','回到城市','compass','primary')+button('collection','查看档案','trophy','simple')
   }
-  if(panel==='metro')content=section('选择到达站','MARINA LINE')+'<p>出站后按 R 即可呼叫座驾。</p><div class="models">'+stations.map((s,i)=>button('travel-'+i,s.name,'pin','secondary')).join('')+'</div>'+button('resume','步行离开','back','simple')
+  if(panel==='metro'){
+   const id=nearStation(g.p),p=stations[id]
+   if(p)content=section(p.code+'　'+p.name+'站',railNames[p.line]+' / '+p.english.toUpperCase())+this.platforms(id)
+   content+='<p>按 E 候车或 X 快进上车，V 换视角，R 出站。也可以在下面选站直接到达。</p>'+this.railDiagram('travel')+button('resume','返回街道','back','simple')
+  }
   if(panel==='retry'||panel==='result')content=section(r.name,panel==='retry'?'RETRY':r.win?'COMPLETE':'CHALLENGE')+'<p>'+r.copy+'</p>'+(r.pay?chip('奖金 + '+cash(r.pay)):'')+button(panel==='retry'?'retryStage':'again',panel==='retry'?'重试本段':'再来一次','retry','primary')+button(panel==='retry'?'stopStory':'resume','自由漫游','compass','secondary')+button('jobs','任务列表','flag','simple')
   if(panel==='confirmReplay')content=section('重玩故事','REPLAY')+'<p>主线将回到第一章。车库、现金、成就和个人纪录会保留。</p>'+button('replayOK','从第一章开始','play','primary')+button('jobs','取消','back')
   if(panel==='importOK')content=section('使用导入的进度？','SAVE DATA')+'<p>将替换此浏览器的现有进度。你可以先返回设置导出备份。</p>'+button('loadOK','使用导入存档','save','primary')+button('options','取消','back')
@@ -273,7 +296,7 @@ export class Panels{
   el('controls').innerHTML='<div class="touchTop">'+button('menu','','pause','touch')+button('atlas','','map','touch')+button('photo','','camera','touch')+button('jobs','','flag','touch')+act('KeyV','视角')+'</div><div class="touchLeft">'+act('KeyX','潜行')+act('KeyJ','脉冲')+act('KeyA','', 'back')+act('KeyD','','next')+'</div><div class="touchRight">'+act('KeyE','互动')+act('KeyF','上下车')+act('KeyR','','retry')+act('Space','手刹')+act('ShiftLeft','','bolt')+act('KeyS','刹车')+act('KeyW','油门')+'</div>'
  }
  touch(mode:string,stealth=false,sport=false,rescue=false){
-  const ride=!!this.g.ride,bus=!!this.g.job?.bus
+  const rail=this.g.rail,ride=!!this.g.ride||!!rail?.aboard,bus=!!this.g.job?.bus
   const fly=this.g.flight,deck=this.g.p.deck
   el('controls').classList.toggle('flight',!!fly)
   el('controls').classList.toggle('passenger',ride)
@@ -289,5 +312,9 @@ export class Panels{
   txt('KeyW',fly?(fly.opened?'前进':'俯冲'):mode==='foot'||mode==='heli'?'前进':'油门');txt('KeyS',fly?(fly.opened?'减速':'抬头'):mode==='foot'||mode==='heli'?'后退':'制动')
   txt('KeyE',ride?(this.g.ride?.canExit?'下车':this.g.ride?.requested?'取消':'按铃'):bus?'开门':sport?'点投':mode==='heli'?'下降':'互动')
   txt('KeyV',ride?'换座':'视角')
+  if(rail){
+   txt('KeyF','换向');txt('KeyX','快进')
+   txt('KeyE',rail.aboard?(rail.request?'取消':'下车'):rail.waiting?'取消':'候车')
+  }
  }
 }

@@ -3,14 +3,16 @@ import {UV} from './geometry'
 import {businesses} from './retail'
 import {plate,roads} from './streets'
 import {stops} from './line'
+import {stations,railOrder,railNames} from './rail'
+const rows=24
 export const wordmarkUV=(n:number):UV=>{
- const x=n%4*.25,y=1-Math.floor(n/4)/16
- return [x+.001,y-.0615,x+.249,y-.001]
+ const x=n%4*.25,y=1-Math.floor(n/4)/rows
+ return [x+.001,y-.984/rows,x+.249,y-.016/rows]
 }
 export const centerNames=['ORRIS','PALM & CO.','HÉLIO','C I R R U S','BANYAN','SKY LANE','NORI','L A G O','SOLSTICE','LEONIE']
 export function wayfinding(){
  const c=document.createElement('canvas')
- c.width=c.height=2048
+ c.width=2048;c.height=rows*128
  const g=c.getContext('2d')!
  g.textAlign='center';g.textBaseline='middle'
  const rect=(ink:string,x=0,y=0,w=512,h=128)=>{g.fillStyle=ink;g.fillRect(x,y,w,h)}
@@ -55,5 +57,48 @@ export function wayfinding(){
  })
  tile(54,()=>{rect('#f3c653');word('SG  1706  E',256,71,105,474,'#171f1f','Barlow Condensed')})
  tile(55,()=>{rect('#e8f3cd');word('E Q U A T O R',256,46,62,457,'#162526');word('SINGAPORE  •  TRANSIT',256,101,30,446,'#162526')})
+ const navy='#15282e',warm='#fff5dc',colors=['#007957','#c74515']
+ for(const s of stations){
+  tile(56+s.id,()=>{
+   rect(navy);rect(colors[s.line],8,8,119,112)
+   word(s.code,68,67,55,109)
+   word(s.english,315,51,52,345)
+   word(s.name.split('').join(' '),315,102,32,360,'#ffebba')
+  })
+  tile(66+s.id,()=>{
+   rect(navy);rect(colors[s.line],0,97,512,31)
+   word(s.name,261,49,74,489)
+   word(s.code+'    '+s.english.toUpperCase(),256,114,24,485)
+  })
+ }
+ for(let i=0;i<2;i++){
+  tile(76+i,()=>{
+   rect('#c1c6b7')
+   word((i?'COAST LINE':'EQUATOR LINE')+'      '+railNames[i],256,19,24,492,colors[i])
+   rect(colors[i],51,57,410,10)
+   railOrder[i].forEach((id,j)=>{
+    const p=stations[id],x=51+j*102.5
+    g.fillStyle=colors[i];g.beginPath();g.arc(x,61,12,0,Math.PI*2);g.fill()
+    g.fillStyle=warm;g.beginPath();g.arc(x,61,6,0,Math.PI*2);g.fill()
+    word(p.code,x,42,16,96,navy);word(p.name,x,91,24,96,navy)
+    word(p.english,x,115,16,96,navy)
+   })
+  })
+ }
+ for(const [i,id] of [2,0,5,4].entries()){
+  const s=stations[id]
+  tile(78+i,()=>{
+   rect('#0c181d');rect(colors[s.line],6,8,72,112)
+   word(String(i%2+1),42,70,82,60)
+   word('to   '+s.english,289,44,54,392,'#ffcd7a')
+   word('开往 '+s.name+'   •   '+railNames[s.line],289,100,33,390,'#ffce71')
+  })
+ }
+ tile(82,()=>{rect('#122128');word('EXIT     出 站',216,60,65,380);rect('#fbc929',413,16,90,96);word('A',457,66,72,74,navy)})
+ tile(83,()=>{rect('#0a1e29');word('MRT     地 铁',247,53,74,482);word('TRAINS     •     LIFT     /     电 梯',256,105,24,480,'#ffce63')})
+ tile(84,()=>{rect('#fee4c3');word('Mind the gap',256,46,63,494,'#d8432e');word('请 注 意 月 台 空 隙',256,101,29,448,navy)})
+ tile(85,()=>{rect('#c33a23');word('PRIORITY    优先座',256,53,57,459);word('Please   give   up   this   seat',256,101,27,428)})
+ tile(86,()=>{rect('#103647');word('M A R E A',256,50,66,478,'#8cebe2','Georgia');word('S I N G A P O R E     /     都 市 捷 运',256,101,22,464)})
+ tile(87,()=>{rect('#17293a');word('TICKETS  /  车票',256,46,51,487);word('TOP   UP     •     ASSISTANCE',256,98,30,468,'#5cdabe')})
  const m=new T.CanvasTexture(c);m.anisotropy=5;return m
 }

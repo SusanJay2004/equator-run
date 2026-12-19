@@ -264,3 +264,15 @@ input:focus-visible+.switch{outline:2px solid var(--gold)}
  .touching #mission{max-width:52vw;padding-right:9px}
  .touching #zone{display:none}.touching #target{max-width:48%}
 }
+.metroLine{--lineColor:#52ddad;display:flex;margin:1.05em 0 1.38em}
+.metroLine.line1{--lineColor:#ff9a61}
+.metroLine button{display:flex;flex:1;min-width:0;flex-direction:column;gap:.33em;text-align:center;font-size:clamp(11px,.94vw,17px);color:var(--paper)}
+.metroLine button b{color:var(--lineColor);font-size:.85em;letter-spacing:.07em}
+.metroLine button i{position:relative;height:.37em;width:100%;display:block;background:var(--lineColor);margin:.34em 0}
+.metroLine button:first-child i{background:linear-gradient(90deg,transparent 50%,var(--lineColor) 50%)}
+.metroLine button:last-child i{background:linear-gradient(90deg,var(--lineColor) 50%,transparent 50%)}
+.metroLine button i:after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:.68em;height:.68em;border-radius:50%;background:#0f202e;border:3px solid var(--lineColor)}
+.metroLine button:hover i:after{background:var(--paper)}
+.metroLine button:hover{color:var(--lineColor)}
+.railBtns{display:flex;gap:.6em;flex-wrap:wrap;margin:.89em 0}
+.railBtns button{font-size:.9em;flex-grow:1}

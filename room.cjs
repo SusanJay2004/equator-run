@@ -4379,6 +4379,62 @@ function quayVolumes(add) {
   for (const a of cafes) add(a.x, a.z, 2.886, 2.834, 2.798);
 }
 
+// src/rail.ts
+var halfGauge = 2.26;
+var dwell = 7.7;
+var depots = [-915, 991];
+var plans = [
+  ["牛车水", "Chinatown", -520, 0],
+  ["滨海湾", "Marina Bay", 200, 0],
+  ["樟宜", "Changi", 825, 0],
+  ["丹戎巴葛", "Tanjong Pagar", -520, 1],
+  ["花柏山", "Mount Faber", -832, 1],
+  ["东海岸", "East Coast", 825, 1],
+  ["克拉码头", "Clarke Quay", -175, 0],
+  ["海湾花园", "Bay Gardens", 610, 0],
+  ["珊顿道", "Shenton Way", -175, 1],
+  ["马林百列", "Marine Parade", 400, 1]
+];
+var railOrder = [[0, 6, 1, 7, 2], [4, 3, 8, 9, 5]];
+var stations = plans.map(([name, english, cx, line], id) => {
+  const code = (line ? "C" : "E") + "0" + (1 + railOrder[line].indexOf(id));
+  const cz = line ? 670 : -290;
+  return { name, english, code, cx, cz, line, id, x: cx + 19.38, z: cz + 12.854 };
+});
+var exits = stations.flatMap((p) => [-1, 1].map((side) => ({ side, x: p.cx + 24.13, z: p.cz + side * 13.137, id: p.id })));
+function railFixtures(add) {
+  for (const p of exits) add(p.x, p.z, 4.31, 3.23, 20.87);
+  for (const { cx, cz } of stations) {
+    add(cx, cz, 72.4, 20.89, 22.411, 11.48);
+    for (const s of [-1, 1]) add(cx + 24.22, cz + s * 11.616, 10, 4.82, 20.231, 13.321);
+  }
+  for (const z of [-290, 670]) add(48, z, 2014, 8.95, 18.86, 13.47);
+}
+function plan(id) {
+  const line = id >> 1, dir = id % 2 === 0 ? 1 : -1;
+  const order2 = railOrder[line].slice();
+  if (dir < 0) order2.reverse();
+  const xs = order2.map((i) => stations[i].cx);
+  if (dir === 1) {
+    xs.unshift(depots[0]);
+    xs.push(depots[1]);
+  } else {
+    xs.unshift(depots[1]);
+    xs.push(depots[0]);
+  }
+  let start = 0;
+  const legs = xs.slice(1).map((b, i) => {
+    const a = xs[i], d = abs(a - b), accel = 3.1, peak = min(25.55, Math.sqrt(d * accel));
+    const ramp = peak / accel, arrive = start + d / peak + ramp;
+    const leg2 = { a, b, start, arrive, accel, peak, ramp };
+    start = arrive + dwell;
+    return leg2;
+  });
+  const z = (line ? 670 : -290) - dir * halfGauge;
+  return { id, dir, line, phase: [3, 11, 17, 6][id], order: order2, legs, end: legs.at(-1).arrive, z };
+}
+var services = [0, 1, 2, 3].map(plan);
+
 // src/world.ts
 var X = [-900, -705, -520, -350, -175, 0, 200, 400, 610, 825, 1020];
 var Z = [-820, -635, -465, -290, -110, 90, 275, 465, 670, 855];
@@ -4398,14 +4454,6 @@ var docks = [
 ];
 var garages = [at(30, 465), at(-705, -110), at(825, -465), at(-350, 855)];
 var helipads = [at(934, -723), at(-810, 763), at(512, 758)];
-var stations = [
-  { name: "牛车水", ...at(-520, -274) },
-  { name: "滨海湾", ...at(200, -274) },
-  { name: "樟宜", ...at(825, -274) },
-  { name: "丹戎巴葛", ...at(-520, 687) },
-  { name: "花柏山", ...at(-883, 687) },
-  { name: "东海岸", ...at(825, 687) }
-];
 var ramps = [
   { x: 513, z: 470, yaw: Math.PI / 2 },
   { x: -895, z: -390, yaw: 0 },
@@ -4647,6 +4695,7 @@ var World = class {
     this.building(wheel.x, wheel.z, 58, 15, 12, "landmark");
     galleryVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     quayVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
+    railFixtures((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     dockVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     for (const z of [-689, -760]) this.building(727, z, 96, 49, 18, "shed");
     airportVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));

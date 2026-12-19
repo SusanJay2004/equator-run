@@ -145,6 +145,8 @@
 #hud.inCar #talk{bottom:34%;font-size:.95em}
 #hud.inCar #hint{display:none}
 #hud.inCar #interact{bottom:32%;left:80%;white-space:nowrap}
+#hud.railCab #interact{bottom:9.3%;white-space:nowrap;padding:.33em .95em}
+@media(max-height:500px){#hud.railCab #interact{bottom:4.1%}}
 #hud.inCar:before{opacity:.4}
 #hud.inCar #nav{left:auto;right:var(--edge);transform:scale(.71);transform-origin:right bottom}
 #notice{right:var(--edge);top:34%;display:flex;flex-direction:column;align-items:flex-end;text-align:right;max-width:27vw;padding:8px 13px;background:linear-gradient(90deg,transparent,#041724ae);border-right:2px solid var(--sea)}

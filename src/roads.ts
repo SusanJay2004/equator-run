@@ -7,6 +7,7 @@ import {murals} from './postcards'
 import {plate,streetIndex} from './streets'
 import {wordmarkUV} from './wayfinding'
 import {atPlatform} from './line'
+import {stationHalls} from './stations'
 
 const ice=0xb8ffff,orange=0xffb25f,metal=0x84919c,steel=0x596574,black=0x242837,white=0xf5e7d3,amber=0xfeb933,red=0xff4538
 type Sector=P&{mesh:T.Mesh,range:number,layer:number}
@@ -349,7 +350,7 @@ function metro(sc:Scenery){
  const b=new Batch()
  for(const z of [-290,670]){
   for(const s of [-1,1]){
-   b.box(61,14.14,z+s*2.25,1964,1.23,4.38,0x8e95a5)
+   b.box(43,14.14,z+s*2.25,1984,1.23,4.38,0x8e95a5)
    b.box(61,14.8,z+s*4.4,1964,.34,.18,0xd4d7cf)
    b.box(61,14.25,z+s*4.52,1964,.095,.082,s>0?0xff9753:ice,S.strip)
    for(const q of [-1,1])b.box(61,14.86,z+s*2.25+q*.78,1964,.16,.13,black)
@@ -360,23 +361,6 @@ function metro(sc:Scenery){
    b.box(x,13.06,z,1.76,.98,8.36,0x7e8d9d)
   }
  }
- stations.forEach((p,i)=>{
-  const z=p.z>0?670:-290
-  b.box(p.x,13.47,z,68,1.56,19,0x8c97a2)
-  b.box(p.x,22,z,73,.68,22,0xb4c0c1)
-  for(const s of [-1,1]){
-   b.box(p.x,21.54,z+s*10.9,73,.31,.22,0x37d4e2,S.strip)
-   for(let j=-3;j<=3;j++){
-    b.box(p.x+j*10,18,z+s*8,.31,8,.28,steel)
-    b.box(p.x+j*10,21.43,z+s*7.9,7.3,.1,.22,white,S.lamp)
-   }
-  }
-  for(const s of [-1,1]){
-   b.box(p.x,12.92,z+s*9.8,11.9,2.86,.62,black)
-   b.box(p.x,14.31,z+s*10.13,12.1,.136,.11,ice,S.strip)
-   b.label(p.x,12.91,z+s*10.13,11.62,2.72,s>0?Math.PI:0,56+i)
-   for(const a of [-1,1])b.box(p.x+a*5.48,13.58,z+s*9.61,.28,2.87,.68,steel)
-  }
- })
+ stationHalls(sc)
  sc.attach(b)
 }

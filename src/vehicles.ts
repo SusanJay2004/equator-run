@@ -4,6 +4,7 @@ import {bodyOffsets,coachModel,wheelRadius} from './line'
 import {constrainDeck,Deck,deckY,inPool} from './decks'
 import {galleryLand,lotus} from './lotus'
 import {atQuay,shoreStop} from './quay'
+import {platformBounds,platformHeight,RailTrip} from './rail'
 
 export const paint=['#ff621e','#1be2cf','#d8ed43','#f3eee3','#e83254','#697aff','#25273a','#f297cb','#a6b8c2','#e0ac41','#2557bc','#48a4f2']
 export const cars=[
@@ -30,6 +31,7 @@ export class Driver implements Pose{
  x=0;z=0;y=0;yaw=0;vx=0;vz=0;vy=0
  mode:Mode='car'
  deck:Deck|null=null;swim=0
+ rail:RailTrip|null=null
  crouch=false;duck=0
  model=0;color=0;power=0
  speed=0;side=0;roll=0;pitch=0;steering=0;wheel=0
@@ -40,6 +42,7 @@ export class Driver implements Pose{
  safe:Pose;lastRoad:Pose
  constructor(p:Pose){this.safe=this.lastRoad={...p};this.move(p)}
  move(p:Pose){
+  this.rail=null
   this.crouch=false;this.duck=0;this.deck=null;this.swim=this.wheelie=this.frontWheel=this.trick=0
   this.x=p.x;this.z=p.z;this.yaw=p.yaw;this.y=p.y
   this.speed=this.side=this.vx=this.vz=this.vy=this.steering=this.roll=this.pitch=0
@@ -196,13 +199,14 @@ export class Driver implements Pose{
  update(w:World,k:Input,wet:number,dt:number,launchPads=ramps){
   this.invuln=max(0,this.invuln-dt);this.landed=this.impact=0;this.drowned=false
   const prev={x:this.x,z:this.z},mode=this.mode
-  if(this.deck&&mode==='foot'){
+  if((this.deck||this.rail)&&mode==='foot'){
    this.walk(dt,k)
    this.x+=this.vx*dt;this.z+=this.vz*dt
-   constrainDeck(this,this.deck)
+   if(this.rail)platformBounds(this,this.rail.id,this.rail.dir)
+   else if(this.deck)constrainDeck(this,this.deck)
    this.vx=(this.x-prev.x)/dt;this.vz=(this.z-prev.z)/dt
    this.speed=dist(this,prev)/dt;this.odometer+=dist(this,prev)
-   const floor=deckY(this.deck)
+   const floor=this.deck?deckY(this.deck):platformHeight
    if(this.air){
     this.vy-=16*dt;this.y+=this.vy*dt
     if(this.y<=floor){this.air=false;this.vy=0;this.y=floor}

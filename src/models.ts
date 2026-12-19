@@ -317,21 +317,3 @@ export function rotor(tail=false){
  })
  return b
 }
-export function train(){
- const b=new Batch()
- for(let i=0;i<5;i++){
-  const x=i*18.2
-  b.box(x,1.87,0,17.84,3.43,3.65,0xdee2e0,S.paint)
-  b.box(x,2.26,0,17.92,1.21,3.706,0x111b21)
-  b.box(x,1.16,0,17.87,.396,3.71,0xfc4631,S.strip)
-  for(const s of [-1,1])for(let j=-3;j<=3;j++){
-   const xx=x+j*2.39
-   b.box(xx,2.28,s*1.862,1.82,.983,.088,white,S.tram)
-   if(abs(j)===2)b.box(xx,.88,s*1.883,1.854,1.52,.077,0x8c9aa4)
-  }
-  b.box(x,.16,0,13.35,.43,2.64,jet)
-  b.box(x,3.62,0,13.56,.29,2.71,0x78808b)
- }
- for(const s of [-1,1])b.box(-8.973,1.18,s*1.28,.175,.23,.43,head,S.front)
- return b
-}

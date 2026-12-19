@@ -9,7 +9,8 @@ import {Traffic} from './traffic'
 import {TrafficDetail} from './trafficDetail'
 import type {Opponent} from './pilot'
 import {Display,FX,PLAYER,SMALL} from './render'
-import {tyre,carShell,wheelSpecs,boat,speedboatPilot,helicopter,rotor,train} from './models'
+import {tyre,carShell,wheelSpecs,boat,speedboatPilot,helicopter,rotor} from './models'
+import {platformHeight} from './rail'
 
 export type Parked=CarPose&{id:number}
 const v=new T.Vector3()
@@ -29,7 +30,6 @@ export class Actors{
  private pool:T.Mesh[]=[]
  private air:T.Mesh[]=[]
  private sea:T.Mesh[]=[]
- private trains:T.Mesh[]=[]
  private cabins=new T.Group()
  private shadow:T.Mesh
  private roadside:TrafficDetail
@@ -52,11 +52,6 @@ export class Actors{
    const o=this.heli.clone();o.position.set(p.x,.41,p.z);o.rotation.y=.61;this.air.push(o);display.scene.add(o)
   }
   for(const obj of [this.boat,this.heli])obj.traverse(o=>o.layers.set(PLAYER))
-  const rail=train().mesh(mat)
-  for(let i=0;i<4;i++){
-   const o=rail.clone();o.position.set(0,14.97,(i<2?-290:670)+(i%2?-2.21:2.21));o.rotation.y=i%2?Math.PI:0
-   display.scene.add(o);this.trains.push(o)
-  }
   const b=new Batch()
   b.box(0,0,0,4.33,2.87,6.34,0xe5e6d7,S.paint)
   b.box(0,.14,0,4.39,1.93,6.4,0x5b9caf,S.window)
@@ -117,7 +112,7 @@ export class Actors{
   this.shadow.visible=!riding&&!hide&&p.mode!=='boat'&&p.swim<.3
   if(this.shadow.visible){
    this.shadow.rotation.set(-Math.PI/2+this.car.rotation.x,-p.yaw,0,'YXZ')
-   this.shadow.position.set(p.x,(p.deck?deckY(p.deck):this.w.ground(p))+.09,p.z)
+   this.shadow.position.set(p.x,(p.rail?platformHeight:p.deck?deckY(p.deck):this.w.ground(p))+.09,p.z)
    if(p.bus)this.shadow.scale.set(1.28,2.427,1)
    else if(p.bike)this.shadow.scale.set(.397,.523,1)
    else if(p.mode==='foot')this.shadow.scale.set(.237,.123,1)
@@ -151,7 +146,7 @@ export class Actors{
   if(rivals)for(const a of rivals)if(!a.finish&&dist2(p,a.car)>10)put(a.car)
   for(let i=count;i<this.pool.length;i++)this.pool[i].visible=false
   this.roadside.commit()
-  this.trains.forEach((o,i)=>{o.position.x=(((i%2?1:-1)*(t*24+136+i*469)%2210)+2210)%2210-1030})
+
   this.cabins.children.forEach((o,i)=>{const a=i*TAU/28+t*.023;o.position.set(72.6*cos(a),72.6*sin(a),0)})
  }
 }
@@ -208,6 +203,14 @@ export class ChaseCam{
     const forward=offset(pos,a,f)
     target.x=forward.x;target.z=forward.z
     lookY=alt+f*(slope-.164+.209*lift)
+   }
+  }else if(p.rail){
+   alt=min(alt,platformHeight+4.39)
+   // Keep the shoulder camera on the platform, out of the passing train.
+   const a=p.rail,cz=a.station.cz,side=(cz-pos.z)*a.dir
+   if(side<4.23||side>10.25){
+    const cur=(cz-p.z)*a.dir,ratio=clamp((clamp(side,4.23,10.25)-cur)/(side-cur),.09,1)
+    pos=mix(p,pos,ratio);alt=lerp(baseY,alt,ratio)
    }
   }else{
    const steps=walk?14:19

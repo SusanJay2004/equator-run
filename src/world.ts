@@ -9,6 +9,8 @@ import {dockVolumes,galleryLand,galleryVolumes} from './lotus'
 import {festiveVolumes} from './flowerLane'
 import {guildVolumes,stallPitch} from './guild'
 import {quayEdge,quayVolumes} from './quay'
+import {railFixtures} from './rail'
+export {stations} from './rail'
 export {supertrees} from './decks'
 export const X=[-900,-705,-520,-350,-175,0,200,400,610,825,1020]
 export const Z=[-820,-635,-465,-290,-110,90,275,465,670,855]
@@ -26,9 +28,6 @@ export const docks=[
 ]
 export const garages=[at(30,465),at(-705,-110),at(825,-465),at(-350,855)]
 export const helipads=[at(934,-723),at(-810,763),at(512,758)]
-export const stations=[
- {name:'牛车水',...at(-520,-274)}, {name:'滨海湾',...at(200,-274)}, {name:'樟宜',...at(825,-274)}, {name:'丹戎巴葛',...at(-520,687)}, {name:'花柏山',...at(-883,687)}, {name:'东海岸',...at(825,687)}
-]
 export const ramps=[
  {x:513,z:470,yaw:Math.PI/2},{x:-895,z:-390,yaw:0},{x:829,z:-220,yaw:Math.PI},
  {x:-355,z:38,yaw:0},{x:30,z:-815,yaw:Math.PI/2},{x:-784,z:666,yaw:-Math.PI/2}
@@ -255,6 +254,7 @@ export class World{
   this.building(wheel.x,wheel.z,58,15,12,'landmark')
   galleryVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   quayVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
+  railFixtures((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   dockVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   for(const z of [-689,-760])this.building(727,z,96,49,18,'shed')
   airportVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))

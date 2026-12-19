@@ -1,6 +1,6 @@
 import {Batch,S,V,Ink,add,between,scale,sub,tone,unit} from './geometry'
 import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,sin,smooth,TAU} from './math'
-import {BAY,Block,Building,World,district,helipads,hotelX,island,stations,supertrees,water,wheel} from './world'
+import {BAY,Block,Building,World,district,helipads,hotelX,island,supertrees,water,wheel} from './world'
 import {Display,GROUND,SMALL,DETAIL,FINE} from './render'
 import {LightingMap,Scenery,StreetBuilder} from './roads'
 import {Greenery,rainTree,shrub} from './greenery'
@@ -24,6 +24,7 @@ import {LotusGallery} from './gallery'
 import {flowerStreet,shopDisplay} from './serangoon'
 import {guildBlock} from './guild'
 import {buildGuild} from './guildScene'
+import {nearStation} from './rail'
 const white=0xe4ded3,black=0x1f2933,steel=0x697481,silver=0x9aa9b3,aqua=0x56e6ed,amber=0xffb263,red=0xfe3924,roof=0xb44932
 const stems=[0x5e4b3a,0x86735b,0x685345],leafColors=[0x529440,0x30724a,0x428550,0x395e3f,0x6f9a38,0x5d904c]
 const storefront=[0xc4ddc6,0xe0ab68,0xefc6cb,0xd4d0b3,0x7ad0c3,0xd5a562,0xe68d76,0xb8d8d3,0xeac682]
@@ -48,7 +49,7 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
    const yaw=side*Math.PI/2,span=side%2?d:w,depth=side%2?w:d
    for(let i=-span/2+5;i<span*.5;i+=r.range(23,37)){
     const p=offset(block,yaw,depth*.5+2.4,i)
-    if(stations.some(s=>dist(p,s)<9)||stallNear(p,9)>=0||atPlatform(p,3.48))continue
+    if(nearStation(p,11)>=0||stallNear(p,9)>=0||atPlatform(p,3.48))continue
     if(zone==='airport'||zone==='port')continue
     const ch=zone==='chinatown'||zone==='india'
     if(ch&&r.chance(.6))continue

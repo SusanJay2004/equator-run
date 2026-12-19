@@ -4,6 +4,7 @@ import {beat,Concert,leadIn} from './concert'
 import {BayShow} from './bay'
 import {launches,launchTime} from './pyro'
 import {dedication} from './dedication'
+import {activeTrains,Train,trackHeight} from './rail'
 import type {Game,Sound} from './game'
 import type {Preferences} from './save'
 
@@ -39,6 +40,8 @@ export class Soundscape{
  private turbine!:GainNode;private turbinePan!:StereoPannerNode
  private whine!:OscillatorNode
  private electric!:GainNode;private traction!:OscillatorNode;private electricPan!:StereoPannerNode
+ private railGain!:GainNode;private inverter!:OscillatorNode;private trackNoise!:GainNode;private railPan!:StereoPannerNode
+ private lastJoint=-1
  private lastChime=-90
  private performing?:Concert
  private lights?:BayShow
@@ -99,6 +102,11 @@ export class Soundscape{
    const panner=()=>{const pan=c.createStereoPanner();pan.connect(this.fx);return pan}
    this.waterfallPan=panner();this.turbinePan=panner()
    this.electricPan=panner();this.electric=this.gain(this.electricPan)
+   this.railPan=panner();this.railGain=this.gain(this.railPan)
+   this.inverter=this.osc(this.gain(this.railGain,.276),'triangle',91);this.inverter.start()
+   this.trackNoise=this.gain(this.railPan)
+   this.loopNoise(this.gain(this.trackNoise,2.58),213,'bandpass',1.67)
+   this.loopNoise(this.gain(this.trackNoise,1.54),1069,'bandpass',.33)
    this.traction=this.osc(this.gain(this.electric,.119),'triangle',167);this.traction.start()
    this.loopNoise(this.gain(this.electric,1.54),172,'lowpass',1.12)
    this.loopNoise(this.gain(this.electric,.32),753,'bandpass',1.89)
@@ -135,6 +143,23 @@ export class Soundscape{
   const t=this.ctx.currentTime+.006
   const arp=(notes:number[],d:number,v:number,type:Timbre='sine')=>notes.forEach((n,i)=>this.note(hz(n),t+i*d,.31,v,type))
   if(s==='click'){this.note(790,t,.075,.094,'sine',undefined,480)}
+  if(s==='railApproach'){
+   for(const [i,n] of [76,81,80,73].entries()){
+    const start=t+[0,.179,.371,.742][i]
+    this.note(hz(n),start,1.25,.154,'sine',this.fx,undefined,.018,true)
+    this.note(hz(n)*2,start,.427,.034,'triangle')
+   }
+  }
+  if(s==='railClose'){
+   for(let i=0;i<6;i++)this.note(924,t+.15*i,.119,.114)
+   this.burst(t+.76,.725,.164,1831)
+   this.note(117,t+1.446,.255,.18,'triangle',this.fx,62)
+  }
+  if(s==='railOpen'){
+   this.burst(t,.55,.24,1115)
+   this.note(166,t,.44,.22,'triangle',this.fx,72)
+   arp([81,73],.149,.118)
+  }
   if(s==='gong'){
    for(const f of [136,207,269,421,618,833])this.note(f,t,1.62,24/f,'sine',this.fx,f*.958,.023,true)
    this.burst(t,.184,.38,3961)
@@ -333,6 +358,30 @@ export class Soundscape{
   }
   this.lastLaunch=show.t
  }
+ private railway(game:Game,cameraYaw:number,t:number){
+  const p=game.p,seat=game.rail?.aboard
+  let nearest:Train|undefined=seat?game.rail?.train:undefined
+  let distance=seat?0:94
+  if(!seat&&min(Math.abs(p.z+290),Math.abs(p.z-670))<101)activeTrains(game.railTime,q=>{
+   const d=hypot(max(0,Math.abs(q.x-p.x)-26),p.z-q.z,p.y-trackHeight)
+   if(d<distance){nearest=q;distance=d}
+  })
+  const gain=1-smooth(4,94,distance),v=(nearest?.speed??0)/25.55
+  param(this.railGain.gain,gain*(.032+.218*v),t,.095)
+  param(this.inverter.frequency,79+473*v+36*(v>.46?1:0),t,.12)
+  param(this.trackNoise.gain,gain*(.062+.201*v),t,.092)
+  if(!nearest)return
+  param(this.railPan.pan,seat?0:.79*sin(heading(p,nearest)-cameraYaw),t,.117)
+  if(!seat||v<.2)return
+  const joint=floor(nearest.x/18.71)
+  if(joint!==this.lastJoint){
+   this.lastJoint=joint
+   for(const k of [0,.112]){
+    this.burst(t+k,.136,.294,375,'lowpass',this.railPan)
+    this.note(93,t+k,.136,.114,'sine',this.railPan,55)
+   }
+  }
+ }
  update(game:Game,paused:boolean,cameraYaw=game.p.yaw){
   const c=this.ctx
   if(!c)return
@@ -364,6 +413,7 @@ export class Soundscape{
   else if(near>0)pan(this.electricPan,bus)
   param(this.traction.frequency,105+speed*24,t,.112)
   param(this.electric.gain,near*(.057+speed*.009),t,.14)
+  this.railway(game,cameraYaw,t)
   if(radius<87)pan(this.waterfallPan,hall)
   param(this.waterfall.gain,(1-smooth(6,78,radius))*(.365+.024*sin(t*1.93))*(show?.25:1),t,.23)
   if(!paused&&!show&&radius<92&&t-this.lastChime>31){

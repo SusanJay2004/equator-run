@@ -3,7 +3,7 @@ import {crosswalks} from './streets'
 import {Node,World} from './world'
 
 export interface Walker extends Pose {
- speed:number;step:number;skin:number;seed:number;panic:number;cover?:boolean;bag?:boolean
+ speed:number;step:number;skin:number;seed:number;panic:number;cover?:boolean;bag?:boolean;sit?:number;grip?:boolean
 }
 const pi=Math.PI
 export function crossing(n:Node,k:number,t:number):Walker{

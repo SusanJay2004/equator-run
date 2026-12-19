@@ -415,6 +415,19 @@ void main(){
   rgb=c*(fill+line+grain*.071);
   rgb=mix(rgb,env(r),(id==67?.128:.042)+.33*fres);
   rgb+=uLight*(.074+.93*spec)*(.26+fres)+vec3(.096,.11,.125)*pow(1.-abs(dot(n,normalize(vec3(.42,.57,.33)))),7.);
+ }else if(id==69||id==70||id==71){
+  // Diffuse ceiling panels and long fluorescent highlights in covered stations.
+  vec3 base=.38*amb+.38*direct+vec3(.46,.469,.469)*(.84+.164*up);
+  float bar=pow(max(0.,1.-abs(r.z-.36)*3.),9.)+pow(max(0.,1.-abs(r.z+.36)*3.),9.);
+  if(id==69){
+   vec2 grid=vWorld.xz*1.33;
+   vec2 joint=abs(fract(grid+.5)-.5);
+   float seam=1.-smoothstep(.004,.01+max(.001,fwidth(grid.x)+fwidth(grid.y))*.43,min(joint.x,joint.y));
+   float mottled=texture2D(uPaving,vWorld.xz*.278).g;
+   rgb=c*base*(.99+.063*hash(floor(grid+.5))+.095*(mottled-.5)-.34*seam);
+   rgb+=env(r)*(.049+.133*fres)+.072*bar;
+  }else if(id==70)rgb=c*base+.128*c*bar+.08*fres+.061*env(r);
+  else rgb=mix(c*base,env(r),.256+.23*fres)+.315*bar+.49*spec;
  }else if(id==56||id==57){
   vec4 sign=texture2D(uWay,uv);
   if(sign.a<.36)discard;
