@@ -4174,6 +4174,85 @@ function platformVolumes(put) {
 }
 var linePoints = Array.from({ length: Math.ceil(lapLength / 5) + 1 }, (_, i) => linePose(min(lapLength, i * 5)));
 
+// src/decks.ts
+var roofY = 181.21;
+var walkY = 19.21;
+var roof = { x: 356, z: -192, w: 185, d: 39.7 };
+var supertrees = [at(655, -161), at(724, -224), at(768, -165), at(692, -185), at(753, -247), at(865, -183), at(956, -225)];
+var crowns = [38, 46, 36, 55, 40, 49, 39];
+var order = [0, 3, 1, 4, 2, 5, 6];
+var bridges = order.slice(1).map((to, i) => {
+  const a = supertrees[order[i]], b = supertrees[to], yaw = heading(a, b);
+  const n = Math.ceil(dist(a, b) / 3.36);
+  return Array.from({ length: n + 1 }, (_, j) => offset(mix(a, b, j / n), yaw, 0, [4.4, -2.6, -2.7, -7.9, 8.4, 10.3][i] * sin(j / n * Math.PI)));
+});
+var footways = [
+  ...bridges.map((path, i) => ({ path, y: walkY, n: i < 3 ? 3 : i === 3 ? 5 : 7 })),
+  { path: [at(228, -194.7), at(349, -194.7), at(378, -189.1), at(395, -177)], y: roofY, n: 12 },
+  { path: [at(226, -165.6), at(303, -163.4), at(366, -163.7)], y: roofY, n: 8 },
+  { path: [at(363, -209), at(385, -207), at(412, -201), at(427, -199)], y: roofY, n: 7 }
+].map((a, i) => ({ ...a, span: polyLength(a.path) - (i < bridges.length ? 14.27 : 3), start: i < bridges.length ? 7.135 : 1.5 }));
+var ribs = bridges.flatMap((path) => path.slice(1).map((b, i) => ({ a: path[i], b })));
+var lifts = [
+  { x: 342, z: -143.1, top: { x: 342, z: -195.8, yaw: Math.PI, y: roofY }, deck: "roof", name: "云舟 · 天际泳池", id: 0 },
+  ...[0, 4, 6].map((k, i) => {
+    const { x, z } = supertrees[k];
+    return { x: x - 8.7, z, top: { x: x - 6.96, z: z + 0.32, yaw: [2.86, 2.58, 2.95][i], y: walkY }, deck: "garden", name: ["树冠步道 · 西门", "树冠步道 · 兰花台", "树冠步道 · 东门"][i], id: i + 1 };
+  })
+];
+var palms = [217, 238, 260, 282, 303, 324, 360, 379, 426, 453, 484, 507].map((x, i) => at(x, i % 2 ? -212 : -205));
+var seats = Array.from({ length: 10 }, (_, i) => at(239 + 12.45 * i, -188.32));
+var club = at(451, -192);
+var boxes = [...seats.map((p) => ({ ...p, w: 5.2, d: 3.35 })), { x: 342, z: -204, w: 12, d: 5 }];
+function deckVolumes(add) {
+  add(342, -151.8, 12, 5, 5.62);
+  for (let i = 0; i < 32; i++) {
+    const x = (i + 0.5) / 16 - 1;
+    add(roof.x + x * roof.w, roof.z, roof.w / 16, roof.d * 2 * Math.sqrt(1 - x * x), roofY, 169);
+  }
+  add(342, -204, 12, 5, roofY + 5.62, roofY - 0.1);
+  add(club.x, club.z, 31, 31, roofY + 6, roofY - 0.1);
+  for (const q of supertrees) add(q.x, q.z, 15, 15, walkY + 0.06, walkY - 1.06);
+  for (const { a, b } of ribs) {
+    const p = mix(a, b, 0.5);
+    add(p.x, p.z, abs(b.x - a.x) + 3.5, abs(b.z - a.z) + 3.5, walkY + 0.06, walkY - 0.69);
+  }
+}
+
+// src/crown.ts
+function profileOf(h2, seed) {
+  const kind = seed % 7;
+  const high = h2 > 136;
+  const shell = h2 * [0.233, 0.28, 0.138, 0.067, 0.16, 0.206, 0.088][kind];
+  const mast = high && kind === 0 ? 29 : high && kind === 6 ? 13 : 0;
+  return { kind, high, shell, mast, top: h2 + shell + mast };
+}
+
+// src/lotus.ts
+var lotus = at(43, -48);
+var collectionWall = Array.from({ length: 16 }, (_, i) => {
+  const angle = (i + 1) / 17 * TAU;
+  return { ...offset(lotus, angle, 14.438), yaw: angle };
+});
+function galleryLand(x, z) {
+  return (x - lotus.x) ** 2 + (z - lotus.z) ** 2 < 26.42 ** 2 || abs(x - lotus.x) < 6.76 && z >= -83 && z < -65;
+}
+function galleryVolumes(add) {
+  for (let i = -14; i <= 14; i++) add(43 + i, -48, 1.12, Math.sqrt(14.822 ** 2 - i * i) * 2, 19);
+  for (let i = -8; i <= 8; i++) add(43 + i * 3.3, -48, 3.39, 2 * Math.sqrt(27.42 ** 2 - (i * 3.3) ** 2), 29, 10.7);
+}
+var craneRows = [352, 544, 737];
+var berth = { x: -987, z: craneRows[1] + 13.175 * 3 };
+function dockVolumes(add) {
+  add(berth.x, berth.z - 4, 31.529, 188, 18.742);
+  add(berth.x, berth.z - 80, 30.952, 21.084, 23.351);
+  for (const z of craneRows) {
+    for (const sign of [-1, 1]) for (const s of [-1, 1]) add(-931 + sign * 15, z + s * 12, 3.56, 4.4, 41.5);
+    add(-956, z, 119, 12, 54, 41);
+    add(-922, z, 6.8, 9, 79, 52);
+  }
+}
+
 // src/world.ts
 var X = [-900, -705, -520, -350, -175, 0, 200, 400, 610, 825, 1020];
 var Z = [-820, -635, -465, -290, -110, 90, 275, 465, 670, 855];
@@ -4224,7 +4303,7 @@ function district(x, z) {
   return "bay";
 }
 function water(x, z) {
-  return x < island.left || x > island.right || z < island.top || z > island.bottom || x > BAY.left && x < BAY.right && z > BAY.top && z < BAY.bottom || x >= BAY.right && z > 122 && z < 245;
+  return x < island.left || x > island.right || z < island.top || z > island.bottom || x > BAY.left && x < BAY.right && z > BAY.top && z < BAY.bottom && !galleryLand(x, z) || x >= BAY.right && z > 122 && z < 245;
 }
 function height(e, t) {
   const u = lerp(e.from, e.to, t);
@@ -4357,7 +4436,6 @@ function fillGrid(grid, x12, z12, x2, z2, value) {
   }
 }
 var hotelX = [250, 342, 458];
-var supertrees = [at(655, -161), at(724, -224), at(768, -165), at(692, -185), at(753, -247), at(865, -183), at(956, -225)];
 var wheel = at(724, 4);
 var liftCenter = (b) => at(b.x + b.w * 0.234, b.z);
 function pillars(b) {
@@ -4382,6 +4460,11 @@ var World = class {
       for (const p of pillars(b)) this.fixture(p.x, p.z, 0.79, 0.79, 4.23);
     } else if (style === "glass" || style === "hotel" || style === "mall") {
       this.fixture(x, z, w2 + 0.89, d + 0.89, 6.13);
+      if (h2 > 71 && district(x, z) === "cbd") {
+        const roof2 = profileOf(h2, b.seed);
+        this.fixture(x, z, w2 * 0.84, d * 0.84, h2 + roof2.shell, h2 - 0.7);
+        if (roof2.mast) this.fixture(x, z, 1.528, 1.528, roof2.top, h2 + roof2.shell - 1.02);
+      }
       const s = z < -465 ? 1 : -1;
       if (orchardFront(b, s === 1 ? 2 : 0)) this.fixture(x, z + s * d * 0.5, w2 + 0.44, 1.69, 13.2);
     }
@@ -4433,9 +4516,11 @@ var World = class {
       }
     }
     for (const x of hotelX) this.building(x, -192, 75, 61, 173, "landmark");
-    for (const p of supertrees) this.building(p.x, p.z, 8, 8, 39, "landmark");
+    supertrees.forEach((p, i) => this.building(p.x, p.z, 8, 8, crowns[i], "landmark"));
+    deckVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     this.building(wheel.x, wheel.z, 58, 15, 12, "landmark");
-    this.building(43, -48, 39, 34, 28, "landmark");
+    galleryVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
+    dockVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     for (const z of [-689, -760]) this.building(727, z, 96, 49, 18, "shed");
     airportVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     platformVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));

@@ -98,22 +98,25 @@ export class Panels{
  }
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
-  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场']]
+  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场']]
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
   '<div class="pinCard"><small>'+(a?'已选择地点':g.waypoint?'自定标记':nav?'当前目标':'自由漫游')+'</small><h3>'+(a?a.name:nav?nav.text:'在地图上点击一个地点')+'</h3>'+
    (nav?'<p>'+icon('compass',17)+' '+meters(g.remaining)+'　'+(g.p.mode==='boat'||g.p.mode==='heli'?'直线距离':'导航距离')+'</p>':'')+
-    (a?.kind==='view'?'<p>'+views[a.id].subtitle+'<br>'+(g.profile.pictures[a.id]?'已收录 · 可重拍':'抵达后按 P 拍入相册')+'</p>':'')+
+    (a?.kind==='view'?'<p>'+views[a.id].subtitle+'<br>'+(g.profile.pictures[a.id]?'已收录 · 可重拍':'抵达后按 P 拍入相册')+'</p>'+button('shoot-'+a.id,'直达取景地','camera','primary',g.inRun):'')+
     (a?.kind==='hoops'?button('hoop-'+a.id,'参加投篮挑战','trophy','secondary',g.inRun):'')+
     (a?.kind==='bus'?'<p>36 路环线　·　12 个站<br>上层前排观景，E 按铃下车。</p>'+button('board-'+a.id,'在此站上车','play','primary',g.inRun):'')+
+    (a?.kind==='lift'?'<p>'+(a.id?'步行探索七棵超级树':'在 181 米的高空游泳')+'，按 R 下楼。</p>'+button('lift-'+a.id,'直达观景台','play','primary',g.inRun):'')+
+    (a?.kind==='gallery'?button('gallery','去看我的摄影展','camera','primary',g.inRun):'')+
+    (g.p.deck?button('descend','乘电梯下楼','back','secondary'):'')+
     (g.ride?button('alight','返回上一站下车','back','secondary'):'')+
     (a?.kind==='food'?'<div class="dishPin">'+dish(a.id)+'<p>'+stalls[a.id].dish+'<br>走到摊前按 E</p></div>':'')+
     (a?.kind==='trap'?'<p>个人纪录　'+g.profile.traps[a.id]+' km/h</p>':'')+'</div>'+
    '<div class="stack">'+
     (a?.kind==='race'?button('race-'+a.id,'开始计时赛','flag','primary',g.inRun):'')+
     (a?.kind==='garage'?button('garage','进入车行','car','primary',g.inRun):'')+
-    (g.waypoint?button('resume','跟随导航','next','primary')+button('warp','快移到附近道路','bolt','secondary',g.inRun)+button('unpin','清除标记','close','simple'):button('resume','继续驾驶','play','primary'))+
+    (g.waypoint?button('resume','跟随导航','next','primary')+(a?.kind==='lift'||a?.kind==='view'?'':button('warp','快移到附近道路','bolt','secondary',g.inRun))+button('unpin','清除标记','close','simple'):button('resume','继续游戏','play','primary'))+
    '</div>'
   el('mapInfo').innerHTML=info
  }
@@ -135,6 +138,9 @@ export class Panels{
     const record=v.id==='bus'&&a.busBest?'　★ '+(a.busBest/10).toFixed(1):v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
     return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
    }).join('')+'</div>'+
+   section('空中花园　·　观景','SKY GARDENS')+
+   '<div class="models">'+button('lift-0','云舟泳池','play','secondary',g.inRun)+button('lift-1','超级树西门','play','secondary',g.inRun)+button('lift-2','兰花台','play','secondary',g.inRun)+button('lift-3','超级树东门','play','secondary',g.inRun)+'</div>'+
+   '<p class="fine">登上云舟酒店顶楼游泳，或走过跨越七座树冠的空中步道。P 打开相机。走到电梯前按 E 或随时按 R 下楼。</p>'+
    section('双层巴士　·　观光','LINE 36')+
    '<div class="models">'+(g.ride?button('alight','返回上一站下车','back','secondary'):button('board-0','乌节西上车','play','secondary',g.inRun)+button('board-3','小印度上车','play','secondary',g.inRun)+button('board-6','花园市集上车','play','secondary',g.inRun))+'</div>'+
    '<p class="fine">12 个站循环运行。V 切换前排、侧窗和车外视角。按 E 预约下车，R 立刻回到上个车站。地图可选任意巴士站上车。你已作为司机运送 '+a.riders+' 名乘客。</p>'+
@@ -150,8 +156,9 @@ export class Panels{
   const g=this.g,a=g.profile
   return '<div class="statStrip">'+[[meters(a.distance),'总里程'],[a.top+' km/h','最高车速'],[round(a.jump)+' m','最远飞跃'],[String(a.escapes),'摆脱追捕'],[String(a.drift),'漂移纪录'],[Math.floor(a.time/60)+' min','在线时长']].map(([value,k])=>'<div><small>'+k+'</small><b>'+value+'</b></div>').join('')+'</div>'+
    section('城市明信片　'+a.pictures.filter(Boolean).length+' / '+views.length,'POSTCARDS')+
+   '<div class="models">'+button('gallery','参观莲花影廊','camera','secondary',g.inRun)+button('poster','导出明信片合集','save','secondary',!a.pictures.some(Boolean))+'</div>'+
    '<div class="album">'+views.map((v,i)=>'<button data-action="view-'+i+'" class="postcard">'+(a.pictures[i]?'<img alt="'+v.name+'" src="'+a.pictures[i]+'">':icon('camera',25))+'<span><b>'+pad(i+1)+'　'+v.name+'</b><small>'+v.subtitle+'</small></span></button>').join('')+'</div>'+
-   '<p class="fine">点选取景地导航，到达后按 P 取景、空格收录。每处首拍奖励 S$ 200，集齐八张再加 S$ 1,200。重拍会替换相册缩略图。</p>'+
+   '<p class="fine">点选明信片查看取景地，可直达。按 P 取景，按 T 自动构图，空格收录。首拍奖励 S$ 200。集齐 01 – 08 或 09 – 16，每组另奖 S$ 1,200。重拍会替换缩略图。</p>'+
    section('城市成就　'+a.awards.length+' / '+challenges.length,'MILESTONES')+
    '<div class="awardGrid">'+challenges.map(([name,description],i)=>'<div class="award '+(a.awards.includes(i)?'done':'')+'">'+icon(a.awards.includes(i)?'trophy':'star',27)+'<div><b>'+name+'</b><small>'+description+'</small></div></div>').join('')+'</div>'+
    section('隐藏磁带　'+a.found.length+' / 18','LOST FREQUENCIES')+
@@ -203,6 +210,12 @@ export class Panels{
   const g=this.g,a=g.profile,r=g.result
   if(panel==='stall'&&g.kitchen){this.kitchen(g.kitchen);return}
   let content=''
+  if(panel==='picture'){
+   const i=g.picture,v=views[i],src=a.pictures[i]
+   content=section(v.name,'LOTUS GALLERY  /  '+pad(i+1))+
+    (src?'<img style="max-height:31vh;width:100%;object-fit:contain" src="'+src+'" alt="'+v.name+'">':'<p>展位留给你的作品。到取景地按 P，按空格收录明信片。</p>')+
+    '<p>'+v.subtitle+'</p>'+button('shoot-'+i,src?'前往重拍':'前往取景','pin','primary')+button('resume','继续参观','back','secondary')+button('collection','相册','camera','simple')
+  }
   if(panel==='choice')content=section('最后的频率','CHAPTER 08')+'<p>沈渡把支票推到面前。红色的播出灯只差最后一次按键。</p>'+button('end-0','直播录音 · 把真相交给听众','radio','primary')+button('end-1','交出母带 · 买下街角的铺子','key','secondary')
   if(panel==='end'){
    const f=finales[a.ending]

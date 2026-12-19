@@ -1,5 +1,7 @@
 import {City} from './scene'
 import {World} from './world'
+import {pier} from './lotus'
+import {exportGallery} from './gallery'
 import {Game,JobId,Panel} from './game'
 import {Storage,cleanProfile,readProfile,Profile} from './save'
 import {Director,Rewind,filters} from './director'
@@ -253,6 +255,11 @@ class Application{
    return
   }
   if(a==='story'||a==='free'||a==='challenges'){this.start(a);return}
+  if(id==='lift'){
+   if(g.ascend(n)){this.hud.clearDialogue();this.resume();this.process()}
+   return
+  }
+  if(a==='descend'){g.descend();this.resume();this.process();return}
   if(id==='board'){
    if(g.board(n)){this.hud.clearDialogue();this.resume();this.process()}
    return
@@ -341,6 +348,15 @@ class Application{
     this.audio.cue(step==='served'?'grab':step==='wrong'?'fail':'click')
     ui.order(g.kitchen);return
    }
+  }
+  if(a==='poster'){exportGallery(g.profile).catch(()=>ui.info('导出失败，请重试'));return}
+  if(a==='gallery'){
+   if(g.arrive(pier)){this.hud.clearDialogue();this.resume();this.process()}
+   return
+  }
+  if(id==='shoot'&&views[n]){
+   if(g.arrive(views[n])){this.hud.clearDialogue();this.resume();this.process()}
+   return
   }
   if(id==='view'&&views[n]){
    if(g.inRun){ui.info('先结束当前挑战，再去拍摄明信片。');return}

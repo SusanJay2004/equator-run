@@ -8,6 +8,8 @@ import {BusFleet,BusShift,Ride,serviceStops,serviceTime,startBus} from './bus'
 import {Concert,concertPose,showLength,TapSound,venue} from './concert'
 import {Airlift,launchPose,rafts,Regatta,rescueLimit,rescueRadius,rescueRoute,seaPar,seaWidth,sortie,straitCourse} from './strait'
 import {views} from './postcards'
+import {liftNear,lifts,closestLift} from './decks'
+import {exhibit,pier} from './lotus'
 import {CourtSession,courts,courtNear,PlaySound} from './hoops'
 import {Infiltration,entry,exhibits,exhibitsText,finalLeg,getaway,pickup,relays,scanAction,scanRadius,yardLimit} from './harbor'
 import {Shift,stalls,stallNear,orderTarget} from './food'
@@ -18,7 +20,7 @@ import type {Lighting} from './render'
 export type JobId='race'|'taxi'|'courier'|'drift'|'heat'|'yard'|'hoops'|'sea'|'rescue'|'concert'|'bus'
 export type Sound='click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab'|'horn'|'enter'|'exit'|'boost'|'pass'|'thunder'|'snap'|'stamp'|'pulse'|'bell'|'busDoor'|'busNext'|PlaySound|TapSound
 export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[];yard?:Infiltration;hoops?:CourtSession;sea?:Regatta;rescue?:Airlift;concert?:Concert;bus?:BusShift}
-export type Panel='choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'
+export type Panel='choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'
 export type Event={sound?:Sound;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
 export type PointOfInterest=P&{name:string;kind:string;id:number}
 export type Objective=P&{text:string;name:string;kind:string;radius:number;alt?:number}
@@ -47,6 +49,7 @@ export class Game{
  ghost:Pose|null=null
  online=false
  kitchen:Shift|null=null
+ picture=0
  nourished=0
  result:Result=blankResult()
  pausedFor:Panel|null=null
@@ -77,7 +80,7 @@ export class Game{
   this.navigate()
  }
  get chapter(){return chapters[this.profile.chapter]}
- get stage(){return this.profile.story&&!this.job&&!this.ride?this.chapter?.stages[this.profile.stage]:undefined}
+ get stage(){return this.profile.story&&!this.job&&!this.ride&&!this.p.deck?this.chapter?.stages[this.profile.stage]:undefined}
  get inRun(){return !!this.ride||!!this.job||this.stageTimer>0||this.heat>0}
  get location(){return (this.p.mode==='boat'||this.p.mode==='heli')&&district(this.p.x,this.p.z)==='causeway'?'ocean':district(this.p.x,this.p.z)}
  get weather(){return this.rain>.68?'季风暴雨':this.rain>.18?'阵雨':this.wet>.32?'雨后':'晴朗'}
@@ -141,6 +144,8 @@ export class Game{
    ...helipads.map((p,i)=>add(p,'直升机坪','heli',i)),
    ...stations.map((p,i)=>add(p,p.name+'站','metro',i)),
    ...stops.map((p,i)=>add(p.wait,'36 · '+p.name,'bus',i)),
+   ...lifts.map((p,i)=>add(p,p.name,'lift',i)),
+   add(pier,'莲花影廊','gallery',0),
    ...trapSites.map((p,i)=>add(p,'测速相机','trap',i)),
    ...views.map((p,i)=>add(p,p.name,'view',i)),
    ...stalls.map((p,i)=>add(p,p.name,'food',i)),
@@ -158,7 +163,8 @@ export class Game{
   if(!views[id]||!src)return 0
   const first=!this.profile.pictures[id]
   this.profile.pictures[id]=src
-  const pay=first?(this.profile.pictures.every(Boolean)?1400:200):0
+  const group=id<8?0:8
+  const pay=first?(this.profile.pictures.slice(group,group+8).every(Boolean)?1400:200):0
   if(pay)this.collect(pay,'城市明信片 · '+views[id].name)
   else this.save()
   return pay
@@ -179,6 +185,7 @@ export class Game{
  }
  reset(stuck=false){
   const p=this.p
+  if(p.deck&&!stuck){this.descend();return}
   if(this.ride){this.alight();return}
   if(this.job?.bus){
    this.warp(this.job.bus.reset());this.job.elapsed+=9;this.notice('回到站前','用时 +9 秒');this.navigate();return
@@ -216,6 +223,18 @@ export class Game{
  }
  arrive(place:P){
   if(this.inRun){this.notice('当前无法快移','先结束挑战或摆脱追捕');return false}
+  const spot=views.find(a=>dist2(a,place)<.38**2)
+  if(dist2(place,pier)<.25){
+   this.warp(pier,'foot');this.waypoint=null;this.navigate()
+   this.notice('莲花影廊','绕展馆一圈，走近照片按 E 查看');return true
+  }
+  if(spot&&(spot.deck||spot.foot)){
+   this.applyCar();this.warp({x:spot.x,z:spot.z,y:spot.y??this.w.ground(spot),yaw:heading(spot,spot.subject)},'foot')
+   this.p.deck=spot.deck??null
+   this.waypoint=null;this.navigate();this.notice(spot.name,'按 P 取景 · 空格拍摄');return true
+  }
+  const lift=liftNear(place,null,.44)
+  if(lift)return this.ascend(lift.id)
   const station=stopNear(place,.37)
   if(station>=0){
    const stop=stops[station]
@@ -263,6 +282,11 @@ export class Game{
   if(this.ride)return this.ride.canExit?'下车 · '+stops[this.ride.exit].name:this.ride.requested?'已按铃 · 取消下车':'按铃 · 下一站下车'
   if(this.job?.bus)return this.job.bus.prompt(p)
   if(this.basketball||this.job?.rescue||this.job?.sea||this.concert)return ''
+  if(p.deck)return liftNear(p,p.deck)?'乘电梯 · 返回地面':''
+  const photo=!this.inRun&&p.mode==='foot'?exhibit(p):-1
+  if(photo>=0)return (this.profile.pictures[photo]?'观看作品 · ':'空展位 · ')+views[photo].name
+  const l=!this.inRun&&(p.mode==='car'||p.mode==='foot')&&liftNear(p)
+  if(l)return '乘电梯 · '+l.name
   if(!this.inRun&&p.mode==='foot'&&stopNear(p)>=0)return '乘坐 36 路双层巴士'
   if(!this.inRun&&p.mode==='foot'&&venue(p))return '雨林瀑布 · 开始灯光演奏'
   if(!this.inRun&&courtNear(p)>=0&&(p.mode==='foot'||p.mode==='car'))return '街球挑战 · '+courts[courtNear(p)].label
@@ -280,6 +304,21 @@ export class Game{
   if(id>=0&&!this.inRun)return p.mode==='foot'?stalls[id].dish+' · 逛摊位':'下车逛摊 · '+stalls[id].dish
   if(this.courses.find(c=>dist(c.start,p)<16)&&!this.job)return '参加计时赛'
   return ''
+ }
+ ascend(id:number){
+  const l=lifts[id]
+  if(this.inRun||!l)return false
+  this.applyCar();this.warp(l.top,'foot');this.p.deck=l.deck
+  this.waypoint=null;this.navigate()
+  this.notice(l.name,l.deck==='garden'?'沿栈道探访七棵超级树 · R 下楼':'走入水中游泳 · R 下楼')
+  this.sound('bell');return true
+ }
+ descend(){
+  const p=this.p
+  if(!p.deck)return
+  const l=closestLift(p,p.deck)
+  this.warp({x:l.x,z:l.z,y:.14,yaw:l.deck==='roof'?Math.PI:-Math.PI/2},'foot')
+  this.sound('exit');this.notice('已到地面','按 R 呼叫座驾');this.navigate()
  }
  board(id:number){
   if(this.inRun||!stops[id])return false
@@ -302,6 +341,21 @@ export class Game{
  }
  use(){
   const p=this.p,s=this.stage,d=this.dock()
+  if(p.deck){
+   if(liftNear(p,p.deck))this.descend()
+   else this.notice('返回地面','走到电梯口按 E 或按 R 下楼')
+   return
+  }
+  const lift=!this.inRun&&(p.mode==='car'||p.mode==='foot')&&liftNear(p)
+  const photo=!this.inRun&&p.mode==='foot'?exhibit(p):-1
+  if(photo>=0){this.picture=photo;this.open('picture');return}
+  if(lift){
+   if(p.mode==='car'){
+    if(p.kmh>35||p.air){this.notice('先停车再搭电梯');return}
+    this.leaveCar()
+   }
+   this.ascend(lift.id);return
+  }
   if(this.ride){
    if(this.ride.canExit){this.alight();return}
    this.ride.requested=!this.ride.requested
@@ -404,6 +458,7 @@ export class Game{
  }
  toggleVehicle(){
   const p=this.p
+  if(p.deck){this.descend();return}
   if(this.ride||this.job?.bus){this.use();return}
   if(this.job?.rescue){
    const r=this.job.rescue
@@ -481,7 +536,7 @@ export class Game{
   let path:P[]
   if(this.job?.bus)path=approachPath(p,this.job.bus.target)||this.w.road.route(p.pose(),o)
   else if(this.stealth)path=this.stealth.route(p,o)
-  else if(p.mode==='boat'||p.mode==='heli'||dist(p,o)<26||p.mode==='foot'&&dist(p,o)<70)path=[p.pose(),o]
+  else if(p.deck||p.mode==='boat'||p.mode==='heli'||dist(p,o)<26||p.mode==='foot'&&dist(p,o)<70)path=[p.pose(),o]
   else path=this.w.road.route(p.pose(),o)
   this.gps=path;this.remaining=polyLength(path)
   let d=0
@@ -596,6 +651,7 @@ export class Game{
  }
  setStory(enable:boolean,retry=false){
   if(this.ride)this.alight()
+  if(this.p.deck)this.descend()
   if(this.job?.bus)this.applyCar()
   this.pausedFor=null;this.kitchen=null;this.waypoint=null;this.job=null;this.ghost=null
   this.clearHeat();this.stageTimer=0
@@ -994,7 +1050,7 @@ export class Game{
   if(this.waypoint&&dist2(p,this.waypoint)<(this.current?.radius??14)**2){this.waypoint=null;this.sound('gate');this.notice('到达标记点');this.navigate()}
   if(this.job)this.activity(dt,k);else this.story(dt)
   if(this.pausedFor)return
-  if(!this.ride&&!p.bus)this.extras(dt)
+  if(!this.ride&&!p.bus&&!p.deck)this.extras(dt)
   this.routeTime-=dt
   if(this.routeTime<=0){this.navigate();this.routeTime=.165}
   this.saveIn-=dt

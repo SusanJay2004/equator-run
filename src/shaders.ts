@@ -176,7 +176,11 @@ void main(){
   vec2 tile=uv/(id==2?vec2(3.9,3.36):id==4?vec2(3.5,3.1):id==3?vec2(1.9,3.45):vec2(2.55,3.69));
   vec2 cell=floor(tile),f=fract(tile),aa=min(vec2(.16),fwidth(tile)*.6);
   float seed=hash(cell+floor(vWorld.xz*.023)*72.);
-  float lit=smoothstep(.68-.14*night,.73-.14*night,seed);
+  float office=id==1?1.:0.;
+  float floorLight=hash(vec2(cell.y+floor(c.b*387.),floor(tile.x*.19)));
+  float group=hash(floor(cell*vec2(.269,1.)));
+  float occupancy=mix(seed,.61*seed+.22*floorLight+.17*group,office);
+  float lit=smoothstep(.727-.15*night,.814-.15*night,occupancy);
   vec2 border=abs(f-.5);
   vec2 size=id==4?vec2(.325,.276):id==2?vec2(.407,.334):vec2(.483,.416);
   vec2 pane=1.-smoothstep(size-aa,size+aa+.001,border);
@@ -186,9 +190,12 @@ void main(){
   window*=.77+.23*seed;
   vec3 indoor=mix(vec3(1.,.57,.21),vec3(.67,.87,1.),smoothstep(.805,.836,seed));
   indoor=mix(indoor,vec3(1.,.865,.53),smoothstep(.93,.95,seed));
+  indoor=mix(indoor,mix(vec3(1.,.793,.537),vec3(.63,.89,1.),smoothstep(.303,.651,floorLight)),office*.814);
   float blind=.44+.56*smoothstep(.13,.9,f.y);
   float curtain=mix(.41,1.,step(.21,fract(f.x*1.6+seed)));
-  window+=indoor*(lit*blind*curtain)*(.1+.94*night+.32*uDusk);
+  float blinds=.68+.28*smoothstep(.17,.44,f.y)+.31*smoothstep(.826,.864,f.y);
+  window+=indoor*(lit*blind*curtain)*(.103+.837*night+.29*uDusk)*mix(1.,blinds,office);
+  window+=vec3(.028,.052,.074)*office*night*(.46+floorLight);
   window+=uLight*spec*.57;
   vec3 wall=rgb*(id==1?.6:id==3?.51:1.);
   if(id==2||id==4)wall*=.74+.26*smoothstep(.035,.26,f.y);
@@ -309,10 +316,45 @@ void main(){
   }
   rgb=(light+vec3(.059,.067,.09))*metal*(c.r>.8?.57:.52)+lamps*.55+spec*.28;
  }else if(id==52){
-  vec2 stone=fract(uv*vec2(.72,.38));
+  vec2 coords=abs(n.y)>.945?vWorld.xz:uv;
+  vec2 stone=fract(coords*vec2(.72,.38));
   float grout=step(.018,min(stone.x,stone.y));
-  float grain=texture2D(uPaving,uv*.18).g;
+  float grain=texture2D(uPaving,coords*.18).g;
   rgb*=mix(.59,.82+grain*.52,grout);rgb+=lamps*.58;
+ }else if(id==59){
+  vec2 at=vWorld.xz;
+  float rings=length(nearCar.xz);
+  float pulse=sin(14.*rings-6.37*uTime)*.5+.5;
+  float ripple=(1.-smoothstep(.6,3.4,rings))*pulse;
+  vec3 a=texture2D(uNoise,at*vec2(.086,.377)+vec2(.031,.0043)*uTime).rgb;
+  vec3 b=texture2D(uNoise,at*vec2(.187,.092)-uTime*vec2(.003,.045)).rgb;
+  vec2 drift=(a.gb+b.gb-1.)*.22+ripple*.071;
+  vec3 ref=skyColor(normalize(r+vec3(drift.x,drift.y,.0)));
+  float caustic=smoothstep(.83,1.47,a.g+b.g);
+  vec2 tile=fract((at+drift)*4.);
+  vec3 bottom=mix(vec3(.005,.33,.44),vec3(.02,.79,.89),caustic)*(.94+.11*step(.07,min(tile.x,tile.y)));
+  rgb=mix(bottom,ref,.21+fres*.655)+uLight*spec*.35+vec3(.08,.19,.21)*ripple;
+  float rim=abs(uv.y-.5);
+  rgb+=vec3(.03,.3,.42)*smoothstep(.39,.5,rim);
+ }else if(id==60){
+  vec2 at=vWorld.xz*vec2(.36,4.95);
+  at.x+=floor(at.y)*.371;
+  vec2 f=fract(at);
+  float groove=1.-smoothstep(.003,.011,min(f.x,.084*f.y));
+  float vein=texture2D(uNoise,at*vec2(.085,.21)).g;
+  float shade=.775+.243*hash(floor(at))+.28*vein-.42*groove;
+  rgb*=mix(shade,.946,smoothstep(15.,50.,dist));
+  rgb+=skyColor(r)*fres*(.076+.182*uWet)+lamps*.23;
+ }else if(id==61){
+  vec2 f=vec2(vWorld.x+vWorld.z,vWorld.y);
+  vec3 moss=texture2D(uNoise,f*vec2(.085,.037)).rgb;
+  float detail=texture2D(uNoise,f*vec2(.73,.41)).b;
+  rgb=mix(c,vec3(.48,.67,.127),smoothstep(.32,.74,moss.g))*light*(.53+detail);
+  rgb+=vec3(.53,.076,.278)*smoothstep(.755,.845,moss.b)*detail;
+ }else if(id==62){
+  float band=fract(.035*h-.154*uTime+dot(vWorld.xz,vec2(.011,.002)));
+  float pulse=smoothstep(.63,.94,band)*(1.-smoothstep(.94,1.,band));
+  rgb=mix(c*vec3(.526,.51,.57),mix(c,vec3(.99,.79,.41),pulse)*(.99+.85*pulse),.27+night*.73);
  }else if(id==58){
   vec2 p=uv;
   float head=1.-smoothstep(.091,.106,length((p-vec2(.612,.48))*vec2(1.26,1.)));

@@ -3,6 +3,10 @@ import {counter,stalls} from './food'
 import {airportVolumes} from './airfield'
 import {crosswalks,orchardFront} from './streets'
 import {platformVolumes} from './line'
+import {deckVolumes,supertrees,crowns} from './decks'
+import {profileOf} from './crown'
+import {dockVolumes,galleryLand,galleryVolumes} from './lotus'
+export {supertrees} from './decks'
 export const X=[-900,-705,-520,-350,-175,0,200,400,610,825,1020]
 export const Z=[-820,-635,-465,-290,-110,90,275,465,670,855]
 export const BAY={left:-148,right:583,top:-83,bottom:438}
@@ -46,7 +50,7 @@ export function district(x:number,z:number):District{
 }
 export function water(x:number,z:number){
  return x<island.left||x>island.right||z<island.top||z>island.bottom||
-   x>BAY.left&&x<BAY.right&&z>BAY.top&&z<BAY.bottom||
+   x>BAY.left&&x<BAY.right&&z>BAY.top&&z<BAY.bottom&&!galleryLand(x,z)||
    x>=BAY.right&&z>122&&z<245
 }
 export type Node=P & {id:number,links:Edge[],signal:boolean}
@@ -164,7 +168,6 @@ export type Style='glass'|'hotel'|'shophouse'|'hdb'|'shed'|'mall'|'container'|'l
 export type Building=P & {w:number,d:number,h:number,style:Style,seed:number,side:number,clearance?:number,unit?:number}
 export type Block=P & {w:number,d:number,zone:District,park:boolean,seed:number}
 export const hotelX=[250,342,458]
-export const supertrees=[at(655,-161),at(724,-224),at(768,-165),at(692,-185),at(753,-247),at(865,-183),at(956,-225)]
 export const wheel=at(724,4)
 export const liftCenter=(b:Building)=>at(b.x+b.w*.234,b.z)
 export function pillars(b:Building){
@@ -188,6 +191,11 @@ export class World{
    for(const p of pillars(b))this.fixture(p.x,p.z,.79,.79,4.23)
   }else if(style==='glass'||style==='hotel'||style==='mall'){
    this.fixture(x,z,w+.89,d+.89,6.13)
+   if(h>71&&district(x,z)==='cbd'){
+    const roof=profileOf(h,b.seed)
+    this.fixture(x,z,w*.84,d*.84,h+roof.shell,h-.7)
+    if(roof.mast)this.fixture(x,z,1.528,1.528,roof.top,h+roof.shell-1.02)
+   }
    const s=z< -465?1:-1
    if(orchardFront(b,s===1?2:0))this.fixture(x,z+s*d*.5,w+.44,1.69,13.2)
   }
@@ -239,9 +247,11 @@ export class World{
    }
   }
   for(const x of hotelX)this.building(x,-192,75,61,173,'landmark')
-  for(const p of supertrees)this.building(p.x,p.z,8,8,39,'landmark')
+  supertrees.forEach((p,i)=>this.building(p.x,p.z,8,8,crowns[i],'landmark'))
+  deckVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   this.building(wheel.x,wheel.z,58,15,12,'landmark')
-  this.building(43,-48,39,34,28,'landmark')
+  galleryVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
+  dockVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   for(const z of [-689,-760])this.building(727,z,96,49,18,'shed')
   airportVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   platformVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))

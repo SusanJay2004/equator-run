@@ -1,6 +1,8 @@
 import {abs,at,atan2,clamp,cos,decay,dist,dist2,heading,hypot,lerp,max,min,mix,offset,P,Pose,project,round,sin,smooth,turn,wrap} from './math'
 import {height,helipads,ramps,ROAD,roadPose,water,World} from './world'
 import {bodyOffsets,coachModel,wheelRadius} from './line'
+import {constrainDeck,Deck,deckY,inPool} from './decks'
+import {galleryLand,lotus} from './lotus'
 
 export const paint=['#ff621e','#1be2cf','#d8ed43','#f3eee3','#e83254','#697aff','#25273a','#f297cb','#a6b8c2','#e0ac41','#2557bc','#48a4f2']
 export const cars=[
@@ -24,6 +26,7 @@ export function modelRadius(model:number){return model===coachModel?1.33:model==
 export class Driver implements Pose{
  x=0;z=0;y=0;yaw=0;vx=0;vz=0;vy=0
  mode:Mode='car'
+ deck:Deck|null=null;swim=0
  crouch=false;duck=0
  model=0;color=0;power=0
  speed=0;side=0;roll=0;pitch=0;steering=0;wheel=0
@@ -33,7 +36,7 @@ export class Driver implements Pose{
  safe:Pose;lastRoad:Pose
  constructor(p:Pose){this.safe=this.lastRoad={...p};this.move(p)}
  move(p:Pose){
-  this.crouch=false;this.duck=0
+  this.crouch=false;this.duck=0;this.deck=null;this.swim=0
   this.x=p.x;this.z=p.z;this.yaw=p.yaw;this.y=p.y
   this.speed=this.side=this.vx=this.vz=this.vy=this.steering=this.roll=this.pitch=0
   this.air=this.onRamp=this.drowned=this.boosting=false
@@ -113,15 +116,15 @@ export class Driver implements Pose{
   this.pitch=decay(this.pitch,(braking?-.025:k.brake&&v>1?-.043:k.gas*.012),7,dt)
  }
  private walk(dt:number,k:Input){
-  if(k.jump||k.boost)this.crouch=false
+  if(k.jump||k.boost||this.swim>.04)this.crouch=false
   this.duck=decay(this.duck,this.crouch?1:0,13,dt)
-  const v=this.crouch?2.72:k.boost?8.3:4.3,len=max(1,hypot(k.gas,k.steer))
+  const v=(this.crouch?2.72:k.boost?8.3:4.3)*(1-this.swim*.59),len=max(1,hypot(k.gas,k.steer))
   const p=offset(at(0,0),k.view,v*k.gas/len,v*k.steer/len)
   this.vx=decay(this.vx,p.x,12,dt);this.vz=decay(this.vz,p.z,12,dt)
   this.speed=hypot(this.vx,this.vz);this.side=0
   if(this.speed>.25)this.yaw=turn(this.yaw,atan2(this.vx,-this.vz),13,dt)
   this.step+=this.speed*dt*1.93
-  if(k.jump&&!this.air){this.vy=6.9;this.air=true}
+  if(k.jump&&!this.air&&this.swim<.29){this.vy=6.9;this.air=true}
  }
  private sail(dt:number,k:Input){
   this.steering=decay(this.steering,k.steer,6,dt)
@@ -146,6 +149,20 @@ export class Driver implements Pose{
  update(w:World,k:Input,wet:number,dt:number){
   this.invuln=max(0,this.invuln-dt);this.landed=this.impact=0;this.drowned=false
   const prev={x:this.x,z:this.z},mode=this.mode
+  if(this.deck&&mode==='foot'){
+   this.walk(dt,k)
+   this.x+=this.vx*dt;this.z+=this.vz*dt
+   constrainDeck(this,this.deck)
+   this.vx=(this.x-prev.x)/dt;this.vz=(this.z-prev.z)/dt
+   this.speed=dist(this,prev)/dt;this.odometer+=dist(this,prev)
+   const floor=deckY(this.deck)
+   if(this.air){
+    this.vy-=16*dt;this.y+=this.vy*dt
+    if(this.y<=floor){this.air=false;this.vy=0;this.y=floor}
+   }else this.y=floor
+   this.swim=decay(this.swim,this.deck==='roof'&&!this.air&&inPool(this)?1:0,11,dt)
+   return
+  }
   const road=w.road.nearest(this,true)
   if(this.bus)this.coach(dt,k,wet,road.d>ROAD)
   else if(mode==='car')this.drive(dt,k,wet,road.d>ROAD)
@@ -155,7 +172,7 @@ export class Driver implements Pose{
   this.x+=this.vx*dt;this.z+=this.vz*dt
   this.odometer+=dist(this,prev)
   if(mode==='boat'){
-   if(!water(this.x,this.z)||abs(this.x)>1520||abs(this.z)>1380||road.d<11&&road.y<1.1){
+   if(!water(this.x,this.z)||abs(this.x)>1520||abs(this.z)>1380||road.d<11&&road.y<1.1||this.x<-930&&w.inside(this,1.98,0)){
     this.x=prev.x;this.z=prev.z;this.hit(abs(this.speed)*.65)
     this.vx*=-.36;this.vz*=-.36;this.speed*=-.36
    }
@@ -173,6 +190,13 @@ export class Driver implements Pose{
    return
   }
   const nearest=w.road.nearest(this,true)
+  if(mode==='foot'&&galleryLand(prev.x,prev.z)&&water(this.x,this.z)){
+   const d=dist(this,lotus)
+   if(d<26.91){
+    this.x=lotus.x+(this.x-lotus.x)*26.32/d
+    this.z=lotus.z+(this.z-lotus.z)*26.32/d
+   }else this.x=clamp(this.x,36.33,49.67)
+  }
   let ground=w.ground(this)
   const r=this.radius,edge=nearest.e
   if(edge.kind&&nearest.d>ROAD-r&&nearest.d<ROAD+4&&nearest.t>.005&&nearest.t<.995&&water(this.x,this.z)&&!this.air){

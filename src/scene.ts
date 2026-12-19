@@ -14,6 +14,8 @@ import {Maritime} from './marine'
 import {FlightTraffic} from './jet'
 import {ShowLights} from './performance'
 import {Transit} from './transit'
+import {LotusGallery} from './gallery'
+import {Dockside} from './dockside'
 
 export class City{
  display:Display
@@ -27,12 +29,15 @@ export class City{
  flights:FlightTraffic
  lights:ShowLights
  transit:Transit
+ gallery:LotusGallery
+ dockside:Dockside
  effects:Effects
  constructor(canvas:HTMLCanvasElement,public world:World){
   this.display=new Display(canvas)
   this.scenery=new Scenery(this.display)
   this.cam=new ChaseCam(this.display,world)
-  buildRoads(world,this.scenery);buildDistricts(world,this.scenery)
+  buildRoads(world,this.scenery);this.gallery=buildDistricts(world,this.scenery)
+  this.dockside=new Dockside(this.scenery)
   this.actors=new Actors(this.display,world)
   this.people=new People(this.display,world)
   this.effects=new Effects(this.display,world)
@@ -51,6 +56,8 @@ export class City{
   this.flights.update(light.time)
   this.lights.draw(g?.concert,photo)
   this.transit.update(g,this.cam,photo)
+  this.gallery.update(g?.profile)
+  this.dockside.update(light.time)
   this.sport.update(g?.basketball)
   this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse&&!p.bus
   this.display.radio=g?.prefs.radio??1

@@ -12,7 +12,8 @@ export const S={
  signalA:25,signalB:26,brake:27,guide:28,shade:29,plate:30,
  skin:31,cloth:32,strip:33,eye:34,tram:35,chevron:36,led:37,grate:38,frond:39,
  shop:40,canopy:41,tiles:42,shutter:43,brick:44,tileRoof:45,mural:46,food:47,cargo:48,print:49,
- curb:50,utility:51,sandstone:52,screenWrap:53,signLight:54,tactile:55,way:56,lit:57,busGlass:58
+ curb:50,utility:51,sandstone:52,screenWrap:53,signLight:54,tactile:55,way:56,lit:57,busGlass:58,
+ pool:59,teak:60,vine:61,crown:62
 } as const
 export const add=(a:V,b:V):V=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
 export const sub=(a:V,b:V):V=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]

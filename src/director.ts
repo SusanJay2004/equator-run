@@ -56,7 +56,7 @@ export class Director{
   this.angle=cam.yaw;this.pitch=.18;this.hour=g.hour;this.weather=0;this.filter=0;this.hidden=false
   this.distance=g.p.mode==='foot'?4:g.p.mode==='heli'?17:8.3;this.lookY=g.p.mode==='foot'?1.07:.85;this.fov=52
   this.viewId=viewNear(g.p);this.savedUntil=0
-  if(this.viewId>=0&&g.p.y<25)this.focus(g)
+  if(this.viewId>=0&&(g.p.y<25||g.p.deck))this.focus(g)
   this.info()
  }
  focus(g:Game){
@@ -65,7 +65,7 @@ export class Director{
   this.distance=g.p.mode==='foot'?6.7:9.7
   const p=g.p,b=v.subject,elevation=Math.atan2(b.y-p.y-2.42,dist(p,b)+this.distance)
   this.angle=heading(p,b);this.pitch=clamp(-elevation,-.58,.7)
-  this.lookY=2.42-sin(this.pitch)*this.distance;this.fov=54
+  this.lookY=2.42-sin(this.pitch)*this.distance;this.fov=v.zoom??54
  }
  info(){
   const b=el('photo')

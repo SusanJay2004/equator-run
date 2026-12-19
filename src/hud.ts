@@ -65,7 +65,7 @@ export class HUD{
   const loc=districtNames[g.location]
   if(t>=this.mapAt||!this.prevZone){
    const a=g.w.road.nearest(p,true),st=a.d<18&&p.y<4?streetOf(a.e):null
-   const zone=st&&st[1]!==loc[0]?loc[0]+'  ·  '+st[1]:loc[0]
+   const zone=p.deck==='roof'?'云舟 · '+(p.swim>.5?'天际泳池':'空中花园'):p.deck?'滨海花园 · 树冠步道':st&&st[1]!==loc[0]?loc[0]+'  ·  '+st[1]:loc[0]
    if(this.prevZone!==zone){
     this.prevZone=zone;html('zone','<b>'+zone+'</b><small>'+(st?.[0].toUpperCase()||loc[1])+'</small>')
    }
@@ -182,6 +182,7 @@ export class HUD{
    html('timer',icon('clock',18)+' '+fmtTime(value)+(timedRace&&j?'<small>目标 '+fmtTime(j.limit)+'</small>':''))
   }
   const hint=g.ride?key('V')+' 换座　'+key('E')+' 按铃 / 下车　'+key('R')+' 返回上一站':
+   p.deck?key('W A S D')+(p.swim>.4?' 游泳':' 移动')+'　'+key('Shift')+' 加速　'+key('P')+' 拍照　'+key('R')+' 下楼':
    j?.bus?key('W S')+' 油门 / 刹车　'+key('E')+' 开门　'+key('V')+' 视角　'+key('R')+' 重置':
    j?.sea?key('Shift')+' 加速　'+key('空格')+' 急减速　'+key('A D')+' 转向':
    air?key('空格')+' 上升　'+key('X')+' 降低　'+key('Q E')+' 横移　'+key('F')+(r?' 悬停救援':' 降落'):
@@ -189,6 +190,6 @@ export class HUD{
    foot?key('W A S D')+' 移动　'+key('Shift')+' 奔跑　'+key('空格')+' 跳跃　'+key('F')+' 上车':
    p.mode==='boat'?key('W S')+' 油门　'+key('A D')+' 转向　'+key('E')+' 靠岸':
    (t-this.introStart<11?key('W S')+' 油门 / 刹车　'+key('A D')+' 转向　'+key('Shift')+' 氮气　'+key('空格')+' 手刹':key('F')+' 下车　'+key('V')+' 视角　'+key('N')+' 电台　'+key('M')+' 地图　'+key('Esc')+' 暂停')
-  html('hint',hint);show('hint',!touch&&!h&&(!!g.ride||!!yard||t<this.hintUntil))
+  html('hint',hint);show('hint',!touch&&!h&&(!!g.ride||!!p.deck||!!yard||t<this.hintUntil))
  }
 }

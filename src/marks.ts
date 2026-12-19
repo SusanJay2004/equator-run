@@ -3,17 +3,18 @@ import type {UV} from './geometry'
 
 // Printed decals are drawn only once. Keep the carrier names and freight numbers
 // original. Every part occupies one four-to-one tile with a two-pixel safety inset.
+const rows=20
 export const markUV=(id:number):UV=>{
- const u=(id%4)*.25,v=1-Math.floor(id/4)/16
- return [u+.001,v-.0615,u+.249,v-.001]
+ const u=(id%4)*.25,v=1-Math.floor(id/4)/rows
+ return [u+.001,v-1/rows+.001,u+.249,v-.001]
 }
 export const numberUV=(n:number):UV=>{
- const u=n%12/12,v=1-(6+Math.floor(n/12))/16
- return [u+.001,v-.061,u+.082,v-.001]
+ const u=n%12/12,v=1-(6+Math.floor(n/12))/rows
+ return [u+.001,v-1/rows+.001,u+.082,v-.001]
 }
 export function marks(){
  const c=document.createElement('canvas')
- c.width=2048;c.height=2048
+ c.width=2048;c.height=128*rows
  const g=c.getContext('2d')!
  g.textAlign='center';g.textBaseline='middle'
  const label=(value:string,x:number,y:number,h:number,w:number,ink='#fff',font='Arial',style='900')=>{
@@ -121,6 +122,19 @@ export function marks(){
  tile(61,()=>{box('#2c4144');label('B A G G A G E',256,48,73,476);label('行 李 领 取   /   TERMINAL  1',256,105,27,454,'#f4ca79')})
  tile(62,()=>{box('#192831');box('#e9b322',0,0,93,128);label('1',46,70,98,69,'#192831');label('出 发   ↑',302,44,55,356,'#ffd589');label('D E P A R T U R E S',302,100,34,366)})
  tile(63,()=>{label('E Q U A T O R',256,63,92,484)})
+ const skyline=[
+  ['C L O U D  /  5 7','云 舟 酒 店　·　SKY GARDEN'],['泳池电梯　↑','SKY POOL    /    L 57'],['大堂电梯　↓','LOBBY    /    L 01'],['1.25 m   •   水深','INFINITY   POOL'],
+  ['空中步道  ↑','CANOPY WALK   /   L 02'],['出口　↓','GARDEN EXIT   /   L 01'],['树冠步道','S U P E R T R E E   G R O V E'],['滑翔起点   →','WINGSUIT   /   LAUNCH'],
+  ['W I N G  /  0 1','天 际 滑 翔　·　181 M'],['C A S C A D E','POOL   /   LOUNGE'],['滨海湾','M A R I N A   B A Y'],['↑  57','S K Y    D E C K'],
+  ['莲花影廊','L O T U S   /   G A L L E R Y'],['赤道夜航','P O S T C A R D S   •   16'],['T A N J O N G','TERMINAL   /   01'],['狮城来信','S I N G A P O R E']
+ ]
+ for(const [i,line] of skyline.entries())tile(64+i,()=>{
+  const ink=i>3&&i<7?'#fdd29c':i===7||i===8?'#ffac52':'#d8ffef'
+  box(i>3&&i<7?'#4c254e':'#072b36')
+  box(ink,6,8,6,112);box(ink,500,8,6,112)
+  label(line[0],256,48,74,444,'#fff7d9','Georgia')
+  label(line[1],256,105,33,451,ink)
+ })
  const m=new T.CanvasTexture(c);m.anisotropy=4
  return m
 }

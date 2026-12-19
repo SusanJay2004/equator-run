@@ -17,6 +17,9 @@ import {orchardFront} from './streets'
 import {frontage,orchardStreet} from './orchard'
 import {atPlatform} from './line'
 import {shelters} from './busstop'
+import {skypark} from './skypark'
+import {financial} from './cbd'
+import {LotusGallery} from './gallery'
 const white=0xe4ded3,black=0x1f2933,steel=0x697481,silver=0x9aa9b3,aqua=0x56e6ed,amber=0xffb263,red=0xfe3924,roof=0xb44932
 const stems=[0x5e4b3a,0x86735b,0x685345],leafColors=[0x529440,0x30724a,0x428550,0x395e3f,0x6f9a38,0x5d904c]
 const storefront=[0xc4ddc6,0xe0ab68,0xefc6cb,0xd4d0b3,0x7ad0c3,0xd5a562,0xe68d76,0xb8d8d3,0xeac682]
@@ -102,12 +105,12 @@ export function buildDistricts(world:World,sc:Scenery){
   sc.attach(base,0,1640,x,z);sc.attach(mid,DETAIL,415,x,z);sc.attach(near,FINE,212,x,z);sc.attach(ground,GROUND,750,x,z)
  }
  skyline(sc)
+ skypark(sc,vegetation,palm)
  markets(sc)
  orchardStreet(sc)
  shelters(sc)
  atrium(sc,vegetation)
  const port=new Batch()
- for(const z of [352,544,737])crane(port,-931,z)
  for(let i=0;i<9;i++)ship(port,-720+i*210,1157+130*sin(i*6.17),i*.53)
  ship(port,1320,18,.35);ship(port,-1327,-320,-2.8)
  airport(sc)
@@ -128,6 +131,7 @@ export function buildDistricts(world:World,sc:Scenery){
   })
  })
  sc.attach(walls,SMALL)
+ return new LotusGallery(sc,vegetation)
 }
 function tower(base:Batch,mid:Batch,near:Batch,plants:Batch,p:Building,r:RNG,sc:Scenery){
  const {x,z,w,d,h,style}=p
@@ -139,6 +143,9 @@ function tower(base:Batch,mid:Batch,near:Batch,plants:Batch,p:Building,r:RNG,sc:
  const f=w-podium*2,k=d-podium*2
  base.box(x,lobby*.5,z,w,lobby,d,0x577587,S.glass,0,false)
  base.box(x,lobby,z,w+.63,.76,d+.63,edge)
+ if(h>71&&district(x,z)==='cbd'){
+  financial(base,mid,p,lobby,f,k)
+ }else{
  const step=big&&r.chance(.6)?h*r.range(.57,.88):h
  base.box(x,(lobby+step)*.5,z,f,step-lobby,k,col,type,0,false)
  let w2=f,d2=k
@@ -179,6 +186,7 @@ function tower(base:Batch,mid:Batch,near:Batch,plants:Batch,p:Building,r:RNG,sc:
    const s=min(d*.67,h*.45,19.4)
    mid.poster(x+sign*(f/2+.54),lobby+s*.65,z,s,s,sign*Math.PI/2,r.int(6))
   }
+ }
  }
  const leaves=new RNG(p.seed+150)
  for(const side of [0,1,2,3]){
@@ -405,33 +413,11 @@ function skyline(sc:Scenery){
   b.box(x,8.47,-192,79,.46,69,0xffd89a,S.strip)
  }
  for(let i=0;i<4;i++){
-  const y=[170,174,178.4,179][i],w=[166,181,189,190][i],h=[5.2,3.8,2.91,.65][i]
+  const y=[170,174,178.06,179][i],w=[166,181,189,190][i],h=[5.2,3.8,2.91,.65][i]
   b.oval(356,y,-192,w,h,35+i*2.2,[0x554438,0xe9a760,0xe8dfce,0xffde9d][i],i===1||i===3?S.strip:0,56,6)
  }
- for(let i=0;i<43;i++){
-  const x=r.range(208,503)
-  palm(d,x,-189+r.range(-13,16),r.range(4.3,9.8),r,179)
- }
- b.cyl(451,183,-192,18,7,0x647787,S.glass,24)
- b.cyl(451,187,-192,22,1,0xffd48f,S.strip,24)
  finish(356,-192)
- // White lotus at the water's edge.
- b.cyl(43,5,-48,14,10,0xdad0c5,0,28,18)
- b.cyl(43,9.85,-48,17,2,0x4999bc,S.glass,28,18)
- for(let i=0;i<11;i++){
-  const a=i*TAU/11,h=r.range(14,25),len=r.range(24,34)
-  const p=(f:number,s:number):V=>{
-   const ang=a+(.222+.142*f)*s,dist=10+(len-10)*f
-   return [43+dist*cos(ang),9+h*f**1.64-abs(s)*5*f,-48+dist*sin(ang)]
-  }
-  for(let j=0;j<7;j++)for(const s of [-1,1]){
-   const f=j/7,t=(j+1)/7
-   b.quad(p(f,0),p(f,s),p(t,s),p(t,0),s>0?0xffe9e3:0xd9e2ec,S.wall)
-   b.beam(p(f,s),p(t,s),.19,0xea99cd,S.strip)
-  }
- }
  // Giant observation wheel and its truss.
- finish(43,-48)
  b.place(wheel.x,0,wheel.z,.37,()=>{
   for(const s of [-1,1]){
    b.beam([s*31,0,14],[0,80,6],2.21,white)
@@ -447,33 +433,7 @@ function skyline(sc:Scenery){
   b.box(0,6,0,58,12,15,0x5a8491,S.glass)
  })
  finish(wheel.x,wheel.z)
- supertrees.forEach((p,i)=>{
-  const h=i===3?55:r.range(30,47)
-  const c=[0xf67697,0xaa7aff,0x5eecee,0xe662ff][i%4]
-  b.cyl(p.x,h*.41,p.z,4.7,h*.83,0x39654c,0,14,2.8)
-  const top=.32*h
-  for(let j=0;j<19;j++){
-   const a=j*TAU/19
-   const branch=(u:number,t:number):V=>{
-    const angle=a+u*t,r=3.33+top*u*u
-    return [p.x+r*cos(angle),h*(.48+u*.52),p.z+r*sin(angle)]
-   }
-   for(let k=0;k<5;k++){
-    const f=k/5,t=(k+1)/5
-    b.beam(branch(f,.42),branch(t,.42),.211,c,S.strip)
-    d.beam(branch(f,-.38),branch(t,-.38),.18,0x885571)
-   }
-  }
-  b.cyl(p.x,h*.84,p.z,6,3,0x645278,0,24,9)
-  b.ring([p.x,h*.87,p.z],8.8,.47,c,S.neon,28)
-  b.ring([p.x,h,p.z],top+3.33,.25,c,S.strip,32)
-  if(i>0){
-   const prev=supertrees[i-1]
-   d.beam([p.x,19,p.z],[prev.x,19,prev.z],1.77,0xd09243,S.strip,.48)
-  }
- })
  // Glowing twin conservatories.
- finish(785,-189)
  for(const s of [-1,1]){
   b.oval(918+s*35,1,5,32,29,59,0x7db2bd,S.window,24,10)
   for(let k=-5;k<=5;k++){
@@ -482,17 +442,6 @@ function skyline(sc:Scenery){
   }
  }
  finish(918,5)
-}
-function crane(b:Batch,x:number,z:number){
- for(const dx of [-22,22])for(const dz of [-12,12])b.beam([x+dx,0,z+dz],[x+dx,46,z+dz],2.8,0xb74b30)
- b.box(x,46,z,53,3,31,0xbc4529)
- b.box(x-26,50,z,128,3,5,0xc64a32)
- b.box(x+12,61,z,5,24,6,0x933824)
- for(const sign of [-1,1])b.beam([x+12,73,z],[x+sign*57-29,52,z],.37,silver)
- b.box(x+12,73,z,1.4,1.2,1.4,red,S.red)
- b.box(x-49,46,z,6,5,6,amber)
- b.beam([x-49,45,z],[x-49,23,z],.27,black)
- b.box(x-49,22,z,3,1.66,13,amber)
 }
 function ship(b:Batch,x:number,z:number,a:number){
  const rng=new RNG(abs(floor(x))+1)
@@ -508,7 +457,7 @@ function shoreline(world:World,sc:Scenery){
  for(const [x,z,yaw,len] of [[-147,-81,Math.PI,518],[-147,-81,Math.PI/2,733],[-147,437,Math.PI/2,733],[582,-82,Math.PI,203],[582,246,Math.PI,193]]){
   for(let i=0;i<len;i+=16.6){
    const p=offset(at(x,z),yaw,i,8)
-   if(water(p.x,p.z)||world.road.nearest(p,true).d<13||world.inside(p,2))continue
+   if(water(p.x,p.z)||world.road.nearest(p,true).d<13||world.inside(p,2)||dist2(p,at(43,-81))<12**2)continue
    palm(b,p.x,p.z,r.range(7.1,12),r)
    if(r.chance(.7))bench(b,p.x+2.7,p.z,yaw-Math.PI*.5)
   }

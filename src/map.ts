@@ -3,10 +3,13 @@ import {World,water,island,BAY,hotelX,supertrees,wheel} from './world'
 import {Game,PointOfInterest} from './game'
 import {badges,Member} from './link'
 import {linePoints} from './line'
+import {bridges,roof,pool} from './decks'
 const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
  bus:['B','#c5f053'],
+ lift:['↑','#e3abff'],
+ gallery:['展','#ffbea3'],
  garage:['G','#ff8660'],heli:['H','#e5e6ff'],tape:['♫','#ffcd68'],metro:['M','#f77287'],race:['⚑','#ff785a'],dock:['⚓','#73d8ff'],trap:['»','#ad93fa'],view:['◎','#a8dae3'],food:['食','#f7b06c'],hoops:['球','#ff9145']
 }
 const labels:[number,number,string,string][]=[
@@ -95,6 +98,7 @@ export class Navigator{
    ctx.fillStyle=a.style==='landmark'?'#62848e':a.h>77?'#49606a':'#3c505a';ctx.fillRect(a.x-a.w/2,a.z-a.d/2,a.w,a.d)
   }
   for(const a of supertrees)disc(ctx,a.x,a.z,14,'#32846c')
+  line(ctx,at(43,-85),at(43,-68),'#9c7b6a',13);disc(ctx,43,-48,26,'#be9991')
   disc(ctx,wheel.x,wheel.z,43,'#307066')
   for(const x of hotelX)line(ctx,at(x-34,-192),at(x+34,-192),'#83a2a8',16)
   ctx.lineCap='round';ctx.lineJoin='round'
@@ -139,6 +143,12 @@ export class Navigator{
     ctx.fillStyle='#d6f2f4';ctx.shadowColor='#04111a';ctx.shadowBlur=4;ctx.font='bold '+clamp(10+size*14,11,17)+'px "Microsoft YaHei",sans-serif'
     ctx.fillText(cn,0,-6);ctx.fillStyle='#b0cbd6';ctx.font='600 9px "Space",sans-serif';ctx.fillText(en,0,8);ctx.restore()
    }
+  }
+  if(g.p.deck||full&&this.filter==='lift'){
+   ctx.fillStyle='#976252';ctx.beginPath();ctx.ellipse(roof.x,roof.z,roof.w,roof.d,0,0,TAU);ctx.fill()
+   ctx.fillStyle='#40b3c9';ctx.fillRect(pool.x-pool.w*.5,pool.z-pool.d*.5,pool.w,pool.d)
+   for(const span of bridges)path(ctx,span,'#ffe09e',max(3,2/scale))
+   for(const a of supertrees)disc(ctx,a.x,a.z,9,'#da9ffd')
   }
   if(full&&this.filter==='bus'||g.job?.bus||g.ride){
    path(ctx,linePoints,'#315320',5.8/scale)

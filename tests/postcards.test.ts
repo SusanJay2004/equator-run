@@ -7,12 +7,12 @@ import {dist,offset,heading} from '../src/math'
 import {inFrame,viewNear,views,murals} from '../src/postcards'
 
 const world=new World()
-test('Eight postcard views have a clear sight line from the road, and turning away cancels the stamp',()=>{
+test('All postcard views have a clear line of sight, and turning away cancels the stamp',()=>{
  for(const [i,p] of views.entries()){
   assert.equal(viewNear(p),i)
-  assert.ok(world.canStand(p,1.3))
+  if(!p.deck)assert.ok(world.canStand(p,1.3),p.name)
   const facing=heading(p,p.subject)
-  const eye={...offset(p,facing,-8.3),y:world.ground(p)+2.7}
+  const eye={...offset(p,facing,-8.3),y:(p.y??world.ground(p))+2.7}
   const target=p.subject
   const d=Math.hypot(dist(eye,target),eye.y-target.y)
   const dir={x:(target.x-eye.x)/d,y:(target.y-eye.y)/d,z:(target.z-eye.z)/d}
@@ -30,11 +30,27 @@ test('A reshoot replaces the postcard without farming the first-visit reward',()
  const start=g.profile.money
  for(const i of views.keys()){
   const award=g.stampPicture(i,jpg)
-  assert.equal(award,i===7?1400:200)
+  assert.equal(award,i%8===7?1400:200)
   assert.equal(g.stampPicture(i,jpg),0)
  }
- assert.equal(g.profile.money,start+2800)
+ assert.equal(g.profile.money,start+5600)
  assert.deepEqual(readProfile(JSON.stringify(g.profile)).pictures,g.profile.pictures)
  g.profile.pictures[2]='invalid'
  assert.equal(readProfile(JSON.stringify(g.profile)).pictures[2],'')
+})
+test('An eight-picture save keeps its first album, and the two completion prizes are independent',()=>{
+ const jpg='data:image/jpeg;base64,MTIz'
+ const old={...new Game(world).profile,pictures:Array(8).fill(jpg)}
+ const g=new Game(world,readProfile(JSON.stringify(old)))
+ assert.deepEqual(g.profile.pictures,[...old.pictures,...Array(8).fill('')])
+ assert.equal(g.stampPicture(3,jpg),0)
+ for(let i=15;i>=8;i--){
+  const v=views[i]
+  assert.ok(g.arrive(v))
+  assert.equal(viewNear(g.p),i)
+  assert.equal(g.stampPicture(i,jpg),i===8?1400:200)
+ }
+ assert.equal(g.profile.money,old.money+2800)
+ const fresh=new Game(world)
+ for(let i=15;i>=8;i--)assert.equal(fresh.stampPicture(i,jpg),i===8?1400:200)
 })

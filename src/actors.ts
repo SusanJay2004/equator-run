@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Batch,S,color} from './geometry'
 import {abs,at,clamp,cos,decay,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,Pose,RNG,sin,smooth,TAU,turn,wrap} from './math'
 import {World,docks,helipads,wheel,water} from './world'
+import {deckY} from './decks'
 import {Driver,CarPose,paint,Input} from './vehicles'
 import {Traffic} from './traffic'
 import {TrafficDetail} from './trafficDetail'
@@ -101,10 +102,10 @@ export class Actors{
   place(this.boat,p);this.boat.rotation.order='YXZ';this.boat.rotation.z=p.roll;this.boat.rotation.x=p.pitch
   place(this.heli,p);this.heli.rotation.order='YXZ';this.heli.rotation.z=p.roll;this.heli.rotation.x=p.pitch
   this.blade.rotation.y=t*36;this.tail.rotation.x=t*57
-  this.shadow.visible=!riding&&!hide&&p.mode!=='boat'
+  this.shadow.visible=!riding&&!hide&&p.mode!=='boat'&&p.swim<.3
   if(this.shadow.visible){
    this.shadow.rotation.set(-Math.PI/2+this.car.rotation.x,-p.yaw,0,'YXZ')
-   this.shadow.position.set(p.x,this.w.ground(p)+.09,p.z)
+   this.shadow.position.set(p.x,(p.deck?deckY(p.deck):this.w.ground(p))+.09,p.z)
    if(p.bus)this.shadow.scale.set(1.28,2.427,1)
    else if(p.mode==='foot')this.shadow.scale.set(.237,.123,1)
    else this.shadow.scale.setScalar(p.mode==='heli'?1.4:1)
@@ -158,7 +159,7 @@ export class ChaseCam{
   const a=(dash?p.yaw:this.yaw)+(this.reverse?Math.PI:0)
   const v=clamp(abs(p.speed)/64)
   const length=walk?(this.view===1?6:3.64):air?16.5:boat?12:p.bus?(this.view===1?21.4:15.47):this.view===1?11.97:7.65+v*.88
-  const h=walk?1.35-.25*p.duck:air?2.5:boat?2.21:p.bus?3.87:1.41
+  const h=walk?1.35-.25*p.duck-.62*p.swim:air?2.5:boat?2.21:p.bus?3.87:1.41
   const baseY=p.y+h
   const f=air?8:walk?2:boat?6:p.bus?12:4.65+v*1.7
   let pos=offset(p,a,-length*cos(this.pitch),walk?.47:0),alt=baseY+sin(this.pitch)*length+.29
@@ -167,7 +168,7 @@ export class ChaseCam{
   if(this.pitch<-.064&&!dash){
    // Lift the aim with the camera above the road instead of orbiting below it.
    const up=-this.pitch-.064
-   alt=max(alt,p.y+(walk?.74:.59))
+   alt=max(alt,p.y+(p.deck?1.319:walk?.74:.59))
    lookY=alt+Math.tan(up)*(length*cos(this.pitch)+f)
   }
   if(!air&&!walk&&!boat&&!p.air&&this.lookTime<=0){

@@ -11,6 +11,7 @@ import {World} from './world'
 import {promenade,Walker} from './promenade'
 import type {Game} from './game'
 import {queueAtStops} from './commuters'
+import {tourists} from './decks'
 
 const aqua=0x13747a,cream=0xf1e9cd,orange=0xff7825,ink=0x14242e,jeans=0x263140,sole=0xebdfc3,black=0x151522
 const skins=[0xd49167,0x85533c,0xa5613a,0xf1bc8d,0xbd7955,0xdc9e74]
@@ -121,14 +122,19 @@ function figure(lead:boolean,id=0):BodyMeshes{
  return g
 }
 const root=new T.Object3D(),hip=new T.Object3D(),joint=new T.Object3D(),child=new T.Object3D()
-function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,emit:(part:Part,m:T.Matrix4)=>void,duck=0,sport?:CourtSession,cheer=0,umbrella=false,caseGrip=false){
+function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,emit:(part:Part,m:T.Matrix4)=>void,duck=0,sport?:CourtSession,cheer=0,umbrella=false,caseGrip=false,swim=0){
  const run=clamp((speed-1.5)/4),move=clamp(speed/.85),amt=sin(phase)*move
  root.position.set(x,y,z);root.rotation.set(0,-yaw,0);root.scale.setScalar(height)
  root.updateMatrix()
  hip.position.set(.022*amt,.862+.026*move*(1-Math.cos(2*phase))+.005*sin(time*3)-.26*duck,.065*duck)
  hip.rotation.set(-.11*run-.033*move-.42*duck,-amt*.17,.038*amt)
+ if(swim>.001){
+  hip.position.y-=swim*(1.135-.252*move+.038*sin(time*3.91))
+  hip.rotation.set(-swim*(.23+move*1.08),0,.278*swim*amt)
+ }
  hip.updateMatrix();hip.matrix.premultiply(root.matrix);emit('torso',hip.matrix)
  joint.position.set(0,.534,-.014);joint.rotation.set(.024+.062*run+.36*duck,.128*amt+.14*sin(time*.8)*(1-move),-.026*amt)
+ joint.rotation.x+=.87*move*swim
  joint.updateMatrix();joint.matrix.premultiply(hip.matrix);emit('head',joint.matrix)
  for(const s of [-1,1]){
   const a=amt*s,thigh=air?s*.48+.36:a*(.45+.51*run)+.09+.16*run
@@ -147,6 +153,7 @@ function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,s
   if(cheer){joint.rotation.x+=cheer*2.2;joint.rotation.z+=cheer*.55*s}
   if(umbrella&&s===1)joint.rotation.set(.652,0,.086)
   if(caseGrip&&s===1)joint.rotation.set(-.482,0,.28)
+  if(swim>.001)joint.rotation.set(swim*(move>.15?phase+(s>0?Math.PI:0):.42+.32*sin(time*3)),0,s*(.11+swim*(1.06-move*.76)))
   joint.updateMatrix();joint.matrix.premultiply(hip.matrix);emit('sleeve',joint.matrix)
   child.position.set(0,-.273,0);child.rotation.set(air?.76:.24+.87*run+.82*duck,.055*s,-.025*s)
   if(sport)child.rotation.x=.29+sport.animation*.587
@@ -222,7 +229,7 @@ export class People{
    let i=0
    pose(p.x,p.y,p.z,p.yaw,1,p.step,p.speed,p.air,t,(_,a)=>{
     const o=this.hero[i++];o.matrix.copy(a);o.matrixWorldNeedsUpdate=true
-   },p.duck,sport)
+   },p.duck,sport,0,false,false,p.swim)
   }
   this.count.fill(0)
   this.umbrellas.count=0
@@ -270,7 +277,7 @@ export class People{
   if(this.cases.instanceColor)this.cases.instanceColor.needsUpdate=true
   this.bags.count=0
   const show=(a:Walker)=>{
-   if(dist2(a,cam)>range*range||dist2(a,cam)<2.9||abs(a.y-p.y)<2&&dist2(a,p)<(foot?.36:3.8)||hidden(a,a.y))return
+   if(abs(a.y-cam.y)>range||dist2(a,cam)>range*range||dist2(a,cam)<2.9||abs(a.y-p.y)<2&&dist2(a,p)<(foot?.36:3.8)||hidden(a,a.y))return
    const style=a.skin%4,g=this.groups[style]
    if(this.count[style]>=90)return
    this.tint.setRGB(...color(outfits[a.skin]))
@@ -300,6 +307,7 @@ export class People{
    this.count[style]++
   }
   for(const a of crowd)show(a)
+  tourists(cam,range,t,show)
   promenade(this.world,cam,range,t,show)
   if(game&&!game.online)queueAtStops(game,cam,range,show)
   this.bags.visible=!!this.bags.count
