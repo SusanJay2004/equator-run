@@ -136,6 +136,20 @@ input:focus-visible+.switch{outline:2px solid var(--gold)}
 .photoBar button{font-size:.92em}
 .photoBar input[type=range]{width:120px}
 #controls{pointer-events:none;z-index:7}
+.netPage{max-width:1060px;margin:0 auto;padding:10px}
+.netPage>.sectionTitle{margin-bottom:20px}
+.netColumns{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.netCard{border:1px solid var(--line);background:#6ec4cc0a;border-radius:12px;padding:clamp(13px,2.4vw,35px);display:grid;gap:15px;min-width:0;line-height:1.7}
+.netCard p{color:#b8cdd6;font-weight:500}
+.netCard .hgroup{margin-top:14px}
+.netCard input{border:1px solid var(--line);background:#061924;border-radius:6px;min-width:0;width:100%;padding:9px}
+.crewList>div{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.friendName,#roomTag{position:absolute;background:#081a25df;border:1px solid #c6f8ff38;border-radius:5px;padding:5px 10px;white-space:nowrap}
+.friendName{transform:translate(-50%,-100%);font-size:12px;color:var(--friend)}
+#roomTag{right:var(--edge);bottom:27%;font-size:.88em}
+#roomTag i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sea);margin-right:6px}
+@media(max-width:1160px){#tabs .tab svg{display:none}#tabs .tab{padding:0 .5em}}
+@media(max-width:700px){.netColumns{grid-template-columns:1fr}#tabs{overflow-x:auto}#tabs .tab{font-size:11px}}
 .touchTop,.touchLeft,.touchRight{position:absolute;display:flex;align-items:center;gap:10px}
 .touchTop{left:50%;transform:translateX(-50%);top:12px;gap:6px}
 .touchLeft,.touchRight{bottom:calc(16px + env(safe-area-inset-bottom))}

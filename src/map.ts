@@ -1,6 +1,7 @@
 import {abs,at,clamp,cos,dist,dist2,heading,max,min,mix,offset,P,sin,TAU} from './math'
 import {World,water,island,BAY,hotelX,supertrees,wheel} from './world'
 import {Game,PointOfInterest} from './game'
+import {badges,Member} from './link'
 const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
@@ -39,6 +40,7 @@ export class Navigator{
  private radar!:CanvasRenderingContext2D
  private cachedGame?:Game
  filter='all';selection:PointOfInterest|null=null
+ remote:Member[]=[]
  onPin:(p:P,q:PointOfInterest|null)=>void=()=>{}
  constructor(public world:World,public large:HTMLCanvasElement,public small:HTMLCanvasElement){
   this.texture.width=WIDTH;this.texture.height=HEIGHT
@@ -172,6 +174,10 @@ export class Navigator{
    disc(ctx,0,0,r*.41,ink);ctx.restore()
   }
   const player=to(p)
+  for(const v of this.remote){
+   const a=to(v)
+   arrow(ctx,a.x,a.z,v.yaw-angle,full?13:9,badges[v.id])
+  }
   disc(ctx,player.x,player.z,full?17:14,'#4dfdd82b');arrow(ctx,player.x,player.z,p.yaw-angle,full?13:10,active)
   if(!full){
    const north=offset(at(w/2,h/2),-angle,w*.427)

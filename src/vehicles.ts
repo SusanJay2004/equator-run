@@ -211,7 +211,7 @@ export class Driver implements Pose{
 export function landingPose(w:World,p:P,yaw:number):Pose|undefined{
  for(const s of [1,-1])for(const d of [2.1,3,4,5,6,8])for(const f of [0,-1,1]){
   const q=offset(p,yaw,f,s*d)
-  if(w.canStand(q,.48)&&!water(q.x,q.z))return {...q,yaw,y:w.ground(q)}
+  if(w.canStand(q,.48)&&(!water(q.x,q.z)||w.road.nearest(q,true).d<8.9))return {...q,yaw,y:w.ground(q)}
  }
  return undefined
 }

@@ -9,8 +9,8 @@ import {districtNames,stations,World} from './world'
 import {Preferences} from './save'
 import {stationsFM} from './audio'
 
-export type Tab='atlas'|'jobs'|'collection'|'options'|'guide'
-const tabs:[Tab,string,Icon][]=[['atlas','城市地图','map'],['jobs','任务电台','radio'],['collection','夜航档案','trophy'],['options','设置','settings'],['guide','操作指南','book']]
+export type Tab='atlas'|'jobs'|'collection'|'options'|'guide'|'network'
+const tabs:[Tab,string,Icon][]=[['atlas','城市地图','map'],['jobs','任务电台','radio'],['collection','夜航档案','trophy'],['options','设置','settings'],['guide','操作指南','book'],['network','联机','wave']]
 export function button(action:string,label:string,symbol?:Icon,kind='secondary',disabled=false,title=''){
  return '<button type="button" class="'+kind+'" data-action="'+action+'" '+(disabled?'disabled ':'')+(title?'aria-label="'+title+'" title="'+title+'"':'')+'>'+(symbol?icon(symbol):'')+label+'</button>'
 }
@@ -38,6 +38,7 @@ export class Panels{
  selected=0
  car=0;paint=0;tune=0;yaw=-.89
  lastNotice=''
+ roomContent:()=>string=()=>''
  constructor(public g:Game,public opts:Preferences){
   el('studio').innerHTML=logo+'<span>赤道夜航</span><i class="divider"></i><small>SINGAPORE</small>'
   el('topButtons').innerHTML=roundBtn('options','settings','设置')+roundBtn('mute','sound','静音')+roundBtn('full','full','全屏')
@@ -79,13 +80,13 @@ export class Panels{
   el('tabs').innerHTML=tabs.filter(a=>!this.fromTitle||['options','guide'].includes(a[0])).map(([id,title,s])=>button('tab-'+id,title,s,'tab'+(tab===id?' on':''))).join('')
   html('menuCash',this.fromTitle?'':cash(g.profile.money))
   html('menuAction',this.fromTitle?'':button('photo','拍照','camera','simple')+button('garage','车库','car','simple')+button('home','主菜单','back','simple'))
-  this.info(this.fromTitle?'设置会自动保存在此浏览器。':'游戏已暂停　·　Esc 返回　·　1 – 5 切换页签')
+  this.info(this.fromTitle?'设置会自动保存在此浏览器。':g.online?'房间计时不会暂停　·　Esc 返回':'游戏已暂停　·　Esc 返回　·　1 – 5 切换页签　·　L 联机')
   show('atlas',tab==='atlas');show('cards',tab!=='atlas')
   if(tab==='atlas'){
    this.map.reset(g);this.mapInfo();this.map.draw(g,true,0)
   }else{
    const c=el('cards');c.className=tab
-   c.innerHTML=tab==='jobs'?this.jobs():tab==='collection'?this.collection():tab==='guide'?this.guide():this.options()
+   c.innerHTML=tab==='jobs'?this.jobs():tab==='collection'?this.collection():tab==='guide'?this.guide():tab==='network'?this.roomContent():this.options()
    c.scrollTop=0
   }
  }

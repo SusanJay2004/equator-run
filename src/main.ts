@@ -11,6 +11,7 @@ import {tapeLines,tapes} from './content'
 import {abs,clamp,clock,cos,lerp,max,min,round,sin} from './math'
 import {Quality} from './render'
 import {icon} from './icons'
+import {Multiplayer} from './multiplayer'
 
 type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'
 type Dialog=Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'
@@ -38,6 +39,8 @@ class Application{
  city?:City
  director?:Director
  rewind=new Rewind()
+ net=new Multiplayer()
+ private roomAt=0
  state:State='title'
  modal?:Dialog
  imported?:Profile
@@ -62,6 +65,7 @@ class Application{
    if(this.state==='photo')this.director?.zoom(delta)
   })
   this.ui.title(!!this.initial)
+  this.ui.roomContent=()=>this.net.panel(this.g)
   document.addEventListener('click',e=>{
    const b=(e.target as HTMLElement).closest<HTMLElement>('[data-action]')
    if(!b||b.hasAttribute('disabled'))return
@@ -133,6 +137,7 @@ class Application{
   this.controls.clear()
   const old=this.state;this.state=next
   if(old==='garage'&&next!=='garage')this.director?.leave()
+  if(next==='garage')this.net.hide()
   if(old==='photo'||old==='garage')this.snap=true
   show('title',next==='title'||!this.started&&next==='menu'||!this.started&&next==='modal')
   show('loading',next==='loading');show('hud',next==='play'&&this.prefs.hud)
@@ -141,6 +146,7 @@ class Application{
   show('photo',next==='photo'&&!this.director?.hidden)
   el('city').style.cursor=next==='play'?'grab':next==='photo'||next==='garage'?'move':'auto'
   this.last=performance.now();this.tick=0
+  if(next==='play'){this.frameCounter=0;this.startTime=performance.now()}
  }
  private async loading(step:number,text:string){
   el('loadfill').style.width=step+'%';el('loadProgress').textContent=text+'　'+step+'%'
@@ -172,6 +178,7 @@ class Application{
    this.g.hour=hour
    this.ui.g=this.g
    this.rewind.clear();this.hud.reset(this.g);this.started=true
+   this.net.connect()
    this.g.intro();this.g.save()
    const g=this.g
    this.city.draw(g.p,g.traffic,g.parked,g.state,.016,true,false,g)
@@ -203,6 +210,7 @@ class Application{
  }
  private home(){
   this.persist()
+  this.net.close()
   this.ui.title(this.started||!!this.initial)
   this.ui.fromTitle=false
   this.switchState('title')
@@ -230,6 +238,14 @@ class Application{
   if(this.state==='loading')return
   const [id,raw]=a.split('-'),n=Number(raw)
   const g=this.g,ui=this.ui,d=this.director
+  if(g.online&&['job','race','resumeStory','retryStage','replay','again'].includes(id)){
+   ui.info('正在联机比赛，先按 L 进入车队页面退赛。');return
+  }
+  if(id==='net'){
+   this.net.action(a.slice(4));this.roomAt=0
+   if(a==='net-leave'&&g.online){g.stopJob();g.online=false}
+   return
+  }
   if(a==='story'||a==='free'||a==='challenges'){this.start(a);return}
   if(a==='mute'){
    this.audio.muted=!this.audio.muted
@@ -340,6 +356,7 @@ class Application{
    return
   }
   if(this.state==='menu'){
+   if(k==='KeyL'&&!this.ui.fromTitle){if(this.ui.tab==='network')this.resume();else this.menu('network');return}
    if(k==='Escape'||k==='KeyM'&&this.ui.tab==='atlas'||k==='Tab'&&this.ui.tab==='jobs'){this.resume();return}
    if(k==='KeyM')this.menu('atlas')
    if(k==='Tab')this.menu('jobs')
@@ -376,6 +393,7 @@ class Application{
   }
   if(this.state!=='play'||!this.city)return
   const c=this.city
+  if(k==='KeyL'){this.menu('network');return}
   if(k==='Escape'||k==='KeyM'){this.menu('atlas');return}
   if(k==='Tab'){this.menu('jobs');return}
   if(k==='KeyP'){this.photo();return}
@@ -383,7 +401,7 @@ class Application{
   if(k==='KeyF')g.toggleVehicle()
   if(k==='KeyE'&&g.p.mode!=='heli')g.use()
   if(k==='KeyR')g.reset()
-  if(k==='KeyH')g.sound('horn')
+  if(k==='KeyH'){g.sound('horn');this.net.wave()}
   if(k==='KeyN')this.radio()
   if(k==='KeyV'){
    c.cam.view=(c.cam.view+1)%(g.p.mode==='car'||g.p.mode==='boat'?3:2)
@@ -427,6 +445,8 @@ class Application{
   if(this.state!=='play')return
   const light=g.state
   if(active){light.filter=2;light.boost=.47}
+  this.net.draw(city.display,dt)
+  this.ui.map.remote=this.net.remote
   city.draw(p,g.traffic,g.parked,light,dt,this.snap,false,g);this.snap=false
   if(this.prefs.hud)this.hud.update(g,city,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
@@ -458,6 +478,19 @@ class Application{
  private frame=(now:number)=>{
   const dt=clamp((now-this.last)/1000,0,.092);this.last=now
   this.controls.pollPad(this.state==='play')
+  if(this.started&&this.state!=='title'&&this.state!=='loading'){
+   this.net.update(this.g,now,this.state==='play',()=>{
+    this.hud.clearDialogue();this.ui.fromTitle=false;this.modal=undefined;this.switchState('play')
+   })
+   if(this.state==='menu'&&this.ui.tab==='network'&&now>this.roomAt){
+    const cards=el('cards')
+    if(!cards.matches(':has(:active)')&&document.activeElement?.id!=='invite'){
+     const scroll=cards.scrollTop
+     html('cards',this.net.panel(this.g));cards.scrollTop=scroll
+    }
+    this.roomAt=now+390
+   }
+  }
   if(this.state==='play'){
    this.play(dt);this.frameCounter++;this.stats(now)
   }else if(this.state==='menu'&&this.ui.tab==='atlas'&&now-this.lastMap>32){

@@ -34,6 +34,7 @@ export class Game{
  stageTimer=0;lastJump=0;drift=0;driftTime=0;chain=1
  gps:P[]=[];remaining=0;turn=0;turnDistance=0
  ghost:Pose|null=null
+ online=false
  result:Result=blankResult()
  pausedFor:Panel|null=null
  events:Event[]=[]
@@ -114,7 +115,7 @@ export class Game{
  }
  reset(stuck=false){
   const p=this.p
-  if(this.job?.kind==='race'){this.startJob('race',this.job.track);return}
+  if(this.job?.kind==='race'&&!this.online){this.startJob('race',this.job.track);return}
   if(p.mode==='boat'){
    const d=nearest(docks.map(d=>d.sea),p,10000)!
    this.warp({...d,y:-1.65,yaw:heading(d,this.current||at(200,100))},'boat')
@@ -124,7 +125,10 @@ export class Game{
   }else{
    const a=this.w.road.nearest(p),dir=cos(p.yaw-a.e.yaw)>=0
    const q=roadPose(a.e,dir?a.t:1-a.t,dir,2.72)
-   if(p.mode==='foot')this.applyCar()
+   if(p.mode==='foot'){
+    this.applyCar()
+    this.parked=this.parked.filter(v=>v.model!==p.model||dist2(v,q)>16**2)
+   }
    this.warp(q)
   }
   if(!stuck)this.notice('已复位',p.name)
@@ -576,7 +580,7 @@ export class Game{
    if(!boost&&p.boosting)this.sound('boost')
   }
   this.boost=decay(this.boost,p.boosting?1:0,6,dt);this.braking=k.brake||p.speed*k.gas<0?1:0
-  this.trafficClock+=dt
+  this.trafficClock=this.online?0:this.trafficClock+dt
   if(this.trafficClock>=1/35){
    this.traffic.update(this.trafficClock,this.t,p,this.heat,v=>{
     if(v>11&&this.impactCd<=0){this.raiseHeat(min(5,this.heat+1));this.impactCd=3}

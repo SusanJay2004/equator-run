@@ -1,0 +1,26 @@
+import {clamp,cos,dist,lerp,P,Pose,sin,wrap} from './math'
+import type {Mode} from './vehicles'
+export const calls=['赤隼','海燕','云豹','鲸鲨','金鸢','青鹭','白鹳','黑鳍']
+export const badges=['#ff885f','#5cefc8','#d5a4ff','#66c6ff','#ffce62','#fa95b6','#bcf270','#e0eafd']
+export const version=1
+export const carTypes:Mode[]=['car','foot','boat','heli']
+export type NetPose=Pose&{mode:Mode;model:number;color:number;speed:number}
+export type Member=NetPose&{id:number;emote:number}
+export type Standing={id:number;gate:number;time:number;out:boolean}
+export type GroupRace={id:number;track:number;owner:number;phase:'forming'|'countdown'|'live'|'ended';remaining:number;players:Standing[]}
+export type Snapshot={type:'world';states:Member[];race:GroupRace|null}
+export type Welcome={type:'welcome';id:number;version:number;invite:string}
+export type ClientMessage={type:'pose';state:NetPose}|{type:'host';track:number}|{type:'wave'|'join'|'leave'|'start'|'cancel'}
+export const label=(id:number)=>calls[id]+' '+(id+1).toString().padStart(2,'0')
+export function packet(p:NetPose):NetPose{
+ return {x:p.x,y:p.y,z:p.z,yaw:wrap(p.yaw),mode:p.mode,model:p.model,color:p.color,speed:p.speed}
+}
+export function validState(v:any):v is NetPose{
+ return v&&carTypes.includes(v.mode)&&Number.isInteger(v.model)&&v.model>=0&&v.model<8&&Number.isInteger(v.color)&&v.color>=0&&v.color<12&&
+   [v.x,v.y,v.z,v.yaw,v.speed].every(n=>typeof n==='number'&&Number.isFinite(n))&&
+   Math.abs(v.x)<1600&&Math.abs(v.z)<1500&&v.y>=-3&&v.y<=400&&Math.abs(v.speed)<150
+}
+export function blend(a:Member,b:Member,f:number){
+ const k=dist(a,b)>62||a.mode!==b.mode?1:clamp(f)
+ return {...b,x:lerp(a.x,b.x,k),y:lerp(a.y,b.y,k),z:lerp(a.z,b.z,k),yaw:a.yaw+wrap(b.yaw-a.yaw)*k}
+}

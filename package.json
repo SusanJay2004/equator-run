@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node tools/build.mjs --serve",
     "build": "node tools/build.mjs",
+    "room": "node room.cjs --lan",
     "check": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "verify": "npm run check && npm test && npm run build"
@@ -17,10 +18,13 @@
     "three": "0.180.0"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "@types/three": "0.180.0",
+    "@types/ws": "^8.18.2",
     "esbuild": "0.25.10",
     "playwright-core": "1.55.1",
     "tsx": "4.20.6",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "ws": "^8.23.4"
   }
 }

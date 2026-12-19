@@ -39,5 +39,6 @@ if(serve){
  const page=await compile()
  const path=process.argv.includes('--test')?'output/test.html':'index.html'
  await writeFile(path,page)
+ if(path==='index.html')await build({entryPoints:['server/host.ts'],bundle:true,format:'cjs',platform:'node',target:'node22',outfile:'room.cjs',charset:'utf8',legalComments:'none',banner:{js:'/* Equator Run · Optional room server\n'+await read('node_modules/ws/LICENSE')+'*/'}})
  console.log('Offline build → '+resolve(path)+' · '+(Buffer.byteLength(page)/1048576).toFixed(2)+' MiB')
 }
