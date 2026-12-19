@@ -3948,13 +3948,19 @@ var RNG = class {
 
 // src/link.ts
 var calls = ["赤隼", "海燕", "云豹", "鲸鲨", "金鸢", "青鹭", "白鹳", "黑鳍"];
-var version = 1;
+var version = 2;
 var carTypes = ["car", "foot", "boat", "heli"];
 function packet(p) {
-  return { x: p.x, y: p.y, z: p.z, yaw: wrap(p.yaw), mode: p.mode, model: p.model, color: p.color, speed: p.speed };
+  const state = { x: p.x, y: p.y, z: p.z, yaw: wrap(p.yaw), mode: p.mode, model: p.model, color: p.color, speed: p.speed };
+  if (p.mode === "car" && p.model === 9) {
+    state.roll = p.roll || 0;
+    state.pitch = p.pitch || 0;
+    state.wheelie = p.wheelie || 0;
+  }
+  return state;
 }
 function validState(v) {
-  return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 9 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.x, v.y, v.z, v.yaw, v.speed].every((n) => typeof n === "number" && Number.isFinite(n)) && Math.abs(v.x) < 1600 && Math.abs(v.z) < 1500 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
+  return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 10 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.roll, v.pitch, v.wheelie].every((n) => n === void 0 || typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 1) && [v.x, v.y, v.z, v.yaw, v.speed].every((n) => typeof n === "number" && Number.isFinite(n)) && Math.abs(v.x) < 1600 && Math.abs(v.z) < 1500 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
 }
 
 // src/food.ts

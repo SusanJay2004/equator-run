@@ -10,7 +10,7 @@ import {spawn,water} from './world'
 import {heading} from './math'
 import {views,viewNear,inFrame} from './postcards'
 
-type Moment=Pose&{vx:number;vz:number;vy:number;roll:number;pitch:number;speed:number;steering:number;air:boolean;boost:number;durability:number;wheel:number;skid:number;onRamp:boolean;safe:Pose}
+type Moment=Pose&{vx:number;vz:number;vy:number;roll:number;pitch:number;speed:number;steering:number;air:boolean;boost:number;durability:number;wheel:number;wheelie:number;trick:number;frontWheel:number;skid:number;onRamp:boolean;safe:Pose}
 export class Rewind{
  private log:Moment[]=[]
  private sampleAt=0;private accum=0
@@ -32,8 +32,8 @@ export class Rewind{
   this.active=false;this.accum=0
   if(!down&&g.t>=this.sampleAt){
    this.sampleAt=g.t+1/30
-   const {vx,vz,vy,speed,steering,roll,pitch,air,boost,durability,wheel,skid,onRamp,safe}=p
-   this.log.push({...p.pose(),vx,vz,vy,speed,steering,roll,pitch,air,boost,durability,wheel,skid,onRamp,safe})
+   const {vx,vz,vy,speed,steering,roll,pitch,air,boost,durability,wheel,wheelie,trick,frontWheel,skid,onRamp,safe}=p
+   this.log.push({...p.pose(),vx,vz,vy,speed,steering,roll,pitch,air,boost,durability,wheel,wheelie,trick,frontWheel,skid,onRamp,safe})
    if(this.log.length>171)this.log.shift()
   }
   return false
@@ -105,7 +105,7 @@ export class Director{
   p.model=ui.car;p.color=ui.paint
   const camera=c.display.camera,wide=innerWidth>innerHeight
   camera.setViewOffset(innerWidth,innerHeight,wide?innerWidth*.183:0,wide?0:innerHeight*.22,innerWidth,innerHeight)
-  this.orient(p,wide?6.7:9.8,p.yaw+ui.yaw,.154,.79,wide?43:52)
+  this.orient(p,p.bike?(wide?3.65:5.87):(wide?6.7:9.8),p.yaw+ui.yaw,.154,p.bike?.68:.79,wide?43:52)
   const s=g.state;s.hour=18.54;s.wet=.84;s.rain=0;s.time+=this.rot;s.damage=s.alert=s.boost=s.braking=0
   this.rot+=dt
   c.draw(p,g.traffic,[],s,dt,false,true)

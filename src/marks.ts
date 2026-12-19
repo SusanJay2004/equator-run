@@ -3,7 +3,7 @@ import type {UV} from './geometry'
 
 // Printed decals are drawn only once. Keep the carrier names and freight numbers
 // original. Every part occupies one four-to-one tile with a two-pixel safety inset.
-const rows=26
+const rows=29
 export const markUV=(id:number):UV=>{
  const u=(id%4)*.25,v=1-Math.floor(id/4)/rows
  return [u+.001,v-1/rows+.001,u+.249,v-.001]
@@ -159,6 +159,18 @@ export function marks(){
   g.lineWidth=4;g.strokeStyle='#e7a148';g.strokeRect(8,8,496,112)
   label(name,256,50,75,453,'#ffe192','KaiTi')
   label(english[i],256,99,24,442,'#f4d497','Georgia')
+ })
+ const meet=['LIFT','155 KM/H','BANK','APEX','JUMP','FLY    X','FINISH','KITE 900R','飞 跃 东 岸','EQUATOR','KITE     ///     9','START']
+ for(const [i,name] of meet.entries())tile(104+i,()=>{
+  const accent=i===4||i===5?'#ff9159':i===2||i===3?'#64efe3':'#d4fa51'
+  box('#0e1d26')
+  for(let j=0;j<3;j++){
+   g.fillStyle=accent;g.beginPath()
+   const x=14+23*j
+   g.moveTo(x,108);g.lineTo(x+29,20);g.lineTo(x+42,20);g.lineTo(x+13,108);g.fill()
+  }
+  label(name,292,66,i===8?72:103,355,i===9?'#ff7b43':accent,'Barlow Condensed','italic 800')
+  box(accent,0,124,512,4)
  })
  const m=new T.CanvasTexture(c);m.anisotropy=4
  return m

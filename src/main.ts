@@ -516,7 +516,7 @@ class Application{
     g.notice(['上层前排','上层侧窗','车外视角'][ride.view]);return
    }
    c.cam.view=(c.cam.view+1)%(g.p.mode==='car'||g.p.mode==='boat'?3:2)
-   c.cam.lookTime=0;g.notice(['跟随视角','远景视角','驾驶视角'][c.cam.view])
+   c.cam.lookTime=0;g.notice(['跟随视角','远景视角',g.p.bike?'头盔视角':'驾驶视角'][c.cam.view])
   }
   if(k==='KeyZ'&&g.inRun)g.notice('此时不能回溯','挑战和追逐期间暂停回溯')
   if(k==='Space'&&!g.flight&&!g.ride&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.sound('jump')
@@ -569,7 +569,7 @@ class Application{
    show('hud',false);show('controls',false)
   }else if(this.prefs.hud)this.hud.update(g,city,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
-  const touchMode=g.flight?(g.flight.opened?'chute':'flight'):p.deck|| (g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode)
+  const touchMode=g.flight?(g.flight.opened?'chute':'flight'):p.deck|| (g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':p.bike?'bike':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode)
   if(this.lastMode!==touchMode){this.lastMode=touchMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball,!!g.job?.rescue)}
   this.frames++
  }

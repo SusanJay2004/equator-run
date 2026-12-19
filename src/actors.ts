@@ -3,7 +3,8 @@ import {Batch,S,color} from './geometry'
 import {abs,at,clamp,cos,decay,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,Pose,RNG,sin,smooth,TAU,turn,wrap} from './math'
 import {World,docks,helipads,wheel,water} from './world'
 import {deckY} from './decks'
-import {Driver,CarPose,paint,Input} from './vehicles'
+import {Driver,CarPose,paint,Input,bikeModel} from './vehicles'
+import {Motorcycle,streetBike} from './motorcycle'
 import {Traffic} from './traffic'
 import {TrafficDetail} from './trafficDetail'
 import type {Opponent} from './pilot'
@@ -32,6 +33,8 @@ export class Actors{
  private cabins=new T.Group()
  private shadow:T.Mesh
  private roadside:TrafficDetail
+ private bike?:Motorcycle
+ private tyres=new Map<number,T.BufferGeometry>()
  constructor(public display:Display,public w:World){
   const mat=display.mat
   this.roadside=new TrafficDetail(display)
@@ -71,7 +74,10 @@ export class Actors{
  private shape(id:number,paintIndex:number,detail:boolean){
   const key=id+'-'+paintIndex+'-'+detail
   let g=this.cache.get(key)
-  if(!g){g=carShell(id,paintIndex===-1?undefined:paint[paintIndex],detail).geometry(paintIndex!==-1);this.cache.set(key,g)}
+  if(!g){
+   const b=id===bikeModel?streetBike(paint[paintIndex],false):carShell(id,paintIndex===-1?undefined:paint[paintIndex],detail)
+   g=b.geometry(paintIndex!==-1);this.cache.set(key,g)
+  }
   return g
  }
  private switchCar(id:number){
@@ -80,7 +86,10 @@ export class Actors{
   this.car.add(this.body);this.wheels=[]
   const spec=wheelSpecs(id)
   for(const side of [-1,1]){
-   const wheel=tyre(id,side).mesh(this.display.mat)
+   const key=2*id+(side>0?1:0)
+   let geometry=this.tyres.get(key)
+   if(!geometry){geometry=tyre(id,side).geometry();this.tyres.set(key,geometry)}
+   const wheel=new T.Mesh(geometry,this.display.mat)
    for(const s of [-1,1]){
     const o=wheel.clone()
     o.position.set(side*spec.track,spec.r,s*spec.spacing);this.car.add(o);this.wheels.push(o)
@@ -89,13 +98,16 @@ export class Actors{
   this.car.traverse(o=>o.layers.set(PLAYER))
   this.prevModel=id
  }
- update(p:Driver,traffic:Traffic,parked:CarPose[],t:number,hide=false,rivals?:Opponent[],riding=false){
-  if(p.model!==this.prevModel&&!p.bus)this.switchCar(p.model)
+ update(p:Driver,traffic:Traffic,parked:CarPose[],t:number,hide=false,rivals?:Opponent[],riding=false,garage=false,closed=false){
+  if(p.model!==this.prevModel&&p.model!==bikeModel&&p.mode==='car'&&!p.bus)this.switchCar(p.model)
   if(!this.body)this.switchCar(0)
-  this.car.visible=p.mode==='car'&&!hide&&!p.bus;this.boat.visible=p.mode==='boat'&&!hide;this.heli.visible=p.mode==='heli'&&!hide
+  this.car.visible=p.mode==='car'&&!hide&&!p.bus&&!p.bike;this.boat.visible=p.mode==='boat'&&!hide;this.heli.visible=p.mode==='heli'&&!hide
   const slope=this.w.ground(offset(p,p.yaw,1.11))-this.w.ground(offset(p,p.yaw,-1.11))
   place(this.car,p)
   this.car.rotation.order='YXZ';this.car.rotation.x=p.air?p.pitch:clamp(slope/2.22,-.09,.09)
+  if(p.bike&&!this.bike){this.bike=new Motorcycle(this.display.mat,this.display.rearView.texture);this.display.scene.add(this.bike.root)}
+  this.bike?.update(p,this.car.rotation.x,t,this.display.helmet,garage)
+  if(this.bike&&p.bike&&hide&&!this.display.helmet)this.bike.root.visible=false
   this.body.rotation.x=p.pitch*(p.air?0:.64);this.body.rotation.z=p.roll
   this.body.position.y=.012+sin(p.wheel*.38)*min(.011,abs(p.speed)*.00045)
   this.wheels.forEach((o,i)=>{o.rotation.order='YXZ';o.rotation.y=i%2?0:-p.steering*.41;o.rotation.x=-p.wheel})
@@ -107,6 +119,7 @@ export class Actors{
    this.shadow.rotation.set(-Math.PI/2+this.car.rotation.x,-p.yaw,0,'YXZ')
    this.shadow.position.set(p.x,(p.deck?deckY(p.deck):this.w.ground(p))+.09,p.z)
    if(p.bus)this.shadow.scale.set(1.28,2.427,1)
+   else if(p.bike)this.shadow.scale.set(.397,.523,1)
    else if(p.mode==='foot')this.shadow.scale.set(.237,.123,1)
    else this.shadow.scale.setScalar(p.mode==='heli'?1.4:1)
   }
@@ -121,16 +134,19 @@ export class Actors{
   const put=(a:CarPose,moving=true)=>{
    if(dist2(a,p)>range*range)return
    const eye=this.display.camera.position
-   if(dist2(eye,a)<8&&abs(a.y+1-eye.y)<3.25)return
+   if(dist2(eye,a)<(a.model===bikeModel?1.45:8)&&abs(a.y+1-eye.y)<3.25)return
    let o=this.pool[count]
    const slope=a.y>.21?clamp((this.w.ground(offset(a,a.yaw,1))-this.w.ground(offset(a,a.yaw,-1)))*.5,-.13,.13):0
-   const hi=this.roadside.add(a,t,dist(eye,a),slope,moving)
+   const hi=a.model!==bikeModel&&this.roadside.add(a,t,dist(eye,a),slope,moving)
    const g=this.shape(a.model,a.color,hi)
    if(!o){o=new T.Mesh(g,this.display.mat);o.layers.set(SMALL);this.pool.push(o);this.display.scene.add(o)}
    o.visible=true;o.geometry=g;place(o,a);o.rotation.order='YXZ';o.rotation.x=slope;count++
+   if(a.model===bikeModel)o.rotation.z=.119
   }
-  for(const a of parked)put(a,false)
-  for(const a of traffic.vehicles)if(a.visible)put(a)
+  if(!closed){
+   for(const a of parked)put(a,false)
+   for(const a of traffic.vehicles)if(a.visible)put(a)
+  }
   for(const a of traffic.police)put(a)
   if(rivals)for(const a of rivals)if(!a.finish&&dist2(p,a.car)>10)put(a.car)
   for(let i=count;i<this.pool.length;i++)this.pool[i].visible=false
@@ -158,8 +174,8 @@ export class ChaseCam{
   }
   const a=(dash?p.yaw:this.yaw)+(this.reverse?Math.PI:0)
   const v=clamp(abs(p.speed)/64)
-  const length=walk?(this.view===1?6:3.64):air?16.5:boat?12:p.bus?(this.view===1?21.4:15.47):this.view===1?11.97:7.65+v*.88
-  const h=walk?1.35-.25*p.duck-.62*p.swim:air?2.5:boat?2.21:p.bus?3.87:1.41
+  const length=walk?(this.view===1?6:3.64):air?16.5:boat?12:p.bus?(this.view===1?21.4:15.47):p.bike?(this.view===1?8.46:4.69+v*.86):this.view===1?11.97:7.65+v*.88
+  const h=walk?1.35-.25*p.duck-.62*p.swim:air?2.5:boat?2.21:p.bus?3.87:p.bike?1.48:1.41
   const baseY=p.y+h
   const f=air?8:walk?2:boat?6:p.bus?12:4.65+v*1.7
   let pos=offset(p,a,-length*cos(this.pitch),walk?.47:0),alt=baseY+sin(this.pitch)*length+.29
@@ -183,6 +199,16 @@ export class ChaseCam{
    }
    const slope=boat?0:clamp((this.w.ground(offset(p,a,3))-this.w.ground(offset(p,a,-3)))/6,-.09,.09)
    lookY=alt-.04+f*(p.air?p.pitch*.31:slope)
+   if(p.bike){
+    const roll=p.roll,lift=p.wheelie,head=1.466
+    // Mount the lens in the rolled frame. The head stabilizes the horizon
+    // independently from the chassis to keep the road visible while banking.
+    pos=offset(p,p.yaw,-.043-lift*1.24,-sin(roll)*head)
+    alt=p.y+head*cos(roll)+sin(lift)*.649
+    const forward=offset(pos,a,f)
+    target.x=forward.x;target.z=forward.z
+    lookY=alt+f*(slope-.164+.209*lift)
+   }
   }else{
    const steps=walk?14:19
    for(let i=1;i<=steps;i++){
@@ -205,11 +231,12 @@ export class ChaseCam{
    }
   }
   this.shake=decay(this.shake,0,6,dt)
-  const jitter=this.shake+(p.boosting?.045:0)
+  const jitter=(this.shake+(p.boosting?.045:0))*(dash&&p.bike?.218:1)
   this.position.set(pos.x+jitter*sin(72*t),max(-.88,alt+jitter*sin(95*t)),pos.z)
   this.subject.set(target.x,lookY,target.z)
   cam.position.copy(this.position);cam.lookAt(this.subject)
-  const fov=(walk?60:air?66:dash?73:61)+v*7+(p.boosting?7:0)+(cam.aspect<1?11:0)
+  if(p.bike&&!this.reverse)cam.rotateZ(p.roll*(dash?.406:.068))
+  const fov=(walk?60:air?66:dash?p.bike?76:73:61)+v*7+(p.boosting?7:0)+(cam.aspect<1?11:0)
   cam.fov=snap?fov:decay(cam.fov,fov,5,dt);cam.updateProjectionMatrix();cam.updateMatrixWorld()
   return dash
  }

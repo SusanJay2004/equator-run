@@ -107,6 +107,6 @@ test('Taxi requires a full stop, delivery and drift have separate payouts',()=>{
 })
 test('Malformed import cannot introduce an invalid car, trap or ghost frame',()=>{
  assert.throws(()=>readProfile('{}'))
- const p=readProfile(JSON.stringify({...cleanProfile(),unlocked:[6,9],model:9,ghosts:[[['bad']]],traps:[-8]}))
+ const p=readProfile(JSON.stringify({...cleanProfile(),unlocked:[6,8,10],model:10,ghosts:[[['bad']]],traps:[-8]}))
  assert.equal(p.model,0);assert.deepEqual(p.unlocked,[0]);assert.deepEqual(p.ghosts[0],[]);assert.equal(p.traps[0],0)
 })

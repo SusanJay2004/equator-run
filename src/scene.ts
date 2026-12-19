@@ -20,6 +20,7 @@ import {Aerial} from './aerial'
 import {Greenery} from './greenery'
 import {BlockLoader} from './blockLoader'
 import {SparView} from './sparView'
+import {StuntStage} from './stuntStage'
 
 export class City{
  display:Display
@@ -37,6 +38,7 @@ export class City{
  gallery:LotusGallery
  dockside:Dockside
  aerial:Aerial
+ private exhibition?:StuntStage
  effects:Effects
  private vegetation:Greenery
  blocks={workers:0,built:0}
@@ -104,14 +106,17 @@ export class City{
   this.lights.draw(g?.concert,photo)
   this.transit.update(g,this.cam,photo)
   this.aerial.update(g,this.cam,dt,photo)
+  if(g?.job?.bike)this.exhibition??=new StuntStage(this.display,g.job.bike)
+  this.exhibition?.show(g?.job?.bike,photo,!!g?.prefs.assist)
   this.gallery.update(g?.profile)
   this.dockside.update(light.time)
   this.sport.update(g?.basketball)
-  this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse&&!p.bus
+  this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse&&!p.bus&&!p.bike
+  this.display.helmet=hide&&p.bike&&!this.cam.reverse
   this.display.radio=g?.prefs.radio??1
   this.scenery.update(this.display.camera.position)
   const rivals=g?.job?.rivals
-  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride||!!g?.flight||!!g?.duel)
+  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride||!!g?.flight||!!g?.duel,photo&&!g,!!g?.job?.bike)
   this.people.update(p,t.people,light.time,g?.basketball,light.rain,g)
   this.yard.update(g)
   if(g)this.effects.update(g,photo?0:dt,photo,light.rain)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {abs,clamp,cos,lerp,max,min,sin,smooth,TAU} from './math'
+import {abs,clamp,cos,lerp,max,min,offset,sin,smooth,TAU} from './math'
 import {loadPosters,loadSky,makeSigns,noiseTexture,loadInteriors,loadMurals,loadFood} from './textures'
 import {bloomFragment,cityFragment,cityVertex,postFragment,quadVertex,skyFragment,skyVertex} from './shaders'
 import {color} from './geometry'
@@ -49,6 +49,10 @@ export class Display{
  private frames=0
  private cockpit?:Cockpit
  inCar=false
+ helmet=false
+ rearView=new T.WebGLRenderTarget(442,104,{depthBuffer:true})
+ private rear=new T.PerspectiveCamera(23,4.25,.26,830)
+ private lastRear=-10
  radio=1
  private look=v3()
  private tmp=v3()
@@ -68,7 +72,7 @@ export class Display{
    uTime:{value:0},uDay:{value:.5},uDusk:{value:1},uWet:{value:.45},uRain:{value:0},uFlash:{value:0},
    uShow:{value:new T.Vector4()},
    uSun:{value:v3()},uLight:{value:v3()},uZenith:{value:v3()},uHorizon:{value:v3()},uFog:{value:1},
-   uCar:{value:v3()},uHeading:{value:v3()},uDownwash:{value:0},uBrake:{value:0},uBoost:{value:0},uAlert:{value:0},uPaint:{value:tint(paint[0])},
+   uCar:{value:v3()},uHeading:{value:v3()},uDownwash:{value:0},uBike:{value:0},uBrake:{value:0},uBoost:{value:0},uAlert:{value:0},uPaint:{value:tint(paint[0])},
    uAds:{value:loadPosters()},uClouds:{value:loadSky()},uSigns:{value:makeSigns()},uNoise:{value:noiseTexture()},uInside:{value:loadInteriors()},
    uMurals:{value:loadMurals()},uFood:{value:loadFood()},uPrint:{value:marks()},
    uGalleria:{value:loadGalleria()},uPaving:{value:loadPaving()},uWay:{value:wayfinding()},uFestival:{value:loadFestival()},
@@ -122,6 +126,7 @@ export class Display{
   u.uFog.value=this.quality===0?1.36:1
   u.uCar.value.set(p.x+(p.bus?3.68*sin(p.yaw):0),p.mode==='foot'?p.y+40:p.y,p.z-(p.bus?3.68*cos(p.yaw):0))
   u.uDownwash.value=p.mode==='heli'?1-smooth(11,45,p.y):0
+  u.uBike.value=p.bike?1:0
   u.uHeading.value.set(sin(p.yaw),0,-cos(p.yaw))
   u.uBrake.value=state.braking;u.uBoost.value=state.boost;u.uAlert.value=state.alert
   u.uPaint.value.set(...color(paint[p.color]||paint[0]))
@@ -180,11 +185,31 @@ export class Display{
   r.setRenderTarget(this.reflections);r.render(this.scene,mirror)
   u.uMirror.value=this.reflections.texture;u.uMirrorPass.value=0
  }
+ // A single rear lens feeds either dashboard or both handlebar mirrors.
+ // Player geometry and reflective surfaces are excluded from this pass.
+ private rearPass(p:Driver,t:number){
+  if(abs(t-this.lastRear)<(this.quality===0?.141:.068))return
+  const a=offset(p,p.yaw,p.bike?-.68:-2.46,p.bike?0:.19),b=offset(p,p.yaw,-95,.19)
+  const lens=this.rear,u=this.uniforms
+  lens.layers.set(0)
+  for(const z of [GROUND,SKY,SMALL])lens.layers.enable(z)
+  if(this.quality===2)lens.layers.enable(DETAIL)
+  lens.position.set(a.x,p.y+(p.bike?1.23:1.37),a.z)
+  lens.lookAt(b.x,p.y-1.65,b.z)
+  if(p.bike)lens.rotateZ(-p.roll*.41)
+  lens.updateMatrixWorld()
+  const previous=u.uMirrorOn.value
+  u.uMirrorOn.value=0
+  this.renderer.setRenderTarget(this.rearView);this.renderer.render(this.scene,lens)
+  u.uMirrorOn.value=previous
+  this.lastRear=t
+ }
  render(p:Driver,state:Lighting){
   this.frames++
   const r=this.renderer,cam=this.camera
   r.info.reset();this.lighting(p,state)
   this.shadows(p);this.mirror(p)
+  if(this.inCar||this.helmet)this.rearPass(p,state.time)
   if(this.inCar){
    this.cockpit??=new Cockpit(this)
    this.cockpit.prepare(p,state,this.radio)

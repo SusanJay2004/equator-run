@@ -15,14 +15,16 @@ export const cars=[
  {name:'Rapid Response',cn:'巡逻车',body:'patrol',power:13,limit:63,steer:1,grip:1.09,color:3,cost:0},
  {name:'Harbour XL',cn:'海港货车',body:'van',power:7.8,limit:43,steer:.85,grip:1.1,color:8,cost:1600},
  {name:'Line 36 EV',cn:'双层电动巴士',body:'bus',power:3.71,limit:20,steer:.64,grip:1.54,color:2,cost:0},
+ {name:'Kite 900R',cn:'纸鸢',body:'bike',power:16.7,limit:68,steer:1.3,grip:1.31,color:2,cost:1450},
 ] as const
-export const modelsForSale=[0,2,1,4,3,5,7]
+export const bikeModel=9
+export const modelsForSale=[0,bikeModel,2,1,4,3,5,7]
 export const boatName='Mako 38',heliName='Swift H6'
 export type Mode='car'|'foot'|'boat'|'heli'
 export type Input={gas:number,steer:number,strafe:number,lift:number,brake:boolean,boost:boolean,jump:boolean,view:number}
 export const neutral=():Input=>({gas:0,steer:0,strafe:0,lift:0,brake:false,boost:false,jump:false,view:0})
 export type CarPose=Pose & {model:number,color:number}
-export function modelRadius(model:number){return model===coachModel?1.33:model===7?1.28:model===1?1.16:1.02}
+export function modelRadius(model:number){return model===coachModel?1.33:model===bikeModel?.493:model===7?1.28:model===1?1.16:1.02}
 export class Driver implements Pose{
  x=0;z=0;y=0;yaw=0;vx=0;vz=0;vy=0
  mode:Mode='car'
@@ -30,13 +32,14 @@ export class Driver implements Pose{
  crouch=false;duck=0
  model=0;color=0;power=0
  speed=0;side=0;roll=0;pitch=0;steering=0;wheel=0
+ wheelie=0;frontWheel=0;trick=0
  durability=100;boost=100;boosting=false;skid=0;rpm=0;gear=1
  air=false;onRamp=false;jumpDistance=0;landed=0;step=0;impact=0
  invuln=0;drowned=false;odometer=0;grounded=true
  safe:Pose;lastRoad:Pose
  constructor(p:Pose){this.safe=this.lastRoad={...p};this.move(p)}
  move(p:Pose){
-  this.crouch=false;this.duck=0;this.deck=null;this.swim=0
+  this.crouch=false;this.duck=0;this.deck=null;this.swim=this.wheelie=this.frontWheel=this.trick=0
   this.x=p.x;this.z=p.z;this.yaw=p.yaw;this.y=p.y
   this.speed=this.side=this.vx=this.vz=this.vy=this.steering=this.roll=this.pitch=0
   this.air=this.onRamp=this.drowned=this.boosting=false
@@ -46,6 +49,7 @@ export class Driver implements Pose{
  car():CarPose{return {...this.pose(),model:this.model,color:this.color}}
  get kmh(){return round(hypot(this.vx,this.vz)*3.6)}
  get bus(){return this.model===coachModel&&this.mode==='car'}
+ get bike(){return this.model===bikeModel&&this.mode==='car'}
  get radius(){return this.mode==='foot'?.38:this.mode==='boat'?1.8:this.mode==='heli'?1.65:modelRadius(this.model)}
  get name(){return this.mode==='foot'?'林岚  LIN':this.mode==='boat'?boatName:this.mode==='heli'?heliName:cars[this.model].name}
  hit(strength:number){
@@ -90,6 +94,48 @@ export class Driver implements Pose{
   this.rpm=decay(this.rpm,.14+clamp(v/52)*.37+(v%10.8)/10.8*.31+abs(k.gas)*.16,10,dt)
   this.roll=decay(this.roll,this.steering*clamp(v/18)*.073,6,dt)
   if(!this.air&&!this.onRamp)this.pitch=decay(this.pitch,(braking?-.052:k.gas*.02)+(this.boosting?.025:0),6,dt)
+ }
+ private ride(dt:number,k:Input,wet:number,offroad:boolean){
+  const spec=cars[bikeModel],s=sin(this.yaw),c=cos(this.yaw)
+  let f=this.vx*s-this.vz*c,l=this.vx*c+this.vz*s
+  const v=abs(f),braking=k.gas*f<0&&v>.6,rearLock=k.brake&&v>4
+  const power=spec.power*(1+.073*this.power)*(this.durability<18?.72:1),limit=spec.limit*(1+.036*this.power)
+  const surface=(1-.235*wet)*(offroad?.66:1)
+  this.steering=decay(this.steering,k.steer,k.steer?8.62:11.23,dt)
+  this.boosting=k.boost&&k.gas>.25&&!k.brake&&f>1&&this.boost>.2&&!this.air
+  this.boost=clamp(this.boost+dt*(this.boosting?-35:k.boost?.04:3.4+7*this.skid),0,100)
+  // Throttle wheelie from 15 km/h. As the front tyre unloads, steering authority
+  // transfers to the lean. Heavy steering or a tap on the rear brake sets it down.
+  const lift=k.lift<-.43&&k.gas>.27&&!k.brake&&!this.air&&!this.onRamp&&!offroad?
+   smooth(4.2,10,f)*(1-smooth(39,53,f))*(1-smooth(.2,.95,abs(this.steering))):0
+  this.wheelie=decay(this.wheelie,lift*(.528+.052*sin(this.wheel*.055)),k.brake?10:lift?5.66:5.27,dt)
+  if(!this.air){
+   if(braking)f-=Math.sign(f)*min(v,dt*(20+surface*6)*abs(k.gas))
+   else f+=dt*k.gas*(k.gas<0?3.4:power*min(1,surface+.17))
+   f-=Math.sign(f)*min(abs(f),dt*(.58+.019*v+power*(v/limit)**2+(k.brake?16.55:0)))
+   if(this.boosting)f+=dt*18.5
+   f=clamp(f,-4.3,limit*1.28)
+   if(offroad&&f>21)f=decay(f,21,2.27,dt)
+   const sweep=min(v*.342,2.57/(1+.028*v))*(rearLock?1.26:1)*(1-1.44*this.wheelie)*this.steering
+   const angle=sweep*Math.sign(f)*dt
+   this.yaw=wrap(this.yaw+angle)
+   const forward=f*cos(angle)+l*sin(angle)
+   l=decay(l*cos(angle)-f*sin(angle),0,surface*(rearLock?4.16:18.6),dt)
+   f=forward
+   this.roll=decay(this.roll,clamp(-Math.atan(sweep*v/18),-.879,.879),8.7,dt)
+   if(!this.onRamp)this.pitch=decay(this.pitch,braking?-.054:k.brake?-.023:k.gas*.014,9,dt)
+  }else{
+   this.yaw+=this.steering*.25*dt
+   this.roll=decay(this.roll,-this.steering*.42,4,dt)
+  }
+  this.speed=f;this.side=l
+  this.vx=sin(this.yaw)*f+cos(this.yaw)*l;this.vz=-cos(this.yaw)*f+sin(this.yaw)*l
+  this.skid=clamp((abs(l)-2.3)/8+(rearLock?.62:0)+(braking&&v>13?.17:0))
+  this.wheel+=f*(rearLock?.14:1)*dt/.338
+  this.frontWheel+=f*dt*(1-.92*this.wheelie)/.323
+  this.gear=f<-.5?-1:min(6,1+Math.floor(v/11.38))
+  const rev=.082+clamp(v/59)*.393+clamp((v-(this.gear-1)*11.38)/11.38)*.364+max(0,k.gas)*.155
+  this.rpm=decay(this.rpm,rev,16,dt)
  }
  private coach(dt:number,k:Input,wet:number,offroad:boolean){
   // 5.95 m wheelbase, progressive steering and independent service / emergency brakes.
@@ -146,7 +192,7 @@ export class Driver implements Pose{
   this.roll=decay(this.roll,(-k.steer-k.strafe)*.23,4.1,dt);this.pitch=decay(this.pitch,-k.gas*.23,4.1,dt)
   this.step+=dt*34;this.rpm=.52+this.speed*.006
  }
- update(w:World,k:Input,wet:number,dt:number){
+ update(w:World,k:Input,wet:number,dt:number,launchPads=ramps){
   this.invuln=max(0,this.invuln-dt);this.landed=this.impact=0;this.drowned=false
   const prev={x:this.x,z:this.z},mode=this.mode
   if(this.deck&&mode==='foot'){
@@ -165,6 +211,7 @@ export class Driver implements Pose{
   }
   const road=w.road.nearest(this,true)
   if(this.bus)this.coach(dt,k,wet,road.d>ROAD)
+  else if(this.bike)this.ride(dt,k,wet,road.d>ROAD)
   else if(mode==='car')this.drive(dt,k,wet,road.d>ROAD)
   else if(mode==='foot')this.walk(dt,k)
   else if(mode==='boat')this.sail(dt,k)
@@ -210,7 +257,7 @@ export class Driver implements Pose{
   }
   let ramp=false
   if(mode==='car'){
-   if(!this.bus)for(const q of ramps){
+   if(!this.bus)for(const q of launchPads){
     if(dist2(this,q)>105)continue
     const dx=this.x-q.x,dz=this.z-q.z
     const d=sin(q.yaw)*dx-cos(q.yaw)*dz
@@ -233,6 +280,10 @@ export class Driver implements Pose{
     this.air=false;this.vy=0;this.y=ground;this.landed=this.jumpDistance;this.jumpDistance=0
    }
   }else this.y=ground
+  if(this.bike){
+   const extend=this.air&&k.lift<-.43&&this.vy>-10&&this.y-ground>1.43
+   this.trick=decay(this.trick,extend?1:0,extend?7.7:14,dt)
+  }
   if(!this.air&&nearest.d<8&&!ramp){
    this.lastRoad=this.pose()
    if(nearest.d<7.5&&!this.invuln){
@@ -244,7 +295,7 @@ export class Driver implements Pose{
  }
  obstacles(w:World){
   const r=this.radius
-  for(const a of (this.bus?bodyOffsets:this.mode==='car'?[-1.12,1.12]:[0])){
+  for(const a of (this.bus?bodyOffsets:this.bike?[-.603,.603]:this.mode==='car'?[-1.12,1.12]:[0])){
    const p=offset(this,this.yaw,a)
    for(const b of w.near(p)){
     if(b.h<this.y+.05||b.clearance&&this.y+(this.bus?4.48:1.94)<b.clearance)continue

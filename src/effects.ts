@@ -185,7 +185,7 @@ export class Effects{
   if(car&&!p.air){
    const curr:P[]=[]
    for(const side of [-1,1]){
-    const q=offset(p,p.yaw,-1.48,side*.87)
+    const q=offset(p,p.yaw,p.bike?-.727:-1.48,side*(p.bike?.037:.87))
     curr.push(q)
     if(p.skid>.26){
      if(dt&&this.rng.chance(factor*.78))this.puff(q,p.y+.28,.78,0xb9c4cc,.41,false)
@@ -199,11 +199,12 @@ export class Effects{
       this.tyreData.needsUpdate=true
      }
     }else if(g.wet>.48&&p.kmh>70&&dt&&this.rng.chance(.47*factor))this.puff(q,p.y+.12,.43,0xb0cede,.25,false)
-    const tail=offset(p,p.yaw,p.bus?-6.09:-2.43,(p.bus?.991:.648)*side)
-    this.flames.put(tail.x,p.y+.883,tail.z,1.67,0xff1f0a,.38+.61*g.braking,2)
+    const tail=offset(p,p.yaw,p.bus?-6.09:p.bike?-.932-.84*p.wheelie:-2.43,(p.bus?.991:p.bike?.063:.648)*side-(p.bike?.86*sin(p.roll):0))
+    if(!p.bike||side>0)this.flames.put(tail.x,p.y+(p.bike?.938*cos(p.roll)-.117*p.wheelie:.883),tail.z,p.bike?.92:1.67,0xff1f0a,.38+.61*g.braking,2)
+    if(p.bike&&side<0)continue
     if(p.boosting)for(let i=0;i<5;i++){
-     const a=offset(tail,p.yaw,-.19*i)
-     this.flames.put(a.x,p.y+.31,a.z,.85-i*.12,i<2?0xc1fafa:0x22a5ff,.92-i*.13,0)
+     const a=p.bike?offset(p,p.yaw,-.82-.142*i-.58*p.wheelie,.261-.56*sin(p.roll)):offset(tail,p.yaw,-.19*i)
+     this.flames.put(a.x,p.y+(p.bike?.573*cos(p.roll)-(.12+.151*i)*p.wheelie+.03*i+.25*sin(p.roll):.31),a.z,(.85-i*.12)*(p.bike?.63:1),i<2?0xc1fafa:0x22a5ff,.92-i*.13,0)
     }
    }
    this.last=curr
@@ -254,7 +255,7 @@ export class Effects{
   if(g.damage>this.prevDamage+.12)for(let i=0;i<20;i++)this.puff(offset(p,p.yaw,1.87,this.rng.range(-1,1)),p.y+.6,.13,0xffa037,.97,true)
   this.prevDamage=g.damage
   if(p.durability<35&&car&&dt&&this.rng.chance(.67*factor))this.puff(offset(p,p.yaw,1.37),p.y+1,.68,0x4a4951,.72,false)
-  for(const a of [...g.traffic.vehicles,...g.traffic.police]){
+  if(!g.job?.bike)for(const a of [...g.traffic.vehicles,...g.traffic.police]){
    if(('visible' in a&&!a.visible)||dist2(a,cam)>180**2)continue
    for(const s of [-1,1]){
     const f=offset(a,a.yaw,2.42,s*.72),b=offset(a,a.yaw,-2.48,s*.71)
@@ -281,8 +282,8 @@ export class Effects{
   const p=g.p,o=g.current,cam=this.d.camera.position
   const mat=new T.Matrix4(),t=g.t
   this.guide.count=this.markers.count=0
-  this.gate.visible=!!o&&!photo&&!g.job?.rescue&&!g.flight
-  if(!photo&&o&&!g.job?.rescue&&!g.flight){
+  this.gate.visible=!!o&&!photo&&!g.job?.rescue&&!g.flight&&!g.job?.bike
+  if(!photo&&o&&!g.job?.rescue&&!g.flight&&!g.job?.bike){
    const gate=this.gate
    gate.position.set(o.x,o.alt|| (p.mode==='boat'?-1.59:this.w.ground(o)+.06),o.z)
    const airborne=p.mode==='heli'
@@ -309,7 +310,7 @@ export class Effects{
     }
    }
   }
-  if(!photo){
+  if(!photo&&!g.inRun){
    for(const q of [...garages,...docks.map(a=>a.land),...stations,...helipads,...stalls]){
     if(dist2(cam,q)>156**2)continue
     mat.makeTranslation(q.x,this.w.ground(q)+.131,q.z)
@@ -319,7 +320,7 @@ export class Effects{
   this.markers.instanceMatrix.needsUpdate=this.guide.instanceMatrix.needsUpdate=true
   this.tapes.forEach((m,i)=>{
    const q=tapes[i]
-   m.visible=!photo&&!g.profile.found.includes(i)&&dist2(cam,q)<147**2
+   m.visible=!photo&&!g.job?.bike&&!g.profile.found.includes(i)&&dist2(cam,q)<147**2
    if(m.visible){
     m.rotation.y=t*1.43;m.rotation.z=.12*sin(t*1.7)
     m.position.y=(q.sea?-.48:this.w.ground(q)+1.31)+.166*sin(t*2.88)

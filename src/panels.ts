@@ -33,7 +33,7 @@ function range(id:string,name:string,value:number){
 }
 export const howTo:[string,string[][]][]=[
  ['双层巴士',[['M','选择「巴士」查看 12 站环线'],['Tab','乌节西上车 / 36 路当班'],['V','前排、侧窗、车外视角'],['E','乘客按铃，再按可取消'],['R','乘客返回上一站'],['E','司机停进黄框后开门'],['S','平稳制动，避免急刹']]],
- ['驾驶与步行',[['W S','油门 / 制动 / 倒车'],['A D','转向 / 左右移动'],['Shift','氮气加速 / 奔跑'],['Space','手刹 / 跳跃'],['F','上车或下车，低于 35 km/h'],['E','设施互动 / 上船 / 靠岸'],['R','道路复位 / 呼叫座驾'],['H','鸣笛'],['Z','短时回溯 · 自由驾驶'],['X','步行时切换潜行'],['J','西港暗线 · 脉冲压制巡逻机']]],
+ ['驾驶与步行',[['W S','油门 / 制动 / 倒车'],['A D','转向 / 左右移动'],['Shift','氮气加速 / 奔跑'],['Space','手刹 / 跳跃'],['F','上车或下车，低于 35 km/h'],['E','设施互动 / 上船 / 靠岸'],['R','道路复位 / 呼叫座驾'],['H','鸣笛'],['Z','短时回溯 · 自由驾驶'],['X','步行时切换潜行'],['W X','摩托起步抬前轮，腾空按 X 做特技'],['J','西港暗线 · 脉冲压制巡逻机']]],
  ['飞行与观察',[['Space','直升机爬升'],['X','直升机下降'],['Q E','直升机横移 / 步行转身'],['A D','直升机转向'],['F','低于 30 米在空地降落'],['拖动','环视 / 调整步行朝向'],['V','切换跟车、远景与驾驶视角'],['C','按住向后看'],['P','进入或退出拍照模式']]],
  ['城市服务',[['Esc','暂停 / 返回'],['M','地图 · 点击设置导航'],['Tab','任务电台 / 开始挑战'],['G','进入车库'],['N','切换车载电台'],['K','静音 / 恢复'],['B','全屏 / 退出全屏'],['F2','显示性能数据'],['1–5','切换暂停菜单页签']]]
 ]
@@ -137,8 +137,8 @@ export class Panels{
    '<div class="raceGrid">'+g.courses.map((race,i)=>'<button class="raceCard r'+i+'" data-action="race-'+i+'"><small>'+race.title+'</small><strong>'+race.name+'</strong><p>'+race.description+'</p><div>'+icon('clock',15)+' '+fmtTime(race.par)+'　'+cash(race.reward)+'</div><b>'+(a.records[i]?'最佳 '+fmtTime(a.records[i]):'立即开赛')+' '+icon('next',16)+'</b></button>').join('')+'</div>'+
    section('全城委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>{
     const best=v.id==='yard'?a.yardBest:v.id==='sea'?a.seaBest:v.id==='rescue'?a.rescueBest:0
-    const record=v.id==='spar'&&a.sparBest?'　最佳 '+a.sparBest+' 分':v.id==='bus'&&a.busBest?'　★ '+(a.busBest/10).toFixed(1):v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
-    return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car','trophy'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
+    const record=v.id==='bike'&&a.bikeBest?'　最佳 '+a.bikeBest+' 分':v.id==='spar'&&a.sparBest?'　最佳 '+a.sparBest+' 分':v.id==='bus'&&a.busBest?'　★ '+(a.busBest/10).toFixed(1):v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
+    return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car','trophy','speed'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
    }).join('')+'</div>'+
    section('翼装滑翔　'+a.glides.filter(Boolean).length+' / 3','SKY DIVE')+
    '<div class="courtGrid">'+glideRoutes.map((s,i)=>'<button class="hoopCard" data-action="flight-'+i+'"><small>'+s.title+'　/　'+cash(s.reward)+'</small><strong>'+s.name+'</strong><span>穿过 '+s.need+' 环并着陆　·　'+(a.glides[i]?a.glides[i]+' 分':'开始')+'</span></button>').join('')+'</div>'+
@@ -186,7 +186,7 @@ export class Panels{
  }
  private guide(){
   return howTo.map(([title,rows])=>'<article>'+section(title)+'<div>'+rows.map(([k,t])=>'<div class="keyrow">'+key(k)+'<span>'+t+'</span></div>').join('')+'</div></article>').join('')+
-  '<div class="fine">手柄　左摇杆转向，RT 油门，LT 制动，A 手刹 / 跳跃，B 上下车，X 互动，Y 氮气，右摇杆环视，按下右摇杆潜行，十字键上释放脉冲，Start 暂停。<br>地图上 G 是车行，H 是直升机坪，M 是地铁站，锚是码头。导航门自动触发。按 R 会重新开始当前计时赛。</div>'
+  '<div class="fine">手柄　左摇杆转向，RT 油门，LT 制动，A 手刹 / 跳跃，B 上下车，X 互动，Y 氮气，右摇杆环视，按下右摇杆潜行或抬轮，十字键上释放脉冲，Start 暂停。<br>地图上 G 是车行，H 是直升机坪，M 是地铁站，锚是码头。导航门自动触发。按 R 会重新开始当前计时赛。</div>'
  }
  setupCar(){
   const a=this.g.profile
@@ -273,11 +273,13 @@ export class Panels{
   el('controls').classList.toggle('passenger',ride)
   el('controls').classList.toggle('coach',bus)
   el('controls').classList.toggle('sport',sport)
-  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('walking',mode==='foot'&&!fly)
+  const bike=this.g.p.bike
+  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('walking',mode==='foot'&&!fly||bike)
   document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('stealth',stealth)
   const txt=(id:string,t:string)=>{const b=document.querySelector<HTMLElement>('[data-key="'+id+'"]');if(b)b.textContent=t}
   txt('KeyF',deck?'下楼':rescue?'悬停':mode==='heli'?'降落':mode==='boat'?'靠岸':mode==='car'?'下车':'上车')
-  txt('Space',fly?(fly.opened?'拉平':'开伞'):sport?'投篮':mode==='heli'?'爬升':mode==='foot'?'跳跃':'手刹')
+  txt('KeyX',bike?'抬轮':'潜行')
+  txt('Space',fly?(fly.opened?'拉平':'开伞'):sport?'投篮':mode==='heli'?'爬升':mode==='foot'?'跳跃':bike?'后刹':'手刹')
   txt('KeyW',fly?(fly.opened?'前进':'俯冲'):mode==='foot'||mode==='heli'?'前进':'油门');txt('KeyS',fly?(fly.opened?'减速':'抬头'):mode==='foot'||mode==='heli'?'后退':'制动')
   txt('KeyE',ride?(this.g.ride?.canExit?'下车':this.g.ride?.requested?'取消':'按铃'):bus?'开门':sport?'点投':mode==='heli'?'下降':'互动')
   txt('KeyV',ride?'换座':'视角')

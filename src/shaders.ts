@@ -96,7 +96,7 @@ uniform sampler2D uGalleria,uPaving,uWay,uFestival;
 uniform mat4 uMirrorVP;
 uniform float uMirrorOn,uMirrorPass,uShadows,uBrake,uBoost,uFog,uAlert;
 uniform vec3 uCar,uHeading,uPaint;
-uniform float uDownwash;
+uniform float uDownwash,uBike;
 varying vec3 vWorld,vNormal,vTint,vShadow;
 varying float vSurf;
 varying vec2 vTex;
@@ -164,11 +164,11 @@ void main(){
  if(local>.01){
   float f=dot(nearCar,uHeading);
   float side=abs(dot(nearCar,vec3(-uHeading.z,0.,uHeading.x)));
-  float beam=smoothstep(.51,.08,abs(side-.85)/(abs(f)+1.))*smoothstep(1.,2.8,f)*smoothstep(38.,3.,f);
+  float beam=smoothstep(.51,.08,abs(side-.85+.76*uBike)/(abs(f)+1.))*smoothstep(1.,2.8,f+uBike)*smoothstep(38.,3.,f);
   beam*=smoothstep(4.6,.3,abs(nearCar.y));
   lamps=vec3(.77,.86,.91)*beam*(.08+.62*night);
-  lamps+=vec3(.68,.025,.001)*smoothstep(4.,.3,length(vec3(side-.62,nearCar.y,f+2.12)))*(.22+uBrake);
-  lamps+=vec3(.04,.43,.85)*uBoost*smoothstep(5.,.25,length(vec3(side-.6,nearCar.y,f+2.5)));
+  lamps+=vec3(.68,.025,.001)*smoothstep(4.-1.98*uBike,.3,length(vec3(side-.62+.57*uBike,nearCar.y,f+2.12-1.18*uBike)))*(.22+uBrake);
+  lamps+=vec3(.04,.43,.85)*uBoost*smoothstep(5.-2.*uBike,.25,length(vec3(side-.6+.44*uBike,nearCar.y,f+2.5-1.4*uBike)));
   lamps+=vec3(.1,.05,.36)*uAlert*smoothstep(18.,2.,length(nearCar))*(.5+.5*sin(uTime*19.));
  }
  if(id>=1&&id<=4){

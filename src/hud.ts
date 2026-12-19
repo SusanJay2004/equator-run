@@ -87,7 +87,7 @@ export class HUD{
   }else{
    html('objectiveBadge',icon(badge,22))
    html('chapter',mission)
-   html('objective',touch&&g.flight?desc.replace('按 W 向前滑翔','点前进 · 向前滑翔').replace('按 S 减速','点减速').replace('按空格开伞','点开伞').replace('按空格拉平','点拉平').replace('按空格　·　拉平','点拉平'):desc)
+   html('objective',j?.bike&&touch?desc.replace('油门 + X 抬轮','油门 + 抬轮').replace('空中按住 X','空中按住抬轮'):touch&&g.flight?desc.replace('按 W 向前滑翔','点前进 · 向前滑翔').replace('按 S 减速','点减速').replace('按空格开伞','点开伞').replace('按空格拉平','点拉平').replace('按空格　·　拉平','点拉平'):desc)
    const total=h?attempts:j?j.points.length:s?g.chapter.stages.length:0
    const index=h?h.turns+1:j?j.index+1:s?g.profile.stage+1:0
    html('missionline',Array.from({length:total},(_,i)=>'<i class="'+(i<index?'lit':'')+'"></i>').join(''))
@@ -137,13 +137,18 @@ export class HUD{
    show('target',d>(o.radius+3)&&t>this.bannerTime+1.3&&(!g.flight||!g.jobWaiting))
   }
   const yard=g.stealth,r=j?.rescue
-  show('pursuit',g.heat>0||!!yard||!!r||!!j?.bus||!!g.flight)
+  show('pursuit',g.heat>0||!!j?.bike||!!yard||!!r||!!j?.bus||!!g.flight)
   if(g.flight){
    const f=g.flight,low=f.opened&&p.y<4.37&&!f.used
    const color=low?'#ffb45d':f.ready?'#fbde71':'#58eed8'
    html('pursuit','<strong style="color:'+color+'">'+p.y.toFixed(p.y<10?1:0)+' m　·　'+p.kmh+' km/h</strong>'+
     '<small>↓ '+(-p.vy).toFixed(1)+' m/s　·　风 '+(f.wind>0?'←':'→')+' '+abs(f.wind).toFixed(1)+'</small>'+
     '<em><i style="background:'+color+';width:'+clamp(p.y/181)*100+'%"></i></em>')
+  }else if(j?.bike){
+   const b=j.bike,meter=clamp(b.score/2650)
+   const word=b.effect>0?b.note+(b.bonus?' +'+b.bonus:''):p.air?(p.trick>.61?'飞燕展翅':touch?'按住抬轮':'空中按住 X'):p.wheelie>.2?'抬轮 '+round(p.wheelie*57.3)+'°':'侧倾 '+round(abs(p.roll)*57.3)+'°'
+   html('pursuit','<strong style="color:#cefb68">'+b.score+' / 2650</strong><small>'+word+'　·　连中 '+b.chain+'</small>'+
+    '<em><i style="background:#c5ed5e;width:'+meter*100+'%"></i></em>')
   }else if(j?.bus){
    const b=j.bus,lamp=b.lamp(p,g.t),ready=b.ready(p)
    const lit=lamp?.light==='红灯'?'#ff8369':lamp?.light==='黄灯'?'#ffcd62':'#bffa73'
@@ -173,7 +178,7 @@ export class HUD{
   const call=g.flight?(g.flight.ready?(touch?'点开伞':key('空格')+' 开伞'):g.flight.opened&&p.y<4.37&&!g.flight.used?(touch?'点拉平':key('空格')+' 拉平'):''):r?.canLock(p)?(touch?'点悬停':key('F'))+(r.home?'降落交接':'放下吊篮'):air&&prompt?key('F')+prompt:j?.sea?'':tip
   html('interact',call);show('interact',!!call)
   const timedRace=j?.kind==='race'||!!j?.sea
-  const count=(timedRace||!!j?.flight)&&!!j&&j.elapsed<.88
+  const count=(timedRace||!!j?.flight||!!j?.bike)&&!!j&&j.elapsed<.88
   show('countdown',!!count)
   if(count&&j)html('countdown',j.elapsed<0?String(Math.ceil(-j.elapsed)):'GO!')
   show('timer',!!j&&!j.flight||g.stageTimer>0)
@@ -185,7 +190,7 @@ export class HUD{
     '<div><small>方向</small><span><i style="left:'+(50-h.aimBand*50)+'%;width:'+h.aimBand*100+'%"></i><em style="left:'+offset+'%"></em></span></div>'+
     '<div><small>力量</small><span><i style="left:'+(center-range)+'%;width:'+2*range+'%;background:var(--gold)"></i><em style="left:'+h.power*100+'%"></em></span></div>')
   }else if(j||g.stageTimer>0){
-   const value=j?j.limit&&!timedRace?max(0,j.limit-j.elapsed):max(0,j.elapsed):g.stageTimer
+   const value=j?j.limit&&!timedRace?max(0,j.limit-max(0,j.elapsed)):max(0,j.elapsed):g.stageTimer
    html('timer',icon('clock',18)+' '+fmtTime(value)+(timedRace&&j?'<small>目标 '+fmtTime(j.limit)+'</small>':''))
   }
   const hint=g.flight?key('A D')+' 转弯　'+key('W S')+(g.flight.opened?' 前进 / 刹车　':' 俯冲 / 抬头　')+key('空格')+(g.flight.opened?' 拉平　':' 开伞　')+key('V')+' 视角　'+key('R')+' 重来':
@@ -197,7 +202,9 @@ export class HUD{
    yard?key('X')+' 潜行　'+key('J')+' 脉冲　'+key('E')+' 取证　'+key('F')+' 上车':
    foot?key('W A S D')+' 移动　'+key('Shift')+' 奔跑　'+key('空格')+' 跳跃　'+key('F')+' 上车':
    p.mode==='boat'?key('W S')+' 油门　'+key('A D')+' 转向　'+key('E')+' 靠岸':
+   j?.bike?key('W X')+' 抬前轮　'+key('X')+' 空中特技　'+key('空格')+' 后刹　'+key('R')+' 回正':
+   p.bike?key('W X')+' 抬前轮　'+key('空格')+' 后刹　'+key('Shift')+' 氮气　'+key('V')+' 视角':
    (t-this.introStart<11?key('W S')+' 油门 / 刹车　'+key('A D')+' 转向　'+key('Shift')+' 氮气　'+key('空格')+' 手刹':key('F')+' 下车　'+key('V')+' 视角　'+key('N')+' 电台　'+key('M')+' 地图　'+key('Esc')+' 暂停')
-  html('hint',hint);show('hint',!touch&&!h&&(!!g.flight||!!g.ride||!!p.deck||!!yard||t<this.hintUntil))
+  html('hint',hint);show('hint',!touch&&!h&&(!!g.flight||!!g.ride||!!p.deck||!!yard||!!j?.bike||t<this.hintUntil))
  }
 }

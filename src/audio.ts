@@ -274,10 +274,10 @@ export class Soundscape{
   if(show&&!paused&&c.state==='running')this.soundtrack(show,t)
   if(!show)this.performing=undefined
   const on=p.mode!=='foot'&&!paused,v=clamp(p.kmh/195)
-  const hz=p.mode==='heli'?39+p.rpm*18:p.mode==='boat'?54+p.rpm*69:31+p.rpm*94
+  const hz=p.mode==='heli'?39+p.rpm*18:p.mode==='boat'?54+p.rpm*69:p.bike?47+p.rpm*196:31+p.rpm*94
   this.motor.forEach((o,i)=>param(o.frequency,hz*[.504,1,1.019,2.014,3.005][i],t,.033))
-  param(this.motorFilter.frequency,172+p.rpm*630+(p.boosting?418:0),t)
-  param(this.hum.gain,on&&!p.bus?.111+p.rpm*.128:0,t)
+  param(this.motorFilter.frequency,172+p.rpm*(p.bike?1250:630)+(p.boosting?418:0),t)
+  param(this.hum.gain,on&&!p.bus?(.111+p.rpm*.128)*(p.bike?.78:1):0,t)
   param(this.rotor.gain,p.mode==='heli'?.54+.48*sin(t*62):0,t,.009)
   const radius=hypot(dist(p,hall),p.y),atten=smooth(48,69,radius)
   param(this.hiss.gain,game.rain*.12*(.23+.77*atten)+.004,t)

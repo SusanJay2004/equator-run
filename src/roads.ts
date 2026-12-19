@@ -370,10 +370,11 @@ function metro(sc:Scenery){
     b.box(p.x+j*10,21.43,z+s*7.9,7.3,.1,.22,white,S.lamp)
    }
   }
-  b.box(p.x,3.8,p.z,8.6,2.06,.37,black)
   for(const s of [-1,1]){
-   b.box(p.x+s*3.95,1.7,p.z,.26,3.4,.25,steel)
-   b.label(p.x,3.8,p.z+s*.2,8.48,2,s>0?Math.PI:0,56+i)
+   b.box(p.x,12.92,z+s*9.8,11.9,2.86,.62,black)
+   b.box(p.x,14.31,z+s*10.13,12.1,.136,.11,ice,S.strip)
+   b.label(p.x,12.91,z+s*10.13,11.62,2.72,s>0?Math.PI:0,56+i)
+   for(const a of [-1,1])b.box(p.x+a*5.48,13.58,z+s*9.61,.28,2.87,.68,steel)
   }
  })
  sc.attach(b)

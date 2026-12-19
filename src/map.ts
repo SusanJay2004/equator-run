@@ -165,6 +165,12 @@ export class Navigator{
     ctx.beginPath();ctx.arc(target.x,target.z,25,0,TAU);ctx.strokeStyle='#55e9d5';ctx.lineWidth=1.4/scale;ctx.stroke()
    }
   }
+  if(g.job?.bike){
+   const b=g.job.bike
+   path(ctx,b.path,'#427447',5.2/scale)
+   path(ctx,b.path,'#c9f865',2.27/scale)
+   for(const a of b.gates.slice(b.index))disc(ctx,a.x,a.z,2.51/scale,a.type==='launch'?'#ff772f':'#c7f8df')
+  }
   if(g.flight){
    const pathAhead=[g.p,...g.flight.plan.gates.slice(g.flight.index),g.flight.plan.target]
    ctx.setLineDash([6/scale,5/scale]);path(ctx,pathAhead,'#ffc057',2.1/scale);ctx.setLineDash([])

@@ -246,14 +246,11 @@ function rainPane(){
 export class Cockpit{
  private cabin=new T.Scene()
  private lens=new T.PerspectiveCamera(64,16/9,.018,8)
- private rear=new T.PerspectiveCamera(23,4.25,.26,830)
- private mirror=new T.WebGLRenderTarget(396,94,{depthBuffer:true})
  private cluster=screen(768,288)
  private device=screen(512,260)
  private pivot=new T.Group()
  private steering:T.Mesh
  private wipers:T.Mesh[]=[]
- private lastRear=-10
  private lastScreen=-10
  private pane=rainPane()
  private frame=new T.Group()
@@ -269,8 +266,8 @@ export class Cockpit{
   this.pivot.add(this.steering);this.frame.add(this.pivot)
   const display=panel(this.cluster.tex,0,-.273,-.576,.3,.107)
   const centre=panel(this.device.tex,-.386,-.274,-.542,.223,.112)
-  this.frame.add(display,centre,panel(this.mirror.texture,-.21,.196,-.541,.274,.067,true),
-   panel(this.mirror.texture,.739,-.117,-.865,.223,.106,true,true))
+  this.frame.add(display,centre,panel(d.rearView.texture,-.21,.196,-.541,.274,.067,true),
+   panel(d.rearView.texture,.739,-.117,-.865,.223,.106,true,true))
   for(const x of [-.623,.376]){
    const b=new Batch()
    b.beam([0,0,0],[-.35,0,0],.009,dark)
@@ -279,11 +276,9 @@ export class Cockpit{
    const arm=b.mesh(this.mat)
    arm.position.set(x,-.242,-1.145);this.frame.add(arm);this.wipers.push(arm)
   }
-  this.rear.layers.set(0)
-  for(const l of [1,4,5])this.rear.layers.enable(l)
  }
  prepare(p:Driver,s:Lighting,radio:number){
-  const {renderer,camera,scene,uniforms}=this.d
+  const {camera,uniforms}=this.d
   const fov=camera.aspect<1?78:64
   if(this.lens.aspect!==camera.aspect||this.lens.fov!==fov){
    this.lens.aspect=camera.aspect;this.lens.fov=fov;this.lens.updateProjectionMatrix()
@@ -300,20 +295,6 @@ export class Cockpit{
    gauge(this.cluster.ctx,p,s.hour);receiver(this.device.ctx,p,s,radio)
    this.cluster.tex.needsUpdate=this.device.tex.needsUpdate=true
    this.lastScreen=s.time
-  }
-  // The optical mirror updates independently. It excludes the car, this
-  // cabin, reflections and guide markers to avoid a recursive render.
-  if(abs(s.time-this.lastRear)>(this.d.quality===0?.145:.077)){
-   const a=offset(p,p.yaw,-2.46,.19),b=offset(p,p.yaw,-95,.19)
-   if(this.d.quality===2)this.rear.layers.enable(6);else this.rear.layers.disable(6)
-   this.rear.position.set(a.x,p.y+1.37,a.z)
-   this.rear.lookAt(b.x,p.y-.85,b.z)
-   this.rear.updateMatrixWorld()
-   const previous=uniforms.uMirrorOn.value
-   uniforms.uMirrorOn.value=0
-   renderer.setRenderTarget(this.mirror);renderer.render(scene,this.rear)
-   uniforms.uMirrorOn.value=previous
-   this.lastRear=s.time
   }
  }
  draw(){

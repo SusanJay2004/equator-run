@@ -3,6 +3,8 @@ import {decker} from './decker'
 import {coachModel} from './line'
 import {Game} from './game'
 import {badges,blend,ClientMessage,GroupRace,label,Member,packet,Snapshot,version,Welcome} from './link'
+import {balance,streetBike} from './motorcycle'
+import {bikeModel} from './vehicles'
 import {abs,clamp,dist,fmtTime,max,meters,min,offset,Pose,round,sin} from './math'
 import {el,html,show} from './hud'
 import {button} from './panels'
@@ -142,7 +144,7 @@ export class Multiplayer{
    let geometry=this.geometry.get(key)
    if(!geometry){
     let b:Batch
-    if(m.mode==='car')b=m.model===coachModel?decker(true):carShell(m.model,paint[m.color],false)
+    if(m.mode==='car')b=m.model===coachModel?decker(true):m.model===bikeModel?streetBike(paint[m.color],true):carShell(m.model,paint[m.color],false)
     else if(m.mode==='boat')b=boat()
     else if(m.mode==='heli')b=helicopter()
     else{
@@ -162,6 +164,7 @@ export class Multiplayer{
     const blade=rotor().mesh(d.mat);blade.position.set(0,3.39,.03);obj.add(blade)
    }
    obj.geometry=geometry;place(obj,m);obj.visible=true
+   if(m.mode==='car'&&m.model===bikeModel)balance(obj,m.roll||0,m.pitch||0,m.wheelie||0)
    obj.children[0].visible=m.mode==='heli';obj.children[0].rotation.y+=dt*35
    this.labelPos.set(m.x,m.y+(m.mode==='heli'?5:3),m.z).project(d.camera)
    if(!showNames||this.labelPos.z>1||abs(this.labelPos.x)>.92||abs(this.labelPos.y)>.85)continue

@@ -71,7 +71,7 @@ export class Transit {
  update(g:Game|undefined,cam:ChaseCam,photo:boolean){
   let count=0
   this.upper.visible=this.cab.visible=false
-  if(g&&!g.online){
+  if(g&&!g.online&&!g.job?.bike){
    const p=g.p,ride=g.ride,bus=ride?.bus
    if(ride&&bus&&!photo){
     const reverse=cam.reverse?Math.PI:0
