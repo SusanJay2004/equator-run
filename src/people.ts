@@ -7,6 +7,8 @@ import {Pedestrian} from './traffic'
 import {Display,PLAYER,SMALL} from './render'
 import {luggage,passengerCount,visitor} from './passengers'
 import {hall} from './airfield'
+import {World} from './world'
+import {promenade,Walker} from './promenade'
 
 const aqua=0x13747a,cream=0xf1e9cd,orange=0xff7825,ink=0x14242e,jeans=0x263140,sole=0xebdfc3,black=0x151522
 const skins=[0xd49167,0x85533c,0xa5613a,0xf1bc8d,0xbd7955,0xdc9e74]
@@ -153,6 +155,8 @@ function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,s
  }
 }
 export class People{
+ private bags:T.InstancedMesh
+ private grip=new T.Vector3()
  private umbrellas:T.InstancedMesh
  private cases:T.InstancedMesh
  private matrix=new T.Matrix4()
@@ -160,7 +164,14 @@ export class People{
  private groups:Record<Part,T.InstancedMesh>[]=[]
  private count=[0,0,0,0]
  private tint=new T.Color()
- constructor(public d:Display){
+ constructor(public d:Display,public world:World){
+  const bag=new Batch()
+  bag.box(-.067,-.322,0,.205,.32,.33,0xffefda,S.cloth)
+  bag.box(-.067,-.168,0,.208,.029,.342,0x574240,S.cloth)
+  for(const s of [-1,1])bag.beam([-.062,-.166,.11*s],[0,0,0],.013,0xa39364)
+  bag.box(-.175,-.309,0,.006,.103,.116,0x322f2e)
+  this.bags=new T.InstancedMesh(bag.geometry(),d.mat,126)
+  this.bags.layers.set(SMALL);this.bags.frustumCulled=false;this.bags.count=0;d.scene.add(this.bags)
   const b=new Batch()
   const pt=(r:number,y:number,i:number):V=>[r*cos(TAU*i/10),y,r*sin(TAU*i/10)]
   for(let i=0;i<10;i++){
@@ -247,12 +258,13 @@ export class People{
   this.cases.visible=!!this.cases.count
   this.cases.instanceMatrix.needsUpdate=true
   if(this.cases.instanceColor)this.cases.instanceColor.needsUpdate=true
-  for(const a of crowd){
-   if(dist2(a,cam)>range*range||dist2(a,cam)<2.9||dist2(a,p)<(foot?.36:3.8))continue
+  this.bags.count=0
+  const show=(a:Walker)=>{
+   if(dist2(a,cam)>range*range||dist2(a,cam)<2.9||abs(a.y-p.y)<2&&dist2(a,p)<(foot?.36:3.8))return
    const style=a.skin%4,g=this.groups[style]
-   if(this.count[style]>=90)continue
+   if(this.count[style]>=90)return
    this.tint.setRGB(...color(outfits[a.skin]))
-   const umbrella=rain>(.133+(a.seed%31)*.017)&&dist2(cam,a)<69**2&&this.umbrellas.count<192
+   const umbrella=!a.cover&&rain>(.133+(a.seed%31)*.017)&&dist2(cam,a)<69**2&&this.umbrellas.count<192
    if(umbrella){
     const id=this.umbrellas.count++,c=cos(a.yaw),s=sin(a.yaw)
     this.matrix.makeRotationY(-a.yaw)
@@ -260,13 +272,28 @@ export class People{
     this.umbrellas.setMatrixAt(id,this.matrix)
     this.umbrellas.setColorAt(id,this.tint)
    }
+   let carrying=a.bag&&this.bags.count<126
    pose(a.x,a.y,a.z,a.yaw,.925+(a.seed%131)/1000,a.step,a.speed*(a.panic?3:1),false,t+a.skin,(name,m)=>{
     const group=g[name],i=group.count++
     group.setMatrixAt(i,m)
     if(name==='torso'||name==='sleeve')group.setColorAt(i,this.tint)
+    if(name==='arm'&&carrying){
+     carrying=false
+     const id=this.bags.count++
+     this.grip.set(0,-.308,-.021).applyMatrix4(m)
+     this.matrix.makeRotationY(-a.yaw).setPosition(this.grip)
+     this.bags.setMatrixAt(id,this.matrix)
+     this.bags.setColorAt(id,this.tint.setRGB(...color([0xe0e2ca,0x5f9f95,0xfc9673,0x9483a7,0xf8c888][a.seed%5])))
+     this.tint.setRGB(...color(outfits[a.skin]))
+    }
    },0,undefined,0,umbrella)
    this.count[style]++
   }
+  for(const a of crowd)show(a)
+  promenade(this.world,cam,range,t,show)
+  this.bags.visible=!!this.bags.count
+  this.bags.instanceMatrix.needsUpdate=true
+  if(this.bags.instanceColor)this.bags.instanceColor.needsUpdate=true
   this.umbrellas.visible=this.umbrellas.count>0
   this.umbrellas.instanceMatrix.needsUpdate=true
   if(this.umbrellas.instanceColor)this.umbrellas.instanceColor.needsUpdate=true

@@ -32,7 +32,7 @@ export class City{
   this.cam=new ChaseCam(this.display,world)
   buildRoads(world,this.scenery);buildDistricts(world,this.scenery)
   this.actors=new Actors(this.display,world)
-  this.people=new People(this.display)
+  this.people=new People(this.display,world)
   this.effects=new Effects(this.display,world)
   this.yard=new YardFX(this.display)
   this.sport=new CourtFX(this.display)

@@ -4,6 +4,8 @@ import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,
 import {BAY,Edge,Node,X,Z,World,docks,garages,height,helipads,island,ramps,roadPose,stations,trapSites,water,wheel} from './world'
 import {Display,GROUND,SMALL,DETAIL,FINE,REFLECT} from './render'
 import {murals} from './postcards'
+import {plate,streetIndex} from './streets'
+import {wordmarkUV} from './wayfinding'
 
 const ice=0xb8ffff,orange=0xffb25f,metal=0x84919c,steel=0x596574,black=0x242837,white=0xf5e7d3,amber=0xfeb933,red=0xff4538
 type Sector=P&{mesh:T.Mesh,range:number,layer:number}
@@ -170,6 +172,7 @@ export function buildRoads(world:World,sc:Scenery){
     sc.glow(offset({x:p[0],z:p[2]},dir,0,-s*2.5),16,e.kind?0xdfffff:0xffcf8f,.49)
    }
   }
+  if(!e.kind)streetSurface(e,small)
   if(bay)bayBridge(props,small,e,point)
   if(express&&((e.from<.56&&e.to>.56)||(e.from<.62&&e.to>.62))){
    const a=point(.5,-10),b=point(.5,10)
@@ -240,6 +243,42 @@ export function buildRoads(world:World,sc:Scenery){
  metro(sc)
 }
 
+function streetSurface(e:Edge,b:Batch){
+ const r=new RNG(104729+e.a.id*541+e.b.id*719)
+ b.place(e.a.x,0,e.a.z,e.yaw,()=>{
+  const len=e.length
+  for(const s of [-1,1]){
+   b.box(10.141*s,.083,-len*.5,.354,.156,len-30.4,0xb1aea3,S.curb)
+   b.tile(10.141*s,.169,-len*.5,.354,len-30.4,0xb7b7af,S.curb)
+   b.tile(9.899*s,.027,-len*.5,.139,len-30.5,0x23272d,S.curb)
+   for(const z of [12.29,len-12.29]){
+    b.tile(10.76*s,.157,-z,.671,3.13,0xe2ae4f,S.tactile)
+    b.tile(10.026*s,.16,-z,.372,3.87,0xbdbab1,S.curb)
+   }
+   for(let z=27;z<len-17;z+=30)b.tile(s*9.054,.028,-z,.496,.923,0x152431,S.utility,0,[0,0,1,1])
+   for(let j=0;j<2;j++){
+    const dx=s*r.range(3.72,4.22),z=r.range(22,len-22)
+    b.tile(dx,.032,-z,.922,.922,0xffccd0,S.utility,r.range(-.4,.26),[0,0,1,1])
+   }
+   // Short sealed repairs occupy a small fraction of each block.
+   const n=r.int(3)
+   for(let i=0;i<n;i++){
+    const patch=r.range(29,len-26),x=r.range(1.8,8)*s,w=r.range(1.24,2.33),d=r.range(2.32,6.671)
+    b.tile(x,.015,-patch,w+.053,d+.067,0x222733,S.curb)
+    b.tile(x,.019,-patch,w,d,r.pick([0x373e48,0x485060,0x333b49]),S.road)
+   }
+   const fissures=1+r.int(2)
+   for(let j=0;j<fissures;j++){
+    let x=s*r.range(2.33,7.9),z=-r.range(25,len-28)
+    for(let i=0;i<9;i++){
+     const h=x+r.range(-.28,.35),k=z+r.range(.174,.784)
+     b.quad([x,.024,z],[x+.028,.024,z],[h+.025,.024,k],[h,.024,k],0x242634)
+     x=h;z=k
+    }
+   }
+  }
+ })
+}
 function lamp(b:Batch,p:V,dir:number,s:number,bridge:number){
  b.place(...p,dir,()=>{
   b.box(0,4.55,0,.141,9.1,.141,steel)
@@ -255,6 +294,13 @@ function signalPost(b:Batch,n:Node,ns:boolean){
  b.box(x,2.16,-10.78,.14,4.32,.14,steel)
  b.box(x,4.25,-10.78,.67,1.94,.42,black)
  const offset=(n.x+1200)*.012+(n.z+960)*.007
+ const id=streetIndex(n,ns)
+ if(id>=0){
+  const xx=x+1.747,zz=-10.78
+  b.box(xx,3.477,zz,3.55,.894,.114,0x56655a)
+  b.box(xx,3.89,zz,3.62,.066,.22,steel)
+  for(const s of [-1,1])b.panel(xx,3.471,zz+.061*s,3.51,.866,s===-1?0:Math.PI,0xffffff,S.way,wordmarkUV(plate(id)))
+ }
  for(let i=0;i<3;i++){
   const y=3.68+.56*i
   b.panel(x,y,-11.002,.39,.39,0,[0x4affab,0xffae32,0xff3a27][i],ns?S.signalA:S.signalB,[offset,i,offset,i])

@@ -13,6 +13,8 @@ import {cargo,logistics} from './port'
 import {stallNear} from './food'
 import {atrium} from './atrium'
 import {airport} from './airport'
+import {orchardFront} from './streets'
+import {frontage,orchardStreet} from './orchard'
 const white=0xe4ded3,black=0x1f2933,steel=0x697481,silver=0x9aa9b3,aqua=0x56e6ed,amber=0xffb263,red=0xfe3924,roof=0xb44932
 const stems=[0x5e4b3a,0x86735b,0x685345],leafColors=[0x529440,0x30724a,0x428550,0x395e3f,0x6f9a38,0x5d904c]
 const storefront=[0xc4ddc6,0xe0ab68,0xefc6cb,0xd4d0b3,0x7ad0c3,0xd5a562,0xe68d76,0xb8d8d3,0xeac682]
@@ -86,7 +88,10 @@ export function buildDistricts(world:World,sc:Scenery){
    }
    else if(b.style==='container')cargo(base,mid,near,b,rnd)
    else if(b.style==='shed')hangar(base,mid,b)
-   else tower(base,mid,near,b,rnd,sc)
+   else {
+    tower(base,mid,near,flowers,b,rnd,sc)
+    if(orchardFront(b,b.z< -465?2:0))frontage(b,base,mid,near,flowers,sc)
+   }
   }
   if(zone==='port'&&!park)logistics(mid,near,sc,block)
   if(!park&&(zone==='estate'||zone==='coast'))communityCourt(mid,near,sc,block)
@@ -96,6 +101,7 @@ export function buildDistricts(world:World,sc:Scenery){
  }
  skyline(sc)
  markets(sc)
+ orchardStreet(sc)
  atrium(sc,vegetation)
  const port=new Batch()
  for(const z of [352,544,737])crane(port,-931,z)
@@ -120,7 +126,7 @@ export function buildDistricts(world:World,sc:Scenery){
  })
  sc.attach(walls,SMALL)
 }
-function tower(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG,sc:Scenery){
+function tower(base:Batch,mid:Batch,near:Batch,plants:Batch,p:Building,r:RNG,sc:Scenery){
  const {x,z,w,d,h,style}=p
  const flat=style==='hdb',mall=style==='mall',big=h>100
  const type=flat?S.hdb:style==='hotel'?S.condo:mall?S.glass:S.office
@@ -171,7 +177,9 @@ function tower(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG,sc:Scenery){
    mid.poster(x+sign*(f/2+.54),lobby+s*.65,z,s,s,sign*Math.PI/2,r.int(6))
   }
  }
+ const leaves=new RNG(p.seed+150)
  for(const side of [0,1,2,3]){
+  if(orchardFront(p,side))continue
   const angle=side*Math.PI/2,span=side%2?d:w
   const q=offset(p,angle,(side%2?w:d)/2+.26)
   const store=mall?112+r.int(8):40+p.seed%8
@@ -191,7 +199,11 @@ function tower(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG,sc:Scenery){
     near.box(sign*.24,1.8,-.29,.076,1.33,.11,silver,S.chrome)
     if(!flat){
      near.box(sign*7,.55,-1.72,2.7,.85,1.4,steel)
-     near.oval(sign*7,1.29,-1.72,1.53,.7,.97,0x397139,S.foliage,6,3,true)
+     near.box(sign*7,.975,-1.72,2.36,.04,1.137,0x463127)
+     for(const x0 of [-.843,0,.843]){
+      const n=offset(q,angle,1.72,sign*7+x0)
+      shrub(plants,n.x,n.z,leaves,x0?5:7,leaves.range(1.11,1.47),.96)
+     }
      if(mall&&span>34){
       const id=112+r.int(8)
       near.window(sign*span*.31,2.04,-.21,span*.295,3.65,0,brand(id)[2])

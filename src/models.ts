@@ -22,6 +22,7 @@ function loft(b:Batch,curves:V[][],c:Ink,s:number,smooth=true){
  }
 }
 export function carShell(model:number,c:Ink=playerPaint,hi=true){
+ const driven=c===playerPaint&&hi
  const b=new Batch(),spec=cars[model],patrol=model===6,taxi=model===5,exotic=model===3,hatch=model===2,retro=model===4,van=model===7,suv=model===1,tall=suv||van
  if(patrol)c=0xf1f1e6
  if(taxi)c=0x1b65bc
@@ -128,7 +129,7 @@ export function carShell(model:number,c:Ink=playerPaint,hi=true){
  b.box(0,hood-.255,frontZ,1.79,.253,.053,jet)
  b.box(0,hood-.384,frontZ-.004,.856,.204,.066,trim,S.grate)
  b.box(0,base+.007,frontZ,.97,.066,.238,black)
- const taillight=hi?S.brake:S.rear
+ const taillight=driven?S.brake:S.rear
  for(const s of [-1,1]){
   if(retro){
    for(let i=0;i<2;i++){

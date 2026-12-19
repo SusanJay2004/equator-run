@@ -7,6 +7,7 @@ import {Navigator} from './map'
 import {icon,key,Icon} from './icons'
 import {stationsFM} from './audio'
 import {districtNames,water} from './world'
+import {streetOf} from './streets'
 import {cast,chapters,Line} from './content'
 import {City} from './scene'
 import {views,viewNear} from './postcards'
@@ -60,8 +61,12 @@ export class HUD{
  update(g:Game,c:City,touch:boolean){
   const p=g.p,j=g.job,o=g.current,s=g.stage,t=g.t
   const loc=districtNames[g.location]
-  if(this.prevZone!==loc[0]){
-   this.prevZone=loc[0];html('zone','<b>'+loc[0]+'</b><small>'+loc[1]+'</small>')
+  if(t>=this.mapAt||!this.prevZone){
+   const a=g.w.road.nearest(p,true),st=a.d<18&&p.y<4?streetOf(a.e):null
+   const zone=st&&st[1]!==loc[0]?loc[0]+'  ·  '+st[1]:loc[0]
+   if(this.prevZone!==zone){
+    this.prevZone=zone;html('zone','<b>'+zone+'</b><small>'+(st?.[0].toUpperCase()||loc[1])+'</small>')
+   }
   }
   if(t>=this.mapAt){
    this.map.draw(g,false,c.cam.yaw+(c.cam.reverse?Math.PI:0));this.mapAt=t+.051

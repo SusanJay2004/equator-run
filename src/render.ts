@@ -4,6 +4,8 @@ import {loadPosters,loadSky,makeSigns,noiseTexture,loadInteriors,loadMurals,load
 import {bloomFragment,cityFragment,cityVertex,postFragment,quadVertex,skyFragment,skyVertex} from './shaders'
 import {color} from './geometry'
 import {marks} from './marks'
+import {wayfinding} from './wayfinding'
+import {loadGalleria,loadPaving} from './textures'
 import {Driver,paint} from './vehicles'
 import {Cockpit} from './cockpit'
 
@@ -65,6 +67,7 @@ export class Display{
    uCar:{value:v3()},uHeading:{value:v3()},uDownwash:{value:0},uBrake:{value:0},uBoost:{value:0},uAlert:{value:0},uPaint:{value:tint(paint[0])},
    uAds:{value:loadPosters()},uClouds:{value:loadSky()},uSigns:{value:makeSigns()},uNoise:{value:noiseTexture()},uInside:{value:loadInteriors()},
    uMurals:{value:loadMurals()},uFood:{value:loadFood()},uPrint:{value:marks()},
+   uGalleria:{value:loadGalleria()},uPaving:{value:loadPaving()},uWay:{value:wayfinding()},
    uShadows:{value:0},uShadowTex:{value:null},uShadowVP:{value:this.shadowVP},
    uMirrorVP:{value:this.mirrorVP},uMirror:{value:null},uMirrorOn:{value:0},uMirrorPass:{value:0}
   }

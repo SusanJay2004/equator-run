@@ -4,6 +4,7 @@ import {abs,at,clamp,cos,decay,dist,dist2,floor,heading,lerp,max,min,mix,offset,
 import {World,docks,helipads,wheel,water} from './world'
 import {Driver,CarPose,paint,Input} from './vehicles'
 import {Traffic} from './traffic'
+import {TrafficDetail} from './trafficDetail'
 import type {Opponent} from './pilot'
 import {Display,FX,PLAYER,SMALL} from './render'
 import {tyre,carShell,wheelSpecs,boat,speedboatPilot,helicopter,rotor,train} from './models'
@@ -29,8 +30,10 @@ export class Actors{
  private trains:T.Mesh[]=[]
  private cabins=new T.Group()
  private shadow:T.Mesh
+ private roadside:TrafficDetail
  constructor(public display:Display,public w:World){
   const mat=display.mat
+  this.roadside=new TrafficDetail(display)
   display.scene.add(this.car)
   this.boat=boat().mesh(mat);this.heli=helicopter().mesh(mat)
   this.blade=rotor().mesh(mat);this.blade.position.set(0,3.39,.034)
@@ -67,12 +70,12 @@ export class Actors{
  private shape(id:number,paintIndex:number,detail:boolean){
   const key=id+'-'+paintIndex+'-'+detail
   let g=this.cache.get(key)
-  if(!g){g=carShell(id,detail?undefined:paint[paintIndex],detail).geometry();this.cache.set(key,g)}
+  if(!g){g=carShell(id,paintIndex===-1?undefined:paint[paintIndex],detail).geometry(paintIndex!==-1);this.cache.set(key,g)}
   return g
  }
  private switchCar(id:number){
   this.car.clear()
-  this.body=new T.Mesh(this.shape(id,0,true),this.display.mat)
+  this.body=new T.Mesh(this.shape(id,-1,true),this.display.mat)
   this.car.add(this.body);this.wheels=[]
   const spec=wheelSpecs(id)
   for(const side of [-1,1]){
@@ -101,7 +104,8 @@ export class Actors{
   if(this.shadow.visible){
    this.shadow.rotation.set(-Math.PI/2+this.car.rotation.x,-p.yaw,0,'YXZ')
    this.shadow.position.set(p.x,this.w.ground(p)+.09,p.z)
-   this.shadow.scale.setScalar(p.mode==='foot'?.29:p.mode==='heli'?1.4:1)
+   if(p.mode==='foot')this.shadow.scale.set(.237,.123,1)
+   else this.shadow.scale.setScalar(p.mode==='heli'?1.4:1)
   }
   for(let i=0;i<this.sea.length;i++){
    const o=this.sea[i];o.visible=p.mode!=='boat'||dist2(p,docks[i].sea)>100
@@ -110,20 +114,24 @@ export class Actors{
   this.air.forEach((o,i)=>o.visible=p.mode!=='heli'||dist2(p,helipads[i])>196)
   let count=0
   const range=[170,247,335][this.display.quality]
-  const put=(a:CarPose)=>{
+  this.roadside.reset()
+  const put=(a:CarPose,moving=true)=>{
    if(dist2(a,p)>range*range)return
    const eye=this.display.camera.position
    if(dist2(eye,a)<8&&abs(a.y+1-eye.y)<3.25)return
    let o=this.pool[count]
-   const g=this.shape(a.model,a.color,false)
+   const slope=a.y>.21?clamp((this.w.ground(offset(a,a.yaw,1))-this.w.ground(offset(a,a.yaw,-1)))*.5,-.13,.13):0
+   const hi=this.roadside.add(a,t,dist(eye,a),slope,moving)
+   const g=this.shape(a.model,a.color,hi)
    if(!o){o=new T.Mesh(g,this.display.mat);o.layers.set(SMALL);this.pool.push(o);this.display.scene.add(o)}
-   o.visible=true;o.geometry=g;place(o,a);count++
+   o.visible=true;o.geometry=g;place(o,a);o.rotation.order='YXZ';o.rotation.x=slope;count++
   }
-  for(const a of parked)put(a)
+  for(const a of parked)put(a,false)
   for(const a of traffic.vehicles)if(a.visible)put(a)
   for(const a of traffic.police)put(a)
   if(rivals)for(const a of rivals)if(!a.finish&&dist2(p,a.car)>10)put(a.car)
   for(let i=count;i<this.pool.length;i++)this.pool[i].visible=false
+  this.roadside.commit()
   this.trains.forEach((o,i)=>{o.position.x=(((i%2?1:-1)*(t*24+136+i*469)%2210)+2210)%2210-1030})
   this.cabins.children.forEach((o,i)=>{const a=i*TAU/28+t*.023;o.position.set(72.6*cos(a),72.6*sin(a),0)})
  }

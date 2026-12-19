@@ -108,7 +108,7 @@ function galleries(sc:Scenery,b:Batch,m:Batch,f:Batch,beds:Batch,r:RNG){
   const id=z<hall.z?44:45
   for(const k of [-1,1]){
    m.box(x+14.19,2.458,z+11*k,.26,4.64,13.24,dark)
-   m.window(x+14.338,2.389,z+11*k,12.63,4.01,pi/2,k>0?5:2)
+   m.window(x+14.338,2.389,z+11*k,12.63,4.01,pi/2,id===44?15:14)
    print(m,k>0?60:id,x+14.316,5.393,z+11*k,8.75,1.78,pi/2)
    m.box(x+14.08,2.44,z+k*2.19,.24,4.53,4.19,0x3f6e79,S.window)
    m.box(x+14.25,2.18,z+k*2.19,.21,.126,4.19,0xb8e6e8,S.strip)

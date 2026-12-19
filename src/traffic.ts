@@ -3,6 +3,7 @@ import {Block,Edge,green,height,Node,other,roadPose,World} from './world'
 import {CarPose,Driver,modelRadius} from './vehicles'
 
 export interface TrafficCar extends CarPose{
+ wheel:number;braking:boolean;bend:number
  id:number;e:Edge;from:Node;next:Edge;s:number;speed:number;maxSpeed:number;stopped:number;flash:number;indicator:number;visible:boolean
 }
 export interface Pedestrian extends Pose{
@@ -65,7 +66,7 @@ export class Traffic{
   const from=r.chance(.5)?e.a:e.b,s=e.length*r.range(.15,.8)
   const model=r.pick([0,1,1,2,2,2,3,4,5,5,7]),color=model===5?10:r.pick([0,1,2,3,3,3,4,5,6,6,7,8,9,10,11])
   this.vehicles.push({id,...lane(e,from,s),e,from,next:this.choose(e,other(e,from)),model,color,s,
-    speed:r.range(8,16),maxSpeed:r.range(12,21),stopped:0,flash:0,indicator:0,visible:true})
+    speed:r.range(8,16),maxSpeed:r.range(12,21),stopped:0,flash:0,indicator:0,visible:true,wheel:0,braking:false,bend:0})
  }
  update(dt:number,t:number,p:Driver,heat:number,impact:(v:number)=>void){
   const lanes=new Map<number,TrafficCar[]>()
@@ -81,7 +82,7 @@ export class Traffic{
    const bend=wrap(direction(a.next,n)-direction(e,a.from))
    let limit=e.kind===2?26:a.maxSpeed
    if(abs(bend)>.55&&d<27)limit=8.6
-   if(d>10&&d<48&&!green(n,e,t))limit=min(limit,max(0,(d-14)*1.1))
+   if(d>14.4&&d<48&&!green(n,e,t))limit=min(limit,max(0,(d-17.7)*1.1))
    for(const b of peers)if(b!==a&&b.s>a.s&&b.s-a.s<28)limit=min(limit,max(0,(b.s-a.s-6.5)*1.1))
    if(!far&&p.mode!=='boat'&&p.y-a.y<3){
     const dx=p.x-a.x,dz=p.z-a.z,l=dx*sin(a.yaw)-dz*cos(a.yaw)
@@ -89,8 +90,11 @@ export class Traffic{
    }
    a.stopped=max(0,a.stopped-dt);a.flash=max(0,a.flash-dt)
    if(a.stopped>0)limit=0
+   a.braking=a.speed>limit+.58||limit<.71
    a.speed+=clamp(limit-a.speed,-dt*11,dt*4.5)
-   a.indicator=d<20&&abs(bend)>.55?Math.sign(bend):0
+   a.indicator=d<27&&abs(bend)>.55?Math.sign(bend):0
+   a.bend=decay(a.bend,abs(d)<12?clamp(bend,-1,1):0,6,dt)
+   a.wheel=(a.wheel+a.speed*dt/(a.model===1||a.model===7?.427:a.model===3?.356:.369))%6.28318530718
    a.s+=a.speed*dt
    const tr=min(13,e.length*.29,a.next.length*.29)
    if(a.s>=e.length+(e.kind===2?0:tr)){

@@ -92,6 +92,7 @@ void main(){
 }`
 export const cityFragment=skyCommon+`
 uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals,uFood,uPrint;
+uniform sampler2D uGalleria,uPaving,uWay;
 uniform mat4 uMirrorVP;
 uniform float uMirrorOn,uMirrorPass,uShadows,uBrake,uBoost,uFog,uAlert;
 uniform vec3 uCar,uHeading,uPaint;
@@ -199,16 +200,29 @@ void main(){
   float fine=texture2D(uNoise,p*.144).r;
   vec3 extra=vec3(0.);
   if(id==5||id==22){
-   float puddle=smoothstep(.59-uWet*.24,.74-uWet*.27,noise.g+.11*noise.b);
-   float asphalt=.84+noise.r*.18+fine*.14+noise.b*.11;
-   if(id==5)asphalt*=.93+.08*cos(uv.x*3.24)+.03*noise.g;
-   vec2 drift=vec2((noise.b-.5)*.013,(noise.r-.5)*.071+(noise.b-.5)*.048);
+   float stone=texture2D(uPaving,p*.166).g;
+   float close=1.-smoothstep(11.,80.,dist);
+   float grain=(stone-.285)*close;
+   float puddle=smoothstep(.56-uWet*.21,.74-uWet*.27,noise.g+.11*noise.b-.28*grain);
+   float asphalt=.785+noise.r*.13+fine*.097+noise.b*.14+grain*.96;
+   float rut=0.;
+   if(id==5){
+    float lane=abs(uv.x-10.);
+    float wear=abs(fract((lane+.1*(noise.g-.5))*.208333)-.524)*4.8;
+    rut=(1.-smoothstep(.15,.575,abs(wear-.846)))*(.64+.51*noise.g);
+    float seam=1.-smoothstep(.012,.072,abs(lane-4.637+.091*noise.g));
+    float kerb=smoothstep(8.61,10.,lane);
+    asphalt*=(.986-.135*rut-.151*seam-.22*kerb+.059*noise.g);
+   }else{
+    asphalt*=.97-.39*smoothstep(.39,.73,.395*noise.g+.399*stone+.314*noise.b);
+   }
+   vec2 drift=vec2((noise.b-.5)*.013,(noise.r-.5)*.062+(noise.b-.5)*.048+grain*.115);
    float reflectivity=clamp(.011+(.18+.27*uWet)*fres+uWet*(.096+.41*puddle),0.,.78);
    vec3 ref=mirrored(skyColor(r),drift*(1.35-.88*puddle));
    rgb=rgb*asphalt*(1.-uWet*.22)+lamps;
    float pool=smoothstep(11.,.3,length(vec2(abs(uv.x-10.)-7.8,mod(uv.y+15.,30.)-15.)));
    if(id==5)rgb+=vec3(.095,.063,.034)*pool*night+street*.29;
-   rgb=mix(rgb,ref*vec3(.75,.81,.88),reflectivity*(id==22?.27:1.));
+   rgb=mix(rgb,ref*vec3(.75,.81,.88),reflectivity*(id==22?.27:1.)*(1.+.14*rut));
    rgb+=spec*uLight*(.08+.14*uWet);
    float blob=length(vec2(dot(nearCar,uHeading)*.43,dot(nearCar,vec3(-uHeading.z,0.,uHeading.x))));
    rgb*=1.-.47*smoothstep(1.45,.67,blob)*smoothstep(1.9,.23,abs(nearCar.y));
@@ -216,7 +230,11 @@ void main(){
    vec2 f=abs(fract(p*.72)-.5);
    float gap=max(f.x,f.y);
    float grid=(.76+.24*smoothstep(.5,.475,gap));
-   rgb=rgb*(.82+.12*noise.g+.19*fine)*grid+lamps;
+   vec2 id2=floor(p*.72);
+   float stain=hash(id2);
+   float grain=texture2D(uPaving,p*.23).g;
+   rgb=rgb*(.647+.197*noise.g+.13*fine+.24*stain+.47*(grain-.282))*grid+lamps;
+   rgb+=vec3(.054,.024,.012)*stain;
    rgb+=skyColor(r)*uWet*.15*fres;
   }else rgb=rgb*(.62+noise.g*.5+fine*.27)+lamps*.68;
   if(h<.81)rgb*=1.-ao*(.76+.24*uDay);
@@ -262,10 +280,59 @@ void main(){
  }else if(id==19||id==20||id==21||id==30){
   vec3 tex=id==19?texture2D(uAds,uv).rgb:texture2D(uSigns,uv).rgb;
   rgb=tex*(id==30?.77+.25*uDay:id==21?.6+.37*uDay:1.02+.16*night);
- }else if(id==49){
+ }else if(id==55){
+  vec2 f=fract(uv*13.5)-.5;
+  float dots=1.-smoothstep(.19,.34,length(f));
+  float clear=1.-smoothstep(7.,19.,dist);
+  rgb=(rgb+lamps)*(.96+(.26-.83*f.y)*dots*clear-.14*step(.97,fract(uv.x*3.6)));
+ }else if(id==50){
+  float joint=abs(fract(uv.y*.93)-.5);
+  float hue=.69+.19*hash(floor(vWorld.xz))+.43*texture2D(uPaving,vWorld.xz*.273).g;
+  rgb=rgb*hue*(.69+.31*smoothstep(.012,.031,joint))+lamps;
+ }else if(id==51){
+  vec2 p=uv-.5;
+  float d=length(p);
+  float rough=texture2D(uPaving,vWorld.xz*.27).g;
+  float metal=.31+.54*rough;
+  if(c.r>.8){
+   if(d>.49)discard;
+   float rings=smoothstep(.24,.39,fract(d*29.));
+   vec2 t=fract(vec2(p.x+p.y,p.y-p.x)*10.);
+   float ridges=step(.55,max(t.x,t.y));
+   float zone=smoothstep(.34,.38,d);
+   metal*=mix(.64+.46*ridges,.74+.51*rings,zone);
+   if(abs(d-.423)<.009||abs(d-.161)<.013)metal*=.31;
+   if(abs(abs(p.x)-.286)<.034&&abs(p.y)<.025)metal=.04;
+  }else if(abs(p.x)<.39&&abs(p.y)<.447){
+   float grid=step(.43,fract(uv.y*14.))*step(.047,abs(p.x));
+   metal*=.15+.71*grid;
+  }
+  rgb=(light+vec3(.059,.067,.09))*metal*(c.r>.8?.57:.52)+lamps*.55+spec*.28;
+ }else if(id==52){
+  vec2 stone=fract(uv*vec2(.72,.38));
+  float grout=step(.018,min(stone.x,stone.y));
+  float grain=texture2D(uPaving,uv*.18).g;
+  rgb*=mix(.59,.82+grain*.52,grout);rgb+=lamps*.58;
+ }else if(id==56||id==57){
+  vec4 sign=texture2D(uWay,uv);
+  if(sign.a<.36)discard;
+  rgb=sign.rgb*c*(id==57?vec3(1.03+.28*night):.27+.83*light+.32*lamps);
+ }else if(id==53){
+  float idx=floor(c.r*255.+.5);
+  float time=uTime*.096+idx*.317;
+  float tile=mod(idx+floor(time),6.);
+  vec2 cell=vec2(mod(tile,3.),1.-floor(tile/3.));
+  float shrink=.934+.043*cos(fract(time)*3.14159);
+  vec2 sampleCoord=(cell+.5+(uv-.5)*shrink)/vec2(3.,2.);
+  rgb=texture2D(uAds,sampleCoord).rgb;
+  float sweep=1.-smoothstep(.0,.116,abs(fract(time)*1.29-uv.y-.135));
+  float scan=.88+.129*cos(uv.y*490.)*(1.-smoothstep(21.,79.,dist));
+  rgb*=scan*(1.07+.38*night);
+  rgb+=vec3(.082,.053,.034)*sweep;
+ }else if(id==49||id==54){
   vec4 decal=texture2D(uPrint,uv);
   if(decal.a<.31)discard;
-  rgb=decal.rgb*c*(.34+.74*light+.19*lamps);
+  rgb=decal.rgb*c*(id==54?vec3(1.1+.32*night):.34+.74*light+.19*lamps);
  }else if(id==48){
   float grain=texture2D(uNoise,vec2(dot(vWorld.xz,vec2(.23)),vWorld.y*.11)).r;
   float panel=fract(uv.x*3.41);
@@ -290,10 +357,11 @@ void main(){
   rgb=texture2D(uMurals,uv).rgb*(.34+light*.55+lamps*.36);
  }else if(id==40){
   float tile=floor(c.r*255.+.5);
-  vec2 cell=vec2(mod(tile,2.),3.-floor(tile*.5));
+  vec2 cell=vec2(mod(tile,2.),3.-floor(mod(tile,8.)*.5));
   vec2 parallax=vec2(dot(v,vec3(n.z,0.,-n.x)),v.y);
   vec2 inner=uv*vec2(.83,.91)+vec2(.085,.045)-parallax*vec2(.083,.043);
-  vec3 room=texture2D(uInside,(cell+clamp(inner,.015,.985))/vec2(2.,4.)).rgb;
+  vec2 atlas=(cell+clamp(inner,.015,.985))/vec2(2.,4.);
+  vec3 room=tile<8.?texture2D(uInside,atlas).rgb:texture2D(uGalleria,atlas).rgb;
   vec2 edge=abs(uv-.5)*2.;
   room*=1.-.32*smoothstep(.84,1.,max(edge.x,edge.y));
   rgb=mix(room*(.84+.22*night),env(r),.044+.61*fres)+lamps*.28;

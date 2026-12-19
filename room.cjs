@@ -4096,6 +4096,12 @@ function airportVolumes(put) {
   put(872, -778, 45, 24, 11);
 }
 
+// src/streets.ts
+var crosswalks = [-573, -224];
+function orchardFront(p, side) {
+  return p.x < 0 && abs(p.z + 465) < 65 && side === (p.z < -465 ? 2 : 0);
+}
+
 // src/world.ts
 var X = [-900, -705, -520, -350, -175, 0, 200, 400, 610, 825, 1020];
 var Z = [-820, -635, -465, -290, -110, 90, 275, 465, 670, 855];
@@ -4302,6 +4308,10 @@ var World = class {
       const core = liftCenter(b);
       this.fixture(core.x, core.z, 7.2, 7.5, 5);
       for (const p of pillars(b)) this.fixture(p.x, p.z, 0.79, 0.79, 4.23);
+    } else if (style === "glass" || style === "hotel" || style === "mall") {
+      this.fixture(x, z, w + 0.89, d + 0.89, 6.13);
+      const s = z < -465 ? 1 : -1;
+      if (orchardFront(b, s === 1 ? 2 : 0)) this.fixture(x, z + s * d * 0.5, w + 0.44, 1.69, 13.2);
     }
     this.buildings.push(b);
     fillGrid(this.grid, x - w / 2 - 7, z - d / 2 - 7, x + w / 2 + 7, z + d / 2 + 7, b);
@@ -4356,6 +4366,7 @@ var World = class {
     this.building(43, -48, 39, 34, 28, "landmark");
     for (const z of [-689, -760]) this.building(727, z, 96, 49, 18, "shed");
     airportVolumes((x, z, w, d, h, clearance) => this.fixture(x, z, w, d, h, clearance));
+    for (const x of crosswalks) this.fixture(x, -465, 7.82, 62.5, 14.91, 8.44);
     this.building(875, -538, 20, 20, 64, "landmark");
     for (const stall of stalls) {
       const q = counter(stall), side = abs(cos(stall.yaw)) < 0.5;
