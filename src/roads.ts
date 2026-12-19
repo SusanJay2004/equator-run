@@ -10,6 +10,11 @@ import {atPlatform} from './line'
 
 const ice=0xb8ffff,orange=0xffb25f,metal=0x84919c,steel=0x596574,black=0x242837,white=0xf5e7d3,amber=0xfeb933,red=0xff4538
 type Sector=P&{mesh:T.Mesh,range:number,layer:number}
+export type LightingMap=Pick<Scenery,'glow'|'shade'>
+export type StreetRole='trunk'|'leaf'
+export type StreetBuilder=LightingMap & {
+ attach(b:Batch,layer:number,range:number,x:number,z:number,role?:StreetRole):void
+}
 export class Scenery{
  sectors:Sector[]=[]
  // Project the spill from many static lamps into one low-cost ground map.
@@ -41,7 +46,10 @@ export class Scenery{
  }
  attach(b:Batch,layer=0,range=Infinity,x=0,z=0){
   if(!b.count)return
-  const m=b.mesh(this.display.mat,true);m.layers.set(layer);m.matrixAutoUpdate=false
+  return this.addGeometry(b.geometry(true),layer,range,x,z)
+ }
+ addGeometry(g:T.BufferGeometry,layer:number,range:number,x:number,z:number){
+  const m:T.Mesh=new T.Mesh(g,this.display.mat);m.layers.set(layer);m.matrixAutoUpdate=false
   if(layer===GROUND)m.renderOrder=5
   this.display.scene.add(m)
   if(isFinite(range))this.sectors.push({mesh:m,x,z,range,layer})

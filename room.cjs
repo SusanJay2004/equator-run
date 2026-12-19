@@ -4057,6 +4057,7 @@ var stalls = [
   }
 ];
 var counter = (a) => offset(a, a.yaw, -5.1);
+var stallNear = (p, r2 = 8.4) => stalls.findIndex((q) => dist2(q, p) < r2 * r2);
 
 // src/airfield.ts
 var hall = at(712, -550);
@@ -4158,6 +4159,13 @@ var stops = [
   stop(4, -435, 0, "牛车水", "CHINATOWN", 13),
   stop(4, -807, 0, "克拉码头", "CLARKE QUAY", 13)
 ];
+function atPlatform(p, margin = 0) {
+  return stops.some((a) => {
+    if (dist2(p, a.platform) > (10 + margin) ** 2) return false;
+    const x = p.x - a.platform.x, z = p.z - a.platform.z;
+    return abs(x * sin(a.yaw) - z * cos(a.yaw)) < 7.55 + margin && abs(x * cos(a.yaw) + z * sin(a.yaw)) < 2.17 + margin;
+  });
+}
 function platformVolumes(put) {
   for (const stop2 of stops) {
     const { platform: q, yaw } = stop2, side = abs(cos(yaw)) < 0.5;
@@ -4250,6 +4258,42 @@ function dockVolumes(add) {
     for (const sign of [-1, 1]) for (const s of [-1, 1]) add(-931 + sign * 15, z + s * 12, 3.56, 4.4, 41.5);
     add(-956, z, 119, 12, 54, 41);
     add(-922, z, 6.8, 9, 79, 52);
+  }
+}
+
+// src/flowerLane.ts
+var arches = [
+  { x: 400, z: -608, yaw: 0, style: 1, label: 82 },
+  { x: 400, z: -491, yaw: 0, style: 0, label: 80 },
+  { x: 400, z: -426, yaw: 0, style: 1, label: 81 },
+  { x: 400, z: -318, yaw: 0, style: 0, label: 83 },
+  { x: 27, z: -465, yaw: Math.PI / 2, style: 0, label: 80 },
+  { x: 575, z: -465, yaw: Math.PI / 2, style: 1, label: 82 }
+];
+var standDepth = 12.13;
+function bazaar(p) {
+  return abs(p.x - 400) < 36 && p.z > -607 && p.z < -316 || abs(p.z + 465) < 36 && p.x > 19 && p.x < 585;
+}
+function displayStand(b) {
+  if (!bazaar(b) || b.style !== "shophouse") return null;
+  const yaw = b.side * Math.PI / 2, side = b.side % 2 === 1;
+  const face = offset(b, yaw, standDepth, -3.81);
+  if (stallNear(face, 9) >= 0 || atPlatform(face, 5)) return null;
+  return { ...face, w: side ? 1.15 : 3.75, d: side ? 3.75 : 1.15 };
+}
+function festiveVolumes(buildings, put) {
+  for (const a of arches) {
+    const cross = a.yaw !== 0;
+    for (const s of [-1, 1]) {
+      const f = offset(a, a.yaw, 0, s * 12.67);
+      put(f.x, f.z, 1.45, 1.45, 11.2);
+    }
+    put(a.x, a.z, cross ? 1.03 : 25.4, cross ? 25.4 : 1.03, 11.1, 6.38);
+    put(a.x, a.z, cross ? 1 : 6.7, cross ? 6.7 : 1, 15.73, 10.26);
+  }
+  for (const b of buildings) {
+    const q = displayStand(b);
+    if (q) put(q.x, q.z, q.w, q.d, 1.69);
   }
 }
 
@@ -4524,6 +4568,7 @@ var World = class {
     for (const z of [-689, -760]) this.building(727, z, 96, 49, 18, "shed");
     airportVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     platformVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
+    festiveVolumes(this.buildings, (x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     for (const x of crosswalks) this.fixture(x, -465, 7.82, 62.5, 14.91, 8.44);
     this.building(875, -538, 20, 20, 64, "landmark");
     for (const stall of stalls) {

@@ -6,6 +6,7 @@ import {platformVolumes} from './line'
 import {deckVolumes,supertrees,crowns} from './decks'
 import {profileOf} from './crown'
 import {dockVolumes,galleryLand,galleryVolumes} from './lotus'
+import {festiveVolumes} from './flowerLane'
 export {supertrees} from './decks'
 export const X=[-900,-705,-520,-350,-175,0,200,400,610,825,1020]
 export const Z=[-820,-635,-465,-290,-110,90,275,465,670,855]
@@ -255,6 +256,7 @@ export class World{
   for(const z of [-689,-760])this.building(727,z,96,49,18,'shed')
   airportVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   platformVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
+  festiveVolumes(this.buildings,(x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   for(const x of crosswalks)this.fixture(x,-465,7.82,62.5,14.91,8.44)
   this.building(875,-538,20,20,64,'landmark')
   for(const stall of stalls){

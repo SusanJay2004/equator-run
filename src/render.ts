@@ -5,7 +5,7 @@ import {bloomFragment,cityFragment,cityVertex,postFragment,quadVertex,skyFragmen
 import {color} from './geometry'
 import {marks} from './marks'
 import {wayfinding} from './wayfinding'
-import {loadGalleria,loadPaving} from './textures'
+import {loadGalleria,loadPaving,loadFestival} from './textures'
 import {Driver,paint} from './vehicles'
 import {Cockpit} from './cockpit'
 
@@ -63,6 +63,7 @@ export class Display{
   this.sunCam.layers.set(0);this.sunCam.layers.enable(PLAYER);this.sunCam.layers.enable(SMALL)
   this.hdr=!!r.extensions.get('EXT_color_buffer_float')
   this.color=rt(this.hdr,true);this.glow=rt(this.hdr);this.blur=rt(this.hdr)
+  this.color.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType)
   const u=this.uniforms={
    uTime:{value:0},uDay:{value:.5},uDusk:{value:1},uWet:{value:.45},uRain:{value:0},uFlash:{value:0},
    uShow:{value:new T.Vector4()},
@@ -70,7 +71,7 @@ export class Display{
    uCar:{value:v3()},uHeading:{value:v3()},uDownwash:{value:0},uBrake:{value:0},uBoost:{value:0},uAlert:{value:0},uPaint:{value:tint(paint[0])},
    uAds:{value:loadPosters()},uClouds:{value:loadSky()},uSigns:{value:makeSigns()},uNoise:{value:noiseTexture()},uInside:{value:loadInteriors()},
    uMurals:{value:loadMurals()},uFood:{value:loadFood()},uPrint:{value:marks()},
-   uGalleria:{value:loadGalleria()},uPaving:{value:loadPaving()},uWay:{value:wayfinding()},
+   uGalleria:{value:loadGalleria()},uPaving:{value:loadPaving()},uWay:{value:wayfinding()},uFestival:{value:loadFestival()},
    uShadows:{value:0},uShadowTex:{value:null},uShadowVP:{value:this.shadowVP},
    uMirrorVP:{value:this.mirrorVP},uMirror:{value:null},uMirrorOn:{value:0},uMirrorPass:{value:0}
   }
@@ -78,10 +79,20 @@ export class Display{
   this.sky=new T.Mesh(new T.SphereGeometry(8,28,16),new T.ShaderMaterial({vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,depthTest:true,uniforms:u}))
   this.sky.frustumCulled=false;this.sky.renderOrder=100;this.sky.layers.set(SKY);this.scene.add(this.sky)
   this.output=full(postFragment,{source:{value:this.color.texture},bloom:{value:this.glow.texture},resolution:{value:this.screenSize},
+   zMap:{value:this.color.depthTexture},lens:{value:new T.Vector4()},aoAmount:{value:0},quality:{value:1},
    time:u.uTime,rain:u.uRain,strength:{value:.28},damage:{value:0},speed:{value:0},grade:{value:0}})
   this.bloomPass=full(bloomFragment,{source:{value:null},stride:{value:new T.Vector2()},threshold:{value:.9}})
   this.plane.frustumCulled=false
   this.resize()
+ }
+ // Queue the large city shader and grading passes while the CPUs are still
+ // assembling buildings. Reuse the material instances for the first frame.
+ prepare(){
+  this.renderer.compile(this.scene,this.camera)
+  for(const material of [this.output,this.bloomPass]){
+   this.plane.material=material
+   this.renderer.compile(this.plane,this.ortho)
+  }
  }
  resize(quality:Quality=this.quality,scale=this.scale){
   this.quality=quality;this.scale=scale;this.lastMirror=this.lastShadow=-100
@@ -115,6 +126,10 @@ export class Display{
   u.uBrake.value=state.braking;u.uBoost.value=state.boost;u.uAlert.value=state.alert
   u.uPaint.value.set(...color(paint[p.color]||paint[0]))
   const out=this.output.uniforms
+  const cam=this.camera,m=cam.projectionMatrix.elements
+  out.lens.value.set(2/m[0],2/m[5],1/cam.near,1/cam.far)
+  out.quality.value=this.quality
+  out.aoAmount.value=this.quality===2&&!this.inCar?.91:0
   out.speed.value=state.boost+.35*clamp((p.kmh-120)/140);out.grade.value=state.filter
   out.damage.value=state.damage;out.strength.value=this.quality?(.32+.28*(1-day))*(this.hdr?1:.88):0
  }

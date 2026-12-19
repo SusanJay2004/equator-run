@@ -92,7 +92,7 @@ void main(){
 }`
 export const cityFragment=skyCommon+`
 uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals,uFood,uPrint;
-uniform sampler2D uGalleria,uPaving,uWay;
+uniform sampler2D uGalleria,uPaving,uWay,uFestival;
 uniform mat4 uMirrorVP;
 uniform float uMirrorOn,uMirrorPass,uShadows,uBrake,uBoost,uFog,uAlert;
 uniform vec3 uCar,uHeading,uPaint;
@@ -355,6 +355,26 @@ void main(){
   float band=fract(.035*h-.154*uTime+dot(vWorld.xz,vec2(.011,.002)));
   float pulse=smoothstep(.63,.94,band)*(1.-smoothstep(.94,1.,band));
   rgb=mix(c*vec3(.526,.51,.57),mix(c,vec3(.99,.79,.41),pulse)*(.99+.85*pulse),.27+night*.73);
+ }else if(id==63){
+  vec4 ornament=texture2D(uFestival,uv);
+  if(ornament.a<.41)discard;
+  float powered=step(.5,uv.y);
+  float chase=sin(h*1.35+dot(vWorld.xz,vec2(.211,.157))-uTime*2.4);
+  float lamp=pow(max(0.,chase),6.);
+  vec3 base=ornament.rgb*(.52+light*.655+lamps*.38);
+  vec3 lit=ornament.rgb*(1.04+night*.34+.42*lamp);
+  lit+=vec3(.45,.26,.09)*smoothstep(.57,.88,ornament.g)*night*(1.+lamp);
+  rgb=mix(base,lit,powered)*c;
+ }else if(id==64){
+  vec2 f=abs(fract(uv*vec2(5.,12.))-.5);
+  float g=f.x+f.y;
+  float border=abs(uv.y-.5);
+  float gilt=step(.381,g)*step(g,.46)+step(g,.154);
+  gilt=max(gilt,step(.409,border)*step(.36,fract(uv.y*35.)));
+  vec3 gold=vec3(.991,.763,.347);
+  float fold=.941+.088*cos(uv.x*48.)+.133*sin(uv.x*17.);
+  rgb=mix(c,gold,.72*gilt*(1.-smoothstep(13.,29.,dist)))*fold*(.365+light*.84+lamps*.54);
+  rgb+=gold*(.073*pow(1.+sin(uv.x*21.),2.)+gilt*fres*.16);
  }else if(id==58){
   vec2 p=uv;
   float head=1.-smoothstep(.091,.106,length((p-vec2(.612,.48))*vec2(1.26,1.)));
@@ -491,24 +511,72 @@ void main(){
  gl_FragColor=vec4(a,1.);
 }`
 export const postFragment=`
-uniform sampler2D source,bloom;
+uniform sampler2D source,bloom,zMap;
+uniform vec4 lens;
+uniform float quality,aoAmount;
 uniform vec2 resolution;
 uniform float time,strength,damage,speed,rain,grade;
 varying vec2 vUv;
 float random(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+vec3 positionAt(vec2 uv){
+ float depth=textureLod(zMap,uv,0.).x;
+ float z=1./mix(lens.z,lens.w,depth);
+ return vec3((uv-.5)*lens.xy,-1.)*z;
+}
+// Reconstruct the normal from neighbours on the same surface. Taking the
+// shorter derivative on each axis avoids a dark rim on distant silhouettes.
+float contact(vec2 uv){
+ vec3 p=positionAt(uv);float z=-p.z;
+ if(z>84.||z<.27)return 0.;
+ vec2 dx=vec2(1./resolution.x,0.),dy=vec2(0.,1./resolution.y);
+ vec3 l=p-positionAt(uv-dx),r=positionAt(uv+dx)-p;
+ vec3 u=positionAt(uv+dy)-p,d=p-positionAt(uv-dy);
+ vec3 n=normalize(cross(abs(l.z)<abs(r.z)?l:r,abs(u.z)<abs(d.z)?u:d));
+ float a=random(floor(gl_FragCoord.xy))*.79;
+ vec2 ring=vec2(cos(a),sin(a));
+ float size=clamp(.103*z,.28,1.32);
+ vec2 reach=min(37./resolution,(size/z)/lens.xy);
+ float acc=0.;
+ for(int i=0;i<10;i++){
+  float t=(float(i)+.57)*.1;
+  vec3 ray=positionAt(uv+ring*(t*t*.844+.156)*reach)-p;
+  float len=length(ray);
+  float horizon=max(0.,(dot(ray,n)-(.002+.00036*z))/max(.0001,len)-.087);
+  acc+=horizon*(1.-smoothstep(.12*size,size,len));
+  ring=vec2(-.73737*ring.x-.67549*ring.y,.67549*ring.x-.73737*ring.y);
+ }
+ return min(.47,.187*acc)*(1.-smoothstep(42.,84.,z));
+}
+float luma(vec3 c){return dot(min(vec3(1.24),c),vec3(.272,.601,.127));}
 vec3 aa(vec2 uv){
  vec2 d=1./resolution;
  vec3 c=texture2D(source,uv).rgb;
  vec3 n=texture2D(source,uv+vec2(0.,d.y)).rgb,s=texture2D(source,uv-vec2(0.,d.y)).rgb;
  vec3 w=texture2D(source,uv-vec2(d.x,0.)).rgb,e=texture2D(source,uv+vec2(d.x,0.)).rgb;
- vec3 l=vec3(.299,.587,.114);
- float v=abs(dot(n+s-2.*c,l)),h=abs(dot(w+e-2.*c,l));
- float mask=smoothstep(.11,.5,max(h,v));
- return mix(c,(n+s+w+e)*.25,mask*.46);
+ float a=luma(c),ln=luma(n),ls=luma(s),lw=luma(w),le=luma(e);
+ float lo=min(a,min(min(ln,ls),min(lw,le))),hi=max(a,max(max(ln,ls),max(lw,le)));
+ float diff=hi-lo;
+ if(diff<max(.049,hi*.12))return c;
+ vec3 mean=(n+s+w+e)*.25;
+ float blend=smoothstep(.121,.69,abs(a-luma(mean))/diff);
+ if(quality<.5)return mix(c,mean,blend*.41);
+ float nw=luma(texture2D(source,uv+vec2(-d.x,d.y)).rgb);
+ float ne=luma(texture2D(source,uv+d).rgb);
+ float sw=luma(texture2D(source,uv-d).rgb);
+ float se=luma(texture2D(source,uv+vec2(d.x,-d.y)).rgb);
+ vec2 axis=vec2(sw+se-nw-ne+2.*(ls-ln),ne+se-nw-sw+2.*(le-lw));
+ vec2 dir=clamp(axis/(min(abs(axis.x),abs(axis.y))+.18*diff+.035),-5.,5.)*d;
+ vec3 soft=(texture2D(source,uv-dir*.167).rgb+texture2D(source,uv+dir*.167).rgb)*.5;
+ vec3 farPair=(texture2D(source,uv-dir*.5).rgb+texture2D(source,uv+dir*.5).rgb)*.5;
+ vec3 smoothColor=(farPair+soft)*.5;
+ float val=luma(smoothColor);
+ if(val<lo||val>hi||abs(val-a)>.58*diff)smoothColor=soft;
+ return mix(mix(c,smoothColor,.897),mean,.465*blend);
 }
 void main(){
  vec2 q=vUv-.5;float r=dot(q,q);
  vec3 c=aa(vUv);
+ if(aoAmount>.001)c*=1.-aoAmount*contact(vUv);
  if(speed>.03){
   vec2 a=q*speed*r*.036;
   c=mix(c,(texture2D(source,vUv-a).rgb+texture2D(source,vUv-a*2.).rgb+texture2D(source,vUv-a*3.).rgb)/3.,min(.57,r*speed*1.9));
@@ -522,6 +590,9 @@ void main(){
  if(grade==3.)c=vec3(dot(c,vec3(.299,.587,.114)))*1.1;
  if(grade==4.)c=c.bgr*vec3(.9,.78,1.3)+vec3(.14,.015,.12);
  c*=1.03-r*.53;
+ // Gently roll off highlights so fine patterns survive in bright signage.
+ vec3 excess=max(vec3(0.),c-.805);
+ c=min(c,vec3(.805))+excess/(1.+excess*3.36);
  c+=vec3(.76,.014,.001)*damage*r*1.94;
  c+=(random(gl_FragCoord.xy+mod(floor(time*15.),20.))-.5)*.018;
  gl_FragColor=vec4(c,1.);

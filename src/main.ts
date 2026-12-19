@@ -174,11 +174,15 @@ class Application{
    await this.loading(12,'正在连接赤道电台')
    await document.fonts.ready
    if(!this.city){
-    await this.loading(32,'搭建海湾、车流和街区')
-    this.city=new City(el<HTMLCanvasElement>('city'),this.world);this.director=new Director(this.city,this.ui)
+    await this.loading(17,'打开城市灯光')
+    this.city=await City.create(el<HTMLCanvasElement>('city'),this.world,(step,label)=>{
+     el('loadfill').style.width=step+'%'
+     el('loadProgress').textContent=label
+    })
+    this.director=new Director(this.city,this.ui)
    }
    this.quality()
-   await this.loading(72,'校准灯光和路面反射')
+   await this.loading(82,'校准灯光和路面反射')
    const p=this.g.profile
    p.story=kind==='story'&&!!this.g.chapter
    const hour=this.g.hour
@@ -189,7 +193,9 @@ class Application{
    this.net.connect()
    this.g.intro();this.g.save()
    const g=this.g
+   if(__DEV__)performance.mark('city.render')
    this.city.draw(g.p,g.traffic,g.parked,g.state,.016,true,false,g)
+   if(__DEV__)performance.mark('city.ready')
    await this.loading(97,'准备出发')
    this.snap=true;this.switchState('play')
    this.process();this.persist()

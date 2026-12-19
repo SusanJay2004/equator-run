@@ -1,7 +1,7 @@
 import {Batch,S,V,Ink,add,between,tone} from './geometry'
 import {at,abs,clamp,cos,floor,max,min,offset,RNG,sin,TAU} from './math'
 import {Building} from './world'
-import {Scenery} from './roads'
+import {Scenery,LightingMap} from './roads'
 import {plant,shrub} from './greenery'
 import {wordmarkUV} from './wayfinding'
 import {brand} from './retail'
@@ -19,7 +19,7 @@ const logo=(b:Batch,id:number,x:number,y:number,z:number,w:number,h:number,a=0,c
 
 // Each frontage has its own shallow curve. Two continuous sweeps tie
 // the stacked galleries to the wave of the rain canopy below.
-export function frontage(p:Building,b:Batch,m:Batch,f:Batch,plants:Batch,sc:Scenery){
+export function frontage(p:Building,b:Batch,m:Batch,f:Batch,plants:Batch,sc:LightingMap){
  const yaw=p.z<-465?pi:0,center=offset(p,yaw,p.d*.5+.416)
  const r=new RNG(p.seed+3689),span=p.w+.428
  const id=floor((p.x+900)/180)*2+Number(p.z<-465),style=palettes[id]||palettes[1]

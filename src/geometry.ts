@@ -13,7 +13,7 @@ export const S={
  skin:31,cloth:32,strip:33,eye:34,tram:35,chevron:36,led:37,grate:38,frond:39,
  shop:40,canopy:41,tiles:42,shutter:43,brick:44,tileRoof:45,mural:46,food:47,cargo:48,print:49,
  curb:50,utility:51,sandstone:52,screenWrap:53,signLight:54,tactile:55,way:56,lit:57,busGlass:58,
- pool:59,teak:60,vine:61,crown:62
+ pool:59,teak:60,vine:61,crown:62,festival:63,silk:64
 } as const
 export const add=(a:V,b:V):V=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
 export const sub=(a:V,b:V):V=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
@@ -33,9 +33,29 @@ const up:V=[0,1,0],identity:V=[0,0,0]
 const uv0:UV=[0,0,1,1]
 const white=0xffffff
 
+// Workers transfer these binary buffers directly. There is no JSON encoding or
+// second vertex copy, and the same layout feeds local and worker-built streets.
+export type BatchData={
+ coords:Float32Array;dirs:Int8Array;tags:Uint8Array
+ indices:Uint16Array|Uint32Array
+}
+export function unpack({coords,dirs,tags,indices}:BatchData){
+ const g=new T.BufferGeometry()
+ const data=new T.InterleavedBuffer(coords,5),palette=new T.InterleavedBuffer(tags,4)
+ g.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0))
+ g.setAttribute('uv',new T.InterleavedBufferAttribute(data,2,3))
+ g.setAttribute('tint',new T.InterleavedBufferAttribute(palette,3,0,true))
+ g.setAttribute('surface',new T.InterleavedBufferAttribute(palette,1,3))
+ g.setAttribute('normal',new T.BufferAttribute(dirs,3,true))
+ g.setIndex(new T.BufferAttribute(indices,1))
+ g.computeBoundingSphere()
+ return g
+}
+
 // A batch is uploaded once per city sector. The material code and atlas UVs travel with the vertices.
 export class Batch {
- private a:number[]=[]
+ private a=new Float32Array(12*32)
+ private size=0
  private idx:number[]=[]
  private base:V=identity
  private ca=1;private sa=0;private angle=0
@@ -52,18 +72,25 @@ export class Batch {
  }
  private vertex(p:V,n:V,c:V,surface:number,u:number,v:number){
   const a=this.ca,b=this.sa,o=this.base
-  this.a.push(o[0]+a*p[0]-b*p[2],o[1]+p[1],o[2]+b*p[0]+a*p[2],
-   a*n[0]-b*n[2],n[1],b*n[0]+a*n[2],c[0],c[1],c[2],surface,u,v)
+  const i=this.size
+  if(i>=this.a.length){
+   const more=new Float32Array(this.a.length*2);more.set(this.a);this.a=more
+  }
+  const out=this.a
+  out[i]=o[0]+a*p[0]-b*p[2];out[i+1]=o[1]+p[1];out[i+2]=o[2]+b*p[0]+a*p[2]
+  out[i+3]=a*n[0]-b*n[2];out[i+4]=n[1];out[i+5]=b*n[0]+a*n[2]
+  out[i+6]=c[0];out[i+7]=c[1];out[i+8]=c[2];out[i+9]=surface
+  out[i+10]=u;out[i+11]=v;this.size=i+12
  }
  quad(a:V,b:V,c:V,d:V,ink:Ink=white,s=0,uv:UV=uv0,normals?:V[]|V){
   const n=normals||unit(cross(sub(b,a),sub(d,a))),list=Array.isArray(n[0])?n as V[]:undefined
-  const base=this.a.length/12,col=color(ink)
+  const base=this.size/12,col=color(ink)
   this.vertex(a,list?list[0]:n as V,col,s,uv[0],uv[1]);this.vertex(b,list?list[1]:n as V,col,s,uv[2],uv[1])
   this.vertex(c,list?list[2]:n as V,col,s,uv[2],uv[3]);this.vertex(d,list?list[3]:n as V,col,s,uv[0],uv[3])
   this.idx.push(base,base+1,base+2,base,base+2,base+3)
  }
  tri(a:V,b:V,c:V,ink:Ink,s=0,n=unit(cross(sub(b,a),sub(c,a)))){
-  const k=this.a.length/12,col=color(ink)
+  const k=this.size/12,col=color(ink)
   this.vertex(a,n,col,s,0,0);this.vertex(b,n,col,s,1,0);this.vertex(c,n,col,s,.5,1)
   this.idx.push(k,k+1,k+2)
  }
@@ -132,12 +159,10 @@ export class Batch {
   const p=(a:number):V=>add(center,[r*cos(a),vertical?r*ratio*sin(a):0,vertical?0:r*ratio*sin(a)])
   for(let i=0;i<n;i++)this.beam(p(lerp(start,end,i/n)),p(lerp(start,end,(i+1)/n)),thick,c,s)
  }
- geometry(compact=false){
-  const g=new T.BufferGeometry()
-  if(compact){
+ pack():BatchData{
    // Static surfaces use integral material IDs and 8-bit source colours.
    // Keep full precision positions and UVs for the long bridges and sign atlas.
-   const a=this.a,count=a.length/12,coords=new Float32Array(count*5)
+   const a=this.a,count=this.size/12,coords=new Float32Array(count*5)
    const dirs=new Int8Array(count*3),tags=new Uint8Array(count*4)
    for(let i=0,j=0;i<count;i++,j+=12){
     coords[i*5]=a[j];coords[i*5+1]=a[j+1];coords[i*5+2]=a[j+2]
@@ -148,19 +173,21 @@ export class Batch {
     }
     tags[i*4+3]=a[j+9]
    }
-   const data=new T.InterleavedBuffer(coords,5),palette=new T.InterleavedBuffer(tags,4)
-   g.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0))
-   g.setAttribute('uv',new T.InterleavedBufferAttribute(data,2,3))
-   g.setAttribute('tint',new T.InterleavedBufferAttribute(palette,3,0,true))
-   g.setAttribute('surface',new T.InterleavedBufferAttribute(palette,1,3))
-   g.setAttribute('normal',new T.BufferAttribute(dirs,3,true))
-  }else{
-   const data=new T.InterleavedBuffer(new Float32Array(this.a),12)
-   for(const [name,size,offset] of [['position',3,0],['normal',3,3],['tint',3,6],['surface',1,9],['uv',2,10]] as const)
-    g.setAttribute(name,new T.InterleavedBufferAttribute(data,size,offset))
-  }
+   const indices=count>65535?new Uint32Array(this.idx):new Uint16Array(this.idx)
+   this.clear()
+   return {coords,dirs,tags,indices}
+ }
+ private clear(){
+  this.a=new Float32Array(12*32);this.size=0;this.idx=[]
+ }
+ geometry(compact=false){
+  if(compact)return unpack(this.pack())
+  const g=new T.BufferGeometry()
+  const data=new T.InterleavedBuffer(this.a.slice(0,this.size),12)
+  for(const [name,size,offset] of [['position',3,0],['normal',3,3],['tint',3,6],['surface',1,9],['uv',2,10]] as const)
+   g.setAttribute(name,new T.InterleavedBufferAttribute(data,size,offset))
   g.setIndex(this.idx);g.computeBoundingSphere()
-  this.a=[];this.idx=[]
+  this.clear()
   return g
  }
  mesh(material:T.Material,compact=false){return new T.Mesh(this.geometry(compact),material)}

@@ -4,7 +4,7 @@ import {Block} from './world'
 import {CourtSession,courtY,courts,hoopLevel,hoopOffset,radius,rim} from './hoops'
 import {markUV} from './marks'
 import {Display,PLAYER,FX} from './render'
-import {Scenery} from './roads'
+import {LightingMap} from './roads'
 import {TAU,at,clamp,cos,dist2,offset,sin,min,max} from './math'
 
 const steel=0x748d98,orange=0xff4115,cream=0xfff1cf,light=0xffdfab,dark=0x202f34,net=0xf1eee3
@@ -41,7 +41,7 @@ function stand(m:Batch,s:number){
  }
 }
 const colorSets=[[0x146760,0x337e73,0xe3774e],[0x233954,0x396a8b,0xe49945],[0x2b4861,0x266583,0xe16e53]]
-export function communityCourt(b:Batch,m:Batch,sc:Scenery,block:Block){
+export function communityCourt(b:Batch,m:Batch,sc:LightingMap,block:Block){
  const index=courts.findIndex(c=>dist2(c,block)<1)
  if(index<0)return false
  const {x,z}=block

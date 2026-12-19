@@ -2,7 +2,7 @@ import {Batch,S,Ink,V,tone} from './geometry'
 import {shrub} from './greenery'
 import {markUV,numberUV} from './marks'
 import {liftCenter,pillars,Building,Block} from './world'
-import {Scenery} from './roads'
+import {LightingMap} from './roads'
 import {at,cos,floor,offset,RNG,sin,TAU} from './math'
 
 const ivory=0xf8eed5,cream=0xfff6ea,green=0x207360,peach=0xff974d,blue=0x4898b0,ink=0x193041,concrete=0xded5be,teal=0x1f8d91
@@ -33,7 +33,7 @@ function compressor(b:Batch,x:number,y:number,z:number){
  b.panel(x,y,z-.252,1.055,.708,0,cream,S.print,markUV(52))
  b.box(x,y-.406,z,1.124,.103,.512,0x796e66)
 }
-function lobby(b:Batch,m:Batch,n:Batch,p:Building,sc:Scenery,accent:number){
+function lobby(b:Batch,m:Batch,n:Batch,p:Building,sc:LightingMap,accent:number){
  const q=liftCenter(p),unit=p.unit!
  b.box(q.x,2.102,q.z,7.2,4.204,7.5,accent)
  for(const c of pillars(p)){
@@ -68,7 +68,7 @@ function lobby(b:Batch,m:Batch,n:Batch,p:Building,sc:Scenery,accent:number){
   })
  }
 }
-export function housing(base:Batch,mid:Batch,near:Batch,beds:Batch,p:Building,sc:Scenery,coastal:boolean){
+export function housing(base:Batch,mid:Batch,near:Batch,beds:Batch,p:Building,sc:LightingMap,coastal:boolean){
  const {x,z,w,d}=p,unit=p.unit!,r=new RNG(p.seed)
  const [color,accent,trim,band]=palettes[(floor(unit/4)+(unit%4===3?1:0))%palettes.length]
  const count=Math.max(9,Math.round((p.h-4.1)/3.1))

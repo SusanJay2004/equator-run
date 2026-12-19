@@ -3,7 +3,7 @@ import type {UV} from './geometry'
 
 // Printed decals are drawn only once. Keep the carrier names and freight numbers
 // original. Every part occupies one four-to-one tile with a two-pixel safety inset.
-const rows=20
+const rows=24
 export const markUV=(id:number):UV=>{
  const u=(id%4)*.25,v=1-Math.floor(id/4)/rows
  return [u+.001,v-1/rows+.001,u+.249,v-.001]
@@ -134,6 +134,23 @@ export function marks(){
   box(ink,6,8,6,112);box(ink,500,8,6,112)
   label(line[0],256,48,74,444,'#fff7d9','Georgia')
   label(line[1],256,105,33,451,ink)
+ })
+ const market=[
+  ['LITTLE INDIA','லிட்டில் இந்தியா','小 印 度'],['DEEPAVALI','தீபாவளி','万 灯 夜'],['SERANGOON','சிராங்கூன்','实 龙 岗 路'],['FLOWER LANE','பூக்கடை','鲜 花 市 场'],
+  ['MALLI','மல்லிகை','J A S M I N E'],['FRESH FLOWERS','பூக்கள்','G A R L A N D S'],['SPICES','மசாலா','S I N C E   1 9 7 8'],['CHILLI','மிளகாய்','D R I E D   •   F R E S H'],
+  ['SAREES','சேலைகள்','H A N D L O O M'],['PURE SILK','பட்டு','K A N C H I'],['LIME JUICE','எலுமிச்சை','F R E S H'],['MANGO','மாம்பழம்','S W E E T'],
+  ['CHAI','தேநீர்','T E A   •   C O F F E E'],['MASALA DOSA','மசால் தோசை','B R E A K F A S T'],['MEALS','உணவு','B A N A N A   L E A F'],['MILK TEA','பால் தேநீர்','T E H    T A R I K']
+ ]
+ // Without a system Tamil font, keep English/CJK legible instead of showing tofu boxes.
+ g.font='40px "Nirmala UI", "Tamil Sangam MN", "Noto Sans Tamil", sans-serif'
+ const tamil=Math.abs(g.measureText('தமிழ்').width-g.measureText('ழழழழழ').width)>1
+ for(const [i,[name,ta,sub]] of market.entries())tile(80+i,()=>{
+  const bg=['#4f1455','#90204a','#102c63','#036869','#831747','#233b64','#b23218','#274739'][i%8]
+  const gold=i<4?'#ffc44a':'#ffcb60'
+  box(bg);box(gold,0,4,512,3);box(gold,0,121,512,3)
+  label(name,256,45,65,456,'#fff6d5','Georgia')
+  if(tamil)label(ta,135,95,35,214,'#fff1c7','Nirmala UI','600')
+  label(sub,tamil?371:256,97,31,tamil?202:434,gold)
  })
  const m=new T.CanvasTexture(c);m.anisotropy=4
  return m

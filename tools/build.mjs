@@ -11,11 +11,17 @@ const config={
  define:{__DEV__:JSON.stringify(serve||process.argv.includes('--test'))}
 }
 const ctx=serve?await context(config):null
+// Workers use Batch.pack() exclusively. GPU objects are constructed by unpack()
+// on the main thread, so do not start a second graphics runtime per CPU lane.
+const worker={...config,entryPoints:['src/blockWorker.ts'],minify:true,
+ alias:{three:'./tools/worker-only.cjs'}}
+const blocks=serve?await context(worker):null
 const read=path=>readFile(path,'utf8')
 async function compile(){
- const [bundle,html,css,licenses]=await Promise.all([
+ const [bundle,html,css,licenses,background]=await Promise.all([
    ctx?ctx.rebuild():build(config),read('src/shell.html'),Promise.all(['ui','hud','menu'].map(a=>read('src/'+a+'.css'))).then(a=>a.join('\n')),
-   Promise.all(['three','@fontsource/barlow-condensed','@fontsource/space-grotesk'].map(async p=>p+'\n'+await read('node_modules/'+p+'/LICENSE')))
+   Promise.all(['three','@fontsource/barlow-condensed','@fontsource/space-grotesk'].map(async p=>p+'\n'+await read('node_modules/'+p+'/LICENSE'))),
+   blocks?blocks.rebuild():build(worker)
  ])
  let sheet=css
  for(const token of new Set(css.match(/(font|asset)\([a-z0-9.-]+\)/g)||[])){
@@ -24,7 +30,8 @@ async function compile(){
    const data=await readFile(file)
    sheet=sheet.replaceAll(token,'url(data:'+(type==='font'?'font/woff2':'image/webp')+';base64,'+data.toString('base64')+')')
  }
- return html.replace('/*STYLE*/',()=>sheet).replace('/*SCRIPT*/',()=>bundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')).replace('<!--LICENSES-->',()=>'<!--\n'+licenses.join('\n\n').replaceAll('-->','—>')+'\n-->')
+ const js='(()=>{const __STREET_WORKER__='+JSON.stringify(background.outputFiles[0].text)+';\n'+bundle.outputFiles[0].text+'\n})()'
+ return html.replace('/*STYLE*/',()=>sheet).replace('/*SCRIPT*/',()=>js.replace(/<\/script/gi,'<\\/script')).replace('<!--LICENSES-->',()=>'<!--\n'+licenses.join('\n\n').replaceAll('-->','—>')+'\n-->')
 }
 if(serve){
  const port=Number(process.env.PORT||4173)

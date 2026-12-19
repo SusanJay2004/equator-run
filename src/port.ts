@@ -1,7 +1,7 @@
 import {Batch,S,Ink} from './geometry'
 import {at,cos,floor,sin,RNG} from './math'
 import {Building,Block} from './world'
-import {Scenery} from './roads'
+import {LightingMap} from './roads'
 import {markUV} from './marks'
 import {exhibits} from './harbor'
 
@@ -49,7 +49,7 @@ export function cargo(b:Batch,m:Batch,near:Batch,p:Building,r:RNG){
   }
  }
 }
-function floodlight(b:Batch,sc:Scenery,x:number,z:number,side:number){
+function floodlight(b:Batch,sc:LightingMap,x:number,z:number,side:number){
  const c=side>0?0xffae71:0x80c1fd
  b.cyl(x,9.11,z,.209,17.88,metal,0,8,.105)
  b.cyl(x,.76,z,.42,1.42,yellow,0,8)
@@ -88,7 +88,7 @@ function forklift(b:Batch){
  }
  decal(b,20,0,1.088,1.814,.882,.279,Math.PI)
 }
-export function logistics(b:Batch,m:Batch,sc:Scenery,block:Block){
+export function logistics(b:Batch,m:Batch,sc:LightingMap,block:Block){
  const {x,z}=block
  for(const s of [-1,1])for(const k of [-1,1])floodlight(b,sc,x+s*73,z+k*62,-k)
  for(let i=-2;i<=2;i++){

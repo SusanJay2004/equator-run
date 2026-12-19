@@ -17,6 +17,8 @@ import {Transit} from './transit'
 import {LotusGallery} from './gallery'
 import {Dockside} from './dockside'
 import {Aerial} from './aerial'
+import {Greenery} from './greenery'
+import {BlockLoader} from './blockLoader'
 
 export class City{
  display:Display
@@ -34,11 +36,49 @@ export class City{
  dockside:Dockside
  aerial:Aerial
  effects:Effects
- constructor(canvas:HTMLCanvasElement,public world:World){
-  this.display=new Display(canvas)
-  this.scenery=new Scenery(this.display)
+ private vegetation:Greenery
+ blocks={workers:0,built:0}
+ static async create(canvas:HTMLCanvasElement,world:World,progress:(percent:number,label:string)=>void){
+  let installed=0,landmarks=false
+  const blocks=(done:number,total:number)=>{
+   installed=done
+   if(landmarks)progress(42+Math.floor(32*done/total),'铺设街道与店屋　'+done+' / '+total)
+  }
+  const loader=new BlockLoader(world,blocks)
+  const stage=(num:number,label:string)=>{
+   progress(num,label)
+   return new Promise<void>(ok=>setTimeout(ok,0))
+  }
+  try{
+   if(__DEV__)performance.mark('city.start')
+   const display=new Display(canvas)
+   const scenery=new Scenery(display)
+   const vegetation=new Greenery(scenery)
+   if(__DEV__)performance.mark('city.shaders')
+   await stage(23,'铺设跨湾大桥与环岛高架')
+   buildRoads(world,scenery)
+   if(__DEV__)performance.mark('city.roads')
+   display.prepare()
+   await stage(32,'搭建天际线与海湾花园')
+   const gallery=buildDistricts(world,scenery,vegetation)
+   if(__DEV__)performance.mark('city.landmarks')
+   await stage(39,'调度车流与航班')
+   const city=new City(display,scenery,gallery,vegetation,world)
+   if(__DEV__)performance.mark('city.models')
+   landmarks=true
+   blocks(installed,world.blocks.length)
+   await loader.install(city.scenery,city.vegetation)
+   if(__DEV__)performance.mark('city.blocks')
+   city.blocks={workers:loader.workers,built:loader.completedInWorkers}
+   return city
+  }finally{loader.close()}
+ }
+ private constructor(display:Display,scenery:Scenery,gallery:LotusGallery,vegetation:Greenery,public world:World){
+  this.display=display
+  this.scenery=scenery
   this.cam=new ChaseCam(this.display,world)
-  buildRoads(world,this.scenery);this.gallery=buildDistricts(world,this.scenery)
+  this.vegetation=vegetation
+  this.gallery=gallery
   this.dockside=new Dockside(this.scenery)
   this.actors=new Actors(this.display,world)
   this.people=new People(this.display,world)
