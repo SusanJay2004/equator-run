@@ -494,8 +494,8 @@ class Application{
   city.draw(p,g.traffic,g.parked,light,dt,this.snap,false,g);this.snap=false
   if(this.prefs.hud)this.hud.update(g,city,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
-  const touchMode=g.basketball?'hoops':g.stealth?'yard':p.mode
-  if(this.lastMode!==touchMode){this.lastMode=touchMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball)}
+  const touchMode=g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode
+  if(this.lastMode!==touchMode){this.lastMode=touchMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball,!!g.job?.rescue)}
   this.frames++
  }
  private stats(now:number){

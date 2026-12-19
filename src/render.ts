@@ -61,7 +61,7 @@ export class Display{
   const u=this.uniforms={
    uTime:{value:0},uDay:{value:.5},uDusk:{value:1},uWet:{value:.45},uRain:{value:0},uFlash:{value:0},
    uSun:{value:v3()},uLight:{value:v3()},uZenith:{value:v3()},uHorizon:{value:v3()},uFog:{value:1},
-   uCar:{value:v3()},uHeading:{value:v3()},uBrake:{value:0},uBoost:{value:0},uAlert:{value:0},uPaint:{value:tint(paint[0])},
+   uCar:{value:v3()},uHeading:{value:v3()},uDownwash:{value:0},uBrake:{value:0},uBoost:{value:0},uAlert:{value:0},uPaint:{value:tint(paint[0])},
    uAds:{value:loadPosters()},uClouds:{value:loadSky()},uSigns:{value:makeSigns()},uNoise:{value:noiseTexture()},uInside:{value:loadInteriors()},
    uMurals:{value:loadMurals()},uFood:{value:loadFood()},uPrint:{value:marks()},
    uShadows:{value:0},uShadowTex:{value:null},uShadowVP:{value:this.shadowVP},
@@ -103,6 +103,7 @@ export class Display{
   u.uTime.value=state.time;u.uWet.value=state.wet;u.uRain.value=r;u.uFlash.value=state.flash
   u.uFog.value=this.quality===0?1.36:1
   u.uCar.value.set(p.x,p.mode==='foot'?p.y+40:p.y,p.z)
+  u.uDownwash.value=p.mode==='heli'?1-smooth(11,45,p.y):0
   u.uHeading.value.set(sin(p.yaw),0,-cos(p.yaw))
   u.uBrake.value=state.braking;u.uBoost.value=state.boost;u.uAlert.value=state.alert
   u.uPaint.value.set(...color(paint[p.color]||paint[0]))

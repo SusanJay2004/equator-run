@@ -95,6 +95,7 @@ uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals,uFood,u
 uniform mat4 uMirrorVP;
 uniform float uMirrorOn,uMirrorPass,uShadows,uBrake,uBoost,uFog,uAlert;
 uniform vec3 uCar,uHeading,uPaint;
+uniform float uDownwash;
 varying vec3 vWorld,vNormal,vTint,vShadow;
 varying float vSurf;
 varying vec2 vTex;
@@ -229,6 +230,17 @@ void main(){
   rgb=mix(mix(vec3(.012,.085,.137),vec3(.055,.317,.36),uDay),ref,.38+.46*fres);
   rgb+=uLight*sunTrail*.64+spec*.3*uLight;
   rgb+=.03*(a.g+b.g-1.);
+  if(uDownwash>.01){
+   float len=length(nearCar.xz);
+   if(len<16.){
+    vec3 grain=texture2D(uNoise,p*.125-uTime*.013).rgb;
+    float radius=len-1.1*grain.g-.7*a.g;
+    float ripple=sin(radius*4.7-uTime*17.+1.5*b.r);
+    float wave=smoothstep(.2,.84,ripple*.32+grain.b*.76);
+    float crest=smoothstep(1.7,6.5,radius)*(1.-smoothstep(6.,12.,radius));
+    rgb+=uDownwash*(vec3(.54,.81,.91)*crest*(.034+wave*.63)+vec3(.27,.36,.35)*(1.-smoothstep(0.,5.,len)));
+   }
+  }
  }else if(id>=9&&id<=12){
   vec3 echo=env(r);
   float carAO=.53+.47*up;

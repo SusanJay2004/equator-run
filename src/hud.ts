@@ -56,7 +56,7 @@ export class HUD{
  }
  radioChange(g:Game){this.radioUntil=g.t+3.2}
  saved(g:Game){this.saveUntil=g.t+1.5;html('saved',icon('check',14)+' 进度已保存')}
- clearDialogue(){this.voices=[];this.lineUntil=this.titleUntil=0}
+ clearDialogue(){this.voices=[];this.newsUntil=this.lineUntil=this.titleUntil=0}
  update(g:Game,c:City,touch:boolean){
   const p=g.p,j=g.job,o=g.current,s=g.stage,t=g.t
   const loc=districtNames[g.location]
@@ -66,7 +66,7 @@ export class HUD{
   if(t>=this.mapAt){
    this.map.draw(g,false,c.cam.yaw+(c.cam.reverse?Math.PI:0));this.mapAt=t+.051
   }
-  const mission=g.waypoint?'自定导航':j?j.title+(j.rivals.length?'　排名 '+g.position+' / 3':''):s?'第 '+pad(g.storyIndex)+' 章　'+g.chapter.name:'自由漫游'
+  const mission=g.waypoint?'自定导航':j?j.title+(j.rivals.length||j.sea?'　排名 '+g.position+' / 3':''):s?'第 '+pad(g.storyIndex)+' 章　'+g.chapter.name:'自由漫游'
   const h=g.basketball
   const desc=h?'第 '+(h.turns+1)+' / '+attempts+' 球　·　'+h.spot.points+' 分球':o?o.text:j?.kind==='heat'?'摆脱三级追捕':j?.kind==='drift'?round(j.score)+' / 1,500 分':s?.trigger==='escape'?s.text:'打开地图，选择目的地'
   const badge:Icon=g.waypoint?'pin':j?'flag':s?'wave':'compass'
@@ -110,7 +110,7 @@ export class HUD{
   if(o){
    const d=dist(o,p)
    const y=o.alt|| (p.mode==='boat'?-1.6:g.w.ground(o))
-   const pos=this.target.set(o.x,y+(air?28:10+min(17,d*.048)),o.z).project(c.display.camera)
+   const pos=this.target.set(o.x,y+(j?.rescue?5:air?28:10+min(17,d*.048)),o.z).project(c.display.camera)
    const behind=pos.z>1
    let x=pos.x*50+50,py=50-pos.y*50
    if(behind){x=wrap(heading(p,o)-c.cam.yaw)>0?91:9;py=46}
@@ -119,9 +119,14 @@ export class HUD{
    html('target',(side==='‹ '?side:'')+(o.alt&&p.y<o.alt?'↑ '+o.alt+' m　':'')+meters(d)+(side===' ›'?side:''))
    show('target',d>(o.radius+3)&&t>this.bannerTime+1.3)
   }
-  const yard=g.stealth
-  show('pursuit',g.heat>0||!!yard)
-  if(yard){
+  const yard=g.stealth,r=j?.rescue
+  show('pursuit',g.heat>0||!!yard||!!r)
+  if(r){
+   const ready=r.canLock(p),ok=(v:boolean)=>v?'var(--sea)':'#ffb559',range=dist(p,r.target)
+   html('pursuit','<strong style="color:'+ok(ready||r.active)+'">'+(r.active?r.instruction(p)+'　'+round(r.progress*100)+'%':ready?'F　锁定悬停':r.home?'准备交接':'进近条件')+'</strong>'+
+    '<small style="letter-spacing:0"><span style="color:'+ok(range<=25)+'">≤ 25 m</span>　<span style="color:'+ok((r.home||p.y>=9)&&p.y<=38)+'">'+(r.home?'≤ 38':'9–38')+' m 高</span>　<span style="color:'+ok(p.kmh<=70)+'">≤ 70 km/h</span></small>'+
+    '<em><i style="width:'+round(100*(r.active?r.progress:clamp(1-range/300)))+'%;background:'+ok(ready||r.active)+'"></i></em>')
+  }else if(yard){
    const color=yard.spotted?'#ff785e':'var(--sea)'
    html('pursuit','<strong style="color:'+color+'">'+(yard.spotted?'被发现中':p.crouch?'潜行中':'警戒区')+'　'+(yard.silent?'零警报':'警报 ×'+yard.alarms)+'</strong>'+
     '<small>暴露 '+round(yard.exposure*100)+'%　·　脉冲 '+(yard.cooldown?Math.ceil(yard.cooldown)+' s':'就绪')+'</small><em><i style="width:'+round(yard.exposure*100)+'%"></i></em>')
@@ -135,8 +140,10 @@ export class HUD{
   const prompt=g.interact
   const viewpoint=g.inRun?-1:viewNear(p)
   const tip=yard?.copying?'取证中 · '+Math.floor(yard.copy/copyTime*100)+'%':prompt?key('E')+prompt:foot&&(!yard||j?.index===3)&&g.parked.some(a=>dist(a,p)<6)?key('F')+'驾驶车辆':viewpoint>=0&&!g.profile.pictures[viewpoint]?key('P')+'取景 · '+views[viewpoint].name:g.nearbyTape?'♫　附近有隐藏磁带':''
-  html('interact',tip);show('interact',!!tip)
-  const count=j?.kind==='race'&&j.elapsed<.88
+  const call=r?.canLock(p)?(touch?'点悬停':key('F'))+(r.home?'降落交接':'放下吊篮'):air&&prompt?key('F')+prompt:j?.sea?'':tip
+  html('interact',call);show('interact',!!call)
+  const timedRace=j?.kind==='race'||!!j?.sea
+  const count=timedRace&&!!j&&j.elapsed<.88
   show('countdown',!!count)
   if(count&&j)html('countdown',j.elapsed<0?String(Math.ceil(-j.elapsed)):'GO!')
   show('timer',!!j||g.stageTimer>0)
@@ -148,10 +155,11 @@ export class HUD{
     '<div><small>方向</small><span><i style="left:'+(50-h.aimBand*50)+'%;width:'+h.aimBand*100+'%"></i><em style="left:'+offset+'%"></em></span></div>'+
     '<div><small>力量</small><span><i style="left:'+(center-range)+'%;width:'+2*range+'%;background:var(--gold)"></i><em style="left:'+h.power*100+'%"></em></span></div>')
   }else if(j||g.stageTimer>0){
-   const value=j?j.limit&&j.kind!=='race'?max(0,j.limit-j.elapsed):max(0,j.elapsed):g.stageTimer
-   html('timer',icon('clock',18)+' '+fmtTime(value)+(j?.kind==='race'?'<small>目标 '+fmtTime(j.limit)+'</small>':''))
+   const value=j?j.limit&&!timedRace?max(0,j.limit-j.elapsed):max(0,j.elapsed):g.stageTimer
+   html('timer',icon('clock',18)+' '+fmtTime(value)+(timedRace&&j?'<small>目标 '+fmtTime(j.limit)+'</small>':''))
   }
-  const hint=air?key('空格')+' 上升　'+key('X')+' 降低　'+key('Q E')+' 横移　'+key('F')+' 降落':
+  const hint=j?.sea?key('Shift')+' 加速　'+key('空格')+' 急减速　'+key('A D')+' 转向':
+   air?key('空格')+' 上升　'+key('X')+' 降低　'+key('Q E')+' 横移　'+key('F')+(r?' 悬停救援':' 降落'):
    yard?key('X')+' 潜行　'+key('J')+' 脉冲　'+key('E')+' 取证　'+key('F')+' 上车':
    foot?key('W A S D')+' 移动　'+key('Shift')+' 奔跑　'+key('空格')+' 跳跃　'+key('F')+' 上车':
    p.mode==='boat'?key('W S')+' 油门　'+key('A D')+' 转向　'+key('E')+' 靠岸':

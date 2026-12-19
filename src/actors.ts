@@ -6,7 +6,7 @@ import {Driver,CarPose,paint,Input} from './vehicles'
 import {Traffic} from './traffic'
 import type {Opponent} from './pilot'
 import {Display,FX,PLAYER,SMALL} from './render'
-import {tyre,carShell,wheelSpecs,boat,helicopter,rotor,train} from './models'
+import {tyre,carShell,wheelSpecs,boat,speedboatPilot,helicopter,rotor,train} from './models'
 
 export type Parked=CarPose&{id:number}
 const v=new T.Vector3()
@@ -40,6 +40,7 @@ export class Actors{
   for(const p of docks){
    const o=this.boat.clone();o.position.set(p.sea.x,-1.62,p.sea.z);o.rotation.y=-p.yaw;this.sea.push(o);display.scene.add(o)
   }
+  this.boat.add(speedboatPilot().mesh(mat))
   for(const p of helipads){
    const o=this.heli.clone();o.position.set(p.x,.41,p.z);o.rotation.y=.61;this.air.push(o);display.scene.add(o)
   }

@@ -203,15 +203,16 @@ export function tyre(model:number,sign:number){
  b.tube([sign*.17,0,0],[sign*.194,0,0],.065,black,S.rubber,12)
  return b
 }
-export function boat(){
+export function boat(stripe=0x29e4e3,hull=white){
  const b=new Batch()
  const section=(z:number,w:number,h:number):V[]=>[[-w,h,z],[-w*.9,h-.58,z],[0,-.39,z],[w*.9,h-.58,z],[w,h,z]]
  const cs=[section(-4.3,.015,1.26),section(-3,.86,1.1),section(-1.7,1.42,1.05),section(.57,1.49,.89),section(3,1.38,.83)]
- loft(b,cs,white,S.paint)
+ loft(b,cs,hull,S.paint)
  for(const s of [-1,1]){
   for(let i=0;i<cs.length-1;i++){
    const u=cs[i][s<0?0:4],v=cs[i+1][s<0?0:4]
-   b.beam(u,v,.103,0x29e4e3,S.strip)
+   b.beam(u,v,.103,stripe,S.strip)
+   b.beam([u[0]*.95,u[1]-.29,u[2]],[v[0]*.95,v[1]-.29,v[2]],.133,stripe,S.paint)
    b.quad(u,v,[0,v[1],v[2]],[0,u[1],u[2]],0x845b38,S.wall)
   }
   b.box(s*.62,1.23,.54,.71,.39,1,white)
@@ -220,10 +221,45 @@ export function boat(){
   b.box(s*.77,.87,3.674,.54,.046,.046,red,S.rear)
   b.beam([s*1.21,1,-1.6],[s*1.21,1.91,-.77],.084,chrome,S.chrome)
   b.beam([s*1.21,1.91,-.77],[s*1.35,1.04,1.57],.083,white)
+  b.box(s*.77,1.19,3.27,.61,.038,.67,stripe,S.paint)
+  b.box(s*.77,.992,3.671,.485,.131,.045,black,S.grate)
+  b.box(s*.77,.559,3.661,.424,.068,.068,chrome,S.chrome)
+  for(let j=0;j<5;j++)b.box(s*.77,.41+j*.045,3.667,.46,.02,.07,black)
+  b.box(s*1.39,.923,1.88,.073,.09,.36,s<0?red:0x38ff99,S.neon)
+  b.tube([s*1.21,1.105,-1.77],[s*.44,1.325,-3.47],.034,chrome,S.chrome)
+  b.tube([s*1.21,1.052,-1.77],[s*1.21,1.23,-1.77],.037,chrome,S.chrome)
+  b.tube([s*.44,1.116,-3.47],[s*.44,1.325,-3.47],.035,chrome,S.chrome)
  }
  b.quad([-1.21,1,-1.6],[1.21,1,-1.6],[1.21,1.91,-.77],[-1.21,1.91,-.77],glass,S.window)
  b.box(0,.54,3,2.66,.72,.13,white)
- b.box(0,1.02,2.18,2.62,.36,1.32,0xff6c2e,S.paint)
+ b.box(0,1.02,2.18,2.62,.36,1.32,stripe,S.paint)
+ for(let i=-2;i<=2;i++){
+  b.box(i*.476,1.208,2.18,.461,.037,1.21,white,S.cloth)
+  b.box(i*.476,1.227,2.57,.46,.022,.084,stripe,S.cloth)
+ }
+ b.box(0,1.365,-.762,2.34,.36,.457,trim)
+ b.ring([.62,1.5,-.34],.19,.038,black,S.rubber,15,true)
+ for(const s of [-1,1])b.beam([.62,1.484,-.366],[.62+s*.175,1.544,-.345],.04,chrome,S.chrome)
+ return b
+}
+export function speedboatPilot(coat=0x13747a){
+ const b=new Batch(),skin=0xde9660
+ b.cyl(.62,1.649,.467,.183,.414,coat,S.cloth,12,.221)
+ b.oval(.62,1.807,.443,.243,.091,.17,coat,S.cloth)
+ b.cyl(.62,1.93,.442,.084,.16,skin,S.skin)
+ b.oval(.62,2.033,.409,.145,.171,.159,skin,S.skin)
+ b.oval(.62,2.083,.459,.159,.162,.175,jet,S.cloth)
+ b.oval(.62,2.174,.44,.184,.106,.216,coat,S.cloth)
+ b.oval(.62,2.142,.268,.175,.03,.147,coat,S.cloth)
+ b.oval(.62,2.064,.29,.149,.052,.054,trim,S.window)
+ b.cyl(.62,1.701,.458,.197,.272,0xff5a26,S.cloth,12,.231)
+ b.cyl(.62,1.689,.458,.221,.045,white,S.strip)
+ for(const s of [-1,1]){
+  const elbow:V=[.62+.28*s,1.55,.236]
+  b.tube([.62+.193*s,1.798,.451],elbow,.103,coat,S.cloth,8,.079)
+  b.tube(elbow,[.62+.159*s,1.532,-.313],.076,skin,S.skin,8,.051)
+  b.oval(.62+.159*s,1.54,-.324,.059,.066,.074,skin,S.skin)
+ }
  return b
 }
 export function helicopter(){
@@ -236,7 +272,33 @@ export function helicopter(){
  b.box(0,3.95,7.16,.22,.18,.29,red,S.red)
  b.cyl(0,2.99,.03,.164,.73,chrome,S.chrome)
  b.oval(0,2.52,.59,.71,.62,1.39,0x34374a,S.paint,12,6)
+ b.tube([0,1.68,1.95],[0,2.08,6.13],.384,trim,S.paint,10,.11)
+ b.oval(0,.559,-1.44,.437,.328,.427,steelGrey,S.chrome,12,8)
+ b.cyl(0,.293,-1.44,.244,.092,white,S.front)
+ b.cyl(0,3.34,.03,.462,.113,trim,S.chrome)
+ b.cyl(0,3.446,.03,.235,.141,chrome,S.chrome)
+ b.beam([0,1.092,-2.369],[0,1.878,-2.836],.078,trim)
+ b.beam([0,1.878,-2.836],[0,2.638,-2.149],.072,trim)
+ b.beam([0,2.638,-2.149],[0,2.878,-1.096],.076,trim)
  for(const s of [-1,1]){
+  b.beam([s*1.121,1.054,-1.190],[s*1.277,1.784,-1.167],.067,trim)
+  b.beam([s*1.277,1.784,-1.167],[s*.987,2.513,-1.18],.078,trim)
+  b.beam([s*.987,2.513,-1.18],[0,2.876,-1.11],.063,trim)
+  b.beam([s*.993,1.196,-1.95],[s*1.1,1.494,-1.83],.06,trim)
+  b.beam([s*1.1,1.494,-1.83],[s*1.045,2.2,-1.832],.062,trim)
+  b.beam([s*1.045,2.2,-1.832],[s*.543,2.64,-1.84],.067,trim)
+  b.tube([s*.55,2.581,1.31],[s*.536,2.592,2.284],.286,steelGrey,S.chrome,12,.223)
+  b.tube([s*.536,2.592,2.284],[s*.536,2.592,2.295],.174,jet,S.rubber,12)
+  for(let i=0;i<7;i++)b.box(s*.789,2.648,.315+i*.089,.044,.264,.036,black)
+  b.box(s*1.351,1.476,.724,.058,.08,.254,jet)
+  b.box(s*1.35,1.211,.25,.069,.125,1.553,0xc6271d,S.strip)
+  b.box(s*1.33,2,.248,.073,.65,.066,trim)
+  b.box(s*1.36,1.353,-.156,.064,.083,.336,steelGrey,S.chrome)
+  b.beam([s*.487,2.002,1.84],[s*.221,2.343,5.37],.099,red,S.strip)
+  b.beam([s*.415,1.895,2.31],[s*.171,2.229,5.78],.053,amber,S.strip)
+  b.box(s*.13,3.226,7.061,.061,.47,.482,white,S.strip)
+  b.box(s*.165,3.126,7.031,.057,.092,.34,blue,S.strip)
+  b.box(s*.165,3.326,7.091,.058,.092,.34,blue,S.strip)
   b.beam([s*1.19,.129,-2.026],[s*1.19,.129,2],.158,jet)
   b.beam([s*1.19,.129,-2.026],[s*1.19,.326,-2.21],.148,jet)
   for(const i of [-1,1])b.beam([s*.62,1,i*1.04],[s*1.19,.145,i*1.23],.107,jet)

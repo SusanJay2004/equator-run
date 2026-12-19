@@ -127,7 +127,10 @@ export class Panels{
    '<div class="chapterlist">'+chapters.map((ch,i)=>'<div class="'+(i<a.chapter?'done':i===a.chapter?'now':'future')+'"><b>'+pad(i+1)+'</b>'+ch.name+(i<a.chapter?icon('check',14):'')+'</div>').join('')+'</div></div>'+
    '<div class="jobsRight">'+section('计时赛','TIME TRIALS')+
    '<div class="raceGrid">'+g.courses.map((race,i)=>'<button class="raceCard r'+i+'" data-action="race-'+i+'"><small>'+race.title+'</small><strong>'+race.name+'</strong><p>'+race.description+'</p><div>'+icon('clock',15)+' '+fmtTime(race.par)+'　'+cash(race.reward)+'</div><b>'+(a.records[i]?'最佳 '+fmtTime(a.records[i]):'立即开赛')+' '+icon('next',16)+'</b></button>').join('')+'</div>'+
-   section('街头委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>'<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+(v.id==='yard'&&a.yardBest?'　最佳 '+fmtTime(a.yardBest):'')+'</b></div>'+icon('next',17)+'</button>').join('')+'</div>'+
+   section('全城委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>{
+    const best=v.id==='yard'?a.yardBest:v.id==='sea'?a.seaBest:v.id==='rescue'?a.rescueBest:0
+    return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+(best?'　最佳 '+fmtTime(best):'')+'</b></div>'+icon('next',17)+'</button>'
+   }).join('')+'</div>'+
    section('组屋球场　'+courts.filter((s,i)=>a.baskets[i]>=s.goal).length+' / 3','SHOOTAROUND')+
    '<div class="courtGrid">'+courts.map((s,i)=>'<button class="hoopCard" data-action="hoop-'+i+'"><small>'+s.label+'　/　'+cash(s.reward)+'</small><strong>'+s.name+'</strong><span>目标 '+s.goal+' 分　·　最佳 '+a.baskets[i]+' 分</span></button>').join('')+'</div>'+
    '<p class="fine">每场 10 投。A / D 把方向调进绿区，按住空格蓄力，指针进入金区时松开。也可按两次 E。三场达标加奖 S$ 1,500。</p>'+
@@ -238,12 +241,12 @@ export class Panels{
   const act=(id:string,label:string,symbol?:Icon)=>'<button data-key="'+id+'" class="touch touch'+id+'">'+(symbol?icon(symbol):label)+'</button>'
   el('controls').innerHTML='<div class="touchTop">'+button('menu','','pause','touch')+button('atlas','','map','touch')+button('photo','','camera','touch')+button('jobs','','flag','touch')+'</div><div class="touchLeft">'+act('KeyX','潜行')+act('KeyJ','脉冲')+act('KeyA','', 'back')+act('KeyD','','next')+'</div><div class="touchRight">'+act('KeyE','互动')+act('KeyF','上下车')+act('KeyR','','retry')+act('Space','手刹')+act('ShiftLeft','','bolt')+act('KeyS','刹车')+act('KeyW','油门')+'</div>'
  }
- touch(mode:string,stealth=false,sport=false){
+ touch(mode:string,stealth=false,sport=false,rescue=false){
   el('controls').classList.toggle('sport',sport)
   document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('walking',mode==='foot')
   document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('stealth',stealth)
   const txt=(id:string,t:string)=>{const b=document.querySelector<HTMLElement>('[data-key="'+id+'"]');if(b)b.textContent=t}
-  txt('KeyF',mode==='heli'?'降落':mode==='boat'?'靠岸':mode==='car'?'下车':'上车')
+  txt('KeyF',rescue?'悬停':mode==='heli'?'降落':mode==='boat'?'靠岸':mode==='car'?'下车':'上车')
   txt('Space',sport?'投篮':mode==='heli'?'爬升':mode==='foot'?'跳跃':'手刹')
   txt('KeyW',mode==='foot'||mode==='heli'?'前进':'油门');txt('KeyS',mode==='foot'||mode==='heli'?'后退':'制动')
   txt('KeyE',sport?'点投':mode==='heli'?'下降':'互动')

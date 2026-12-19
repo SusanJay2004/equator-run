@@ -10,6 +10,7 @@ import {Effects} from './effects'
 import {Game} from './game'
 import {CourtFX} from './court'
 import {YardFX} from './signal'
+import {Maritime} from './marine'
 
 export class City{
  display:Display
@@ -19,6 +20,7 @@ export class City{
  people:People
  sport:CourtFX
  yard:YardFX
+ marine:Maritime
  effects:Effects
  constructor(canvas:HTMLCanvasElement,public world:World){
   this.display=new Display(canvas)
@@ -30,10 +32,13 @@ export class City{
   this.effects=new Effects(this.display,world)
   this.yard=new YardFX(this.display)
   this.sport=new CourtFX(this.display)
+  this.marine=new Maritime(this.display)
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
   const hide=photo?false:this.cam.update(p,dt,light.time,snap)
   if(g?.basketball&&!photo)this.sport.camera(g.basketball)
+  if(g?.job?.rescue&&!photo)this.marine.camera(g)
+  this.marine.update(g,photo)
   this.sport.update(g?.basketball)
   this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse
   this.display.radio=g?.prefs.radio??1

@@ -8,6 +8,7 @@ import {stalls,counter} from './food'
 import {Display,FX} from './render'
 import {place} from './actors'
 import {carShell} from './models'
+import {rafts,seaGates,seaWidth} from './strait'
 
 class Sprites{
  geo=new T.BufferGeometry()
@@ -210,7 +211,43 @@ export class Effects{
     if(dt)this.puff(q,-1.45,1.58,0xccf5ff,.79,false,true)
    }
   }
-  if(heli&&p.y<7&&dt)for(let i=0;i<3;i++)this.puff(offset(p,this.rng.range(0,TAU),3.5),.41,1.41,0xccbfa3,.34,false)
+  const race=g.job?.sea,rescue=g.job?.rescue
+  if(race){
+   for(const v of race.rivals)if(!v.finish&&v.p.speed>1&&dist2(v.p,p)<212**2)for(const s of [-1,1]){
+    const q=offset(v.p,v.p.yaw,-3.26,s*1.19)
+    if(dt)this.puff(q,-1.41,1.68,0xc6f6ff,.762,false,true)
+   }
+   const gate=seaGates[g.job!.index]
+   if(gate)for(const side of [-1,1]){
+    const q=offset(gate,gate.yaw,0,seaWidth*side)
+    this.flames.put(q.x,4.2,q.z,10,0xffbd4a,.74,2)
+    if(race.surge>0){
+     const a=offset(p,p.yaw,-3.57,side*.841)
+     this.flames.put(a.x,-.86,a.z,2.98,0x49fff2,race.surge*.58)
+    }
+   }
+  }
+  if(rescue&&!rescue.home){
+   const q=rafts[rescue.saved]
+   if(dist2(p,q)<560**2){
+    const a=offset(q,-.31*sin(t*.45),0,-1.61)
+    this.flames.put(a.x,.67,a.z,6.8,0xff371b,.91+.09*sin(31*t),2)
+    this.flames.put(a.x,.735,a.z,3.5,0xffad47,1)
+    for(let i=0;i<54;i++){
+     const f=mod(.226*t+i/54,1),dx=sin(f*18+t)*.52+.14*cos(i*77)
+     this.smoke.put(a.x+f*(dx+2.74),.727+f*12.9,a.z+f*(1.29+cos(f*11-t)*.62),.49+f*3.78,0xff3213,.66*(1-f),1)
+    }
+   }
+  }
+  if(heli){
+   for(const side of [-1,1]){
+    const q=offset(p,p.yaw,-5.84,1.57*side)
+    this.flames.put(q.x,p.y+2,q.z,2.02,side<0?0xff3021:0x38ff9d,.61,2)
+   }
+   const tail=offset(p,p.yaw,-7.16)
+   if(sin(t*8)>.04)this.flames.put(tail.x,p.y+3.91,tail.z,2.97,0xff2314,.82)
+   if(!water(p.x,p.z)&&p.y<7&&dt)for(let i=0;i<3;i++)this.puff(offset(p,this.rng.range(0,TAU),3.5),.41,1.41,0xccbfa3,.34,false)
+  }
   if(g.damage>this.prevDamage+.12)for(let i=0;i<20;i++)this.puff(offset(p,p.yaw,1.87,this.rng.range(-1,1)),p.y+.6,.13,0xffa037,.97,true)
   this.prevDamage=g.damage
   if(p.durability<35&&car&&dt&&this.rng.chance(.67*factor))this.puff(offset(p,p.yaw,1.37),p.y+1,.68,0x4a4951,.72,false)
@@ -241,19 +278,20 @@ export class Effects{
   const p=g.p,o=g.current,cam=this.d.camera.position
   const mat=new T.Matrix4(),t=g.t
   this.guide.count=this.markers.count=0
-  this.gate.visible=!!o&&!photo
-  if(!photo&&o){
+  this.gate.visible=!!o&&!photo&&!g.job?.rescue
+  if(!photo&&o&&!g.job?.rescue){
    const gate=this.gate
    gate.position.set(o.x,o.alt|| (p.mode==='boat'?-1.59:this.w.ground(o)+.06),o.z)
    const airborne=p.mode==='heli'
-   gate.rotation.y=-heading(p,o)
+   gate.rotation.y=g.job?.sea?-seaGates[g.job.index].yaw:-heading(p,o)
    gate.scale.setScalar(o.radius<8?.38:airborne?3.9:p.mode==='boat'?1.64:1)
+   if(g.job?.sea)gate.scale.x=seaWidth/7.6
    this.arrow.position.y=5.73+sin(t*3.2)*.42
    const scale=clamp(dist(p,o)/90,1,3)
-   this.arrow.scale.setScalar(scale)
+   this.arrow.scale.set(scale*gate.scale.y/gate.scale.x,scale,scale)
    for(const s of [-1,1]){
-    const q=offset(o,heading(p,o),0,7.58*s*gate.scale.x)
-    this.flames.put(q.x,gate.position.y+3.6*gate.scale.x,q.z,7*gate.scale.x,0xffbb43,.7)
+    const q=offset(o,-gate.rotation.y,0,7.58*s*gate.scale.x)
+    this.flames.put(q.x,gate.position.y+3.6*gate.scale.y,q.z,7*gate.scale.y,0xffbb43,.7)
    }
    if(g.prefs.assist&&!airborne&&g.gps.length>1){
     const d=g.remaining
