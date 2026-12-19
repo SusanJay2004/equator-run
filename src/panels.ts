@@ -9,6 +9,7 @@ import {districtNames,stations,World} from './world'
 import {Preferences} from './save'
 import {stationsFM} from './audio'
 import {views} from './postcards'
+import {stalls,Shift,shiftLength,orderTarget} from './food'
 
 export type Tab='atlas'|'jobs'|'collection'|'options'|'guide'|'network'
 const tabs:[Tab,string,Icon][]=[['atlas','城市地图','map'],['jobs','任务电台','radio'],['collection','夜航档案','trophy'],['options','设置','settings'],['guide','操作指南','book'],['network','联机','wave']]
@@ -18,6 +19,7 @@ export function button(action:string,label:string,symbol?:Icon,kind='secondary',
 export const roundBtn=(action:string,symbol:Icon,title:string)=>button(action,'',symbol,'iconbtn',false,title)
 const chip=(t:string)=>'<span class="tag">'+t+'</span>'
 const section=(t:string,en='')=>'<header class="sectionTitle"><h2>'+t+'</h2><small>'+en+'</small></header>'
+const dish=(i:number)=>'<div class="dish" style="background-position:'+i%3*50+'% '+Math.floor(i/3)*100+'%"></div>'
 function setting(id:string,name:string,value:number,list:string[]){
  return '<label class="setting"><span>'+name+'</span><select data-setting="'+id+'">'+list.map((a,i)=>'<option value="'+i+'" '+(i===value?'selected':'')+'>'+a+'</option>').join('')+'</select></label>'
 }
@@ -94,13 +96,14 @@ export class Panels{
  }
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
-  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['tape','磁带'],['trap','测速'],['view','取景']]
+  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食']]
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
   '<div class="pinCard"><small>'+(a?'已选择地点':g.waypoint?'自定标记':nav?'当前目标':'自由漫游')+'</small><h3>'+(a?a.name:nav?nav.text:'在地图上点击一个地点')+'</h3>'+
    (nav?'<p>'+icon('compass',17)+' '+meters(g.remaining)+'　'+(g.p.mode==='boat'||g.p.mode==='heli'?'直线距离':'导航距离')+'</p>':'')+
     (a?.kind==='view'?'<p>'+views[a.id].subtitle+'<br>'+(g.profile.pictures[a.id]?'已收录 · 可重拍':'抵达后按 P 拍入相册')+'</p>':'')+
+    (a?.kind==='food'?'<div class="dishPin">'+dish(a.id)+'<p>'+stalls[a.id].dish+'<br>走到摊前按 E</p></div>':'')+
     (a?.kind==='trap'?'<p>个人纪录　'+g.profile.traps[a.id]+' km/h</p>':'')+'</div>'+
    '<div class="stack">'+
     (a?.kind==='race'?button('race-'+a.id,'开始计时赛','flag','primary',g.inRun):'')+
@@ -123,6 +126,9 @@ export class Panels{
    '<div class="jobsRight">'+section('计时赛','TIME TRIALS')+
    '<div class="raceGrid">'+g.courses.map((race,i)=>'<button class="raceCard r'+i+'" data-action="race-'+i+'"><small>'+race.title+'</small><strong>'+race.name+'</strong><p>'+race.description+'</p><div>'+icon('clock',15)+' '+fmtTime(race.par)+'　'+cash(race.reward)+'</div><b>'+(a.records[i]?'最佳 '+fmtTime(a.records[i]):'立即开赛')+' '+icon('next',16)+'</b></button>').join('')+'</div>'+
    section('街头委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>'<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+'</b></div>'+icon('next',17)+'</button>').join('')+'</div>'+
+   section('夜市帮厨　'+a.servings.filter(n=>n>=orderTarget).length+' / 6','HAWKER SHIFT')+
+   '<div class="marketGrid">'+stalls.map((s,i)=>'<button data-action="food-'+i+'">'+dish(i)+'<span><small>'+s.district+'</small><b>'+s.dish+'</b><small>'+(a.servings[i]>=orderTarget?'✓ ':'')+(a.servings[i]?'纪录 '+a.servings[i]+' 单':'前往摊位 ↗')+'</small></span></button>').join('')+'</div>'+
+   '<p class="fine">步行到摊位按 E。38 秒完成 6 单可得当摊奖金，六摊都达标再获 S$ 1,200。已尝过 '+a.tasted.filter(Boolean).length+' / 6 道招牌菜。</p>'+
    '<p class="fine">开启挑战会保留主线进度。两位电脑车手与个人最佳回放不会碰撞。限时内夺冠另奖 S$ 350，亚军另奖 S$ 150。</p></div>'
  }
  private collection(){
@@ -180,6 +186,7 @@ export class Panels{
  }
  modal(panel:Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'){
   const g=this.g,a=g.profile,r=g.result
+  if(panel==='stall'&&g.kitchen){this.kitchen(g.kitchen);return}
   let content=''
   if(panel==='choice')content=section('最后的频率','CHAPTER 08')+'<p>沈渡把支票推到面前。红色的播出灯只差最后一次按键。</p>'+button('end-0','直播录音 · 把真相交给听众','radio','primary')+button('end-1','交出母带 · 买下街角的铺子','key','secondary')
   if(panel==='end'){
@@ -193,6 +200,34 @@ export class Panels{
   if(panel==='importFail')content=section('无法读取存档')+'<p>请选择从本游戏导出的 JSON 文件。原来的进度已保留。</p>'+button('options','返回','back')
   if(panel==='noSave')content=section('浏览器未开放本地存储')+'<p>仍可正常游玩。离开前，请在设置中手动导出进度。</p>'+button('resume','知道了','check','primary')
   el('modal').innerHTML='<article class="dialog">'+content+'</article>'
+ }
+ private kitchen(h:Shift){
+  const a=this.g.profile,s=h.stall
+  let body=''
+  if(h.phase==='intro'){
+   body='<p>'+s.greeting+'</p><p>按提示依次完成步骤，数字键或点击均可。38 秒内交出 6 单达标。连续完成有小费，按错扣 1.5 秒。</p>'+
+    button('cook','开始帮厨　Enter','play','primary')+
+    button('meal','品尝招牌菜　'+cash(s.price),'bolt','secondary',a.money<s.price)+
+    '<small>用餐可在漫游驾驶时加快氮气回充，持续三分钟。</small>'
+  }else if(h.phase==='result'){
+   body='<p>'+(h.served>=orderTarget?'打烊！你已经能独当一面了。':'打烊收摊，再练一班就能更熟了。')+'</p>'+
+    '<div class="shiftStats"><span>完成<b>'+h.served+' 单</b></span><span>最佳连单<b>× '+h.longest+'</b></span><span>失误<b>'+h.errors+'</b></span></div>'+
+    '<p>工钱与小费　'+cash(h.pay)+(h.bonus?'<br>集章奖金　'+cash(h.bonus):'')+'</p>'+
+    button('cook','再来一班　Enter','retry','primary')
+  }else{
+   body='<div class="shiftStats"><span>剩余<b id="cookTime"></b></span><span>完成<b id="cookCount"></b></span><span>连单<b id="cookChain"></b></span></div>'+
+    '<div class="cookTrack"><i id="cookFill"></i></div><div id="recipeName"></div><div id="recipe"></div>'+
+    '<div class="prep">'+s.steps.map((t,i)=>button('prep-'+i,key(String(i+1))+t,undefined,'secondary')).join('')+'</div><div id="shiftNote"></div>'
+  }
+  el('modal').innerHTML='<article class="kitchen dialog"><div class="dishCover">'+dish(h.id)+'<div><b>'+s.dish+'</b><small>'+s.english+'</small></div></div><div class="worktop">'+section(s.name,s.district+'　/　'+cash(a.money))+body+button('resume',h.phase==='cooking'?'放弃本班':'回到街头','back','simple')+'</div></article>'
+  if(h.phase==='cooking')this.order(h)
+ }
+ order(h:Shift){
+  html('cookTime',h.time.toFixed(1)+'s');html('cookCount',h.served+' / '+orderTarget);html('cookChain','× '+h.streak)
+  el('cookFill').style.transform='scaleX('+clamp(h.time/shiftLength)+')'
+  html('recipeName','订单 #'+pad(h.served+1)+'　'+h.stall.orders[h.variant])
+  html('recipe',h.recipe.map((n,i)=>'<span class="'+(i<h.step?'made':i===h.step?'nextPrep':'')+'">'+(i<h.step?'✓':n+1)+'</span>').join(''))
+  html('shiftNote',h.flash>0?h.miss?'<b>步骤不对　−1.5 s</b>':'出餐！　连单 × '+h.streak:'下一步　'+h.stall.steps[h.recipe[h.step]])
  }
  setupTouch(){
   const act=(id:string,label:string,symbol?:Icon)=>'<button data-key="'+id+'" class="touch touch'+id+'">'+(symbol?icon(symbol):label)+'</button>'

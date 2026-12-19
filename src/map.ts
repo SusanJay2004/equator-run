@@ -5,7 +5,7 @@ import {badges,Member} from './link'
 const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
- garage:['G','#ff8660'],heli:['H','#e5e6ff'],tape:['♫','#ffcd68'],metro:['M','#f77287'],race:['⚑','#ff785a'],dock:['⚓','#73d8ff'],trap:['»','#ad93fa'],view:['◎','#a8dae3']
+ garage:['G','#ff8660'],heli:['H','#e5e6ff'],tape:['♫','#ffcd68'],metro:['M','#f77287'],race:['⚑','#ff785a'],dock:['⚓','#73d8ff'],trap:['»','#ad93fa'],view:['◎','#a8dae3'],food:['食','#f7b06c']
 }
 const labels:[number,number,string,string][]=[
  [-465,20,'牛车水','CHINATOWN'],[-571,-474,'乌节路','ORCHARD'],[97,214,'滨海湾','MARINA BAY'],[842,-205,'滨海湾花园','GARDENS'],[-748,556,'丹戎港区','TANJONG PORT'],

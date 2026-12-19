@@ -91,7 +91,7 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*world;
 }`
 export const cityFragment=skyCommon+`
-uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals;
+uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals,uFood;
 uniform mat4 uMirrorVP;
 uniform float uMirrorOn,uMirrorPass,uShadows,uBrake,uBoost,uFog,uAlert;
 uniform vec3 uCar,uHeading,uPaint;
@@ -248,6 +248,8 @@ void main(){
  }else if(id==19||id==20||id==21||id==30){
   vec3 tex=id==19?texture2D(uAds,uv).rgb:texture2D(uSigns,uv).rgb;
   rgb=tex*(id==30?.77+.25*uDay:id==21?.6+.37*uDay:1.02+.16*night);
+ }else if(id==47){
+  rgb=texture2D(uFood,uv).rgb*(.9+.19*night);
  }else if(id==46){
   rgb=texture2D(uMurals,uv).rgb*(.34+light*.55+lamps*.36);
  }else if(id==40){

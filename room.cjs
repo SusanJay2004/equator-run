@@ -3956,6 +3956,107 @@ function validState(v) {
   return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 8 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.x, v.y, v.z, v.yaw, v.speed].every((n) => typeof n === "number" && Number.isFinite(n)) && Math.abs(v.x) < 1600 && Math.abs(v.z) < 1500 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
 }
 
+// src/food.ts
+var stalls = [
+  {
+    x: -499,
+    z: -10,
+    yaw: -Math.PI / 2,
+    name: "牛车水美食街",
+    sign: 120,
+    dish: "鲜虾叻沙",
+    english: "PRAWN LAKSA",
+    district: "牛车水",
+    price: 7,
+    steps: ["烫粉", "浇汤", "铺虾", "撒叶"],
+    orders: ["少汤", "加虾", "双份粉", "特辣"],
+    greeting: "晚市到了！汤要趁热，粉别烫过头。",
+    accent: 15092266,
+    tile: 6
+  },
+  {
+    x: 306.75,
+    z: -616,
+    yaw: 0,
+    name: "Roti House",
+    sign: 102,
+    dish: "印度煎饼",
+    english: "ROTI PRATA",
+    district: "小印度",
+    price: 4,
+    steps: ["抛饼", "刷油", "翻面", "咖喱"],
+    orders: ["原味", "双层", "脆边", "浓咖喱"],
+    greeting: "接住面团，手腕一翻。隔壁金铺订了二十份。",
+    accent: 12797082,
+    tile: 6
+  },
+  {
+    x: -612.5,
+    z: -801,
+    yaw: 0,
+    name: "宝莲茶室",
+    sign: 64,
+    dish: "咖椰吐司与咖啡",
+    english: "KAYA TOAST & KOPI",
+    district: "大巴窑",
+    price: 5,
+    steps: ["烤面包", "抹咖椰", "拉咖啡", "加炼奶"],
+    orders: ["少甜", "双份咖椰", "厚片", "浓咖啡"],
+    greeting: "组屋里的第一盏灯，永远是咖啡档的。",
+    accent: 3516044,
+    tile: 0
+  },
+  {
+    x: -612.5,
+    z: 485,
+    yaw: 0,
+    name: "阿林鸡饭",
+    sign: 89,
+    dish: "海南鸡饭",
+    english: "CHICKEN RICE",
+    district: "莱佛士坊",
+    price: 6,
+    steps: ["盛饭", "斩鸡", "切瓜", "辣酱"],
+    orders: ["小份", "加鸡", "加饭", "多辣"],
+    greeting: "开夜班车的人都是熟客。辣椒酱可不能少。",
+    accent: 4356779,
+    tile: 1
+  },
+  {
+    x: 961,
+    z: -129,
+    yaw: Math.PI,
+    name: "花园市集",
+    sign: 127,
+    dish: "椰糖煎蕊",
+    english: "PANDAN CENDOL",
+    district: "滨海花园",
+    price: 4,
+    steps: ["刨冰", "淋椰浆", "加煎蕊", "椰糖"],
+    orders: ["少糖", "双份煎蕊", "多冰", "浓椰浆"],
+    greeting: "刨冰化得快，赶在最后一班观光车前出杯。",
+    accent: 2334104,
+    tile: 2
+  },
+  {
+    x: 923,
+    z: 295,
+    yaw: 0,
+    name: "海风夜市",
+    sign: 123,
+    dish: "炭烤沙爹",
+    english: "CHARCOAL SATAY",
+    district: "东海岸",
+    price: 9,
+    steps: ["串肉", "烤炙", "刷蜜", "蘸酱"],
+    orders: ["原味", "蜜汁", "双份", "多酱"],
+    greeting: "把扇子给你，今天的海风刚好适合生炭。",
+    accent: 15304241,
+    tile: 6
+  }
+];
+var counter = (a) => offset(a, a.yaw, -5.1);
+
 // src/world.ts
 var X = [-900, -705, -520, -350, -175, 0, 200, 400, 610, 825, 1020];
 var Z = [-820, -635, -465, -290, -110, 90, 275, 465, 670, 855];
@@ -4198,6 +4299,13 @@ var World = class {
     this.building(43, -48, 39, 34, 28, "landmark");
     for (const z of [-550, -689, -760]) this.building(727, z, 96, 49, 18, "shed");
     this.building(875, -538, 20, 20, 64, "landmark");
+    for (const stall of stalls) {
+      const q = counter(stall), side = abs(cos(stall.yaw)) < 0.5;
+      this.building(q.x, q.z, side ? 4.5 : 8.74, side ? 8.74 : 4.5, 4.5, "landmark");
+    }
+    for (const i of [-3, -2, -1, 1, 2, 3]) {
+      this.building(-493.9, -10 + i * 9.63, 4.5, 8.74, 4.5, "landmark");
+    }
   }
   near(p) {
     return this.grid.get(cell(p.x, p.z)) || [];

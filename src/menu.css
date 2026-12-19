@@ -130,6 +130,42 @@ input:focus-visible+.switch{outline:2px solid var(--gold)}
 .dialog .sectionTitle{margin-bottom:.25em}
 .dialog p{margin:.49em 0 .88em}
 .dialog .tag{margin-bottom:.78em}
+.dish{background-size:300% 200%;background-image:var(--dishes);aspect-ratio:1;flex:none}
+.marketGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:19px 0}
+.marketGrid button{display:flex;gap:14px;background:#122c38;border:1px solid var(--line);padding:0;justify-content:start;border-radius:10px;overflow:hidden;text-align:left}
+.marketGrid button:hover{border-color:var(--gold);background:#203e45}
+.marketGrid button span{display:grid;gap:6px;white-space:normal}
+.marketGrid button small{color:var(--muted);font-size:.83em}
+.marketGrid button small:last-child{color:var(--gold)}
+.marketGrid .dish{width:34%;max-width:116px}
+.dishPin{display:flex;align-items:center;gap:12px;margin:11px 0}
+.dishPin .dish{width:60px;border-radius:7px}
+.dialog.kitchen{width:min(91vw,960px);display:grid;grid-template-columns:41% 1fr;overflow:auto;padding:0;gap:0}
+.dishCover{position:relative;overflow:hidden;background:#361916}
+.dishCover>.dish{height:100%;min-width:100%;position:absolute;left:50%;transform:translateX(-50%)}
+.dishCover>div:last-child{position:absolute;inset:auto 0 0;display:grid;gap:5px;background:linear-gradient(transparent,#100e13f2);padding:91px 28px 27px}
+.dishCover b{font-size:2em;letter-spacing:.06em;color:var(--paper)}
+.dishCover small{font-weight:700;letter-spacing:.2em;color:var(--gold)}
+.worktop{padding:clamp(20px,3.1vw,46px);display:flex;flex-direction:column;justify-content:center;gap:13px}
+.worktop p{margin:.33em 0;font-weight:500}
+.worktop>small{color:var(--muted);line-height:1.6}
+.shiftStats,.prep{display:flex;gap:9px;justify-content:space-between}
+.shiftStats span{color:var(--muted);font-size:.84em;display:grid;gap:4px}
+.shiftStats b{font-size:1.63em;color:var(--paper)}
+.cookTrack{height:5px;background:#0003}
+.cookTrack i{display:block;background:var(--gold);height:100%;transform-origin:left}
+#recipeName{font-size:1em;color:var(--gold);margin-top:.7em}
+#recipe{display:flex;gap:.52em}
+#recipe span{width:1.71em;aspect-ratio:.91;display:grid;place-items:center;font:800 1.68em "Barlow Condensed",sans-serif;background:#294858;border-radius:7px}
+#recipe .made{color:var(--sea);background:#143433}
+#recipe .nextPrep{color:#0a1c24;background:var(--gold)}
+.prep button{gap:6px;font-size:.91em;display:grid;padding:9px 4px;flex:1}
+.prep kbd{justify-self:center}
+#shiftNote{color:var(--sea);font-size:.95em;line-height:1.2em;min-height:1.2em}
+#shiftNote b{color:#ff8e70}
+@media(max-width:1040px){.marketGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.kitchen{font-size:13px}}
+@media(max-width:690px){.dialog.kitchen{grid-template-columns:1fr}.dishCover{height:116px}.dishCover>.dish{height:auto;width:100%;top:50%;transform:translate(-50%,-50%)}.dishCover>div:last-child{padding:42px 18px 12px}.marketGrid{gap:6px}.marketGrid button{gap:7px;font-size:11px}.marketGrid .dish{width:37%}.marketGrid button span{gap:4px}}
+@media(max-height:546px){.dialog.kitchen{grid-template-columns:33% 1fr;width:min(750px,92vw)}.dishCover{height:auto}.worktop{gap:6px;padding:16px}.worktop button{min-height:31px;padding:7px}.worktop p{margin:.1em 0}#recipeName{margin-top:2px}}
 #photo{pointer-events:none;display:flex;align-items:end;justify-content:center;padding:2.8vw;z-index:22}
 .photoBar,.photoInfo{background:#061924d9;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;gap:14px;color:var(--paper);pointer-events:auto;flex-wrap:wrap;padding:13px 20px}
 .photoInfo{position:absolute;top:var(--edge);left:var(--edge);text-align:center;font-size:.9em}

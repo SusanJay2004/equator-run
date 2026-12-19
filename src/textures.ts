@@ -4,6 +4,7 @@ import posters from '../assets/posters.webp'
 import cloudSky from '../assets/sky.webp'
 import interiors from '../assets/interiors.webp'
 import murals from '../assets/murals.webp'
+import food from '../assets/food.webp'
 import {businesses} from './retail'
 
 export const signText=[
@@ -90,4 +91,8 @@ export function loadInteriors(){
 }
 export function loadMurals(){
  const t=new T.TextureLoader().load(murals);t.anisotropy=8;return t
+}
+export function loadFood(){
+ document.documentElement.style.setProperty('--dishes','url("'+food+'")')
+ const t=new T.TextureLoader().load(food);t.anisotropy=4;return t
 }

@@ -9,6 +9,7 @@ import {Soundscape,stationsFM} from './audio'
 import {Controls} from './input'
 import {tapeLines,tapes} from './content'
 import {views} from './postcards'
+import {stalls,Shift} from './food'
 import {abs,clamp,clock,cos,lerp,max,min,round,sin} from './math'
 import {Quality} from './render'
 import {icon} from './icons'
@@ -206,7 +207,7 @@ class Application{
   if(this.state==='modal'&&this.modal==='choice')return
   if(this.state==='modal'&&this.modal==='retry'){this.g.setStory(false)}
   if(this.state==='menu'&&this.ui.fromTitle||!this.started){this.home();return}
-  this.ui.fromTitle=false;this.g.pausedFor=null;this.modal=undefined
+  this.ui.fromTitle=false;this.g.pausedFor=null;this.modal=undefined;this.g.kitchen=null
   this.switchState('play')
  }
  private home(){
@@ -315,6 +316,23 @@ class Application{
   if(a==='unpin'){g.routeTo(null);ui.map.selection=null;ui.mapInfo();return}
   if(a==='warp'&&g.waypoint){if(g.arrive(g.waypoint))this.resume();return}
   if(id==='travel'){if(g.travel(n))this.resume();return}
+  if(id==='food'&&stalls[n]){
+   if(g.inRun){ui.info('先结束当前挑战，再去逛夜市。');return}
+   ui.drawTab('atlas');g.routeTo(stalls[n]);ui.map.filter='food';ui.map.focus(stalls[n])
+   ui.map.selection=g.poi.find(a=>a.kind==='food'&&a.id===n)!;ui.mapInfo();return
+  }
+  if(g.kitchen&&g.pausedFor==='stall'){
+   if(a==='meal'&&g.meal()){this.resume();this.process();return}
+   if(a==='cook'&&g.kitchen.phase!=='cooking'){
+    if(g.kitchen.phase==='result')g.kitchen=new Shift(g.kitchen.id,performance.now())
+    g.kitchen.start();ui.modal('stall');return
+   }
+   if(id==='prep'&&g.kitchen.phase==='cooking'){
+    const step=g.kitchen.press(n)
+    this.audio.cue(step==='served'?'grab':step==='wrong'?'fail':'click')
+    ui.order(g.kitchen);return
+   }
+  }
   if(id==='view'&&views[n]){
    if(g.inRun){ui.info('先结束当前挑战，再去拍摄明信片。');return}
    ui.drawTab('atlas');g.routeTo(views[n]);ui.map.filter='view';ui.map.focus(views[n])
@@ -385,6 +403,12 @@ class Application{
    return
   }
   if(this.state==='modal'){
+   if(this.modal==='stall'){
+    if(k==='Escape')this.resume()
+    else if(k==='Enter')this.action('cook')
+    else if(/^(Digit|Numpad)[1-4]$/.test(k))this.action('prep-'+(Number(k.at(-1))-1))
+    return
+   }
    if(this.modal==='choice'){
     if(k==='Digit1'||k==='Digit2')this.action('end-'+(k==='Digit1'?0:1))
     return
@@ -508,6 +532,9 @@ class Application{
   }
   if(this.state==='play'){
    this.play(dt);this.frameCounter++;this.stats(now)
+  }else if(this.state==='modal'&&this.modal==='stall'&&this.g.kitchen?.phase==='cooking'&&!document.hidden){
+   if(this.g.runShift(dt)){this.ui.modal('stall');this.process()}
+   else this.ui.order(this.g.kitchen)
   }else if(this.state==='menu'&&this.ui.tab==='atlas'&&now-this.lastMap>32){
    this.ui.map.draw(this.g,true,0);this.lastMap=now
   }else if(this.state==='garage'&&this.director){

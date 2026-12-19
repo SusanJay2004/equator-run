@@ -1,4 +1,5 @@
 import {abs,at,clamp,cos,dist,dist2,floor,heading,hypot,lerp,max,min,mix,offset,P,project,RNG,sin,smooth,TAU} from './math'
+import {counter,stalls} from './food'
 export const X=[-900,-705,-520,-350,-175,0,200,400,610,825,1020]
 export const Z=[-820,-635,-465,-290,-110,90,275,465,670,855]
 export const BAY={left:-148,right:583,top:-83,bottom:438}
@@ -219,6 +220,13 @@ export class World{
   this.building(43,-48,39,34,28,'landmark')
   for(const z of [-550,-689,-760])this.building(727,z,96,49,18,'shed')
   this.building(875,-538,20,20,64,'landmark')
+  for(const stall of stalls){
+   const q=counter(stall),side=abs(cos(stall.yaw))<.5
+   this.building(q.x,q.z,side?4.5:8.74,side?8.74:4.5,4.5,'landmark')
+  }
+  for(const i of [-3,-2,-1,1,2,3]){
+   this.building(-493.9,-10+i*9.63,4.5,8.74,4.5,'landmark')
+  }
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}
  inside(p:P,r=1,y=0){return this.near(p).some(b=>b.h>y&&abs(b.x-p.x)<b.w*.5+r&&abs(b.z-p.z)<b.d*.5+r)}

@@ -5,6 +5,8 @@ import {Display,GROUND,SMALL,DETAIL,FINE} from './render'
 import {Scenery} from './roads'
 import {brand} from './retail'
 import {murals} from './postcards'
+import {markets} from './market'
+import {stallNear} from './food'
 const white=0xe4ded3,black=0x1f2933,steel=0x697481,silver=0x9aa9b3,aqua=0x56e6ed,amber=0xffb263,red=0xfe3924,roof=0xb44932
 const stems=[0x5e4b3a,0x86735b,0x685345],leafColors=[0x529440,0x30724a,0x428550,0x395e3f,0x6f9a38,0x5d904c]
 const storefront=[0xc4ddc6,0xe0ab68,0xefc6cb,0xd4d0b3,0x7ad0c3,0xd5a562,0xe68d76,0xb8d8d3,0xeac682]
@@ -29,7 +31,7 @@ export function buildDistricts(world:World,sc:Scenery){
    const yaw=side*Math.PI/2,span=side%2?d:w,depth=side%2?w:d
    for(let i=-span/2+5;i<span*.5;i+=r.range(23,37)){
     const p=offset(block,yaw,depth*.5+2.4,i)
-    if(stations.some(s=>dist(p,s)<9))continue
+    if(stations.some(s=>dist(p,s)<9)||stallNear(p,9)>=0)continue
     if(zone==='airport'||zone==='port')continue
     const ch=zone==='chinatown'||zone==='india'
     if(ch&&r.chance(.6))continue
@@ -39,7 +41,7 @@ export function buildDistricts(world:World,sc:Scenery){
    }
    if(!park&&r.chance(.44)){
     const pos=offset(block,yaw,depth*.5+3.4,span*.22)
-    near.place(pos.x,0,pos.z,yaw,()=>shelter(near,r))
+    if(stallNear(pos,11)<0)near.place(pos.x,0,pos.z,yaw,()=>shelter(near,r))
    }
   }
   if(green){
@@ -62,6 +64,7 @@ export function buildDistricts(world:World,sc:Scenery){
   sc.attach(base,0,1640,x,z);sc.attach(mid,DETAIL,415,x,z);sc.attach(near,FINE,212,x,z);sc.attach(ground,GROUND,750,x,z)
  }
  skyline(sc)
+ markets(sc)
  const port=new Batch()
  for(const z of [352,544,737])crane(port,-931,z)
  for(let i=0;i<9;i++)ship(port,-720+i*210,1157+130*sin(i*6.17),i*.53)

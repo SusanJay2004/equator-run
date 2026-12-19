@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {abs,clamp,cos,lerp,max,min,sin,smooth,TAU} from './math'
-import {loadPosters,loadSky,makeSigns,noiseTexture,loadInteriors,loadMurals} from './textures'
+import {loadPosters,loadSky,makeSigns,noiseTexture,loadInteriors,loadMurals,loadFood} from './textures'
 import {bloomFragment,cityFragment,cityVertex,postFragment,quadVertex,skyFragment,skyVertex} from './shaders'
 import {color} from './geometry'
 import {Driver,paint} from './vehicles'
@@ -57,7 +57,7 @@ export class Display{
    uSun:{value:v3()},uLight:{value:v3()},uZenith:{value:v3()},uHorizon:{value:v3()},uFog:{value:1},
    uCar:{value:v3()},uHeading:{value:v3()},uBrake:{value:0},uBoost:{value:0},uAlert:{value:0},uPaint:{value:tint(paint[0])},
    uAds:{value:loadPosters()},uClouds:{value:loadSky()},uSigns:{value:makeSigns()},uNoise:{value:noiseTexture()},uInside:{value:loadInteriors()},
-   uMurals:{value:loadMurals()},
+   uMurals:{value:loadMurals()},uFood:{value:loadFood()},
    uShadows:{value:0},uShadowTex:{value:null},uShadowVP:{value:this.shadowVP},
    uMirrorVP:{value:this.mirrorVP},uMirror:{value:null},uMirrorOn:{value:0},uMirrorPass:{value:0}
   }

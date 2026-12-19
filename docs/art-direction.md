@@ -37,3 +37,14 @@ TOP RIGHT: A charming warm nostalgic graphic mural of an elderly man smiling, in
 BOTTOM LEFT: A handsome peacock in emerald, azure and violet surrounded by flat pink-orange marigolds and intricate South Asian motifs on deep maroon brick-red background.
 BOTTOM RIGHT: A yellow-beaked black and white Oriental pied hornbill on a branch across luscious tropical forest leaves and pink orchid petals, warm sun, dark forest teal background.
 No copyrighted characters or real brands. Crucial each painting fills exactly one quadrant. Seams horizontal and vertical both exactly in the middle. No writing anywhere.
+
+## [assets/food.webp](../assets/food.webp)
+
+Use case: stylized-concept. Asset type: single game texture atlas of SIX premium original illustrated Singapore food and drink photographs painted as slightly stylized hyper-detailed luminous Nanyang cookbook art. Landscape canvas exact 3:2 with a strict grid of exactly three equally wide columns and two equal rows of square pictures. Each item fills one square tile, edge-to-edge touching along perfect seams at 1/3, 2/3 and 1/2 of the entire canvas. NO margin, divider, frame, typography, cutlery crossing tiles or text of any kind. Slightly overhead 3/4 view against six different deep dark rich colored enamel table, subtle table texture, warm cinematic amber side lights, shadows, dramatic rim light and steam, bold silhouette of the dish, gourmet ingredients, slightly stylized painterly commercial food illustration for a premium videogame. Very appetising, generous portions and colorful against a dark background. Every tile contains just its own centered tableware.
+TOP LEFT: steaming bowl of vibrant orange coconut laksa noodle soup with three shiny curled red prawns, thick white rice noodles, half hard-boiled egg, fried tofu puffs, flecks of green laksa leaf, white bowl on deep midnight teal table.
+TOP MIDDLE: roti prata crisp flaky folded flatbread on green banana leaf with a small metal bowl of orange curry and red onion on dark plum table.
+TOP RIGHT: clear glass mug of sweet creamy Singapore kopi condensed milk coffee with rich layers, two golden crunchy stacked kaya butter toast triangles on side plate, dark mahogany table.
+BOTTOM LEFT: Hainanese chicken rice plate, rows of shiny poached chicken slices on a mound of white rice with cucumber, red chili, cilantro garnish and a little bowl of soup, dark teal table.
+BOTTOM MIDDLE: lovely tall glass cup of tropical shaved ice cendol with bright green short pandan jelly strips, coconut milk, red beans and palm sugar, ice spoon on dark navy table.
+BOTTOM RIGHT: satay skewers on blue-and-white porcelain plate, grilled meat sticks with distinct deep orange grill marks, sliced cucumber and little bowl of peanut sauce, dark burgundy table.
+NO labels, words, letters, hands, people, watermarks, real brands or logos. Precisely six strictly equal square tiles, three across by two down, no empty gaps.

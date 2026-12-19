@@ -4,6 +4,7 @@ import {CarPose,cars,Driver,Input,landingPose,modelsForSale,neutral,paint} from 
 import {Traffic,resolveVehicle} from './traffic'
 import {Opponent} from './pilot'
 import {views} from './postcards'
+import {Shift,stalls,stallNear,orderTarget} from './food'
 import {activities,cast,chapters,challenges,courses,finales,Line,Race,Stage,tapeLines,tapes,taxiStops} from './content'
 import {cleanProfile,defaultOptions,GhostFrame,Preferences,Profile} from './save'
 import type {Lighting} from './render'
@@ -11,7 +12,7 @@ import type {Lighting} from './render'
 export type JobId='race'|'taxi'|'courier'|'drift'|'heat'
 export type Sound='click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab'|'horn'|'enter'|'exit'|'boost'|'pass'|'thunder'|'snap'|'stamp'
 export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[]}
-export type Panel='choice'|'end'|'garage'|'metro'|'retry'|'result'
+export type Panel='choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'
 export type Event={sound?:Sound;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
 export type PointOfInterest=P&{name:string;kind:string;id:number}
 export type Objective=P&{text:string;name:string;kind:string;radius:number;alt?:number}
@@ -37,6 +38,8 @@ export class Game{
  gps:P[]=[];remaining=0;turn=0;turnDistance=0
  ghost:Pose|null=null
  online=false
+ kitchen:Shift|null=null
+ nourished=0
  result:Result=blankResult()
  pausedFor:Panel|null=null
  events:Event[]=[]
@@ -76,7 +79,11 @@ export class Game{
  get state():Lighting{return {hour:this.hour,rain:this.rain,wet:this.wet,flash:this.flash,time:this.t,damage:this.damage,alert:this.heat?1:0,braking:this.braking,boost:this.boost,filter:0}}
  get current():Objective|null{
   const j=this.job
-  if(this.waypoint)return {...this.waypoint,text:'前往自定标记',name:'导航中',kind:'pin',radius:14}
+  if(this.waypoint){
+   const target=this.waypoint,stall=stalls[stallNear(target,.3)]
+   const text=stall?(dist2(this.p,stall)<45**2?(this.p.mode==='car'?'按 F 下车 · ':'走近按 E · '):'前往 ')+stall.dish:'前往自定标记'
+   return {...target,text,name:'导航中',kind:'pin',radius:stall?7:14}
+  }
   if(j){
    const a=j.points[j.index]
    if(!a)return null
@@ -99,6 +106,7 @@ export class Game{
    ...stations.map((p,i)=>add(p,p.name+'站','metro',i)),
    ...trapSites.map((p,i)=>add(p,'测速相机','trap',i)),
    ...views.map((p,i)=>add(p,p.name,'view',i)),
+   ...stalls.map((p,i)=>add(p,p.name,'food',i)),
    ...tapes.filter(a=>!this.profile.found.includes(a.id)).map(p=>add(p,p.name,'tape',p.id)),
    ...this.courses.map((p,i)=>add(p.start,p.name,'race',i))
   ]
@@ -154,8 +162,12 @@ export class Game{
  arrive(place:P){
   if(this.inRun){this.notice('当前无法快移','先结束挑战或摆脱追捕');return false}
   this.applyCar()
-  const a=this.w.road.nearest(place),q=roadPose(a.e,a.t,true,3)
-  this.warp(q);this.waypoint=null;this.navigate();this.notice('已抵达',districtNames[this.location][0]);return true
+  const a=this.w.road.nearest(place),stall=stalls[stallNear(place,.3)]
+  const forward=!stall||dist2(place,roadPose(a.e,a.t))<dist2(place,roadPose(a.e,1-a.t,false))
+  const q=roadPose(a.e,forward?a.t:1-a.t,forward,stall?6.65:3)
+  this.warp(q)
+  this.waypoint=stall||null;this.navigate()
+  this.notice(stall?'按 F 下车，到柜台按 E':'已抵达',stall?.name||districtNames[this.location][0]);return true
  }
  travel(id:number){
   if(this.inRun||!stations[id])return false
@@ -193,6 +205,8 @@ export class Game{
   if(nearest(helipads,p,24))return '驾驶直升机'
   if(nearest(garages,p,19))return '进入车行'
   if(nearest(stations,p,14))return '乘坐地铁'
+  const id=stallNear(p)
+  if(id>=0&&!this.inRun)return p.mode==='foot'?stalls[id].dish+' · 逛摊位':'下车逛摊 · '+stalls[id].dish
   if(this.courses.find(c=>dist(c.start,p)<16)&&!this.job)return '参加计时赛'
   return ''
  }
@@ -224,6 +238,11 @@ export class Game{
    else this.open('metro')
    return
   }
+  const id=stallNear(p)
+  if(id!==-1&&!this.inRun){
+   if(p.mode==='car'){this.toggleVehicle();if(this.p.mode!=='foot')return}
+   this.kitchen=new Shift(id,this.t*100);this.open('stall');return
+  }
   const course=this.courses.findIndex(c=>dist(c.start,p)<16)
   if(course>=0){this.startJob('race',course);return}
   this.notice('附近没有可互动的设施','M 查看地图 · F 上下车')
@@ -231,6 +250,30 @@ export class Game{
  openGarage(){
   if(this.inRun||this.p.mode==='boat'||this.p.mode==='heli'){this.notice('暂时无法调车','回到陆地并结束挑战或追逐');return false}
   this.open('garage');return true
+ }
+ meal(){
+  const h=this.kitchen,a=this.profile
+  if(!h||h.phase!=='intro'||this.pausedFor!=='stall'||a.money<h.stall.price)return false
+  a.money-=h.stall.price
+  const complete=!a.tasted[h.id]&&a.tasted.filter(Boolean).length===stalls.length-1
+  a.tasted[h.id]=min(200,a.tasted[h.id]+1)
+  this.nourished=180;this.sound('grab')
+  this.notice(h.stall.dish,'3 分钟内漫游驾驶氮气回充加快')
+  if(complete)this.collect(600,'尝遍六间摊位')
+  this.kitchen=null;this.pausedFor=null;this.save();return true
+ }
+ runShift(dt:number){
+  const h=this.kitchen
+  if(this.pausedFor!=='stall'||!h||h.update(dt)!=='over')return false
+  const scores=this.profile.servings
+  if(scores[h.id]<orderTarget&&h.served>=orderTarget){
+   h.bonus=240
+   if(scores.filter(a=>a>=orderTarget).length===stalls.length-1)h.bonus+=1200
+  }
+  scores[h.id]=max(scores[h.id],h.served)
+  this.profile.money+=h.pay+h.bonus
+  this.sound(h.served>=orderTarget?'win':'stamp');this.save()
+  return true
  }
  private leaveCar(){
   this.parked.unshift({...this.p.car(),durability:this.p.durability,boost:this.p.boost})
@@ -252,7 +295,9 @@ export class Game{
   }
   if(p.mode==='car'){
    if(p.kmh>35||p.air){this.notice('减速后再下车','车速需低于 35 km/h');return}
-   let q=landingPose(this.w,p,p.yaw)
+   const stall=this.waypoint&&stalls[stallNear(this.waypoint,.3)]
+   const toward=stall&&dist2(p,stall)<45**2?heading(p,stall):null
+   let q=landingPose(this.w,p,toward!==null&&sin(toward-p.yaw)<0?p.yaw+Math.PI:p.yaw)
    if(!q){
     for(const s of [-1,1]){
      const a=offset(p,p.yaw,0,s*2.14)
@@ -260,6 +305,7 @@ export class Game{
     }
    }
    if(!q){this.notice('车门被挡住了','把车移到开阔的地方');return}
+   if(toward!==null)q.yaw=toward
    this.leaveCar();this.warp(q,'foot');this.sound('exit');return
   }
   const own=this.parkedCar(),a=this.traffic.nearest(p,5.8)
@@ -401,7 +447,7 @@ export class Game{
   this.navigate();this.save()
  }
  setStory(enable:boolean,retry=false){
-  this.pausedFor=null;this.waypoint=null;this.job=null;this.ghost=null
+  this.pausedFor=null;this.kitchen=null;this.waypoint=null;this.job=null;this.ghost=null
   this.clearHeat();this.stageTimer=0
   if(enable&&this.profile.chapter>=chapters.length){
    this.profile.chapter=0;this.profile.stage=0;this.profile.ending=-1
@@ -428,7 +474,7 @@ export class Game{
   this.advance()
  }
  startJob(kind:JobId,index=0,group=false){
-  this.clearHeat();this.job=null;this.ghost=null;this.waypoint=null;this.pausedFor=null
+  this.clearHeat();this.job=null;this.ghost=null;this.waypoint=null;this.pausedFor=null;this.kitchen=null
   this.stageTimer=0;this.profile.story=false;this.applyCar()
   if(this.p.mode!=='car')this.warp(spawn(this.w))
   let title=activities.find(a=>a.id===kind)?.name||'',points:P[]=[],limit=0
@@ -597,6 +643,8 @@ export class Game{
   if(!this.jobWaiting){
    const last=p.odometer,boost=p.boosting
    p.update(this.w,k,this.wet,dt)
+   this.nourished=max(0,this.nourished-dt)
+   if(this.nourished>0&&!this.job&&p.mode==='car'&&!k.boost)p.boost=min(100,p.boost+5.6*dt)
    if((p.mode==='car'||p.mode==='foot')&&!p.air){
     for(const a of this.parked)if(dist2(p,a)<25&&abs(a.y-p.y)<1.85)resolveVehicle(p,a,0)
    }
@@ -618,7 +666,7 @@ export class Game{
   if(!p.durability){this.recover('车辆受损');return}
   this.updateHeat(dt)
   if(this.pausedFor)return
-  if(this.waypoint&&dist2(p,this.waypoint)<14**2){this.waypoint=null;this.sound('gate');this.notice('到达标记点');this.navigate()}
+  if(this.waypoint&&dist2(p,this.waypoint)<(this.current?.radius??14)**2){this.waypoint=null;this.sound('gate');this.notice('到达标记点');this.navigate()}
   if(this.job)this.activity(dt);else this.story(dt)
   if(this.pausedFor)return
   this.extras(dt)

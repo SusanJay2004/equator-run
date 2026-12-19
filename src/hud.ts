@@ -92,7 +92,7 @@ export class HUD{
   el('hud').classList.toggle('inCar',c.display.inCar)
   show('dashboard',!foot&&!c.display.inCar)
   if(!foot){
-   html('rideName',(air?round(p.y)+' m　/　':'')+p.name.toUpperCase())
+   html('rideName',(g.nourished>0&&car&&!j?'回充 ×2　'+Math.ceil(g.nourished)+'s　':air?round(p.y)+' m　/　':'')+p.name.toUpperCase())
    const v=String(p.kmh).padStart(3,'0')
    html('speed','<i>'+v.slice(0,p.kmh>99?0:p.kmh>9?1:2)+'</i>'+String(p.kmh))
    html('gear',car?(p.gear===-1?'R':p.kmh<2?'N':String(p.gear)):air?'H':p.speed<0?'R':'D')

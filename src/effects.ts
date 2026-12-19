@@ -4,6 +4,7 @@ import {Batch,S,V,Ink,color} from './geometry'
 import {docks,garages,helipads,ramps,stations,water,World} from './world'
 import {Game} from './game'
 import {tapes} from './content'
+import {stalls,counter} from './food'
 import {Display,FX} from './render'
 import {place} from './actors'
 import {carShell} from './models'
@@ -163,6 +164,19 @@ export class Effects{
    this.lights=this.poles.filter(q=>(q[0]-cam.x)**2+(q[2]-cam.z)**2<228**2)
   }
   for(const [x,y,z] of this.lights)this.flames.put(x,y-.16,z,7,0xffca83,.41*darkness,2)
+  for(const s of stalls){
+   if(dist2(s,cam)>137**2)continue
+   const q=counter(s)
+   for(const side of [-1,1]){
+    const pot=offset(q,s.yaw,1.79,-1.85+side*.48)
+    for(let i=0;i<7;i++){
+     const f=mod(t*.87+i/7,1)
+     this.smoke.put(pot.x+sin(t*3+f*4)*f*.19,1.74+f*1.13,pot.z+.13*f,.65+f*.53,0xfff3ed,.16*(1-f),1)
+    }
+    const lamp=offset(q,s.yaw,2.1,side*3.42)
+    this.flames.put(lamp.x,2.34,lamp.z,2.15,0xff8834,.67*darkness)
+   }
+  }
   const car=p.mode==='car',boat=p.mode==='boat',heli=p.mode==='heli'
   if(car&&!p.air){
    const curr:P[]=[]
@@ -255,9 +269,9 @@ export class Effects{
    }
   }
   if(!photo){
-   for(const q of [...garages,...docks.map(a=>a.land),...stations,...helipads]){
+   for(const q of [...garages,...docks.map(a=>a.land),...stations,...helipads,...stalls]){
     if(dist2(cam,q)>156**2)continue
-    mat.makeTranslation(q.x,this.w.ground(q)+.118,q.z)
+    mat.makeTranslation(q.x,this.w.ground(q)+.131,q.z)
     this.markers.setMatrixAt(this.markers.count++,mat)
    }
   }
