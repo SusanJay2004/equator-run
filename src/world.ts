@@ -8,6 +8,7 @@ import {profileOf} from './crown'
 import {dockVolumes,galleryLand,galleryVolumes} from './lotus'
 import {festiveVolumes} from './flowerLane'
 import {guildVolumes,stallPitch} from './guild'
+import {quayEdge,quayVolumes} from './quay'
 export {supertrees} from './decks'
 export const X=[-900,-705,-520,-350,-175,0,200,400,610,825,1020]
 export const Z=[-820,-635,-465,-290,-110,90,275,465,670,855]
@@ -52,7 +53,7 @@ export function district(x:number,z:number):District{
 }
 export function water(x:number,z:number){
  return x<island.left||x>island.right||z<island.top||z>island.bottom||
-   x>BAY.left&&x<BAY.right&&z>BAY.top&&z<BAY.bottom&&!galleryLand(x,z)||
+   x>BAY.left&&x<BAY.right&&z>BAY.top&&z<BAY.bottom&&!galleryLand(x,z)&&(x>=-123||x>quayEdge(z))||
    x>=BAY.right&&z>122&&z<245
 }
 export type Node=P & {id:number,links:Edge[],signal:boolean}
@@ -253,6 +254,7 @@ export class World{
   deckVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   this.building(wheel.x,wheel.z,58,15,12,'landmark')
   galleryVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
+  quayVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   dockVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   for(const z of [-689,-760])this.building(727,z,96,49,18,'shed')
   airportVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))

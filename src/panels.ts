@@ -3,6 +3,7 @@ import {el,html,show,cash,portrait} from './hud'
 import {abs,at,clamp,clock,dist,fmtTime,max,meters,min,pad,round} from './math'
 import {Game,JobId,Panel,PointOfInterest,upgrade} from './game'
 import {Navigator} from './map'
+import {stamps} from './quay'
 import {cast,chapters,tapes,tapeLines,challenges,activities,finales} from './content'
 import {cars,paint,modelsForSale} from './vehicles'
 import {districtNames,stations,World} from './world'
@@ -32,6 +33,7 @@ function range(id:string,name:string,value:number){
  return '<label class="setting"><span>'+name+'</span><input type="range" data-setting="'+id+'" value="'+round(value*100)+'" min="0" max="100"></label>'
 }
 export const howTo:[string,string[][]][]=[
+ ['滨海来信',[['1–4','燃放并记录烟花'],['T','写寄语，预览第四幕'],['C','复制演出链接给朋友'],['← →','前后切幕'],['V','岸边 / 航拍 / 水面'],['Enter','暂停或继续'],['R','重播'],['H','隐藏按钮'],['P','保存无界面照片'],['Esc','返回栈道']]],
  ['双层巴士',[['M','选择「巴士」查看 12 站环线'],['Tab','乌节西上车 / 36 路当班'],['V','前排、侧窗、车外视角'],['E','乘客按铃，再按可取消'],['R','乘客返回上一站'],['E','司机停进黄框后开门'],['S','平稳制动，避免急刹']]],
  ['驾驶与步行',[['W S','油门 / 制动 / 倒车'],['A D','转向 / 左右移动'],['Shift','氮气加速 / 奔跑'],['Space','手刹 / 跳跃'],['F','上车或下车，低于 35 km/h'],['E','设施互动 / 上船 / 靠岸'],['R','道路复位 / 呼叫座驾'],['H','鸣笛'],['Z','短时回溯 · 自由驾驶'],['X','步行时切换潜行'],['W X','摩托起步抬前轮，腾空按 X 做特技'],['J','西港暗线 · 脉冲压制巡逻机']]],
  ['飞行与观察',[['Space','直升机爬升'],['X','直升机下降'],['Q E','直升机横移 / 步行转身'],['A D','直升机转向'],['F','低于 30 米在空地降落'],['拖动','环视 / 调整步行朝向'],['V','切换跟车、远景与驾驶视角'],['C','按住向后看'],['P','进入或退出拍照模式']]],
@@ -70,13 +72,16 @@ export class Panels{
   })
   this.setupTouch()
  }
+ letter=false
  title(hasSave:boolean){
   const options:[string,string,string,Icon][]=[['story',hasSave?'继续故事':'开始故事',hasSave?'CONTINUE':'STORY','play'],['free','自由漫游','FREE ROAM','compass'],['challenges','街头挑战','CHALLENGES','flag']]
+  if(this.letter)options.unshift(['letter','播放滨海来信','LIGHT LETTERS','play'])
   el('modes').innerHTML=options.map(([a,title,small,symbol],i)=>'<button type="button" class="mode" data-action="'+a+'" data-index="'+i+'">'+icon(symbol)+'<span>'+title+'</span><span class="titleCaption">'+small+'</span><span class="end">'+key('Enter')+icon('next')+'</span></button>').join('')
   this.selectTitle(0)
  }
  selectTitle(i:number){
-  this.selected=(i+3)%3
+  const n=el('modes').childElementCount
+  this.selected=(i+n)%n
   el('modes').querySelectorAll('.mode').forEach((o,i)=>o.classList.toggle('selected',i===this.selected))
  }
  info(s:string){el('menuTip').textContent=s}
@@ -99,13 +104,14 @@ export class Panels{
  }
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
-  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场'],['spar','擂台']]
+  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场'],['spar','擂台'],['bay','演出']]
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
   '<div class="pinCard"><small>'+(a?'已选择地点':g.waypoint?'自定标记':nav?'当前目标':'自由漫游')+'</small><h3>'+(a?a.name:nav?nav.text:'在地图上点击一个地点')+'</h3>'+
    (nav?'<p>'+icon('compass',17)+' '+meters(g.remaining)+'　'+(g.p.mode==='boat'||g.p.mode==='heli'?'直线距离':'导航距离')+'</p>':'')+
     (a?.kind==='view'?'<p>'+views[a.id].subtitle+'<br>'+(g.profile.pictures[a.id]?'已收录 · 可重拍':'抵达后按 P 拍入相册')+'</p>'+button('shoot-'+a.id,'直达取景地','camera','primary',g.inRun):'')+
+    (a?.kind==='bay'?'<p>沿岸五间饮品摊　·　集章 '+stamps(g.profile.quay)+' / 5<br>集齐五枚可得 S$ 600</p>'+button('job-bay','观赏演出 · 写一封信','play','primary',g.inRun):'')+
     (a?.kind==='spar'?button('job-spar','参加擂台切磋','trophy','secondary',g.inRun):'')+
     (a?.kind==='hoops'?button('hoop-'+a.id,'参加投篮挑战','trophy','secondary',g.inRun):'')+
     (a?.kind==='bus'?'<p>36 路环线　·　12 个站<br>上层前排观景，E 按铃下车。</p>'+button('board-'+a.id,'在此站上车','play','primary',g.inRun):'')+
@@ -138,7 +144,7 @@ export class Panels{
    section('全城委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>{
     const best=v.id==='yard'?a.yardBest:v.id==='sea'?a.seaBest:v.id==='rescue'?a.rescueBest:0
     const record=v.id==='bike'&&a.bikeBest?'　最佳 '+a.bikeBest+' 分':v.id==='spar'&&a.sparBest?'　最佳 '+a.sparBest+' 分':v.id==='bus'&&a.busBest?'　★ '+(a.busBest/10).toFixed(1):v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
-    return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car','trophy','speed'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
+    return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car','trophy','speed','star'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
    }).join('')+'</div>'+
    section('翼装滑翔　'+a.glides.filter(Boolean).length+' / 3','SKY DIVE')+
    '<div class="courtGrid">'+glideRoutes.map((s,i)=>'<button class="hoopCard" data-action="flight-'+i+'"><small>'+s.title+'　/　'+cash(s.reward)+'</small><strong>'+s.name+'</strong><span>穿过 '+s.need+' 环并着陆　·　'+(a.glides[i]?a.glides[i]+' 分':'开始')+'</span></button>').join('')+'</div>'+

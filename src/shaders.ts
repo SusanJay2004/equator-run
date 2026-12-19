@@ -394,6 +394,27 @@ void main(){
   vec3 reflection=skyColor(normalize(r+vec3(0.,.129,0.)));
   rgb=mix(vec3(.044,.083,.104),inside*.6+reflection*(.142+.517*fres)+lamps*.264,frame);
   rgb+=uLight*spec*.49;
+ }else if(id==66){
+  vec2 q=vWorld.xz*vec2(1.183,2.42);
+  q.x+=.5*mod(floor(q.y),2.);
+  vec2 edge=min(fract(q),1.-fract(q))/max(fwidth(q),.003);
+  float seam=smoothstep(.02,.87,min(edge.x,edge.y));
+  float age=texture2D(uPaving,vWorld.xz*.061).g;
+  float grain=hash(floor(q));
+  rgb=c*(.731+.2*age+.194*grain)*(.79+.21*seam)*(light+.041+.21*lamps);
+  rgb=mix(rgb,env(r),min(.32,.06+fres*.28)*uWet);
+  rgb+=uLight*pow(shine,38.)*.35*uWet;
+  rgb*=1.-ao*.78;
+ }else if(id==67||id==68){
+  vec2 q=vec2(vWorld.x*.68+vWorld.z*.49,h);
+  float grain=texture2D(uNoise,q*.17).g;
+  float line=abs(sin(52.*q.y+grain*4.))*.052;
+  vec3 fill=(amb*.82+direct+.17*street)+vec3(.064,.126,.137)*(.63+up);
+  fill+=vec3(.476,.316,.159)*night*max(0.,dot(n,vec3(.54,-.74,-.38)));
+  fill+=vec3(.038,.332,.363)*night*max(0.,dot(n,vec3(-.71,-.52,.48)));
+  rgb=c*(fill+line+grain*.071);
+  rgb=mix(rgb,env(r),(id==67?.128:.042)+.33*fres);
+  rgb+=uLight*(.074+.93*spec)*(.26+fres)+vec3(.096,.11,.125)*pow(1.-abs(dot(n,normalize(vec3(.42,.57,.33)))),7.);
  }else if(id==56||id==57){
   vec4 sign=texture2D(uWay,uv);
   if(sign.a<.36)discard;

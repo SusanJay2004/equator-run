@@ -21,6 +21,8 @@ import {Greenery} from './greenery'
 import {BlockLoader} from './blockLoader'
 import {SparView} from './sparView'
 import {StuntStage} from './stuntStage'
+import {JetStream} from './jetstream'
+import {LightLetters,bayClock} from './lightletters'
 
 export class City{
  display:Display
@@ -39,6 +41,8 @@ export class City{
  dockside:Dockside
  aerial:Aerial
  private exhibition?:StuntStage
+ private jetstream:JetStream
+ private letters?:LightLetters
  effects:Effects
  private vegetation:Greenery
  blocks={workers:0,built:0}
@@ -95,6 +99,7 @@ export class City{
   this.lights=new ShowLights(this.display)
   this.transit=new Transit(this.display)
   this.aerial=new Aerial(this.display)
+  this.jetstream=new JetStream(this.display)
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
   const hide=photo?false:this.cam.update(p,dt,light.time,snap)
@@ -102,10 +107,17 @@ export class City{
   this.spar.update(g?.duel,dt,!!g?.prefs.shake)
   if(g?.job?.rescue&&!photo)this.marine.camera(g)
   this.marine.update(g,photo)
+  this.jetstream.update()
   this.flights.update(light.time)
   this.lights.draw(g?.concert,photo)
   this.transit.update(g,this.cam,photo)
   this.aerial.update(g,this.cam,dt,photo)
+  const clock=g?.bay?.t??bayClock(p,light.hour,light.time)
+  if(clock>=0){
+   this.letters??=new LightLetters(this.display)
+   if(g?.bay&&!photo)this.letters.chooseCamera(clock,g.bay.view)
+   this.letters.draw(clock,g?.bay)
+  }else if(this.letters)this.letters.group.visible=false
   if(g?.job?.bike)this.exhibition??=new StuntStage(this.display,g.job.bike)
   this.exhibition?.show(g?.job?.bike,photo,!!g?.prefs.assist)
   this.gallery.update(g?.profile)

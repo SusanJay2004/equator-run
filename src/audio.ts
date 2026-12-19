@@ -1,6 +1,9 @@
 import {clamp,dist,floor,heading,hypot,lerp,max,min,mod,P,RNG,sin,smooth,TAU} from './math'
 import {airlinerAt,hall} from './airfield'
 import {beat,Concert,leadIn} from './concert'
+import {BayShow} from './bay'
+import {launches,launchTime} from './pyro'
+import {dedication} from './dedication'
 import type {Game,Sound} from './game'
 import type {Preferences} from './save'
 
@@ -38,6 +41,11 @@ export class Soundscape{
  private electric!:GainNode;private traction!:OscillatorNode;private electricPan!:StereoPannerNode
  private lastChime=-90
  private performing?:Concert
+ private lights?:BayShow
+ private letterBeat=0
+ private revision=-1
+ private lastLaunch=-1
+ private orchestra!:GainNode
  private nextShow=-16
  private live!:GainNode
  private noise!:AudioBuffer
@@ -68,6 +76,7 @@ export class Soundscape{
    this.main=this.gain(limiter,this.prefs.volume);this.fx=this.gain(this.main,.73)
    this.music=this.gain(this.main,.34)
    this.live=this.gain(this.main)
+   this.orchestra=this.gain(this.main)
    this.delay=c.createDelay(1);this.delay.delayTime.value=.39;this.echo=this.gain(this.music,.16);this.delay.connect(this.echo)
    const feedback=this.gain(this.delay,.3)
    this.delay.connect(this.filter(feedback,2800,'lowpass'))
@@ -262,15 +271,80 @@ export class Soundscape{
    }
   }
  }
+ private accompaniment(show:BayShow,t:number){
+  const m=this.orchestra
+  if(this.lights!==show||this.revision!==show.revision){
+   this.lights=show;this.revision=show.revision
+   this.letterBeat=floor(show.t*8)
+   this.lastLaunch=show.t-.055
+  }
+  while(this.letterBeat<640&&this.letterBeat*.125<show.t+.112){
+   const i=this.letterBeat++,delta=i*.125-show.t
+   if(delta<-.074)continue
+   const when=t+max(.004,delta),q=dedication(i)
+   if(q.k===0){
+    for(const midi of q.chord.slice(1)){
+     const f=hz(midi)
+     this.note(f,when,3.81,.109,'triangle',m,undefined,.383)
+     this.note(f*.996,when+.028,3.67,.065,'sawtooth',m,f*1.006,.419,false,1262)
+    }
+   }
+   if(q.bass){
+    const f=hz(q.bass)
+    this.note(f,when,1.45,.37,'sine',m)
+    this.note(f*2,when,.93,.17,'triangle',m)
+   }
+   if(q.melody){
+    const f=hz(q.melody),v=q.movement===3?.164:.218
+    this.note(f,when,1.73,v,'triangle',m,undefined,.043)
+    this.note(f*1.004,when+.015,1.33,v*.55,'sine',m,f,.051)
+    this.note(f*2,when+.007,.51,.069,'sine',m)
+    this.note(f,when+.377,.74,.061,'sine',m)
+   }
+   if(q.bell){
+    const f=hz(q.bell)
+    this.note(f,when,.615,.118,'sine',m)
+    this.note(f*2.006,when,.239,.049,'sine',m)
+    this.note(f,when+.368,.237,.031,'triangle',m)
+   }
+   if(q.kick)this.note(118,when,.36,.623,'sine',m,33,.005)
+   if(q.drum){
+    this.burst(when,.247,.24,2108,'bandpass',m)
+    this.note(345,when,.111,.186,'triangle',m,184)
+    this.burst(when+.023,.129,.18,5355,'highpass',m)
+   }
+   if(q.cymbal)this.burst(when,.158,.162,6985,'highpass',m)
+   if(q.hit){this.burst(when,1.34,.111,4868,'highpass',m);this.note(71,when,1.36,.55,'sine',m,29)}
+  }
+  for(const rocket of launches(show)){
+   const fire=rocket.start,burst=fire+launchTime+.129
+   if(fire>this.lastLaunch&&fire<=show.t){
+    this.burst(t,.34,.262,442,'lowpass',this.live)
+    this.note(412,t,.854,.036,'sine',this.live,1490,.011)
+   }
+   if(burst>this.lastLaunch&&burst<=show.t){
+    const m=this.live
+    this.note(104,t,.414,.532,'triangle',m,31,.004)
+    this.burst(t,.546,1.664,211,'lowpass',m)
+    this.burst(t,.962,.413,927,'bandpass',m)
+    this.burst(t+.081,.733,.168,571,'bandpass',m)
+    for(let j=0;j<7;j++)this.burst(t+this.rand.range(.11,.685),.093,.072,4201,'highpass',m)
+   }
+  }
+  this.lastLaunch=show.t
+ }
  update(game:Game,paused:boolean,cameraYaw=game.p.yaw){
   const c=this.ctx
   if(!c)return
   const p=game.p,t=c.currentTime,fm=this.prefs.radio
   param(this.main.gain,this.muted?0:this.prefs.volume,t)
-  param(this.fx.gain,paused?.06:.74,t)
-  const show=game.concert
-  param(this.music.gain,fm&&!show?this.prefs.songs*(paused?.32:.67):0,t,.12)
-  param(this.live.gain,show&&!paused?.35+this.prefs.songs*.38:0,t,.046)
+  param(this.fx.gain,paused?.06:game.bay?.171:.74,t)
+  const show=game.concert,bay=game.bay
+  param(this.music.gain,fm&&!show&&!bay?this.prefs.songs*(paused?.32:.67):0,t,.12)
+  param(this.live.gain,show&&!paused?.35+this.prefs.songs*.38:bay?.playing&&!paused?.51:0,t,.046)
+  param(this.orchestra.gain,bay?.playing&&!paused?this.prefs.songs*1.03:0,t,.072)
+  if(bay?.playing&&!paused&&c.state==='running')this.accompaniment(bay,t)
+  if(!bay)this.lights=undefined
   if(show&&!paused&&c.state==='running')this.soundtrack(show,t)
   if(!show)this.performing=undefined
   const on=p.mode!=='foot'&&!paused,v=clamp(p.kmh/195)
@@ -316,7 +390,7 @@ export class Soundscape{
    else this.burst(t,.146,.21,374)
   }
   if(this.fm!==fm){this.tick=0;this.next=t+.045;this.fm=fm}
-  if(fm&&!show&&c.state==='running'){
+  if(fm&&!show&&!bay&&c.state==='running'){
    if(this.next<t-.08)this.next=t+.005
    while(this.next<t+.22){this.sequence(fm,this.next,this.tick++);this.next+=15/stationsFM[fm].bpm}
   }

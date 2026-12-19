@@ -12,6 +12,7 @@ import {promenade,Walker} from './promenade'
 import type {Game} from './game'
 import {queueAtStops} from './commuters'
 import {tourists} from './decks'
+import {quayCrowd} from './quay'
 import {guild,guildVisitors,ringRadius} from './guild'
 import type {Fighter} from './spar'
 
@@ -426,6 +427,7 @@ export class People{
   }
   for(const a of crowd)show(a)
   tourists(cam,range,t,show)
+  quayCrowd(cam,range,t,show)
   guildVisitors(cam,t,show)
   promenade(this.world,cam,range,t,show)
   if(game&&!game.online)queueAtStops(game,cam,range,show)

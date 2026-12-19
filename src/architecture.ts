@@ -4,6 +4,7 @@ import {BAY,Block,Building,World,district,helipads,hotelX,island,stations,supert
 import {Display,GROUND,SMALL,DETAIL,FINE} from './render'
 import {LightingMap,Scenery,StreetBuilder} from './roads'
 import {Greenery,rainTree,shrub} from './greenery'
+import {waterfront} from './waterfront'
 import {brand} from './retail'
 import {murals} from './postcards'
 import {communityCourt} from './court'
@@ -114,6 +115,7 @@ export function buildDistricts(world:World,sc:Scenery,vegetation:Greenery){
  orchardStreet(sc)
  flowerStreet(sc)
  buildGuild(sc)
+ waterfront(sc,vegetation,palm)
  shelters(sc)
  atrium(sc,vegetation)
  const port=new Batch()
@@ -464,6 +466,7 @@ function shoreline(world:World,sc:Scenery){
  for(const [x,z,yaw,len] of [[-147,-81,Math.PI,518],[-147,-81,Math.PI/2,733],[-147,437,Math.PI/2,733],[582,-82,Math.PI,203],[582,246,Math.PI,193]]){
   for(let i=0;i<len;i+=16.6){
    const p=offset(at(x,z),yaw,i,8)
+   if(p.x< -148&&p.z> -82&&p.z<219)continue
    if(water(p.x,p.z)||world.road.nearest(p,true).d<13||world.inside(p,2)||dist2(p,at(43,-81))<12**2)continue
    palm(b,p.x,p.z,r.range(7.1,12),r)
    if(r.chance(.7))bench(b,p.x+2.7,p.z,yaw-Math.PI*.5)

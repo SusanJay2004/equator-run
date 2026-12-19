@@ -1,9 +1,10 @@
 import * as T from 'three'
 import type {UV} from './geometry'
+import {booths} from './quay'
 
 // Printed decals are drawn only once. Keep the carrier names and freight numbers
 // original. Every part occupies one four-to-one tile with a two-pixel safety inset.
-const rows=29
+const rows=32
 export const markUV=(id:number):UV=>{
  const u=(id%4)*.25,v=1-Math.floor(id/4)/rows
  return [u+.001,v-1/rows+.001,u+.249,v-.001]
@@ -171,6 +172,34 @@ export function marks(){
   }
   label(name,292,66,i===8?72:103,355,i===9?'#ff7b43':accent,'Barlow Condensed','italic 800')
   box(accent,0,124,512,4)
+ })
+ for(const [i,a] of booths.entries()){
+  const ink='#'+a.accent.toString(16).padStart(6,'0')
+  tile(116+i,()=>{
+   box(ink);box('#fff1cc',9,8,494,112);box(ink,15,13,482,102)
+   for(const x of [53,459]){
+    g.fillStyle='#ffd476';g.beginPath();g.arc(x,66,22,0,Math.PI*2);g.fill()
+    label('✳',x,67,30,40,ink)
+   }
+   label(a.title.split('').join(' '),256,50,62,342,'#fff6e3','KaiTi')
+   label(a.english,256,97,26,325,'#ffe6a4','Georgia')
+  })
+  tile(121+i,()=>{
+   box('#f8ebd1');box(ink,344,9,159,110)
+   label(a.item,172,60,60,304,ink)
+   label('S$ '+a.price,424,64,66,139,'#fff6d6','Barlow Condensed')
+   for(let j=0;j<10;j++)box(ink,29+j*29,102,18,4)
+  })
+ }
+ tile(126,()=>{
+  box('#0a393c')
+  label('潮 生 广 场',256,48,59,426,'#ffe8af','KaiTi')
+  label('T I D E W A T E R    Q U A Y',256,98,23,449,'#75ffe1','Georgia')
+ })
+ tile(127,()=>{
+  box('#112438');box('#ff854a',0,0,12,128)
+  label('滨 海  ·  夜 曲',256,49,66,465,'#ffeece')
+  label('LIGHTS   OVER   THE   BAY',256,100,25,438,'#8bffdf')
  })
  const m=new T.CanvasTexture(c);m.anisotropy=4
  return m

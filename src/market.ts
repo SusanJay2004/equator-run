@@ -41,7 +41,7 @@ function hawker(b:Batch,x:number,z:number,id:number,c:Ink){
   b.oval(0,1.717,-.173,.031,.006,.006,wood,S.skin,6,3)
  })
 }
-function mealTable(b:Batch,x:number,z:number,parasol:boolean,c:Ink){
+export function mealTable(b:Batch,x:number,z:number,parasol:boolean,c:Ink){
  b.cyl(x,.648,z,.104,.932,steel,S.chrome,7)
  b.cyl(x,1.06,z,.788,.094,cream,0,12)
  b.cyl(x,.215,z,.273,.062,ink,0,8)

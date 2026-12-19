@@ -20,6 +20,8 @@ import {Scoreboard} from './performance'
 import {inputLane,laneKeys} from './concert'
 import {sparKeys} from './spar'
 import {SparHUD} from './sparHUD'
+import {BayHUD,still} from './bayHUD'
+import {BayShow,bayKeys,decodeBay} from './bay'
 
 type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'
 type Dialog=Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'
@@ -44,6 +46,8 @@ class Application{
  hud=new HUD(this.ui.map)
  board=new Scoreboard(i=>this.hotkey('Key'+laneKeys[i]))
  duelHUD=new SparHUD()
+ letter=decodeBay(location.hash)
+ bayHUD=new BayHUD(s=>this.bayAction(s))
  audio=new Soundscape(this.prefs)
  controls:Controls
  city?:City
@@ -74,7 +78,12 @@ class Application{
   this.controls=new Controls(k=>this.hotkey(k),(dx,dy)=>this.drag(dx,dy),delta=>{
    if(this.state==='photo')this.director?.zoom(delta)
   })
-  this.ui.title(!!this.initial)
+  this.ui.letter=!!this.letter;this.ui.title(!!this.initial)
+  window.addEventListener('hashchange',()=>{
+   this.letter=decodeBay(location.hash)
+   this.ui.letter=!!this.letter
+   if(this.state==='title')this.ui.title(this.started||!!this.initial)
+  })
   this.ui.roomContent=()=>this.net.panel(this.g)
   document.addEventListener('click',e=>{
    const b=(e.target as HTMLElement).closest<HTMLElement>('[data-action]')
@@ -125,7 +134,7 @@ class Application{
  syncTouch(){
   this.touch=this.prefs.touch||matchMedia('(pointer:coarse)').matches
   document.body.classList.toggle('touching',this.touch)
-  show('controls',this.state==='play'&&this.touch&&!this.g.concert&&!this.g.duel)
+  show('controls',this.state==='play'&&this.touch&&!this.g.concert&&!this.g.duel&&!this.g.bay)
  }
  private persist(){
   if(!this.started)return
@@ -141,7 +150,10 @@ class Application{
  private sleep(){
   this.controls.clear()
   this.persist()
-  if(this.state==='play')this.menu('atlas')
+  if(this.state==='play'){
+   if(this.g.bay)this.g.bay.paused=true
+   else this.menu('atlas')
+  }
  }
  private switchState(next:State){
   this.controls.clear()
@@ -152,8 +164,10 @@ class Application{
   show('title',next==='title'||!this.started&&next==='menu'||!this.started&&next==='modal')
   this.board.active(next==='play'&&!!this.g.concert)
   this.duelHUD.active(next==='play'&&!!this.g.duel)
-  show('loading',next==='loading');show('hud',next==='play'&&this.prefs.hud&&!this.g.concert&&!this.g.duel)
-  show('controls',next==='play'&&this.touch&&!this.g.concert&&!this.g.duel);show('menu',next==='menu')
+  this.bayHUD.active(next==='play'&&!!this.g.bay)
+  const freeHUD=next==='play'&&!this.g.concert&&!this.g.duel&&!this.g.bay
+  show('loading',next==='loading');show('hud',freeHUD&&this.prefs.hud)
+  show('controls',freeHUD&&this.touch);show('menu',next==='menu')
   show('modal',next==='modal');show('garage',next==='garage')
   show('photo',next==='photo'&&!this.director?.hidden)
   el('city').style.cursor=next==='play'?'grab':next==='photo'||next==='garage'?'move':'auto'
@@ -195,7 +209,11 @@ class Application{
    this.ui.g=this.g
    this.rewind.clear();this.hud.reset(this.g);this.started=true
    this.net.connect()
-   this.g.intro();this.g.save()
+   if(kind==='letter'&&this.letter){
+    this.g.startJob('bay')
+    this.g.job!.bay=new BayShow(this.letter)
+   }else this.g.intro()
+   this.g.save()
    const g=this.g
    if(__DEV__)performance.mark('city.render')
    this.city.draw(g.p,g.traffic,g.parked,g.state,.016,true,false,g)
@@ -252,6 +270,15 @@ class Application{
   this.prefs.radio=(this.prefs.radio+1)%stationsFM.length
   this.hud.radioChange(this.g);this.storage.setOptions(this.prefs);this.audio.cue('click')
  }
+ private bayAction(id:string){
+  const g=this.g,b=g.bay
+  if(!b||this.state!=='play')return
+  if(!b.editor&&id==='back'){
+   g.stopJob();this.snap=true;this.resume();this.process();return
+  }
+  if(id==='photo'&&!b.editor&&this.city){still(this.city,g);return}
+  this.bayHUD.press(b,id)
+ }
  private action(a:string){
   if(this.state==='loading')return
   const [id,raw]=a.split('-'),n=Number(raw)
@@ -264,7 +291,8 @@ class Application{
    if(a==='net-leave'&&g.online){g.stopJob();g.online=false}
    return
   }
-  if(a==='story'||a==='free'||a==='challenges'){this.start(a);return}
+  if(a==='story'||a==='free'||a==='challenges'||a==='letter'){this.start(a);return}
+  if(id==='bay'){this.bayAction(raw);return}
   if(id==='lift'){
    if(g.ascend(n)){this.hud.clearDialogue();this.resume();this.process()}
    return
@@ -424,6 +452,12 @@ class Application{
   const g=this.g
   if(k==='F2'){this.perf=!this.perf;show('perf',this.perf);return}
   if(k==='KeyB'){this.action('full');return}
+  if(this.state==='play'&&g.bay){
+   if(k==='KeyK'){this.action('mute');return}
+   const id=bayKeys[k]
+   if(id)this.bayAction(id)
+   return
+  }
   if(this.state==='play'&&g.duel){
    const action=sparKeys[k]
    if(action)g.duel.request(action)
@@ -444,7 +478,7 @@ class Application{
   if(k==='KeyK'){this.action('mute');return}
   if(this.state==='title'){
    if(['ArrowUp','KeyW','ArrowDown','KeyS'].includes(k)){this.ui.selectTitle(this.ui.selected+(['ArrowUp','KeyW'].includes(k)?-1:1));this.audio.cue('click')}
-   if(k==='Enter'||k==='Space')this.action(['story','free','challenges'][this.ui.selected])
+   if(k==='Enter'||k==='Space')this.action((el('modes').children[this.ui.selected] as HTMLElement).dataset.action!)
    if(k==='KeyM')this.menu('guide')
    return
   }
@@ -557,11 +591,15 @@ class Application{
   const light=g.state
   if(g.concert){light.hour=19.92;light.rain=0;light.wet=.65;light.flash=0}
   if(g.duel){light.hour=18.805;light.rain=0;light.wet=.23;light.flash=0}
+  if(g.bay){light.hour=21.33;light.rain=0;light.wet=.87;light.flash=0}
   if(active){light.filter=2;light.boost=.47}
   this.net.draw(city.display,dt)
   this.ui.map.remote=this.net.remote
   city.draw(p,g.traffic,g.parked,light,dt,this.snap,false,g);this.snap=false
-  if(g.duel){
+  if(g.bay){
+   this.bayHUD.update(g.bay)
+   show('hud',false);show('controls',false)
+  }else if(g.duel){
    this.duelHUD.update(g.duel)
    show('hud',false);show('controls',false)
   }else if(g.concert){

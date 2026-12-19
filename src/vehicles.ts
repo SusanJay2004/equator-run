@@ -3,6 +3,7 @@ import {height,helipads,ramps,ROAD,roadPose,water,World} from './world'
 import {bodyOffsets,coachModel,wheelRadius} from './line'
 import {constrainDeck,Deck,deckY,inPool} from './decks'
 import {galleryLand,lotus} from './lotus'
+import {atQuay,shoreStop} from './quay'
 
 export const paint=['#ff621e','#1be2cf','#d8ed43','#f3eee3','#e83254','#697aff','#25273a','#f297cb','#a6b8c2','#e0ac41','#2557bc','#48a4f2']
 export const cars=[
@@ -237,6 +238,7 @@ export class Driver implements Pose{
    return
   }
   const nearest=w.road.nearest(this,true)
+  if(atQuay(prev))shoreStop(this)
   if(mode==='foot'&&galleryLand(prev.x,prev.z)&&water(this.x,this.z)){
    const d=dist(this,lotus)
    if(d<26.91){

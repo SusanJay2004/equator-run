@@ -4346,6 +4346,39 @@ function guildVolumes(put) {
   }
 }
 
+// src/quay.ts
+var sentinel = { x: -143.67, z: 4.71, y: 0.153, yaw: 1.126 };
+var nozzle = { ...offset(sentinel, sentinel.yaw, 3.688), y: 8.659 };
+var westEnd = -72;
+var eastEnd = 73;
+var showSpot = { x: -131.56, y: 0.184, z: 48.5, yaw: 1.503 };
+var anchor = at(-47, 42);
+var sightline = heading(showSpot, anchor);
+var marquee = at(-159.73, 51.4);
+var citrus = at(-151.62, -44.54);
+var tea = at(-151.62, -57.2);
+var kiosks = [citrus, tea, at(-153.52, 132.51), at(-153.52, 146.71), at(-153.52, 160.91)];
+var trees = [-68, -35, -19, 3, 25, 40, 64, 114, 140, 168, 188, 207].map((z, i) => at(i > 6 ? -161.9 : -161.69, z));
+var cafes = Array.from({ length: 6 }, (_, i) => at(-151.83, 177 + i * 6.35));
+var seats2 = [-60, -46, -31, -10, 15, 33, 57, 122, 154, 176, 202].map((z) => at(-162.48, z));
+function quayEdge(z) {
+  if (z <= westEnd || z >= eastEnd) return -148;
+  const crest = (cz, w2, size) => w2 * Math.sqrt(max(0, 1 - ((z - cz) / size) ** 2));
+  const ledge = 6.16 * smooth(-72, -46, z) * (1 - smooth(62, 73, z));
+  return -148 + max(ledge, crest(5, 19.61, 25.31), crest(47, 24.28, 22.09));
+}
+function quayVolumes(add) {
+  for (let i = -5; i <= 5; i++) {
+    const x = i * 1.105;
+    add(sentinel.x + x, sentinel.z, 1.146, Math.sqrt(6.33 ** 2 - x * x) * 2, i >= -3 && i <= 4 ? 11.904 : 2);
+  }
+  add(marquee.x, marquee.z, 0.98, 3.65, 3.119);
+  for (const a of kiosks) add(a.x, a.z, 3.2, 6.98, 3.763);
+  for (const a of trees) add(a.x, a.z, 1.33, 1.33, 8.3);
+  for (const a of seats2) add(a.x, a.z, 0.82, 2.6, 0.877);
+  for (const a of cafes) add(a.x, a.z, 2.886, 2.834, 2.798);
+}
+
 // src/world.ts
 var X = [-900, -705, -520, -350, -175, 0, 200, 400, 610, 825, 1020];
 var Z = [-820, -635, -465, -290, -110, 90, 275, 465, 670, 855];
@@ -4396,7 +4429,7 @@ function district(x, z) {
   return "bay";
 }
 function water(x, z) {
-  return x < island.left || x > island.right || z < island.top || z > island.bottom || x > BAY.left && x < BAY.right && z > BAY.top && z < BAY.bottom && !galleryLand(x, z) || x >= BAY.right && z > 122 && z < 245;
+  return x < island.left || x > island.right || z < island.top || z > island.bottom || x > BAY.left && x < BAY.right && z > BAY.top && z < BAY.bottom && !galleryLand(x, z) && (x >= -123 || x > quayEdge(z)) || x >= BAY.right && z > 122 && z < 245;
 }
 function height(e, t) {
   const u = lerp(e.from, e.to, t);
@@ -4613,6 +4646,7 @@ var World = class {
     deckVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     this.building(wheel.x, wheel.z, 58, 15, 12, "landmark");
     galleryVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
+    quayVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     dockVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     for (const z of [-689, -760]) this.building(727, z, 96, 49, 18, "shed");
     airportVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
