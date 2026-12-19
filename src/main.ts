@@ -8,6 +8,7 @@ import {HUD,el,html,show} from './hud'
 import {Soundscape,stationsFM} from './audio'
 import {Controls} from './input'
 import {tapeLines,tapes} from './content'
+import {views} from './postcards'
 import {abs,clamp,clock,cos,lerp,max,min,round,sin} from './math'
 import {Quality} from './render'
 import {icon} from './icons'
@@ -285,7 +286,12 @@ class Application{
   }
   if(a==='photo'){this.photo();return}
   if(d){
-   if(a==='snap'){this.audio.cue('snap');d.capture(g);return}
+   if(a==='snap'||a==='stamp'){
+    this.audio.cue('snap');d.capture(g,a==='snap')
+    if(g.autoSave)this.persist()
+    return
+   }
+   if(a==='focusView'){d.focus(g);return}
    if(a==='near'||a==='far'){d.zoom(a==='near'?-180:180);return}
    if(a==='filter'){d.filter=(d.filter+1)%filters.length;d.info();return}
    if(a==='sky'){d.weather=(d.weather+1)%4;d.info();return}
@@ -309,6 +315,11 @@ class Application{
   if(a==='unpin'){g.routeTo(null);ui.map.selection=null;ui.mapInfo();return}
   if(a==='warp'&&g.waypoint){if(g.arrive(g.waypoint))this.resume();return}
   if(id==='travel'){if(g.travel(n))this.resume();return}
+  if(id==='view'&&views[n]){
+   if(g.inRun){ui.info('先结束当前挑战，再去拍摄明信片。');return}
+   ui.drawTab('atlas');g.routeTo(views[n]);ui.map.filter='view';ui.map.focus(views[n])
+   ui.map.selection=g.poi.find(a=>a.kind==='view'&&a.id===n)!;ui.mapInfo();return
+  }
   if(id==='tape'){
    if(g.profile.found.includes(n)){el('tapeLine').textContent=tapeLines[n];el('tapeLine').scrollIntoView({block:'nearest'});this.audio.cue('grab')}
    else if(!g.inRun){ui.drawTab('atlas');g.routeTo(tapes[n]);ui.map.focus(tapes[n]);ui.map.selection=g.poi.find(a=>a.kind==='tape'&&a.id===n)!;ui.mapInfo()}
@@ -390,7 +401,8 @@ class Application{
    const d=this.director
    if(k==='KeyP'||k==='Escape')this.resume()
    if(k==='KeyH'){d.hidden=!d.hidden;show('photo',!d.hidden)}
-   if(k==='Enter'||k==='Space')this.action('snap')
+   if(k==='Enter'||k==='Space')this.action(k==='Space'&&d.viewId>=0?'stamp':'snap')
+   if(k==='KeyT')d.focus(g)
    if(k==='KeyV')this.action('filter')
    return
   }

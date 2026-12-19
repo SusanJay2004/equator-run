@@ -134,6 +134,17 @@ input:focus-visible+.switch{outline:2px solid var(--gold)}
 .photoBar,.photoInfo{background:#061924d9;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;gap:14px;color:var(--paper);pointer-events:auto;flex-wrap:wrap;padding:13px 20px}
 .photoInfo{position:absolute;top:var(--edge);left:var(--edge);text-align:center;font-size:.9em}
 .photoBar button{font-size:.92em}
+.stampPanel{position:absolute;top:var(--edge);right:var(--edge);display:flex;align-items:center;gap:11px;pointer-events:auto;padding:10px;border-radius:12px;background:#061924de;border:1px solid var(--line)}
+.stampPanel button{min-height:37px;font-size:.87em}
+.album{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:20px 0 12px}
+.postcard{color:var(--muted);position:relative;overflow:hidden;background:linear-gradient(136deg,#183b4a,#0e202f);border:1px solid var(--line);border-radius:10px;display:flex;align-items:flex-start;justify-content:flex-start;aspect-ratio:16 / 9;padding:15px;white-space:normal}
+.postcard img{inset:0;position:absolute;width:100%;height:100%;object-fit:cover}
+.postcard:hover{border-color:var(--sea)}
+.postcard span{display:grid;gap:4px;position:absolute;bottom:0;left:0;width:100%;text-align:left;color:var(--paper);padding:30px 14px 13px;background:linear-gradient(#04132200,#041322ec);font-weight:600}
+.postcard small{color:#d5e2e4}
+.album+.fine{margin-bottom:30px}
+@media(max-width:880px){.album{grid-template-columns:repeat(2,minmax(0,1fr))}.stampPanel{right:10px;top:8px;padding:5px;gap:6px}.stampPanel button{font-size:11px;min-height:30px;padding:6px 10px}}
+@media(max-width:780px){.stampPanel{top:48px}.postcard{font-size:12px;padding:7px}.postcard span{padding:24px 8px 7px}.postcard svg{width:14px;height:14px}}
 .photoBar input[type=range]{width:120px}
 #controls{pointer-events:none;z-index:7}
 .netPage{max-width:1060px;margin:0 auto;padding:10px}

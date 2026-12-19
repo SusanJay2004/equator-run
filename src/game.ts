@@ -3,6 +3,7 @@ import {RoadNetwork,World,district,districtNames,docks,garages,helipads,roadPose
 import {CarPose,cars,Driver,Input,landingPose,modelsForSale,neutral,paint} from './vehicles'
 import {Traffic,resolveVehicle} from './traffic'
 import {Opponent} from './pilot'
+import {views} from './postcards'
 import {activities,cast,chapters,challenges,courses,finales,Line,Race,Stage,tapeLines,tapes,taxiStops} from './content'
 import {cleanProfile,defaultOptions,GhostFrame,Preferences,Profile} from './save'
 import type {Lighting} from './render'
@@ -97,6 +98,7 @@ export class Game{
    ...helipads.map((p,i)=>add(p,'直升机坪','heli',i)),
    ...stations.map((p,i)=>add(p,p.name+'站','metro',i)),
    ...trapSites.map((p,i)=>add(p,'测速相机','trap',i)),
+   ...views.map((p,i)=>add(p,p.name,'view',i)),
    ...tapes.filter(a=>!this.profile.found.includes(a.id)).map(p=>add(p,p.name,'tape',p.id)),
    ...this.courses.map((p,i)=>add(p.start,p.name,'race',i))
   ]
@@ -106,6 +108,15 @@ export class Game{
  notice(notice:string,detail=''){this.emit({notice,detail})}
  collect(n:number,reason:string){this.profile.money+=n;this.emit({notice:reason,amount:n,sound:'grab'});this.save()}
  save(){this.profile.hour=this.hour;this.autoSave=true}
+ stampPicture(id:number,src:string){
+  if(!views[id]||!src)return 0
+  const first=!this.profile.pictures[id]
+  this.profile.pictures[id]=src
+  const pay=first?(this.profile.pictures.every(Boolean)?1400:200):0
+  if(pay)this.collect(pay,'城市明信片 · '+views[id].name)
+  else this.save()
+  return pay
+ }
  open(panel:Panel){this.pausedFor=panel;this.emit({panel})}
  intro(){
   if(this.stage)this.emit({banner:this.chapter.name,detail:this.chapter.title,line:this.stage.voice})

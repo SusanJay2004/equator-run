@@ -91,7 +91,7 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*world;
 }`
 export const cityFragment=skyCommon+`
-uniform sampler2D uSigns,uAds,uShadowTex,uMirror;
+uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals;
 uniform mat4 uMirrorVP;
 uniform float uMirrorOn,uMirrorPass,uShadows,uBrake,uBoost,uFog,uAlert;
 uniform vec3 uCar,uHeading,uPaint;
@@ -143,7 +143,12 @@ void main(){
  vec3 amb=mix(vec3(.226,.247,.339),vec3(.54,.595,.665),uDay)*(.62+.49*up);
  amb+=vec3(.092,.072,.106)*uDusk;
  vec3 direct=(.58*uDay+.19*uDusk)*max(0.,sun)*uLight*sh*(1.-uRain*.66);
- vec3 light=amb+direct+uFlash*.4;
+ vec3 street=vec3(0.);
+ if(vWorld.y<14.&&vWorld.y>-.5){
+  street=texture2D(uStreet,.5+vWorld.xz/2304.).rgb;
+  street*=(1.-smoothstep(4.,14.,vWorld.y))*(.1+.73*night+.24*uDusk);
+ }
+ vec3 light=amb+direct+uFlash*.4+street;
  vec3 rgb=c*light;
  vec3 emission=vec3(0.);
  float shine=max(dot(r,uSun),0.);
@@ -158,7 +163,7 @@ void main(){
   float side=abs(dot(nearCar,vec3(-uHeading.z,0.,uHeading.x)));
   float beam=smoothstep(.51,.08,abs(side-.85)/(abs(f)+1.))*smoothstep(1.,2.8,f)*smoothstep(38.,3.,f);
   beam*=smoothstep(4.6,.3,abs(nearCar.y));
-  lamps=vec3(.77,.86,.91)*beam*(.16+.91*night);
+  lamps=vec3(.77,.86,.91)*beam*(.08+.62*night);
   lamps+=vec3(.68,.025,.001)*smoothstep(4.,.3,length(vec3(side-.62,nearCar.y,f+2.12)))*(.22+uBrake);
   lamps+=vec3(.04,.43,.85)*uBoost*smoothstep(5.,.25,length(vec3(side-.6,nearCar.y,f+2.5)));
   lamps+=vec3(.1,.05,.36)*uAlert*smoothstep(18.,2.,length(nearCar))*(.5+.5*sin(uTime*19.));
@@ -200,7 +205,7 @@ void main(){
    vec3 ref=mirrored(skyColor(r),drift*(1.35-.88*puddle));
    rgb=rgb*asphalt*(1.-uWet*.22)+lamps;
    float pool=smoothstep(11.,.3,length(vec2(abs(uv.x-10.)-7.8,mod(uv.y+15.,30.)-15.)));
-   if(id==5)rgb+=vec3(.32,.19,.074)*pool*night;
+   if(id==5)rgb+=vec3(.095,.063,.034)*pool*night+street*.29;
    rgb=mix(rgb,ref*vec3(.75,.81,.88),reflectivity*(id==22?.27:1.));
    rgb+=spec*uLight*(.08+.14*uWet);
    float blob=length(vec2(dot(nearCar,uHeading)*.43,dot(nearCar,vec3(-uHeading.z,0.,uHeading.x))));
@@ -243,6 +248,45 @@ void main(){
  }else if(id==19||id==20||id==21||id==30){
   vec3 tex=id==19?texture2D(uAds,uv).rgb:texture2D(uSigns,uv).rgb;
   rgb=tex*(id==30?.77+.25*uDay:id==21?.6+.37*uDay:1.02+.16*night);
+ }else if(id==46){
+  rgb=texture2D(uMurals,uv).rgb*(.34+light*.55+lamps*.36);
+ }else if(id==40){
+  float tile=floor(c.r*255.+.5);
+  vec2 cell=vec2(mod(tile,2.),3.-floor(tile*.5));
+  vec2 parallax=vec2(dot(v,vec3(n.z,0.,-n.x)),v.y);
+  vec2 inner=uv*vec2(.83,.91)+vec2(.085,.045)-parallax*vec2(.083,.043);
+  vec3 room=texture2D(uInside,(cell+clamp(inner,.015,.985))/vec2(2.,4.)).rgb;
+  vec2 edge=abs(uv-.5)*2.;
+  room*=1.-.32*smoothstep(.84,1.,max(edge.x,edge.y));
+  rgb=mix(room*(.84+.22*night),env(r),.044+.61*fres)+lamps*.28;
+  rgb+=vec3(.04,.055,.06)*step(.92,fract(uv.x*3.1+uv.y*.43));
+ }else if(id==41){
+  float stripe=step(.55,fract(uv.x*1.46));
+  rgb=mix(c,vec3(.98,.91,.74),stripe)*(.2+.64*light);
+  rgb*=.89+.11*cos(uv.x*18.35);
+ }else if(id==42){
+  vec2 tc=vWorld.xz*2.;
+  vec2 pattern=abs(fract(tc)-.5);
+  float edge=max(pattern.x,pattern.y);
+  float diamonds=1.-smoothstep(.29,.34,pattern.x+pattern.y);
+  vec3 enamel=mix(vec3(.92,.8,.63),c,diamonds+.4*step(.42,edge));
+  enamel*=mix(.88,1.,hash(floor(tc)));
+  enamel=mix(enamel,c*.92,.39*smoothstep(18.,45.,dist));
+  vec3 ref=mirrored(skyColor(r),vec2(0.));
+  rgb=mix(enamel*(light*.74+vec3(.21,.17,.12)),ref,.14+.25*uWet*fres)+.26*lamps;
+ }else if(id==43){
+  float slats=fract(uv.y*7.3);
+  float detail=mix(.52,1.,smoothstep(.015,.83,slats));
+  rgb=c*(light+.09)*mix(detail,.79,smoothstep(40.,94.,dist));
+ }else if(id==44||id==45){
+  vec2 tc=uv*(id==45?vec2(4.,2.7):vec2(2.4,4.8));
+  tc.x+=mod(floor(tc.y),2.)*.5;
+  vec2 f=fract(tc);
+  float shade=id==45?.79+.2*sin(f.x*6.28):.94;
+  float tile=step(.055,f.x)*step(.07,f.y);
+  shade*=.78+.27*hash(floor(tc));
+  rgb=mix((id==45?rgb*.54:light*.69),rgb*shade,tile);
+  rgb=mix(rgb,c*light*.88,smoothstep(57.,145.,dist));
  }else if(id==23||id==39){
   if(id==39){
    float x=abs(uv.x-.5)*2.,t=uv.y;

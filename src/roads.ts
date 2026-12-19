@@ -1,23 +1,42 @@
 import * as T from 'three'
-import {Batch,S,V,Ink,add,between,signUV} from './geometry'
+import {Batch,S,V,Ink,add,between,signUV,color} from './geometry'
 import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,sin,smooth,TAU} from './math'
 import {BAY,Edge,Node,X,Z,World,docks,garages,height,helipads,island,ramps,roadPose,stations,trapSites,water,wheel} from './world'
-import {Display,GROUND,SMALL} from './render'
+import {Display,GROUND,SMALL,DETAIL,FINE} from './render'
+import {murals} from './postcards'
 
 const ice=0xb8ffff,orange=0xffb25f,metal=0x84919c,steel=0x596574,black=0x242837,white=0xf5e7d3,amber=0xfeb933,red=0xff4538
 type Sector=P&{mesh:T.Mesh,range:number}
 export class Scenery{
  sectors:Sector[]=[]
- constructor(public display:Display){}
+ // Project the spill from many static lamps into one low-cost ground map.
+ // One texel covers 2.25 m. Night, wetness and height are applied in GLSL.
+ private pixels=new Uint8Array(1024*1024*4)
+ constructor(public display:Display){
+  const t=new T.DataTexture(this.pixels,1024,1024,T.RGBAFormat)
+  t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true
+  display.uniforms.uStreet={value:t}
+ }
+ glow(p:P,r:number,ink:Ink,strength:number){
+  const x=511.5+p.x/2.25,z=511.5+p.z/2.25,s=r/2.25,c=color(ink)
+  for(let j=max(0,floor(z-s));j<=min(1023,z+s);j++)
+   for(let i=max(0,floor(x-s));i<=min(1023,x+s);i++){
+    const f=max(0,1-((x-i)**2+(z-j)**2)/(s*s))
+    if(!f)continue
+    const a=strength*255*f*f*f,k=(j*1024+i)*4
+    for(let h=0;h<3;h++)this.pixels[k+h]=min(255,this.pixels[k+h]+a*c[h]+.5)
+   }
+ }
  attach(b:Batch,layer=0,range=Infinity,x=0,z=0){
   if(!b.count)return
   const m=b.mesh(this.display.mat);m.layers.set(layer);m.matrixAutoUpdate=false
+  if(layer===GROUND)m.renderOrder=5
   this.display.scene.add(m)
   if(isFinite(range))this.sectors.push({mesh:m,x,z,range})
   return m
  }
  update(p:P){
-  const f=[.65,.84,1][this.display.quality]
+  const quality=this.display.quality,f=[.68,.85,1][quality]
   for(const s of this.sectors)s.mesh.visible=dist2(s,p)<(s.range*f)**2
  }
 }
@@ -35,14 +54,16 @@ export function buildRoads(world:World,sc:Scenery){
  slab(l,BAY.bottom,r-l,b-BAY.bottom)
  // Stone stepped waterfront, with small openings at the jetties.
  for(const [x,z,x2,z2] of [[-148,-83,-148,438],[-148,-83,583,-83],[-148,438,583,438],[583,-83,583,122],[583,245,583,438],[583,122,r,122],[583,245,r,245],[l,t,l,b],[r,t,r,122],[r,245,r,b],[l,t,r,t],[l,b,r,b]]){
+  const rail=new Batch()
   const len=dist(at(x,z),at(x2,z2)),n=Math.ceil(len/9)
   for(let j=0;j<n;j++){
    const a=mix(at(x,z),at(x2,z2),j/n),q=mix(at(x,z),at(x2,z2),(j+1)/n)
    if(docks.some(d=>dist(mix(a,q,.5),d.land)<20)||world.road.nearest(a,true).d<13||world.road.nearest(q,true).d<13)continue
-   coast.beam([a.x,.27,a.z],[q.x,.27,q.z],.48,0xddd3c4,S.matte,.62)
-   coast.beam([a.x,.65,a.z],[q.x,.65,q.z],.08,j%4?0xfcc986:0x59cfd0,S.strip)
-   coast.box(a.x,.55,a.z,.25,.96,.25,steel)
+   rail.beam([a.x,.27,a.z],[q.x,.27,q.z],.48,0xddd3c4,S.matte,.62)
+   rail.beam([a.x,.65,a.z],[q.x,.65,q.z],.08,j%4?0xfcc986:0x59cfd0,S.strip)
+   rail.box(a.x,.55,a.z,.25,.96,.25,steel)
   }
+  sc.attach(rail,FINE,len*.78+330,(x+x2)/2,(z+z2)/2)
  }
  for(const d of docks){
   const p=mix(d.land,d.sea,.55)
@@ -58,7 +79,8 @@ export function buildRoads(world:World,sc:Scenery){
    for(const dx of [-4.57,4.57])coast.box(dx,1.52,6.8,.19,3.53,.25,steel)
   })
  }
- sc.attach(ground,GROUND);sc.attach(coast)
+ const sea=sc.attach(ground,GROUND);if(sea)sea.renderOrder=9
+ sc.attach(coast)
  const net=world.road
  const batches=new Map<string,{surface:Batch,props:Batch,lines:Batch,small:Batch,x:number,z:number}>()
  function sector(p:P){
@@ -120,8 +142,15 @@ export function buildRoads(world:World,sc:Scenery){
    accum=(accum+len)%30
   }else{
    for(let d=29;d<len-16;d+=30)for(const s of [-1,1]){
-    const p=point(d/len,s*(e.kind?9.85:11.5))
+    let p=point(d/len,s*(e.kind?9.85:11.5))
+    // Leave both the artwork and its opposite pavement clear for a tripod.
+    const wall=murals.find(q=>abs(p[0]-q.road)<12&&abs(p[2]-q.z)<10)
+    if(wall&&abs(e.a.x-e.b.x)<1){
+     const target=abs(e.a.z-wall.z)<len*.5?wall.z+13:wall.z-13
+     p=point((target-e.a.z)/(e.b.z-e.a.z),s*11.5)
+    }
     lamp(small,p,dir,s,e.kind?1:0)
+    sc.glow(offset({x:p[0],z:p[2]},dir,0,-s*2.5),16,e.kind?0xdfffff:0xffcf8f,.49)
    }
   }
   if(bay)bayBridge(props,small,e,point)
@@ -155,7 +184,7 @@ export function buildRoads(world:World,sc:Scenery){
   }
  }
  for(const {surface,props,lines,small,x,z} of batches.values()){
-  sc.attach(surface,GROUND,1360,x,z);sc.attach(props,0,1390,x,z);sc.attach(lines,GROUND,815,x,z);sc.attach(small,SMALL,620,x,z)
+  sc.attach(surface,GROUND,1360,x,z);sc.attach(props,0,1390,x,z);sc.attach(lines,GROUND,658,x,z);sc.attach(small,DETAIL,538,x,z)
  }
  const detail=new Batch()
  for(const a of ramps)detail.place(a.x,0,a.z,a.yaw,()=>{

@@ -5,7 +5,7 @@ import {badges,Member} from './link'
 const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
- garage:['G','#ff8660'],heli:['H','#e5e6ff'],tape:['♫','#ffcd68'],metro:['M','#f77287'],race:['⚑','#ff785a'],dock:['⚓','#73d8ff'],trap:['»','#ad93fa']
+ garage:['G','#ff8660'],heli:['H','#e5e6ff'],tape:['♫','#ffcd68'],metro:['M','#f77287'],race:['⚑','#ff785a'],dock:['⚓','#73d8ff'],trap:['»','#ad93fa'],view:['◎','#a8dae3']
 }
 const labels:[number,number,string,string][]=[
  [-465,20,'牛车水','CHINATOWN'],[-571,-474,'乌节路','ORCHARD'],[97,214,'滨海湾','MARINA BAY'],[842,-205,'滨海湾花园','GARDENS'],[-748,556,'丹戎港区','TANJONG PORT'],
@@ -39,6 +39,7 @@ export class Navigator{
  private bg!:CanvasRenderingContext2D
  private radar!:CanvasRenderingContext2D
  private cachedGame?:Game
+ private found=-1
  filter='all';selection:PointOfInterest|null=null
  remote:Member[]=[]
  onPin:(p:P,q:PointOfInterest|null)=>void=()=>{}
@@ -109,12 +110,12 @@ export class Navigator{
  reset(g:Game){
   this.center=at(20,-4);this.zoom=1;this.selection=null;this.filter='all';this.refresh(g)
  }
- refresh(g:Game){this.cachedGame=g;this.icons=g.poi}
+ refresh(g:Game){this.cachedGame=g;this.icons=g.poi;this.found=g.profile.found.length}
  focus(p:P){this.center=at(p.x,p.z);this.zoom=max(this.zoom,2.2)}
  zoomBy(k:number){this.zoom=clamp(this.zoom*k,.81,6)}
  private limit(){this.center.x=clamp(this.center.x,-X0,X0);this.center.z=clamp(this.center.z,-Z0,Z0)}
  draw(g:Game,full:boolean,yaw:number){
-  if(this.cachedGame!==g||this.icons.length!==46-g.profile.found.length)this.refresh(g)
+  if(this.cachedGame!==g||this.found!==g.profile.found.length)this.refresh(g)
   const canvas=full?this.large:this.small,ctx=full?this.bg:this.radar
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return

@@ -2,6 +2,9 @@ import * as T from 'three'
 import {RNG,lerp,clamp} from './math'
 import posters from '../assets/posters.webp'
 import cloudSky from '../assets/sky.webp'
+import interiors from '../assets/interiors.webp'
+import murals from '../assets/murals.webp'
+import {businesses} from './retail'
 
 export const signText=[
  '南洋茶室','KAYA  &  CO.','深夜食堂','Little India','港湾车行','MALAM  24','星洲叻沙','ROTI  KING',
@@ -14,11 +17,12 @@ export const signText=[
  'MRT   牛车水','MRT   滨海湾','MRT   樟宜','MRT   丹戎巴葛','MRT   花柏山','MRT   东海岸','JETTY    01','GARAGE    24H'
 ]
 export function makeSigns(){
- const a=document.createElement('canvas');a.width=2048;a.height=2048
+ const a=document.createElement('canvas');a.width=3072;a.height=1536
  const ctx=a.getContext('2d')!
+ ctx.scale(.75,.75)
  const themes=[['#ac2531','#fff3c0'],['#195452','#b2f2ba'],['#fbba4f','#2b1923'],['#451a57','#ffd2e6'],['#1e3649','#ffdf74'],['#d94925','#fff3dc'],['#086063','#fcf2bf'],['#f4dfb4','#b42d23']]
  for(let i=0;i<64;i++){
-  ctx.save();ctx.translate(i%4*512,Math.floor(i/4)*128)
+  ctx.save();ctx.translate(i%8*512,Math.floor(i/8)*128)
   const [bg,fg]=i>=56?['#142c39','#dcfff6']:i>=48?['#047768','#fffbe3']:i>=40?['#101e30','#e9fcff']:i<=34&&i>=32?['#ffbc39','#111a26']:i===35?['#fcdb37','#081327']:i===36?['#112440','#f6f6f7']:themes[i%8]
   ctx.fillStyle=bg;ctx.fillRect(0,0,512,128);ctx.fillStyle=fg
   ctx.strokeStyle=fg;ctx.lineWidth=i>=48?4:2
@@ -29,6 +33,32 @@ export function makeSigns(){
   if(i>=56&&i<62){ctx.fillStyle='#f0454c';ctx.fillRect(9,108,494,10)}
   ctx.restore()
  }
+ const palettes=[
+  ['#276458','#ffedb5'],['#a92526','#ffe9ac'],['#e6e0c9','#14624b'],['#291737','#fcaad9'],
+  ['#182b53','#e4ddab'],['#78221e','#ffd16b'],['#fac151','#5b2b23'],['#164759','#efd5aa'],
+  ['#f5cc99','#822a18'],['#73372c','#ebd17a'],['#225d70','#d9e6cf'],['#372b5a','#ffd277'],
+  ['#3e154b','#ffeeae'],['#f8eac2','#652a24'],['#2c5482','#f9e1be'],['#9f1e36','#ffd5da']
+ ]
+ businesses.forEach(([name,subtitle,kind],i)=>{
+  const luxury=i>=48&&i<56,heritage=i<32
+  ctx.save();ctx.translate(i%8*512,1024+Math.floor(i/8)*128)
+  const [bg,fg]=luxury?['#18202d','#ffeada']:palettes[kind+((i>>3)%2)*8]
+  ctx.fillStyle=bg;ctx.fillRect(0,0,512,128)
+  ctx.fillStyle=ctx.strokeStyle=fg
+  if(heritage||i>=56){
+   ctx.lineWidth=2;ctx.strokeRect(7,7,498,114)
+   for(const x of [15,497])for(const y of [15,113])ctx.fillRect(x-4,y-4,8,8)
+  }else if(i<48){
+   for(const x of [29,483])for(let j=0;j<4;j++){
+    ctx.beginPath();ctx.ellipse(x,64,17,4,j*Math.PI/4,0,Math.PI*2);ctx.stroke()
+   }
+  }
+  ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.font='900 '+(heritage?66:68)+'px '+(heritage&&(i&8)?'"KaiTi", "STKaiti", serif':luxury?'Georgia, serif':'"Barlow Condensed","Microsoft YaHei",sans-serif')
+  ctx.fillText(heritage?Array.from(name).join(' '):name,256,50,heritage?428:395)
+  ctx.font='bold 23px "Space Grotesk",Arial,sans-serif';ctx.fillText(subtitle,256,99,443)
+  ctx.restore()
+ })
  const tex=new T.CanvasTexture(a);tex.anisotropy=4;return tex
 }
 export function noiseTexture(){
@@ -55,3 +85,9 @@ export function loadPosters(){
  const t=new T.TextureLoader().load(posters);t.anisotropy=4;return t
 }
 export function loadSky(){return new T.TextureLoader().load(cloudSky)}
+export function loadInteriors(){
+ const t=new T.TextureLoader().load(interiors);t.anisotropy=8;return t
+}
+export function loadMurals(){
+ const t=new T.TextureLoader().load(murals);t.anisotropy=8;return t
+}

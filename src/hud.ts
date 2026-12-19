@@ -7,6 +7,7 @@ import {stationsFM} from './audio'
 import {districtNames,water} from './world'
 import {cast,chapters,Line} from './content'
 import {City} from './scene'
+import {views,viewNear} from './postcards'
 export const el=<E extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id)! as E
 export const html=(id:string,text:string)=>{const e=el(id);if(e.dataset.value!==text){e.innerHTML=text;e.dataset.value=text}}
 export const show=(id:string,on:boolean)=>{const e=el(id);if(e.hidden===on)e.hidden=!on}
@@ -123,7 +124,8 @@ export class HUD{
   if(p.air)html('combo',round(p.jumpDistance)+' m　腾空')
   else if(g.driftTime>0)html('combo','漂移　'+round(g.drift)+'　×'+g.chain.toFixed(1))
   const prompt=g.interact
-  const tip=prompt?key('E')+prompt:foot&&g.parked.some(a=>dist(a,p)<6)?key('F')+'驾驶车辆':g.nearbyTape?'♫　附近有隐藏磁带':''
+  const viewpoint=g.inRun?-1:viewNear(p)
+  const tip=prompt?key('E')+prompt:foot&&g.parked.some(a=>dist(a,p)<6)?key('F')+'驾驶车辆':viewpoint>=0&&!g.profile.pictures[viewpoint]?key('P')+'取景 · '+views[viewpoint].name:g.nearbyTape?'♫　附近有隐藏磁带':''
   html('interact',tip);show('interact',!!tip)
   const count=j?.kind==='race'&&j.elapsed<.88
   show('countdown',!!count)

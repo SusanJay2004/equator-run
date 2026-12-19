@@ -8,6 +8,7 @@ import {cars,paint,modelsForSale} from './vehicles'
 import {districtNames,stations,World} from './world'
 import {Preferences} from './save'
 import {stationsFM} from './audio'
+import {views} from './postcards'
 
 export type Tab='atlas'|'jobs'|'collection'|'options'|'guide'|'network'
 const tabs:[Tab,string,Icon][]=[['atlas','城市地图','map'],['jobs','任务电台','radio'],['collection','夜航档案','trophy'],['options','设置','settings'],['guide','操作指南','book'],['network','联机','wave']]
@@ -86,19 +87,21 @@ export class Panels{
    this.map.reset(g);this.mapInfo();this.map.draw(g,true,0)
   }else{
    const c=el('cards');c.className=tab
+    delete c.dataset.value
    c.innerHTML=tab==='jobs'?this.jobs():tab==='collection'?this.collection():tab==='guide'?this.guide():tab==='network'?this.roomContent():this.options()
    c.scrollTop=0
   }
  }
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
-  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['tape','磁带'],['trap','测速']]
+  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['tape','磁带'],['trap','测速'],['view','取景']]
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
   '<div class="pinCard"><small>'+(a?'已选择地点':g.waypoint?'自定标记':nav?'当前目标':'自由漫游')+'</small><h3>'+(a?a.name:nav?nav.text:'在地图上点击一个地点')+'</h3>'+
    (nav?'<p>'+icon('compass',17)+' '+meters(g.remaining)+'　'+(g.p.mode==='boat'||g.p.mode==='heli'?'直线距离':'导航距离')+'</p>':'')+
-   (a?.kind==='trap'?'<p>个人纪录　'+g.profile.traps[a.id]+' km/h</p>':'')+'</div>'+
+    (a?.kind==='view'?'<p>'+views[a.id].subtitle+'<br>'+(g.profile.pictures[a.id]?'已收录 · 可重拍':'抵达后按 P 拍入相册')+'</p>':'')+
+    (a?.kind==='trap'?'<p>个人纪录　'+g.profile.traps[a.id]+' km/h</p>':'')+'</div>'+
    '<div class="stack">'+
     (a?.kind==='race'?button('race-'+a.id,'开始计时赛','flag','primary',g.inRun):'')+
     (a?.kind==='garage'?button('garage','进入车行','car','primary',g.inRun):'')+
@@ -125,6 +128,9 @@ export class Panels{
  private collection(){
   const g=this.g,a=g.profile
   return '<div class="statStrip">'+[[meters(a.distance),'总里程'],[a.top+' km/h','最高车速'],[round(a.jump)+' m','最远飞跃'],[String(a.escapes),'摆脱追捕'],[String(a.drift),'漂移纪录'],[Math.floor(a.time/60)+' min','在线时长']].map(([value,k])=>'<div><small>'+k+'</small><b>'+value+'</b></div>').join('')+'</div>'+
+   section('城市明信片　'+a.pictures.filter(Boolean).length+' / '+views.length,'POSTCARDS')+
+   '<div class="album">'+views.map((v,i)=>'<button data-action="view-'+i+'" class="postcard">'+(a.pictures[i]?'<img alt="'+v.name+'" src="'+a.pictures[i]+'">':icon('camera',25))+'<span><b>'+pad(i+1)+'　'+v.name+'</b><small>'+v.subtitle+'</small></span></button>').join('')+'</div>'+
+   '<p class="fine">点选取景地导航，到达后按 P 取景、空格收录。每处首拍奖励 S$ 200，集齐八张再加 S$ 1,200。重拍会替换相册缩略图。</p>'+
    section('城市成就　'+a.awards.length+' / '+challenges.length,'MILESTONES')+
    '<div class="awardGrid">'+challenges.map(([name,description],i)=>'<div class="award '+(a.awards.includes(i)?'done':'')+'">'+icon(a.awards.includes(i)?'trophy':'star',27)+'<div><b>'+name+'</b><small>'+description+'</small></div></div>').join('')+'</div>'+
    section('隐藏磁带　'+a.found.length+' / 18','LOST FREQUENCIES')+

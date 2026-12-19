@@ -1,8 +1,10 @@
 import {Batch,S,V,Ink,add,between,scale,sub,tone,unit} from './geometry'
 import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,sin,smooth,TAU} from './math'
 import {BAY,Block,Building,World,district,helipads,hotelX,island,stations,supertrees,water,wheel} from './world'
-import {Display,GROUND,SMALL} from './render'
+import {Display,GROUND,SMALL,DETAIL,FINE} from './render'
 import {Scenery} from './roads'
+import {brand} from './retail'
+import {murals} from './postcards'
 const white=0xe4ded3,black=0x1f2933,steel=0x697481,silver=0x9aa9b3,aqua=0x56e6ed,amber=0xffb263,red=0xfe3924,roof=0xb44932
 const stems=[0x5e4b3a,0x86735b,0x685345],leafColors=[0x529440,0x30724a,0x428550,0x395e3f,0x6f9a38,0x5d904c]
 const storefront=[0xc4ddc6,0xe0ab68,0xefc6cb,0xd4d0b3,0x7ad0c3,0xd5a562,0xe68d76,0xb8d8d3,0xeac682]
@@ -51,17 +53,15 @@ export function buildDistricts(world:World,sc:Scenery){
   for(const b of world.buildings){
    if(b.style==='landmark'||abs(b.x-x)>w/2+.1||abs(b.z-z)>d/2+.1)continue
    const rnd=new RNG(b.seed)
-   if(b.style==='shophouse')shop(base,mid,near,b,rnd)
+   if(b.style==='shophouse')shop(base,mid,near,b,rnd,sc,zone==='india',world)
    else if(b.style==='container')cargo(base,mid,b,rnd)
    else if(b.style==='shed')hangar(base,mid,b)
-   else tower(base,mid,near,b,rnd)
+   else tower(base,mid,near,b,rnd,sc)
   }
   if((zone==='chinatown'||zone==='india')&&!park)lanterns(mid,block,zone==='chinatown')
-  sc.attach(base,0,1640,x,z);sc.attach(mid,SMALL,555,x,z);sc.attach(near,SMALL,259,x,z);sc.attach(ground,GROUND,750,x,z)
+  sc.attach(base,0,1640,x,z);sc.attach(mid,DETAIL,415,x,z);sc.attach(near,FINE,212,x,z);sc.attach(ground,GROUND,750,x,z)
  }
- const bay=new Batch(),decor=new Batch()
- skyline(bay,decor)
- sc.attach(bay);sc.attach(decor,SMALL,1060,260,-70)
+ skyline(sc)
  const port=new Batch()
  for(const z of [352,544,737])crane(port,-931,z)
  for(let i=0;i<9;i++)ship(port,-720+i*210,1157+130*sin(i*6.17),i*.53)
@@ -69,8 +69,23 @@ export function buildDistricts(world:World,sc:Scenery){
  airport(port)
  sc.attach(port,0,2010,60,150)
  shoreline(world,sc)
+ const walls=new Batch()
+ murals.forEach((p,i)=>{
+  const u=i%2*.5,v=1-floor(i/2)*.5
+  walls.place(p.x,0,p.z,p.yaw,()=>{
+   walls.box(0,p.y,.028,14.6,9.58,.05,0x595c53)
+   walls.panel(0,p.y,-.01,14.4,9.48,0,white,S.mural,[u+.003,v-.497,u+.497,v-.003])
+   for(const s of [-1,1]){
+    walls.box(s*5,9.92,-.48,.12,.15,1.12,steel)
+    walls.box(s*5,9.88,-1.05,2.4,.16,.32,black)
+    walls.box(s*5,9.77,-1.06,2.26,.05,.25,0xffefd7,S.lamp)
+    sc.glow(offset(p,p.yaw,1,s*3.6),12,0xffe3b4,.61)
+   }
+  })
+ })
+ sc.attach(walls,SMALL)
 }
-function tower(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG){
+function tower(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG,sc:Scenery){
  const {x,z,w,d,h,style}=p
  const flat=style==='hdb',mall=style==='mall',big=h>100
  const type=flat?S.hdb:style==='hotel'?S.condo:mall?S.glass:S.office
@@ -124,46 +139,61 @@ function tower(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG){
  for(const side of [0,1,2,3]){
   const angle=side*Math.PI/2,span=side%2?d:w
   const q=offset(p,angle,(side%2?w:d)/2+.26)
+  const store=mall?112+r.int(8):40+p.seed%8
+  sc.glow(offset(q,angle,2.3),14,flat?0xbbdbff:trim,.7)
   mid.place(q.x,0,q.z,angle,()=>{
    mid.box(0,lobby-.9,0,span,.22,1.4,flat?white:trim,flat?0:S.strip)
    if(!flat){
     mid.box(0,4.68,-1.21,12,.34,3.04,black)
     mid.box(0,4.6,-2.67,12,.1,.1,amber,S.lamp)
-    mid.label(0,5.86,-.24,min(14,span*.64),2,0,r.int(16))
+    mid.label(0,5.86,-.24,min(14,span*.64),2,0,store)
    }
   })
   near.place(q.x,0,q.z,angle,()=>{
+   near.window(0,2.18,-.14,flat?5.94:10.22,3.96,0,flat?2:mall?brand(store)[2]:7)
    for(const sign of [-1,1]){
-    near.box(sign*1.3,2,0,2.42,3.9,.25,0x1c3341,S.window)
-    near.box(sign*.24,1.8,-.19,.076,1.33,.11,silver,S.chrome)
+    for(const x0 of [.044,1.79,flat?2.96:5.16])near.box(sign*x0,2.16,-.19,.1,4.06,.13,silver,S.chrome)
+    near.box(sign*.24,1.8,-.29,.076,1.33,.11,silver,S.chrome)
     if(!flat){
      near.box(sign*7,.55,-1.72,2.7,.85,1.4,steel)
      near.oval(sign*7,1.29,-1.72,1.53,.7,.97,0x397139,S.foliage,6,3,true)
+     if(mall&&span>34){
+      const id=112+r.int(8)
+      near.window(sign*span*.31,2.04,-.21,span*.295,3.65,0,brand(id)[2])
+      near.label(sign*span*.31,4.69,-.23,min(9,span*.245),1.38,0,id)
+      near.box(sign*span*.31,3.99,-.48,span*.31,.13,.82,edge)
+     }
     }
    }
   })
  }
 }
-function shop(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG){
+function shop(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG,sc:Scenery,india:boolean,world:World){
  const {x,z,h,side}=p,w=side%2?p.d:p.w,d=20,angle=side*Math.PI/2
- const col=r.pick(storefront),ac=r.pick(shutters),sign=r.int(16),trim=r.pick([0xf2e0ce,0xffe9b8,0xe7e0d0])
+ const col=r.pick(storefront),ac=r.pick(shutters),sign=india?96+r.int(16):64+r.int(32),trim=r.pick([0xf2e0ce,0xffe9b8,0xe7e0d0])
+ const tile=brand(sign)[2],light=[0xffc781,0xff8553,0xa5e7ff,0xf45ab4,0xf99b54,0xffb440,0xffce92,0xc6ecff][tile]
+ const accent=india?r.pick([0x8d2687,0x117c93,0xe07e25,0xb9305b]):r.pick([0x9b3926,0x2e7568,0x334e68,0xb37f35])
+ sc.glow(offset(p,angle,13.9),12.6,light,.54)
+ sc.glow(offset(p,angle,18.3),11.5,light,.24)
  base.place(x,0,z,angle,()=>{
   base.box(0,h/2,0,w,h,d,col,S.wall,0,false)
   base.box(0,h+.09,0,w+.18,.44,d+.36,trim)
   base.tri([-w*.5,h+.27,-10],[w*.5,h+.27,-10],[0,h+2.15,-10],col,0)
-  for(const s of [-1,1])base.quad([s*w*.54,h+.3,-10.5],[s*w*.54,h+.3,10.5],[0,h+2.25,10.5],[0,h+2.25,-10.5],roof,0)
+  for(const s of [-1,1])base.quad([s*w*.52,h+.3,-10.5],[s*w*.52,h+.3,10.5],[0,h+2.25,10.5],[0,h+2.25,-10.5],roof,S.tileRoof,[0,0,21,w*.53])
  })
  mid.place(x,0,z,angle,()=>{
-  mid.box(0,2.34,-10.11,w-.58,4.39,.23,0x2f4141,S.glass)
+  mid.box(0,2.34,-10.11,w-.58,4.39,.23,0x635141,S.brick)
+  mid.window(0,1.82,-10.26,w*.774,3.08,0,tile)
   mid.box(0,4.72,-11.22,w+.14,.45,2.99,ac)
-  mid.label(0,3.78,-12.78,w-.5,1.75,0,sign)
+  mid.box(0,4.11,-12.75,w-.72,1.83,.21,0x382d23)
+  mid.label(0,4.11,-12.87,w-1.01,1.7,0,sign)
   for(let j=0;j<3;j++){
    if(6.84+j*3.5>h-1.25)break
    const y=6.94+j*3.5
    for(let i=-1;i<=1;i++){
     const dx=w*.294*i
     mid.box(dx,y,-10.13,w*.235,2.68,.29,trim)
-    mid.box(dx,y,-10.37,w*.19,2.35,.19,ac)
+    mid.box(dx,y,-10.37,w*.19,2.35,.19,ac,S.shutter)
     mid.box(dx,y,-10.5,w*.105,2.12,.1,0x344553,S.window)
    }
    mid.box(0,y-1.49,-10.34,w,.26,.85,trim)
@@ -171,22 +201,65 @@ function shop(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG){
   for(const s of [-1,1]){
    mid.box(s*(w*.5-.26),2.54,-12.18,.515,4.91,.52,trim)
    mid.box(s*(w*.5-.26),h*.5,-10.28,.5,h,.46,trim)
+   const a=angle+s*Math.PI/2,end=offset(p,a,w*.5+.45)
+   if(!world.inside(end,.1)&&!murals.some(v=>dist2(end,v)<16)){
+    mid.place(s*w*.5,0,0,s*Math.PI/2,()=>{
+     mid.box(0,1.26,-.037,19.86,2.33,.093,ac,S.brick)
+     mid.box(0,2.44,-.12,19.99,.14,.27,trim)
+     mid.box(0,h-.14,-.15,20.36,.42,.38,ac)
+     for(const k of [-1,1]){
+      mid.cyl(k*8.56,h*.5,-.118,.102,h,steel,0,5)
+      mid.box(k*5,5.3,-.18,2.68,3,.24,trim)
+      mid.box(k*5,5.31,-.36,2.3,2.75,.2,ac,S.shutter)
+     }
+     mid.poster(0,5.16,-.17,4.42,4.42,0,p.seed%6)
+    })
+   }
   }
  })
  near.place(x,0,z,angle,()=>{
+  near.tile(0,.178,-12.4,w-.035,4.64,ac,S.tiles)
+  const stripe=r.chance(.64)
+  if(stripe){
+   near.quad([-w*.46,3.28,-12.96],[w*.46,3.28,-12.96],[w*.46,2.62,-14.45],[-w*.46,2.62,-14.45],accent,S.canopy,[0,0,w*.92,1.72])
+   near.panel(0,2.5,-14.45,w*.92,.25,0,accent,S.canopy,[0,0,w*.92,.25])
+  }
+  near.box(0,3.16,-12.76,w*.83,.047,.086,light,S.lamp)
+  near.box(0,.25,-10.38,w*.79,.25,.43,trim)
   for(const s of [-1,1]){
    near.box(s*(w*.5-.26),.62,-12.18,.78,1.16,.74,ac)
-   near.box(s*w*.26,1.52,-10.35,3.4,2.43,.27,0x365460,S.window)
-   near.box(s*w*.26,2.72,-10.79,3.43,.079,.084,0xffd68b,S.lamp)
+   for(const k of [1.27,w*.382])near.box(s*k,1.76,-10.39,.107,3.12,.2,tile===0?ac:black)
+   near.box(s*w*.241,2.82,-10.42,w*.28,.096,.18,accent)
+   near.box(s*w*.241,2.94,-10.79,w*.26,.079,.084,light,S.lamp)
    near.box(s*w*.29,5.55,-10.55,2.6,.08,.42,trim)
+   if(!india&&r.chance(.66)){
+    const xx=s*w*.39
+    near.cyl(xx,2.84,-12,.272,.46,0xed3826,S.strip,8,.318)
+    near.cyl(xx,2.6,-12,.168,.069,amber,S.lamp,6)
+    near.cyl(xx,2.46,-12,.051,.213,0xffaa22,S.strip,4)
+    near.cyl(xx,3.34,-12,.02,.65,black,0,4)
+   }
   }
-  near.box(0,1.64,-10.34,2.03,3.11,.26,ac)
-  near.box(0,1.79,-10.485,1.64,2.46,.061,0x4c6269,S.window)
-  near.box(.71,1.42,-10.58,.076,.88,.08,amber,S.chrome)
-  near.poster(w*.285,1.66,-10.51,1.87,1.87,0,sign%6)
-  for(let i=0;i<6;i++)near.box(0,6.08+i*.324,-10.614,1.47,.042,.17,ac)
+  if(tile===2||tile===3||tile===4||tile===5||tile===7){
+   near.box(0,1.73,-10.37,.048,3.07,.1,black)
+   for(const s of [-1,1])near.box(.17*s,1.42,-10.56,.05,.84,.074,amber,S.chrome)
+  }
+  near.poster(w*.434,1.72,-10.36,w*.074,1.27,0,sign%6)
+  near.box(-w*.431,1.61,-10.57,w*.064,2.35,.46,ac,S.shutter)
+  near.box(0,5.32,-10.49,w,.135,.41,accent)
+  for(const t of [-1,0,1]){
+   near.box(t*w*.294,7.12,-10.58,.055,2.24,.068,ac)
+   near.box(t*w*.294,7.41,-10.58,w*.111,.063,.068,ac)
+  }
+  if(tile===0||tile===6||tile===1){
+   const tx=w*.28
+   near.cyl(tx,.93,-12.52,.591,.086,0xf2deba,0,10)
+   near.cyl(tx,.54,-12.52,.084,.78,steel,0,6)
+   for(const k of [-1,1])near.cyl(tx+k*.91,.409,-12.59,.21,.48,accent,0,6,.184)
+   near.cyl(tx+.16,1.066,-12.36,.09,.18,red,0,5)
+  }
   near.box(w*.293,5.92,-10.56,1.45,.82,.72,0xbfc1b7,S.grate)
-  if(r.chance(.52)){
+  if(r.chance(.42)){
    near.box(-3.5,5.83,-11.64,.17,.17,2.82,black)
    near.box(-3.5,5.77,-12.94,.24,2.56,2.1,ac)
    for(const s of [-1,1])near.poster(-3.5+s*.137,5.77,-12.94,1.96,2.36,s*Math.PI/2,r.int(6))
@@ -271,7 +344,12 @@ function shelter(b:Batch,r:RNG){
  b.poster(2.15,1.91,.137,2.51,2.67,0,r.int(6))
  bench(b,-1.4,-.4,0)
 }
-function skyline(b:Batch,d:Batch){
+function skyline(sc:Scenery){
+ let b=new Batch(),d=new Batch()
+ function finish(x:number,z:number){
+  sc.attach(b,0,1980,x,z);sc.attach(d,DETAIL,823,x,z)
+  b=new Batch();d=new Batch()
+ }
  const r=new RNG(77665)
  for(let i=0;i<hotelX.length;i++){
   const x=hotelX[i]
@@ -305,6 +383,7 @@ function skyline(b:Batch,d:Batch){
  }
  b.cyl(451,183,-192,18,7,0x647787,S.glass,24)
  b.cyl(451,187,-192,22,1,0xffd48f,S.strip,24)
+ finish(356,-192)
  // White lotus at the water's edge.
  b.cyl(43,5,-48,14,10,0xdad0c5,0,28,18)
  b.cyl(43,9.85,-48,17,2,0x4999bc,S.glass,28,18)
@@ -321,6 +400,7 @@ function skyline(b:Batch,d:Batch){
   }
  }
  // Giant observation wheel and its truss.
+ finish(43,-48)
  b.place(wheel.x,0,wheel.z,.37,()=>{
   for(const s of [-1,1]){
    b.beam([s*31,0,14],[0,80,6],2.21,white)
@@ -335,6 +415,7 @@ function skyline(b:Batch,d:Batch){
   b.tube([0,80,-7],[0,80,7],4.06,0x9cd4ff,S.strip,18)
   b.box(0,6,0,58,12,15,0x5a8491,S.glass)
  })
+ finish(wheel.x,wheel.z)
  supertrees.forEach((p,i)=>{
   const h=i===3?55:r.range(30,47)
   const c=[0xf67697,0xaa7aff,0x5eecee,0xe662ff][i%4]
@@ -361,6 +442,7 @@ function skyline(b:Batch,d:Batch){
   }
  })
  // Glowing twin conservatories.
+ finish(785,-189)
  for(const s of [-1,1]){
   b.oval(918+s*35,1,5,32,29,59,0x7db2bd,S.window,24,10)
   for(let k=-5;k<=5;k++){
@@ -368,6 +450,7 @@ function skyline(b:Batch,d:Batch){
    b.ring([918+s*35,1,5+59*f],32*r,.43,0xdef9ec,S.strip,18,true,0,Math.PI,.91)
   }
  }
+ finish(918,5)
 }
 function crane(b:Batch,x:number,z:number){
  for(const dx of [-22,22])for(const dz of [-12,12])b.beam([x+dx,0,z+dz],[x+dx,46,z+dz],2.8,0xb74b30)

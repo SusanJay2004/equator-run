@@ -1,11 +1,11 @@
 import * as T from 'three'
 import {abs,clamp,cos,lerp,max,min,sin,smooth,TAU} from './math'
-import {loadPosters,loadSky,makeSigns,noiseTexture} from './textures'
+import {loadPosters,loadSky,makeSigns,noiseTexture,loadInteriors,loadMurals} from './textures'
 import {bloomFragment,cityFragment,cityVertex,postFragment,quadVertex,skyFragment,skyVertex} from './shaders'
 import {color} from './geometry'
 import {Driver,paint} from './vehicles'
 
-export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5
+export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5,DETAIL=6,FINE=7
 export type Lighting={time:number;hour:number;rain:number;wet:number;flash:number;damage:number;alert:number;boost:number;braking:number;filter:number}
 export type Quality=0|1|2
 const v3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
@@ -52,13 +52,14 @@ export class Display{
    uTime:{value:0},uDay:{value:.5},uDusk:{value:1},uWet:{value:.45},uRain:{value:0},uFlash:{value:0},
    uSun:{value:v3()},uLight:{value:v3()},uZenith:{value:v3()},uHorizon:{value:v3()},uFog:{value:1},
    uCar:{value:v3()},uHeading:{value:v3()},uBrake:{value:0},uBoost:{value:0},uAlert:{value:0},uPaint:{value:tint(paint[0])},
-   uAds:{value:loadPosters()},uClouds:{value:loadSky()},uSigns:{value:makeSigns()},uNoise:{value:noiseTexture()},
+   uAds:{value:loadPosters()},uClouds:{value:loadSky()},uSigns:{value:makeSigns()},uNoise:{value:noiseTexture()},uInside:{value:loadInteriors()},
+   uMurals:{value:loadMurals()},
    uShadows:{value:0},uShadowTex:{value:null},uShadowVP:{value:this.shadowVP},
    uMirrorVP:{value:this.mirrorVP},uMirror:{value:null},uMirrorOn:{value:0},uMirrorPass:{value:0}
   }
   this.mat=new T.ShaderMaterial({vertexShader:cityVertex,fragmentShader:cityFragment,side:T.DoubleSide,uniforms:u})
-  this.sky=new T.Mesh(new T.SphereGeometry(8,28,16),new T.ShaderMaterial({vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,depthTest:false,uniforms:u}))
-  this.sky.frustumCulled=false;this.sky.renderOrder=-100;this.sky.layers.set(SKY);this.scene.add(this.sky)
+  this.sky=new T.Mesh(new T.SphereGeometry(8,28,16),new T.ShaderMaterial({vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,depthTest:true,uniforms:u}))
+  this.sky.frustumCulled=false;this.sky.renderOrder=100;this.sky.layers.set(SKY);this.scene.add(this.sky)
   this.output=full(postFragment,{source:{value:this.color.texture},bloom:{value:this.glow.texture},resolution:{value:this.screenSize},
    time:u.uTime,rain:u.uRain,strength:{value:.28},damage:{value:0},speed:{value:0},grade:{value:0}})
   this.bloomPass=full(bloomFragment,{source:{value:null},stride:{value:new T.Vector2()},threshold:{value:.9}})
@@ -77,7 +78,7 @@ export class Display{
   const down=quality===2?4:6
   this.glow.setSize(Math.ceil(w/down),Math.ceil(h/down));this.blur.setSize(this.glow.width,this.glow.height)
   this.reflections.setSize(Math.ceil(w/(quality===2?2.1:3.4)),Math.ceil(h/(quality===2?2.1:3.4)))
-  const shadowSize=quality===2?2048:1024
+  const shadowSize=quality===2?1536:1024
   this.shadow.setSize(shadowSize,shadowSize)
  }
  private lighting(p:Driver,state:Lighting){
@@ -103,6 +104,8 @@ export class Display{
   const u=this.uniforms,cam=this.sunCam,r=this.renderer,scene=this.scene
   u.uShadows.value=this.quality===0?0:1
   if(!this.quality)return
+  if(this.quality===2)cam.layers.enable(DETAIL)
+  else cam.layers.disable(DETAIL)
   const dir=this.tmp.copy(u.uSun.value)
   dir.y=max(.54,dir.y);dir.normalize()
   const center=this.look.set(Math.round(p.x*2)/2,Math.round(p.y),Math.round(p.z*2)/2)
@@ -117,7 +120,7 @@ export class Display{
   u.uMirrorOn.value=this.quality>0&&cam.position.y>h+.05?1:0
   if(u.uMirrorOn.value===0)return
   mirror.copy(cam);mirror.layers.set(0);mirror.layers.enable(SKY)
-  if(this.quality===2)mirror.layers.enable(SMALL)
+  if(this.quality===2){mirror.layers.enable(SMALL);mirror.layers.enable(DETAIL)}
   mirror.position.y=2*h-cam.position.y
   cam.getWorldDirection(this.look);this.look.y*=-1
   mirror.up.copy(cam.up);mirror.lookAt(this.look.add(mirror.position));mirror.updateMatrixWorld()

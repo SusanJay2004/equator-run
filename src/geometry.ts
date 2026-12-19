@@ -10,7 +10,8 @@ export const S={
  neon:13,lamp:14,rear:15,front:16,blue:17,red:18,
  poster:19,sign:20,screen:21,mark:22,foliage:23,wall:24,
  signalA:25,signalB:26,brake:27,guide:28,shade:29,plate:30,
- skin:31,cloth:32,strip:33,eye:34,tram:35,chevron:36,led:37,grate:38,frond:39
+ skin:31,cloth:32,strip:33,eye:34,tram:35,chevron:36,led:37,grate:38,frond:39,
+ shop:40,canopy:41,tiles:42,shutter:43,brick:44,tileRoof:45,mural:46
 } as const
 export const add=(a:V,b:V):V=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
 export const sub=(a:V,b:V):V=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
@@ -91,6 +92,9 @@ export class Batch {
  label(x:number,y:number,z:number,w:number,h:number,yaw:number,i:number,glowing=true){
   this.panel(x,y,z,w,h,yaw,white,glowing?S.sign:S.plate,signUV(i))
  }
+ window(x:number,y:number,z:number,w:number,h:number,yaw:number,tile:number){
+  this.panel(x,y,z,w,h,yaw,(tile%8)<<16,S.shop)
+ }
  beam(a:V,b:V,w:number,c:Ink,s=0,h=w){
   const dir=unit(sub(b,a)),v=unit(cross(abs(dir[1])>.99?[0,0,1]:up,dir))
   const u=unit(cross(dir,v)),x=scale(v,w/2),y=scale(u,h/2)
@@ -137,4 +141,4 @@ export class Batch {
  }
  mesh(material:T.Material){return new T.Mesh(this.geometry(),material)}
 }
-export const signUV=(i:number):UV=>[i%4/4+.0008,1-(Math.floor(i/4)+1)/16+.001,(i%4+1)/4-.0008,1-Math.floor(i/4)/16-.001]
+export const signUV=(i:number):UV=>[i%8/8+.0008,1-(Math.floor(i/8)+1)/16+.001,(i%8+1)/8-.0008,1-Math.floor(i/8)/16-.001]
