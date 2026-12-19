@@ -1,0 +1,279 @@
+import * as T from 'three'
+import {abs,along,at,clamp,cos,decay,dist,dist2,floor,heading,lerp,max,min,mix,mod,offset,P,Pose,RNG,sin,smooth,TAU,turn,wrap} from './math'
+import {Batch,S,V,Ink,color} from './geometry'
+import {docks,garages,helipads,ramps,stations,water,World} from './world'
+import {Game} from './game'
+import {tapes} from './content'
+import {Display,FX} from './render'
+import {place} from './actors'
+import {carShell} from './models'
+
+class Sprites{
+ geo=new T.BufferGeometry()
+ pos:T.BufferAttribute
+ data:T.BufferAttribute
+ rgba:T.BufferAttribute
+ count=0
+ obj:T.Points
+ mat:T.ShaderMaterial
+ constructor(public d:Display,additive:boolean,public max=1024){
+  this.pos=new T.BufferAttribute(new Float32Array(max*3),3).setUsage(T.DynamicDrawUsage)
+  this.data=new T.BufferAttribute(new Float32Array(max*2),2).setUsage(T.DynamicDrawUsage)
+  this.rgba=new T.BufferAttribute(new Float32Array(max*4),4).setUsage(T.DynamicDrawUsage)
+  this.geo.setAttribute('position',this.pos);this.geo.setAttribute('props',this.data);this.geo.setAttribute('rgba',this.rgba)
+  this.mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:additive?T.AdditiveBlending:T.NormalBlending,
+   uniforms:{screen:{value:900}},
+   vertexShader:`attribute vec2 props;attribute vec4 rgba;uniform float screen;varying vec4 tint;varying float shape;
+    void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(props.x*screen/max(0.01,-p.z),1.,255.);tint=rgba;shape=props.y;}`,
+   fragmentShader:`varying vec4 tint;varying float shape;
+    void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;float a=1.-smoothstep(.02,1.,d);
+     if(shape<.5){a=exp(-5.*d*d)*.7+exp(-22.*d*d)*.35;}
+     else if(shape>1.5){a=exp(-d*d*6.)*.48+exp(-24.*abs(q.y))*(1.-smoothstep(0.,.5,abs(q.x)));}
+     gl_FragColor=vec4(tint.rgb,a*tint.a);}`
+  })
+  this.obj=new T.Points(this.geo,this.mat);this.obj.frustumCulled=false;this.obj.layers.set(FX);this.obj.renderOrder=12;d.scene.add(this.obj)
+ }
+ put(x:number,y:number,z:number,r:number,c:Ink,alpha:number,shape=0){
+  if(this.count>=this.max)return
+  const i=this.count++,[red,g,b]=color(c)
+  this.pos.setXYZ(i,x,y,z);this.data.setXY(i,r,shape);this.rgba.setXYZW(i,red,g,b,alpha)
+ }
+ upload(){
+  this.geo.setDrawRange(0,this.count)
+  this.mat.uniforms.screen.value=this.d.canvas.height
+  this.pos.needsUpdate=this.rgba.needsUpdate=this.data.needsUpdate=true;this.count=0
+ }
+}
+type Puff={x:number;y:number;z:number;vx:number;vy:number;vz:number;size:number;life:number;initial:number;c:number;alpha:number;glow:boolean}
+export class Effects{
+ flames:Sprites;smoke:Sprites
+ particles:Puff[]=[]
+ private rng=new RNG(8501)
+ private rain:T.LineSegments
+ private tyre:T.LineSegments
+ private tyreData:T.BufferAttribute
+ private tyreIndex=0
+ private last:P[]=[]
+ private prevDamage=0
+ private ghost:T.Mesh
+ private markers:T.InstancedMesh
+ private gate:T.Group
+ private arrow:T.Mesh
+ private tapes:T.Mesh[]=[]
+ private guide:T.InstancedMesh
+ private time=0
+ private lights:V[]=[]
+ private lastX=1e6;private lastZ=1e6
+ private poles:V[]=[]
+ constructor(public d:Display,public w:World){
+  this.flames=new Sprites(d,true);this.smoke=new Sprites(d,false,384)
+  const b=new Batch()
+  b.box(0,0,0,1.14,.74,.158,0xffae42,S.strip)
+  for(const s of [-1,1]){
+   b.box(0,0,s*.086,.98,.45,.024,0x1a2e39)
+   for(const x of [-.27,.27])b.tube([x,.018,s*.09],[x,.018,s*.107],.109,0xc6fff1,S.neon,10)
+   b.box(0,.29,s*.095,1.035,.073,.043,0xff5343,S.lamp)
+  }
+  const tape=b.mesh(d.mat)
+  for(const a of tapes){
+   const obj=tape.clone();obj.layers.set(FX);obj.position.set(a.x,a.sea?-.48:w.ground(a)+1.31,a.z)
+   this.tapes.push(obj);d.scene.add(obj)
+  }
+  const m=new Batch()
+  m.ring([0,0,0],3.6,.18,0x18d3c9,S.guide,30)
+  m.ring([0,0,0],3.82,.061,0x9ee7d5,S.guide,30)
+  this.markers=new T.InstancedMesh(m.geometry(),d.mat,38)
+  this.markers.layers.set(FX);this.markers.frustumCulled=false;d.scene.add(this.markers)
+  const gate=this.gate=new T.Group()
+  const a=new Batch()
+  for(const s of [-1,1]){
+   a.box(s*7.6,1.77,0,.178,3.51,.2,0xffad36,S.neon)
+   a.box(s*7.6,3.53,0,.23,.54,.23,0xffefab,S.neon)
+   for(let i=0;i<3;i++)a.beam([s*7.56,i*.61+.67,0],[s*7.08,i*.61+.47,0],.138,0xffb32c,S.neon)
+  }
+  a.box(0,.065,0,15.3,.064,.21,0xffb635,S.guide)
+  const frame=a.mesh(d.mat);gate.add(frame)
+  const curtain=new T.Mesh(new T.PlaneGeometry(15.2,3.82),new T.ShaderMaterial({
+   vertexShader:`varying vec2 t;void main(){t=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec2 t;void main(){float a=pow(1.-t.y,3.)*.31+pow(abs(t.x-.5)*2.,7.)*(1.-t.y)*.36;gl_FragColor=vec4(1.,.46,.045,a);}`,
+   side:T.DoubleSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false
+  }))
+  curtain.position.y=1.93;gate.add(curtain)
+  const ar=new Batch()
+  for(const s of [-1,1]){
+   ar.beam([s*1.26,.75,0],[0,-.178,0],.25,0xffae27,S.neon)
+   ar.beam([s*.93,1.08,0],[0,.394,0],.12,0xffedbd,S.guide)
+  }
+  this.arrow=ar.mesh(d.mat);gate.add(this.arrow)
+  gate.traverse(o=>o.layers.set(FX));d.scene.add(gate)
+  const chevron=new Batch()
+  for(const sign of [-1,1])chevron.quad([sign*.57,0,.16],[sign*.57,0,.47],[0,0,.054],[0,0,-.32],0xffcf69,S.guide)
+  this.guide=new T.InstancedMesh(chevron.geometry(),d.mat,38)
+  this.guide.frustumCulled=false;this.guide.layers.set(FX);d.scene.add(this.guide)
+  this.ghost=new T.Mesh(carShell(0,0x2ffcef,false).geometry(),new T.MeshBasicMaterial({color:0x24dfda,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide,forceSinglePass:true}))
+  this.ghost.layers.set(FX);d.scene.add(this.ghost)
+  const g=new T.BufferGeometry(),base=new T.BufferAttribute(new Float32Array(2700*6),3)
+  for(let i=0;i<2700;i++){
+   const x=this.rng.range(-29,29),y=this.rng.range(-14,14),z=this.rng.range(-29,29)
+   base.setXYZ(i*2,x,y,z);base.setXYZ(i*2+1,x,y,z)
+  }
+  g.setAttribute('position',base)
+  this.rain=new T.LineSegments(g,new T.ShaderMaterial({uniforms:{time:{value:0},weight:{value:0}},
+   vertexShader:`uniform float time,weight; varying float a;void main(){
+   vec3 p=position+vec3(time*3.2,-time*28.,time*2.1);
+   p=mod(p-cameraPosition+vec3(29.,14.,29.),vec3(58.,28.,58.))-vec3(29.,14.,29.);
+   p+=float(gl_VertexID%2)*vec3(.097,-.86,.061);
+   a=weight*(1.-smoothstep(14.,29.,length(p)))*.42;
+   gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+p,1.);}`,
+   fragmentShader:`varying float a;void main(){gl_FragColor=vec4(.64,.82,1.,a);}`,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+  this.rain.frustumCulled=false;this.rain.layers.set(FX);d.scene.add(this.rain)
+  const tracks=new T.BufferGeometry()
+  this.tyreData=new T.BufferAttribute(new Float32Array(1800*6),3).setUsage(T.DynamicDrawUsage)
+  tracks.setAttribute('position',this.tyreData)
+  this.tyre=new T.LineSegments(tracks,new T.LineBasicMaterial({color:0x080b11,opacity:.45,transparent:true,depthWrite:false}))
+  this.tyre.frustumCulled=false;this.tyre.layers.set(FX);d.scene.add(this.tyre)
+  for(const e of w.road.edges){
+   if(e.kind===2)continue
+   for(let s=29;s<e.length-16;s+=30)for(const i of [-1,1]){
+    const q=offset(e.a,e.yaw,s,i*(e.kind?7:8.66))
+    this.poles.push([q.x,w.ground(q)+9.55,q.z])
+   }
+  }
+ }
+ hide(){
+  this.markers.count=this.guide.count=0
+  this.gate.visible=this.rain.visible=this.tyre.visible=this.ghost.visible=false
+  this.flames.obj.visible=this.smoke.obj.visible=false
+  for(const m of this.tapes)m.visible=false
+ }
+ update(g:Game,dt:number,photo=false){
+  this.tyre.visible=this.flames.obj.visible=this.smoke.obj.visible=true
+  const p=g.p,t=g.t
+  const darkness=1-this.d.uniforms.uDay.value*.86
+  this.time=t
+  this.rain.visible=g.rain>.06
+  const shader=this.rain.material as T.ShaderMaterial
+  shader.uniforms.time.value=t;shader.uniforms.weight.value=g.rain
+  this.rain.geometry.setDrawRange(0,2*floor(2700*g.rain))
+  if(this.ghost.visible=!!g.ghost)place(this.ghost,g.ghost!)
+  const cam=this.d.camera.position
+  const factor=clamp(dt*42,.2,2.3)
+  if((cam.x-this.lastX)**2+(cam.z-this.lastZ)**2>34*34){
+   this.lastX=cam.x;this.lastZ=cam.z
+   this.lights=this.poles.filter(q=>(q[0]-cam.x)**2+(q[2]-cam.z)**2<228**2)
+  }
+  for(const [x,y,z] of this.lights)this.flames.put(x,y-.16,z,7,0xffca83,.41*darkness,2)
+  const car=p.mode==='car',boat=p.mode==='boat',heli=p.mode==='heli'
+  if(car&&!p.air){
+   const curr:P[]=[]
+   for(const side of [-1,1]){
+    const q=offset(p,p.yaw,-1.48,side*.87)
+    curr.push(q)
+    if(p.skid>.26){
+     if(dt&&this.rng.chance(factor*.78))this.puff(q,p.y+.28,.78,0xb9c4cc,.41,false)
+     const last=this.last[side<0?0:1]
+     if(last&&dist(last,q)<5){
+      for(let i=0;i<4;i++){
+       const a=offset(q,p.yaw,0,(i-1.5)*.047),b=offset(last,p.yaw,0,(i-1.5)*.047)
+       this.tyreData.setXYZ(this.tyreIndex++%3600,a.x,p.y+.08,a.z)
+       this.tyreData.setXYZ(this.tyreIndex++%3600,b.x,p.y+.08,b.z)
+      }
+      this.tyreData.needsUpdate=true
+     }
+    }else if(g.wet>.48&&p.kmh>70&&dt&&this.rng.chance(.47*factor))this.puff(q,p.y+.12,.43,0xb0cede,.25,false)
+    const tail=offset(p,p.yaw,-2.43,.648*side)
+    this.flames.put(tail.x,p.y+.883,tail.z,1.67,0xff1f0a,.38+.61*g.braking,2)
+    if(p.boosting)for(let i=0;i<5;i++){
+     const a=offset(tail,p.yaw,-.19*i)
+     this.flames.put(a.x,p.y+.31,a.z,.85-i*.12,i<2?0xc1fafa:0x22a5ff,.92-i*.13,0)
+    }
+   }
+   this.last=curr
+  }else this.last=[]
+  if(boat&&abs(p.speed)>1)for(const s of [-1,1]){
+   for(let i=0;i<2;i++){
+    const q=offset(p,p.yaw,-2.1-i*1.44,s*1.17)
+    if(dt)this.puff(q,-1.45,1.58,0xccf5ff,.79,false,true)
+   }
+  }
+  if(heli&&p.y<7&&dt)for(let i=0;i<3;i++)this.puff(offset(p,this.rng.range(0,TAU),3.5),.41,1.41,0xccbfa3,.34,false)
+  if(g.damage>this.prevDamage+.12)for(let i=0;i<20;i++)this.puff(offset(p,p.yaw,1.87,this.rng.range(-1,1)),p.y+.6,.13,0xffa037,.97,true)
+  this.prevDamage=g.damage
+  if(p.durability<35&&car&&dt&&this.rng.chance(.67*factor))this.puff(offset(p,p.yaw,1.37),p.y+1,.68,0x4a4951,.72,false)
+  for(const a of [...g.traffic.vehicles,...g.traffic.police]){
+   if(('visible' in a&&!a.visible)||dist2(a,cam)>180**2)continue
+   for(const s of [-1,1]){
+    const f=offset(a,a.yaw,2.42,s*.72),b=offset(a,a.yaw,-2.48,s*.71)
+    this.flames.put(f.x,a.y+.72,f.z,3.15,0xffecd2,darkness*.76,2)
+    this.flames.put(b.x,a.y+.77,b.z,2.03,0xff2107,darkness*.67,2)
+    if(a.model===6&&sin(g.t*17)*s>0){
+     const q=offset(a,a.yaw,0,s*.47)
+     this.flames.put(q.x,a.y+1.94,q.z,8.2,s<0?0xff2147:0x287aff,.99,2)
+    }
+   }
+  }
+  this.particles=this.particles.filter(q=>q.life>0)
+  for(const q of this.particles){
+   q.life-=dt;q.x+=dt*q.vx;q.z+=dt*q.vz;q.y+=dt*q.vy
+   const f=q.life/q.initial
+   if(q.glow)q.vy-=dt*13
+   const stream=q.glow?this.flames:this.smoke
+   stream.put(q.x,q.y,q.z,q.size*(2.26-1.62*f),q.c,q.alpha*f,q.glow?0:1)
+  }
+  this.nav(g,photo)
+  this.flames.upload();this.smoke.upload()
+ }
+ private nav(g:Game,photo:boolean){
+  const p=g.p,o=g.current,cam=this.d.camera.position
+  const mat=new T.Matrix4(),t=g.t
+  this.guide.count=this.markers.count=0
+  this.gate.visible=!!o&&!photo
+  if(!photo&&o){
+   const gate=this.gate
+   gate.position.set(o.x,o.alt|| (p.mode==='boat'?-1.59:this.w.ground(o)+.06),o.z)
+   const airborne=p.mode==='heli'
+   gate.rotation.y=-heading(p,o)
+   gate.scale.setScalar(o.radius<8?.38:airborne?3.9:p.mode==='boat'?1.64:1)
+   this.arrow.position.y=5.73+sin(t*3.2)*.42
+   const scale=clamp(dist(p,o)/90,1,3)
+   this.arrow.scale.setScalar(scale)
+   for(const s of [-1,1]){
+    const q=offset(o,heading(p,o),0,7.58*s*gate.scale.x)
+    this.flames.put(q.x,gate.position.y+3.6*gate.scale.x,q.z,7*gate.scale.x,0xffbb43,.7)
+   }
+   if(g.prefs.assist&&!airborne&&g.gps.length>1){
+    const d=g.remaining
+    for(let i=0;i<35;i++){
+     const s=7+i*7.5+mod(t*4.5,7.5)
+     if(s>d-2)break
+     const q=along(g.gps,s),q2=along(g.gps,s+3),a=heading(q,q2)
+     const loc=p.mode==='car'&&s>11&&d-s>16?offset(q,a,0,-2.4):q
+     const h=p.mode==='boat'?-1.46:this.w.ground(loc)+.112
+     mat.makeRotationY(-a).setPosition(loc.x,h,loc.z)
+     this.guide.setMatrixAt(this.guide.count++,mat)
+    }
+   }
+  }
+  if(!photo){
+   for(const q of [...garages,...docks.map(a=>a.land),...stations,...helipads]){
+    if(dist2(cam,q)>156**2)continue
+    mat.makeTranslation(q.x,this.w.ground(q)+.118,q.z)
+    this.markers.setMatrixAt(this.markers.count++,mat)
+   }
+  }
+  this.markers.instanceMatrix.needsUpdate=this.guide.instanceMatrix.needsUpdate=true
+  this.tapes.forEach((m,i)=>{
+   const q=tapes[i]
+   m.visible=!photo&&!g.profile.found.includes(i)&&dist2(cam,q)<147**2
+   if(m.visible){
+    m.rotation.y=t*1.43;m.rotation.z=.12*sin(t*1.7)
+    m.position.y=(q.sea?-.48:this.w.ground(q)+1.31)+.166*sin(t*2.88)
+    this.flames.put(q.x,m.position.y,q.z,4.6,0xffc741,.36)
+   }
+  })
+ }
+ private puff(p:P,y:number,size:number,c:number,alpha:number,glow:boolean,splash=false){
+  const speed=glow?6:splash?4:1.7,life=this.rng.range(.52,1.15)
+  this.particles.push({...p,y,vx:this.rng.range(-speed,speed),vz:this.rng.range(-speed,speed),vy:this.rng.range(.12,speed),size,life,initial:life,c,alpha,glow})
+ }
+}

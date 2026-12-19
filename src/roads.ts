@@ -1,0 +1,278 @@
+import * as T from 'three'
+import {Batch,S,V,Ink,add,between,signUV} from './geometry'
+import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,sin,smooth,TAU} from './math'
+import {BAY,Edge,Node,X,Z,World,docks,garages,height,helipads,island,ramps,roadPose,stations,trapSites,water,wheel} from './world'
+import {Display,GROUND,SMALL} from './render'
+
+const ice=0xb8ffff,orange=0xffb25f,metal=0x84919c,steel=0x596574,black=0x242837,white=0xf5e7d3,amber=0xfeb933,red=0xff4538
+type Sector=P&{mesh:T.Mesh,range:number}
+export class Scenery{
+ sectors:Sector[]=[]
+ constructor(public display:Display){}
+ attach(b:Batch,layer=0,range=Infinity,x=0,z=0){
+  if(!b.count)return
+  const m=b.mesh(this.display.mat);m.layers.set(layer);m.matrixAutoUpdate=false
+  this.display.scene.add(m)
+  if(isFinite(range))this.sectors.push({mesh:m,x,z,range})
+  return m
+ }
+ update(p:P){
+  const f=[.65,.84,1][this.display.quality]
+  for(const s of this.sectors)s.mesh.visible=dist2(s,p)<(s.range*f)**2
+ }
+}
+export function buildRoads(world:World,sc:Scenery){
+ const ground=new Batch(),coast=new Batch()
+ ground.tile(0,-1.73,0,6600,6600,0x175074,S.sea)
+ const slab=(x:number,z:number,w:number,d:number)=>{
+  ground.tile(x+w/2,-.038,z+d/2,w,d,0x9da5a4,S.concrete)
+  coast.box(x+w/2,-1.66,z+d/2,w,3.17,d,0x7b7971,S.wall,0,false)
+ }
+ const l=island.left,r=island.right,t=island.top,b=island.bottom
+ slab(l,t,r-l,BAY.top-t);slab(l,BAY.top,BAY.left-l,BAY.bottom-BAY.top)
+ slab(BAY.right,BAY.top,r-BAY.right,122-BAY.top)
+ slab(BAY.right,245,r-BAY.right,BAY.bottom-245)
+ slab(l,BAY.bottom,r-l,b-BAY.bottom)
+ // Stone stepped waterfront, with small openings at the jetties.
+ for(const [x,z,x2,z2] of [[-148,-83,-148,438],[-148,-83,583,-83],[-148,438,583,438],[583,-83,583,122],[583,245,583,438],[583,122,r,122],[583,245,r,245],[l,t,l,b],[r,t,r,122],[r,245,r,b],[l,t,r,t],[l,b,r,b]]){
+  const len=dist(at(x,z),at(x2,z2)),n=Math.ceil(len/9)
+  for(let j=0;j<n;j++){
+   const a=mix(at(x,z),at(x2,z2),j/n),q=mix(at(x,z),at(x2,z2),(j+1)/n)
+   if(docks.some(d=>dist(mix(a,q,.5),d.land)<20)||world.road.nearest(a,true).d<13||world.road.nearest(q,true).d<13)continue
+   coast.beam([a.x,.27,a.z],[q.x,.27,q.z],.48,0xddd3c4,S.matte,.62)
+   coast.beam([a.x,.65,a.z],[q.x,.65,q.z],.08,j%4?0xfcc986:0x59cfd0,S.strip)
+   coast.box(a.x,.55,a.z,.25,.96,.25,steel)
+  }
+ }
+ for(const d of docks){
+  const p=mix(d.land,d.sea,.55)
+  coast.place(p.x,0,p.z,d.yaw,()=>{
+   coast.box(0,-.55,0,10,.72,16,0x694434)
+   for(let i=0;i<25;i++)coast.box(0,-.119,i*.64-7.7,10,.12,.607,0xb18763)
+   for(const s of [-1,1])for(const z of [-7,0,7]){
+    coast.cyl(4.5*s,-.83,z,.23,3.9,0x664537,S.matte,7)
+    coast.cyl(4.5*s,.91,z,.255,.31,orange,S.lamp,7)
+   }
+   coast.box(0,3.36,6.8,9.6,2,.28,black)
+   coast.label(0,3.36,6.96,9.3,1.84,Math.PI,62)
+   for(const dx of [-4.57,4.57])coast.box(dx,1.52,6.8,.19,3.53,.25,steel)
+  })
+ }
+ sc.attach(ground,GROUND);sc.attach(coast)
+ const net=world.road
+ const batches=new Map<string,{surface:Batch,props:Batch,lines:Batch,small:Batch,x:number,z:number}>()
+ function sector(p:P){
+  const x=floor((p.x+150)/300)*300,z=floor((p.z+150)/300)*300,key=x+' '+z
+  if(!batches.has(key))batches.set(key,{surface:new Batch(),props:new Batch(),lines:new Batch(),small:new Batch(),x,z})
+  return batches.get(key)!
+ }
+ let accum=0
+ for(const e of net.edges){
+  const {surface,props,lines,small}=sector(mix(e.a,e.b,.5)),len=e.length,express=e.kind===2,bay=e.kind===1
+  const dir=e.yaw
+  const interval=e.kind===0?len:e.kind===1?5:e.kind===2?10:6
+  const n=Math.ceil(len/interval)
+  function point(u:number,side:number,above=0):V{
+   const p=offset(mix(e.a,e.b,u),dir,0,side)
+   return [p.x,height(e,u)+above,p.z]
+  }
+  const strip=(b:Batch,t:number,t2:number,a:number,w:number,ink:Ink,above:number,s:number)=>{
+   b.quad(point(t,a,above),point(t,a+w,above),point(t2,a+w,above),point(t2,a,above),ink,s,[a+10,t*len,a+w+10,t2*len])
+  }
+  const trim0=e.a.links.some(v=>v.kind===2)&&e.a.links.length===2?0:10
+  const trim1=e.b.links.some(v=>v.kind===2)&&e.b.links.length===2?0:10
+  for(let j=0;j<n;j++){
+   const t=j/n,t2=(j+1)/n,over=express?.84/len:0
+   strip(surface,t-over,t2+over,-10,20,0x414654,.009,S.road)
+   const left=max(t,trim0/len),right=min(t2,1-trim1/len)
+   if(left>=right)continue
+   if(e.kind){
+    props.beam(point(left,0,-.64),point(right,0,-.64),20.38,0x6d7382,S.wall,1.14)
+    if((bay&&j%8===4)||(express&&j===1&&e.from%.034<.015)||e.kind===3&&j%9===4){
+     const q=point(t,0),h=q[1]+3.3
+     props.box(q[0],q[1]-h/2-.82,q[2],3.36,h,4,0x8c97a4,0,dir)
+     props.box(q[0],q[1]-1.94,q[2],16,1.62,4.1,0x94a2ae,0,dir)
+    }
+   }
+   for(const s of [-1,1]){
+    strip(lines,left,right,s*9.36-.065,.13,amber,.034,S.mark)
+    strip(lines,left,right,s*9.64-.065,.13,amber,.034,S.mark)
+    strip(lines,left,right,s*.12-.065,.13,white,.032,S.mark)
+    if(e.kind){
+     props.beam(point(left,s*9.92,.33),point(right,s*9.92,.33),.5,0xa5adb5,S.matte,.82)
+     props.beam(point(left,s*9.94,.9),point(right,s*9.94,.9),.14,steel)
+     props.beam(point(left,s*9.648,.57),point(right,s*9.648,.57),.07,bay?0x79f9ff:orange,S.strip,.092)
+     const a=point(left,s*9.91,.87)
+     small.box(...a,.21,.48,.21,steel)
+     small.box(a[0],a[1]+.24,a[2],.22,.116,.22,bay?0x41d8ff:amber,S.lamp)
+    }
+   }
+  }
+  for(let z=trim0+1;z<len-trim1;z+=7.8){
+   for(const s of [-1,1])strip(lines,z/len,min(z+3.8,len-trim1)/len,s*4.8-.09,.18,white,.038,S.mark)
+   const p=point(z/len,0,.054)
+   small.box(...p,.125,.038,.22,0xffc475,S.strip,dir)
+  }
+  if(express){
+   if(e.from===0)accum=0
+   const u=(30-accum)/len
+   if(u<1)for(const s of [-1,1])lamp(small,point(u,s*9.9),dir,s,1)
+   accum=(accum+len)%30
+  }else{
+   for(let d=29;d<len-16;d+=30)for(const s of [-1,1]){
+    const p=point(d/len,s*(e.kind?9.85:11.5))
+    lamp(small,p,dir,s,e.kind?1:0)
+   }
+  }
+  if(bay)bayBridge(props,small,e,point)
+  if(express&&((e.from<.56&&e.to>.56)||(e.from<.62&&e.to>.62))){
+   const a=point(.5,-10),b=point(.5,10)
+   props.beam(a,add(b,[0,41,0]),1.2,0xdedada,0,1.74)
+   props.beam(b,add(b,[0,41,0]),1.2,0xdedada,0,1.74)
+   for(let k=-4;k<=4;k++)if(k)props.beam(add(b,[0,40-abs(k),0]),point(.5+k*10/len,9,.9),.107,0xfba665,S.strip)
+  }
+  if(e.kind===0&&len>155&&Math.abs(e.a.x+e.b.z+63)%5<1.8){
+   const p=point(.53,0)
+   small.place(...p,dir,()=>gantry(small,[48+abs(floor(e.a.x/10))%8,48+abs(floor(e.b.z/13))%8]))
+  }
+ }
+ for(const n of net.nodes){
+  if(n.links.length===2&&n.links.every(e=>e.kind===2))continue
+  const {surface,small,lines}=sector(n)
+  surface.tile(n.x,.017,n.z,20.12,20.12,0x434853,S.road)
+  if(!n.signal)continue
+  for(const e of n.links){
+   const dir=heading(n,e.a===n?e.b:e.a)
+   lines.place(n.x,.044,n.z,dir,()=>{
+    for(let i=-7;i<=7;i++)lines.tile(i*1.22,0,-12.4,.62,3.35,white,S.mark)
+    lines.tile(4.8,0,-15.3,9,.29,white,S.mark)
+    for(const a of [2.42,7.12]){
+     lines.tile(a,0,-23,.26,4.64,white,S.mark)
+     for(const s of [-1,1])lines.tile(a+s*.44,0,-21.74,.25,1.91,white,S.mark,-s*.5)
+    }
+   })
+   small.place(n.x,0,n.z,dir,()=>signalPost(small,n,abs(cos(dir))>.66))
+  }
+ }
+ for(const {surface,props,lines,small,x,z} of batches.values()){
+  sc.attach(surface,GROUND,1360,x,z);sc.attach(props,0,1390,x,z);sc.attach(lines,GROUND,815,x,z);sc.attach(small,SMALL,620,x,z)
+ }
+ const detail=new Batch()
+ for(const a of ramps)detail.place(a.x,0,a.z,a.yaw,()=>{
+  detail.quad([-3,0,7],[3,0,7],[3,2.94,-7],[-3,2.94,-7],0xff9a22,S.chevron,[0,0,6,14])
+  detail.box(0,1.4,-6.9,6,2.83,.25,black)
+  for(const i of [-1,1]){
+   detail.tri([3*i,0,7],[3*i,0,-7],[3*i,2.94,-7],0x2b303c,0)
+   detail.beam([3*i,0,7],[3*i,3,-7],.135,ice,S.neon)
+  }
+ })
+ for(const p of garages)detail.place(p.x,0,p.z+12.9,Math.PI,()=>{
+  detail.box(0,4.4,0,9,2.4,.48,black)
+  detail.label(0,4.4,-.255,8.7,2.15,0,63)
+  detail.label(0,4.4,.255,8.7,2.15,Math.PI,63)
+  for(const x of [-4.24,4.24]){
+   detail.box(x,2,0,.22,4,.24,metal)
+   detail.box(x,1.94,.16,.11,2.5,.11,0xff714b,S.neon)
+  }
+ })
+ for(const p of trapSites)detail.place(p.x,0,p.z,world.road.nearest(p).e.yaw,()=>{
+  for(const s of [-1,1]){
+   detail.box(s*10.6,2.4,0,.2,4.8,.2,steel)
+   detail.box(s*10.6,4.48,0,.9,1.1,.85,amber)
+   detail.box(s*10.6,4.48,0,.63,.41,.9,black)
+   detail.box(s*10.6,4.72,0,.18,.14,.94,red,S.lamp)
+  }
+ })
+ for(const p of helipads){
+  detail.cyl(p.x,.2,p.z,17,.34,0x505e67,S.matte,48)
+  detail.ring([p.x,.396,p.z],13,.32,0xffca57,S.strip,48)
+  detail.tile(p.x,.42,p.z,7,1.5,white,S.mark)
+  for(const s of [-1,1])detail.tile(p.x+s*3.53,.42,p.z,1.6,11,white,S.mark)
+  for(let i=0;i<16;i++)detail.cyl(p.x+15*sin(i*TAU/16),.5,p.z+15*cos(i*TAU/16),.18,.2,ice,S.neon,5)
+ }
+ sc.attach(detail)
+ metro(sc)
+}
+
+function lamp(b:Batch,p:V,dir:number,s:number,bridge:number){
+ b.place(...p,dir,()=>{
+  b.box(0,4.55,0,.141,9.1,.141,steel)
+  b.box(0,.49,0,.28,1.04,.28,0x434659)
+  b.beam([0,8.79,0],[-2.4*s,9.67,0],.144,metal)
+  b.box(-2.84*s,9.67,0,1.54,.178,.48,black)
+  b.box(-2.84*s,9.55,0,1.46,.072,.44,bridge?0xffe7c7:0xffc37a,S.lamp)
+  if(bridge)b.box(-.109*s,5.26,0,.069,2.7,.146,0x66d8ff,S.strip)
+ })
+}
+function signalPost(b:Batch,n:Node,ns:boolean){
+ const x=10.72
+ b.box(x,2.16,-10.78,.14,4.32,.14,steel)
+ b.box(x,4.25,-10.78,.67,1.94,.42,black)
+ const offset=(n.x+1200)*.012+(n.z+960)*.007
+ for(let i=0;i<3;i++){
+  const y=3.68+.56*i
+  b.panel(x,y,-11.002,.39,.39,0,[0x4affab,0xffae32,0xff3a27][i],ns?S.signalA:S.signalB,[offset,i,offset,i])
+ }
+}
+function gantry(b:Batch,signs:number[]){
+ for(const i of [-1,1])b.box(i*10.8,3.9,0,.27,8,.32,steel)
+ b.box(0,7.82,0,22,.33,.38,metal)
+ for(const s of [-1,1]){
+  b.box(s*5,7.5,0,9.5,2.67,.31,0x184438)
+  b.label(s*5,7.5,.21,9.35,2.53,Math.PI,s<0?signs[0]:signs[1],false)
+  b.label(s*5,7.5,-.21,9.35,2.53,0,s<0?signs[1]:signs[0],false)
+  b.box(s*5,8.98,.5,6,.083,.135,0xffffbf,S.lamp)
+ }
+}
+function bayBridge(b:Batch,q:Batch,e:Edge,pt:(u:number,x:number,y?:number)=>V){
+ for(const s of [-1,1]){
+  for(const mid of [.27,.72]){
+   const arch=(u:number)=>pt(mid+(u-.5)*.27,s*(11.55-3.72*sin(u*Math.PI)),.65+32*sin(Math.PI*u))
+   for(let i=0;i<36;i++){
+    const a=arch(i/36),d=arch((i+1)/36)
+    b.beam(a,d,.88,0xdbe2e1,0,1.12)
+    b.beam(add(a,[-.48*s,.45,-.48*s]),add(d,[-.48*s,.45,-.48*s]),.145,s<0?0xfe8761:0x65efff,S.neon)
+    if(i%2===0&&i>0)b.beam(a,pt(mid+(i/36-.5)*.27,10.19*s,1),.067,0xd3d1bd)
+   }
+   for(const u of [.33,.5,.67])if(s===1)b.beam(arch(u),pt(mid+(u-.5)*.27,-(11.55-3.72*sin(u*Math.PI)),.65+32*sin(Math.PI*u)),.34,0xa8bcc8)
+  }
+ }
+ for(const t of [.383,.87]){
+  const p=pt(t,0,0)
+  q.place(...p,e.yaw,()=>gantry(q,[48,50]))
+ }
+}
+function metro(sc:Scenery){
+ const b=new Batch()
+ for(const z of [-290,670]){
+  for(const s of [-1,1]){
+   b.box(61,14.14,z+s*2.25,1964,1.23,4.38,0x8e95a5)
+   b.box(61,14.8,z+s*4.4,1964,.34,.18,0xd4d7cf)
+   b.box(61,14.25,z+s*4.52,1964,.095,.082,s>0?0xff9753:ice,S.strip)
+   for(const q of [-1,1])b.box(61,14.86,z+s*2.25+q*.78,1964,.16,.13,black)
+  }
+  for(let j=1;j<X.length;j++)for(const f of [.22,.5,.78]){
+   const x=lerp(X[j-1],X[j],f)
+   b.box(x,6.78,z,1.13,13.64,1.09,0x979a9e)
+   b.box(x,13.06,z,1.76,.98,8.36,0x7e8d9d)
+  }
+ }
+ stations.forEach((p,i)=>{
+  const z=p.z>0?670:-290
+  b.box(p.x,13.47,z,68,1.56,19,0x8c97a2)
+  b.box(p.x,22,z,73,.68,22,0xb4c0c1)
+  for(const s of [-1,1]){
+   b.box(p.x,21.54,z+s*10.9,73,.31,.22,0x37d4e2,S.strip)
+   for(let j=-3;j<=3;j++){
+    b.box(p.x+j*10,18,z+s*8,.31,8,.28,steel)
+    b.box(p.x+j*10,21.43,z+s*7.9,7.3,.1,.22,white,S.lamp)
+   }
+  }
+  b.box(p.x,3.8,p.z,8.6,2.06,.37,black)
+  for(const s of [-1,1]){
+   b.box(p.x+s*3.95,1.7,p.z,.26,3.4,.25,steel)
+   b.label(p.x,3.8,p.z+s*.2,8.48,2,s>0?Math.PI:0,56+i)
+  }
+ })
+ sc.attach(b)
+}

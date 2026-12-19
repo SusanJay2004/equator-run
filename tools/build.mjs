@@ -14,7 +14,7 @@ const ctx=serve?await context(config):null
 const read=path=>readFile(path,'utf8')
 async function compile(){
  const [bundle,html,css,licenses]=await Promise.all([
-   ctx?ctx.rebuild():build(config),read('src/shell.html'),read('src/ui.css'),
+   ctx?ctx.rebuild():build(config),read('src/shell.html'),Promise.all(['ui','hud','menu'].map(a=>read('src/'+a+'.css'))).then(a=>a.join('\n')),
    Promise.all(['three','@fontsource/barlow-condensed','@fontsource/space-grotesk'].map(async p=>p+'\n'+await read('node_modules/'+p+'/LICENSE')))
  ])
  let sheet=css

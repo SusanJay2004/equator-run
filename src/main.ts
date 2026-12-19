@@ -1,0 +1,479 @@
+import {City} from './scene'
+import {World} from './world'
+import {Game,JobId,Panel} from './game'
+import {Storage,cleanProfile,readProfile,Profile} from './save'
+import {Director,Rewind,filters} from './director'
+import {Panels,Tab,button} from './panels'
+import {HUD,el,html,show} from './hud'
+import {Soundscape,stationsFM} from './audio'
+import {Controls} from './input'
+import {tapeLines,tapes} from './content'
+import {abs,clamp,clock,cos,lerp,max,min,round,sin} from './math'
+import {Quality} from './render'
+import {icon} from './icons'
+
+type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'
+type Dialog=Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'
+const query=new URLSearchParams(location.search)
+const waitPaint=()=>new Promise<void>(res=>requestAnimationFrame(()=>requestAnimationFrame(()=>res())))
+function failure(e:unknown){
+ const message=e instanceof Error?e.message:String(e)
+ const fault=el('fault')
+ if(!fault)return
+ fault.textContent='赤道夜航遇到了问题\n\n'+message+'\n\n请用支持 WebGL 2 的浏览器重新打开，并检查硬件加速设置。'
+ show('fault',true)
+}
+window.addEventListener('error',event=>{if(event.error)failure(event.error)})
+window.addEventListener('unhandledrejection',event=>failure(event.reason))
+class Application{
+ storage=new Storage()
+ prefs=this.storage.options()
+ initial=this.storage.load()
+ world=new World()
+ g=new Game(this.world,this.initial||cleanProfile(),this.prefs)
+ ui=new Panels(this.g,this.prefs)
+ hud=new HUD(this.ui.map)
+ audio=new Soundscape(this.prefs)
+ controls:Controls
+ city?:City
+ director?:Director
+ rewind=new Rewind()
+ state:State='title'
+ modal?:Dialog
+ imported?:Profile
+ autoQuality:Quality=2
+ snap=true;touch=false;fps=0;frames=0;time=0
+ private startTime=performance.now()
+ private last=performance.now()
+ private tick=0
+ private lastMode=''
+ private panelBeforeGarage:State='play'
+ private frameCounter=0
+ private lowFrames=0
+ private highFrames=0
+ private perf=false
+ private started=false
+ private mutedSave=false
+ private lastMap=0
+ private cameraDirty=false
+ private pauseGuard=0
+ constructor(){
+  this.controls=new Controls(k=>this.hotkey(k),(dx,dy)=>this.drag(dx,dy),delta=>{
+   if(this.state==='photo')this.director?.zoom(delta)
+  })
+  this.ui.title(!!this.initial)
+  document.addEventListener('click',e=>{
+   const b=(e.target as HTMLElement).closest<HTMLElement>('[data-action]')
+   if(!b||b.hasAttribute('disabled'))return
+   this.audio.unlock()
+   this.audio.cue('click')
+   b.blur()
+   this.action(b.dataset.action!)
+  })
+  document.addEventListener('input',e=>{
+   const a=e.target as HTMLInputElement
+   if(!a.dataset.setting)return
+   this.setting(a.dataset.setting,a)
+  })
+  el<HTMLInputElement>('import').addEventListener('change',async e=>{
+   const a=e.target as HTMLInputElement,file=a.files?.[0]
+   if(!file)return
+   try{
+    if(file.size>5_000_000)throw Error('存档过大')
+    this.imported=readProfile(await file.text());this.dialog('importOK')
+   }catch{this.dialog('importFail')}
+   a.value=''
+  })
+  window.addEventListener('resize',()=>{
+   this.city?.display.resize();this.syncTouch()
+   if(this.state==='menu'&&this.ui.tab==='atlas')this.ui.map.draw(this.g,true,0)
+  })
+  document.addEventListener('visibilitychange',()=>{
+   if(document.hidden){this.sleep();this.audio.ctx?.suspend().catch(()=>{})}
+   else{this.last=performance.now();this.audio.ctx?.resume().catch(()=>{})}
+  })
+  window.addEventListener('blur',()=>{if(this.state==='play'&&performance.now()>this.pauseGuard)this.sleep()})
+  window.addEventListener('pagehide',()=>this.persist())
+  el('title').addEventListener('pointermove',e=>{
+   if(e.pointerType==='mouse'&&this.state==='title')el('art').style.translate=((e.clientX/innerWidth-.5)*-12)+'px '+((e.clientY/innerHeight-.5)*-9)+'px'
+  })
+  el('city').addEventListener('webglcontextlost',e=>{e.preventDefault();this.persist();failure('显卡上下文已丢失。刷新页面可恢复上一次存档。')})
+  this.syncTouch();this.switchState('title')
+  requestAnimationFrame(this.frame)
+  if(__DEV__){
+   const app=this
+   ;(window as any).lab={app,w:this.world,get c(){return app.city},get p(){return app.g.p},get traffic(){return app.g.traffic},get g(){return app.g},frames:()=>this.frames,
+     start:(kind:string)=>this.start(kind),update:(dt:number)=>this.play(dt),warp:(x:number,z:number,yaw:number)=>{app.g.p.move({x,z,yaw,y:app.world.ground({x,z})});this.snap=true},
+     act:(s:string)=>this.action(s),menu:(s:Tab)=>this.menu(s)}
+   if(query.has('demo'))this.start(query.get('demo')||'story')
+  }
+ }
+ syncTouch(){
+  this.touch=this.prefs.touch||matchMedia('(pointer:coarse)').matches
+  document.body.classList.toggle('touching',this.touch)
+  show('controls',this.state==='play'&&this.touch)
+ }
+ private persist(){
+  if(!this.started)return
+  this.g.profile.hour=this.g.hour
+  const ok=this.storage.save(this.g.profile)
+  if(ok)this.hud.saved(this.g)
+  else if(!this.mutedSave){
+   this.mutedSave=true
+   if(this.state==='play')this.dialog('noSave')
+  }
+  this.g.autoSave=false
+ }
+ private sleep(){
+  this.controls.clear()
+  this.persist()
+  if(this.state==='play')this.menu('atlas')
+ }
+ private switchState(next:State){
+  this.controls.clear()
+  const old=this.state;this.state=next
+  if(old==='garage'&&next!=='garage')this.director?.leave()
+  if(old==='photo'||old==='garage')this.snap=true
+  show('title',next==='title'||!this.started&&next==='menu'||!this.started&&next==='modal')
+  show('loading',next==='loading');show('hud',next==='play'&&this.prefs.hud)
+  show('controls',next==='play'&&this.touch);show('menu',next==='menu')
+  show('modal',next==='modal');show('garage',next==='garage')
+  show('photo',next==='photo'&&!this.director?.hidden)
+  el('city').style.cursor=next==='play'?'grab':next==='photo'||next==='garage'?'move':'auto'
+  this.last=performance.now();this.tick=0
+ }
+ private async loading(step:number,text:string){
+  el('loadfill').style.width=step+'%';el('loadProgress').textContent=text+'　'+step+'%'
+  await waitPaint()
+ }
+ private quality(){
+  if(!this.city)return
+  const d=this.city.display
+  this.autoQuality=this.prefs.quality===3?(this.touch?1:2):this.prefs.quality as Quality
+  d.resize(this.autoQuality,1)
+  this.lowFrames=this.highFrames=0
+ }
+ private async start(kind:string){
+  if(this.state==='loading')return
+  this.switchState('loading')
+  try{
+   await this.loading(12,'正在连接赤道电台')
+   await document.fonts.ready
+   if(!this.city){
+    await this.loading(32,'搭建海湾、车流和街区')
+    this.city=new City(el<HTMLCanvasElement>('city'),this.world);this.director=new Director(this.city,this.ui)
+   }
+   this.quality()
+   await this.loading(72,'校准灯光和路面反射')
+   const p=this.g.profile
+   p.story=kind==='story'&&!!this.g.chapter
+   const hour=this.g.hour
+   this.g=new Game(this.world,p,this.prefs)
+   this.g.hour=hour
+   this.ui.g=this.g
+   this.rewind.clear();this.hud.reset(this.g);this.started=true
+   this.g.intro();this.g.save()
+   const g=this.g
+   this.city.draw(g.p,g.traffic,g.parked,g.state,.016,true,false,g)
+   await this.loading(97,'准备出发')
+   this.snap=true;this.switchState('play')
+   this.process();this.persist()
+   if(kind==='challenges')this.menu('jobs')
+   this.pauseGuard=performance.now()+900
+  }catch(e){this.switchState('title');failure(e)}
+ }
+ private menu(tab:Tab='atlas'){
+  if(this.state==='loading')return
+  if(this.state==='title')this.ui.fromTitle=true
+  else if(this.state==='play'||this.state==='garage'||this.state==='photo')this.ui.fromTitle=false
+  if(this.ui.fromTitle&&!['guide','options'].includes(tab))tab='options'
+  this.switchState('menu');this.ui.drawTab(tab)
+ }
+ private dialog(panel:Dialog){
+  this.modal=panel
+  this.switchState('modal')
+  this.ui.modal(panel)
+ }
+ private resume(){
+  if(this.state==='modal'&&this.modal==='choice')return
+  if(this.state==='modal'&&this.modal==='retry'){this.g.setStory(false)}
+  if(this.state==='menu'&&this.ui.fromTitle||!this.started){this.home();return}
+  this.ui.fromTitle=false;this.g.pausedFor=null;this.modal=undefined
+  this.switchState('play')
+ }
+ private home(){
+  this.persist()
+  this.ui.title(this.started||!!this.initial)
+  this.ui.fromTitle=false
+  this.switchState('title')
+ }
+ private photo(){
+  if(!this.director)return
+  this.director.open(this.g);this.switchState('photo')
+ }
+ private garage(){
+  if(!this.city||!this.director)return
+  const g=this.g
+  if(g.inRun||g.p.mode==='boat'||g.p.mode==='heli'){
+   const msg='请在陆地上结束挑战或追逐后再进入车库'
+   if(this.state==='menu')this.ui.info(msg);else g.notice(msg)
+   return
+  }
+  this.panelBeforeGarage=this.state
+  this.ui.setupCar();this.switchState('garage')
+ }
+ private radio(){
+  this.prefs.radio=(this.prefs.radio+1)%stationsFM.length
+  this.hud.radioChange(this.g);this.storage.setOptions(this.prefs);this.audio.cue('click')
+ }
+ private action(a:string){
+  if(this.state==='loading')return
+  const [id,raw]=a.split('-'),n=Number(raw)
+  const g=this.g,ui=this.ui,d=this.director
+  if(a==='story'||a==='free'||a==='challenges'){this.start(a);return}
+  if(a==='mute'){
+   this.audio.muted=!this.audio.muted
+   const b=el('topButtons').querySelector<HTMLElement>('[data-action="mute"]')!
+   b.innerHTML=icon(this.audio.muted?'mute':'sound')
+   if(this.state==='play')g.notice(this.audio.muted?'已静音':'声音已恢复')
+   if(this.state==='menu')ui.info(this.audio.muted?'已静音':'声音已恢复')
+   return
+  }
+  if(a==='full'){
+   this.pauseGuard=performance.now()+1000
+   const promise=document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.()
+   promise?.catch(()=>{g.notice('浏览器未允许全屏','可使用 F11')});return
+  }
+  if(a==='options'){this.menu('options');return}
+  if(a==='resume'||a==='photoBack'){this.resume();return}
+  if(a==='home'){this.home();return}
+  if(id==='tab'){ui.drawTab(raw as Tab);return}
+  if(a==='menu'||a==='atlas'){this.menu('atlas');return}
+  if(a==='jobs'||a==='collection'){g.pausedFor=null;this.menu(a);return}
+  if(a==='garage'){this.garage();return}
+  if(a==='garageBack'){
+   g.pausedFor=null
+   if(this.panelBeforeGarage==='menu')this.menu(ui.tab)
+   else this.resume()
+   return
+  }
+  if(id==='model'){ui.changeModel(n);return}
+  if(id==='paint'){ui.paint=n;ui.garage();return}
+  if(a==='tuneUp'||a==='tuneDown'){ui.tune=clamp(ui.tune+(a==='tuneUp'?1:-1),g.profile.tune[ui.car],3);ui.garage();return}
+  if(a==='buy'){
+   if(g.service(ui.car,ui.paint,ui.tune)){this.rewind.clear();this.resume();this.process()}
+   return
+  }
+  if(a==='photo'){this.photo();return}
+  if(d){
+   if(a==='snap'){this.audio.cue('snap');d.capture(g);return}
+   if(a==='near'||a==='far'){d.zoom(a==='near'?-180:180);return}
+   if(a==='filter'){d.filter=(d.filter+1)%filters.length;d.info();return}
+   if(a==='sky'){d.weather=(d.weather+1)%4;d.info();return}
+  }
+  if(a==='export'){
+   g.profile.hour=g.hour
+   const blob=new Blob([JSON.stringify(g.profile)],{type:'application/json'})
+   const url=URL.createObjectURL(blob)
+   const b=document.createElement('a');b.download='equator-run-save.json';b.href=url;b.click()
+   setTimeout(()=>URL.revokeObjectURL(url),1200);ui.info('存档已导出');return
+  }
+  if(a==='import'){el('import').click();return}
+  if(a==='loadOK'&&this.imported){
+   this.initial=this.imported;this.storage.save(this.imported)
+   this.g=new Game(this.world,this.imported,this.prefs);ui.g=this.g;this.imported=undefined;this.home();return
+  }
+  if(a==='zoomIn'||a==='zoomOut'){ui.map.zoomBy(a==='zoomIn'?1.3:1/1.3);return}
+  if(a==='center'){ui.map.focus(g.p);return}
+  if(a==='fit'){ui.map.reset(g);ui.mapInfo();return}
+  if(id==='filter'){ui.map.filter=raw;ui.mapInfo();return}
+  if(a==='unpin'){g.routeTo(null);ui.map.selection=null;ui.mapInfo();return}
+  if(a==='warp'&&g.waypoint){if(g.arrive(g.waypoint))this.resume();return}
+  if(id==='travel'){if(g.travel(n))this.resume();return}
+  if(id==='tape'){
+   if(g.profile.found.includes(n)){el('tapeLine').textContent=tapeLines[n];el('tapeLine').scrollIntoView({block:'nearest'});this.audio.cue('grab')}
+   else if(!g.inRun){ui.drawTab('atlas');g.routeTo(tapes[n]);ui.map.focus(tapes[n]);ui.map.selection=g.poi.find(a=>a.kind==='tape'&&a.id===n)!;ui.mapInfo()}
+   else ui.info('先结束当前挑战，再追踪磁带。')
+   return
+  }
+  if(a==='resumeStory'||a==='retryStage'||a==='stopStory'||a==='replayOK'){
+   this.hud.clearDialogue()
+   const retry=a==='retryStage'||a==='replayOK'
+   if(a!=='resumeStory'||!g.stage)g.setStory(a!=='stopStory',retry)
+   else {g.waypoint=null;g.navigate();g.pausedFor=null}
+   this.modal=undefined;this.resume();this.process();return
+  }
+  if(a==='replay'){this.dialog('confirmReplay');return}
+  if(id==='end'){g.chooseEnding(n);this.process();return}
+  if(a==='again'){g.startJob(g.result.job as JobId,g.result.track);this.resume();return}
+  if(id==='job'||id==='race'){
+   this.hud.clearDialogue();g.startJob(id==='race'?'race':raw as JobId,id==='race'?n:0);this.resume();this.process();return
+  }
+  if(a==='stopJob'){g.stopJob();this.resume();return}
+ }
+ private setting(id:string,input:HTMLInputElement){
+  const g=this.g,n=Number(input.value),o=this.prefs
+  if(id==='hour'){g.hour=n/60;el('setTime').textContent=clock(g.hour);g.save()}
+  if(id==='photoHour'&&this.director){this.director.hour=n/60;el('photoTime').textContent=clock(n/60);return}
+  if(id==='quality'){o.quality=n;this.quality()}
+  if(id==='weather'){o.weather=n;if(n){g.rain=[0,0,.43,1][n];g.wet=n===1?.08:.88}}
+  if(id==='volume'||id==='songs')o[id]=n/100
+  if(id==='radio')o.radio=n
+  if(id==='autoTime'||id==='shake'||id==='hud'||id==='assist'||id==='touch')o[id]=input.checked
+  this.syncTouch();this.storage.setOptions(o)
+ }
+ private drag(dx:number,dy:number){
+  if(this.state==='play')this.city?.cam.orbit(dx,dy)
+  if(this.state==='photo')this.director?.drag(dx,dy)
+  if(this.state==='garage')this.ui.yaw+=dx*.009
+ }
+ private hotkey(k:string){
+  this.audio.unlock()
+  const g=this.g
+  if(k==='F2'){this.perf=!this.perf;show('perf',this.perf);return}
+  if(k==='KeyB'){this.action('full');return}
+  if(k==='KeyK'){this.action('mute');return}
+  if(this.state==='title'){
+   if(['ArrowUp','KeyW','ArrowDown','KeyS'].includes(k)){this.ui.selectTitle(this.ui.selected+(['ArrowUp','KeyW'].includes(k)?-1:1));this.audio.cue('click')}
+   if(k==='Enter'||k==='Space')this.action(['story','free','challenges'][this.ui.selected])
+   if(k==='KeyM')this.menu('guide')
+   return
+  }
+  if(this.state==='menu'){
+   if(k==='Escape'||k==='KeyM'&&this.ui.tab==='atlas'||k==='Tab'&&this.ui.tab==='jobs'){this.resume();return}
+   if(k==='KeyM')this.menu('atlas')
+   if(k==='Tab')this.menu('jobs')
+   if(k==='KeyG'&&!this.ui.fromTitle)this.garage()
+   if(k==='KeyP'&&!this.ui.fromTitle)this.photo()
+   if(/^Digit[1-5]$/.test(k))this.menu((['atlas','jobs','collection','options','guide'] as Tab[])[Number(k.at(-1))-1])
+   return
+  }
+  if(this.state==='garage'){
+   if(k==='Escape'||k==='KeyG')this.action('garageBack')
+   if(k==='Enter')this.action('buy')
+   return
+  }
+  if(this.state==='modal'){
+   if(this.modal==='choice'){
+    if(k==='Digit1'||k==='Digit2')this.action('end-'+(k==='Digit1'?0:1))
+    return
+   }
+   if(k==='Escape'||k==='Enter'){
+    if(this.modal==='confirmReplay'){this.menu('jobs');return}
+    if(this.modal?.startsWith('import')){this.menu('options');return}
+    if(k==='Enter'&&this.modal==='retry'){this.action('retryStage');return}
+    this.resume()
+   }
+   return
+  }
+  if(this.state==='photo'&&this.director){
+   const d=this.director
+   if(k==='KeyP'||k==='Escape')this.resume()
+   if(k==='KeyH'){d.hidden=!d.hidden;show('photo',!d.hidden)}
+   if(k==='Enter'||k==='Space')this.action('snap')
+   if(k==='KeyV')this.action('filter')
+   return
+  }
+  if(this.state!=='play'||!this.city)return
+  const c=this.city
+  if(k==='Escape'||k==='KeyM'){this.menu('atlas');return}
+  if(k==='Tab'){this.menu('jobs');return}
+  if(k==='KeyP'){this.photo();return}
+  if(k==='KeyG'){this.garage();return}
+  if(k==='KeyF')g.toggleVehicle()
+  if(k==='KeyE'&&g.p.mode!=='heli')g.use()
+  if(k==='KeyR')g.reset()
+  if(k==='KeyH')g.sound('horn')
+  if(k==='KeyN')this.radio()
+  if(k==='KeyV'){
+   c.cam.view=(c.cam.view+1)%(g.p.mode==='car'||g.p.mode==='boat'?3:2)
+   c.cam.lookTime=0;g.notice(['跟随视角','远景视角','驾驶视角'][c.cam.view])
+  }
+  if(k==='KeyZ'&&g.inRun)g.notice('此时不能回溯','挑战和追逐期间暂停回溯')
+  if(k==='Space'&&g.p.mode==='foot'&&!g.p.air)g.sound('jump')
+  this.process()
+ }
+ private process(){
+  const g=this.g
+  for(const e of g.events){
+   if(e.sound)this.audio.cue(e.sound)
+   if(e.snap){this.snap=true;this.rewind.clear()}
+   if(e.panel){
+    if(e.panel==='garage')this.garage()
+    else this.dialog(e.panel)
+   }
+   if(e.sound==='bump'&&this.city&&this.prefs.shake)this.city.cam.shake=.25*g.damage
+   this.hud.event(g,e)
+  }
+  g.events.length=0
+  if(g.autoSave)this.persist()
+ }
+ private play(dt:number){
+  const city=this.city!,g=this.g,p=g.p
+  const active=this.rewind.apply(g,!!this.controls.get('KeyZ'),dt)
+  if(!active){
+   const input=this.controls.input(g,city,dt)
+   this.tick+=dt
+   let n=0
+   while(this.tick>=1/90&&n++<10){
+    g.update(input,1/90);input.jump=false;this.tick-=1/90
+    if(g.pausedFor)break
+   }
+  }else{
+   city.cam.lookTime=0
+   this.tick=0
+  }
+  this.process()
+  if(this.state!=='play')return
+  const light=g.state
+  if(active){light.filter=2;light.boost=.47}
+  city.draw(p,g.traffic,g.parked,light,dt,this.snap,false,g);this.snap=false
+  if(this.prefs.hud)this.hud.update(g,city,this.touch)
+  if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
+  if(this.lastMode!==p.mode){this.lastMode=p.mode;this.ui.touch(p.mode)}
+  this.frames++
+ }
+ private stats(now:number){
+  const seconds=(now-this.startTime)/1000
+  if(seconds<1.6)return
+  this.fps=this.frameCounter/seconds;this.frameCounter=0;this.startTime=now
+  const c=this.city
+  if(!c||this.state!=='play')return
+  const d=c.display
+  if(this.perf)el('perf').textContent=round(this.fps)+' FPS · '+d.canvas.width+'×'+d.canvas.height+' · Q'+d.quality+' · '+round(d.metrics.tris/1000)+'k △ · '+d.metrics.draws+' calls'
+  if(this.prefs.quality!==3)return
+  this.lowFrames=this.fps<32?this.lowFrames+1:0;this.highFrames=this.fps>56?this.highFrames+1:0
+  if(this.lowFrames>=3){
+   if(d.quality===2)d.resize(1,.91)
+   else if(d.scale>.73)d.resize(d.quality,d.scale-.1)
+   else if(d.quality>0&&this.fps<23)d.resize(0,.9)
+   this.lowFrames=0
+  }
+  if(this.highFrames>=9){
+   if(d.scale<.98)d.resize(d.quality,min(1,d.scale+.08))
+   else if(d.quality<2&&!this.touch)d.resize((d.quality+1) as Quality,.88)
+   this.highFrames=0
+  }
+ }
+ private frame=(now:number)=>{
+  const dt=clamp((now-this.last)/1000,0,.092);this.last=now
+  this.controls.pollPad(this.state==='play')
+  if(this.state==='play'){
+   this.play(dt);this.frameCounter++;this.stats(now)
+  }else if(this.state==='menu'&&this.ui.tab==='atlas'&&now-this.lastMap>32){
+   this.ui.map.draw(this.g,true,0);this.lastMap=now
+  }else if(this.state==='garage'&&this.director){
+   this.ui.yaw+=dt*(this.controls.get('ArrowRight')-this.controls.get('ArrowLeft'))*1.62
+   this.director.garage(this.g,dt)
+  }else if(this.state==='photo'&&this.director){
+   const d=this.director
+   d.lookY=clamp(d.lookY+dt*(this.controls.get('KeyE')-this.controls.get('KeyQ'))*6,-2,71)
+   d.angle+=dt*(this.controls.get('ArrowRight')-this.controls.get('ArrowLeft'))
+   d.pitch=clamp(d.pitch+dt*(this.controls.get('ArrowDown')-this.controls.get('ArrowUp')),-.31,1.44)
+   this.director.draw(this.g,dt)
+  }
+  this.audio.update(this.g,this.state!=='play')
+  requestAnimationFrame(this.frame)
+ }
+}
+new Application()

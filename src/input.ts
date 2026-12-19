@@ -1,0 +1,99 @@
+import {abs,clamp,max} from './math'
+import {Input,neutral} from './vehicles'
+import {Game} from './game'
+import {City} from './scene'
+export class Controls{
+ keys=new Set<string>()
+ touch=new Map<number,string>()
+ private gamepadButtons:boolean[]=[]
+ private mode='';private pressJump=false
+ private pad?:Gamepad
+ private steering=0
+ private prevMouse?:{id:number;x:number;y:number}
+ constructor(public hotkey:(key:string)=>void,public drag:(dx:number,dy:number)=>void,public zoom:(d:number)=>void){
+  window.addEventListener('keydown',e=>{
+   if(e.ctrlKey&&e.code!=='ControlLeft'&&e.code!=='ControlRight'||e.metaKey||e.altKey)return
+   if(['SELECT','INPUT','TEXTAREA'].includes((e.target as HTMLElement).tagName)&&e.code!=='Escape')return
+   if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','F2'].includes(e.code))e.preventDefault()
+   if(!e.repeat)this.down(e.code)
+  })
+  window.addEventListener('keyup',e=>{this.keys.delete(e.code)})
+  const surface=document.getElementById('city')!
+  surface.addEventListener('pointerdown',e=>{
+   this.prevMouse={x:e.clientX,y:e.clientY,id:e.pointerId}
+   surface.setPointerCapture(e.pointerId)
+  })
+  surface.addEventListener('pointermove',e=>{
+   const m=this.prevMouse
+   if(m&&m.id===e.pointerId){this.drag(e.clientX-m.x,e.clientY-m.y);m.x=e.clientX;m.y=e.clientY}
+  })
+  for(const evt of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(evt,()=>this.prevMouse=undefined)
+  surface.addEventListener('contextmenu',e=>e.preventDefault())
+  surface.addEventListener('wheel',e=>{e.preventDefault();this.zoom(e.deltaY)},{passive:false})
+  const buttons=document.getElementById('controls')!
+  buttons.addEventListener('pointerdown',e=>{
+   const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-key]')
+   if(!b)return
+   e.preventDefault()
+   b.setPointerCapture(e.pointerId)
+   b.classList.add('held')
+   const key=b.dataset.key!
+   this.touch.set(e.pointerId,key)
+   this.down(key)
+  })
+  const release=(e:PointerEvent)=>{
+   const k=this.touch.get(e.pointerId)
+   if(!k)return
+   this.touch.delete(e.pointerId)
+   if(![...this.touch.values()].includes(k))this.keys.delete(k)
+   ;(e.target as HTMLElement).closest('button')?.classList.remove('held')
+  }
+  window.addEventListener('pointerup',release);window.addEventListener('pointercancel',release)
+  window.addEventListener('blur',()=>this.clear())
+ }
+ down(k:string){
+  this.keys.add(k)
+  if(k==='Space')this.pressJump=true
+  this.hotkey(k)
+ }
+ clear(){
+  this.keys.clear();this.touch.clear();this.pressJump=false;this.prevMouse=undefined;this.steering=0
+  document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))
+ }
+ pollPad(playing:boolean){
+  try{this.pad=Array.from(navigator.getGamepads?.()||[]).find((g):g is Gamepad=>!!g)}catch{return}
+  const pad=this.pad
+  if(!pad)return
+  pad.buttons.forEach((button,i)=>{
+   if(!this.gamepadButtons[i]&&button.pressed){
+    if(!playing){
+     const k:Record<number,string>={0:'Enter',1:'Escape',9:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}
+     if(k[i])this.hotkey(k[i])
+    }else{
+     if(i===0)this.pressJump=true
+     const k:Record<number,string>={1:'KeyF',2:'KeyE',4:'KeyV',5:'KeyN',8:'KeyM',9:'Escape',10:'KeyH',13:'KeyR'}
+     if(k[i])this.hotkey(k[i])
+    }
+   }
+   this.gamepadButtons[i]=button.pressed
+  })
+ }
+ get(k:string){return this.keys.has(k)?1:0}
+ input(g:Game,city:City,dt:number):Input{
+  const pad=this.pad,button=(i:number)=>pad?.buttons[i]?.value||0
+  const axis=(i:number)=>{const a=pad?.axes[i]||0;return Math.sign(a)*clamp((abs(a)-.16)/.84)}
+  const gas=clamp(max(this.get('KeyW'),this.get('ArrowUp'),button(7))-max(this.get('KeyS'),this.get('ArrowDown'),button(6)),-1,1)
+  const steer=clamp(max(this.get('KeyD'),this.get('ArrowRight'))-max(this.get('KeyA'),this.get('ArrowLeft'))+axis(0),-1,1)
+  const space=max(this.get('Space'),button(0)),shift=!!(this.get('ShiftLeft')||this.get('ShiftRight')||button(3))
+  const ctrl=max(this.get('ControlLeft'),this.get('ControlRight'),this.get('KeyX'),button(11))
+  const touchE=Array.from(this.touch.values()).includes('KeyE')
+  const lift=space-max(ctrl,touchE?1:0)
+  const strafe=(touchE?0:this.get('KeyE'))-this.get('KeyQ')
+  if(g.p.mode==='foot')city.cam.yaw+=strafe*dt*2.52
+  if(abs(axis(2))>.05||abs(axis(3))>.05)city.cam.orbit(axis(2)*680*dt,axis(3)*470*dt)
+  city.cam.reverse=this.keys.has('KeyC')
+  const jump=this.pressJump
+  this.pressJump=false
+  return {gas,steer,lift,strafe,brake:!!space&&g.p.mode!=='heli',boost:shift,jump,view:city.cam.yaw}
+ }
+}

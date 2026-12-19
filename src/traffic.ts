@@ -85,7 +85,7 @@ export class Traffic{
    for(const b of peers)if(b!==a&&b.s>a.s&&b.s-a.s<28)limit=min(limit,max(0,(b.s-a.s-6.5)*1.1))
    if(!far&&p.mode!=='boat'&&p.y-a.y<3){
     const dx=p.x-a.x,dz=p.z-a.z,l=dx*sin(a.yaw)-dz*cos(a.yaw)
-    if(l>1&&l<22&&abs(dx*cos(a.yaw)+dz*sin(a.yaw))<2.3)limit=min(limit,max(0,l-5))
+    if(l>1&&l<32&&abs(dx*cos(a.yaw)+dz*sin(a.yaw))<2.3)limit=min(limit,max(0,l-12))
    }
    a.stopped=max(0,a.stopped-dt);a.flash=max(0,a.flash-dt)
    if(a.stopped>0)limit=0

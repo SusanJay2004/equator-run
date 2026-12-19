@@ -1,0 +1,179 @@
+import * as T from 'three'
+import {Batch,S,color} from './geometry'
+import {abs,at,clamp,cos,decay,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,Pose,RNG,sin,smooth,TAU,turn,wrap} from './math'
+import {World,docks,helipads,wheel,water} from './world'
+import {Driver,CarPose,paint,Input} from './vehicles'
+import {Traffic} from './traffic'
+import {Display,FX,PLAYER,SMALL} from './render'
+import {tyre,carShell,wheelSpecs,boat,helicopter,rotor,train} from './models'
+
+export type Parked=CarPose&{id:number}
+const v=new T.Vector3()
+export function place(o:T.Object3D,p:Pose){
+ o.position.set(p.x,p.y,p.z);o.rotation.set(0,-p.yaw,0)
+}
+export class Actors{
+ body!:T.Mesh
+ car=new T.Group()
+ wheels:T.Mesh[]=[]
+ heli:T.Mesh
+ blade:T.Mesh
+ tail:T.Mesh
+ boat:T.Mesh
+ prevModel=-1
+ private cache=new Map<string,T.BufferGeometry>()
+ private pool:T.Mesh[]=[]
+ private air:T.Mesh[]=[]
+ private sea:T.Mesh[]=[]
+ private trains:T.Mesh[]=[]
+ private cabins=new T.Group()
+ private shadow:T.Mesh
+ constructor(public display:Display,public w:World){
+  const mat=display.mat
+  display.scene.add(this.car)
+  this.boat=boat().mesh(mat);this.heli=helicopter().mesh(mat)
+  this.blade=rotor().mesh(mat);this.blade.position.set(0,3.39,.034)
+  this.tail=rotor(true).mesh(mat);this.tail.position.set(.264,2.52,6.878);this.tail.rotation.z=Math.PI*.5
+  this.heli.add(this.blade,this.tail)
+  display.scene.add(this.boat,this.heli)
+  for(const p of docks){
+   const o=this.boat.clone();o.position.set(p.sea.x,-1.62,p.sea.z);o.rotation.y=-p.yaw;this.sea.push(o);display.scene.add(o)
+  }
+  for(const p of helipads){
+   const o=this.heli.clone();o.position.set(p.x,.41,p.z);o.rotation.y=.61;this.air.push(o);display.scene.add(o)
+  }
+  for(const obj of [this.boat,this.heli])obj.traverse(o=>o.layers.set(PLAYER))
+  const rail=train().mesh(mat)
+  for(let i=0;i<4;i++){
+   const o=rail.clone();o.position.set(0,14.97,(i<2?-290:670)+(i%2?-2.21:2.21));o.rotation.y=i%2?Math.PI:0
+   display.scene.add(o);this.trains.push(o)
+  }
+  const b=new Batch()
+  b.box(0,0,0,4.33,2.87,6.34,0xe5e6d7,S.paint)
+  b.box(0,.14,0,4.39,1.93,6.4,0x5b9caf,S.window)
+  b.box(0,-1.02,0,4.4,.17,6.41,0xf9955f,S.strip)
+  const cab=b.mesh(mat)
+  for(let i=0;i<28;i++)this.cabins.add(cab.clone())
+  this.cabins.position.set(wheel.x,80,wheel.z);this.cabins.rotation.y=-.37;display.scene.add(this.cabins)
+  const shadow=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,
+   vertexShader:'varying vec2 t;void main(){t=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'varying vec2 t;void main(){vec2 q=abs(t-.5)*2.;float d=pow(q.x,3.)+pow(q.y,3.);gl_FragColor=vec4(.005,.012,.022,.78*(1.-smoothstep(.12,1.,d)));}'
+  })
+  this.shadow=new T.Mesh(new T.PlaneGeometry(3.34,6.18),shadow);this.shadow.layers.set(FX);display.scene.add(this.shadow)
+ }
+ private shape(id:number,paintIndex:number,detail:boolean){
+  const key=id+'-'+paintIndex+'-'+detail
+  let g=this.cache.get(key)
+  if(!g){g=carShell(id,detail?undefined:paint[paintIndex],detail).geometry();this.cache.set(key,g)}
+  return g
+ }
+ private switchCar(id:number){
+  this.car.clear()
+  this.body=new T.Mesh(this.shape(id,0,true),this.display.mat)
+  this.car.add(this.body);this.wheels=[]
+  const spec=wheelSpecs(id)
+  for(const side of [-1,1]){
+   const wheel=tyre(id,side).mesh(this.display.mat)
+   for(const s of [-1,1]){
+    const o=wheel.clone()
+    o.position.set(side*spec.track,spec.r,s*spec.spacing);this.car.add(o);this.wheels.push(o)
+   }
+  }
+  this.car.traverse(o=>o.layers.set(PLAYER))
+  this.prevModel=id
+ }
+ update(p:Driver,traffic:Traffic,parked:CarPose[],t:number,hide=false){
+  if(p.model!==this.prevModel)this.switchCar(p.model)
+  this.car.visible=p.mode==='car'&&!hide;this.boat.visible=p.mode==='boat'&&!hide;this.heli.visible=p.mode==='heli'&&!hide
+  const slope=this.w.ground(offset(p,p.yaw,1.11))-this.w.ground(offset(p,p.yaw,-1.11))
+  place(this.car,p)
+  this.car.rotation.order='YXZ';this.car.rotation.x=p.air?p.pitch:clamp(slope/2.22,-.09,.09)
+  this.body.rotation.x=p.pitch*(p.air?0:.64);this.body.rotation.z=p.roll
+  this.body.position.y=.012+sin(p.wheel*.38)*min(.011,abs(p.speed)*.00045)
+  this.wheels.forEach((o,i)=>{o.rotation.order='YXZ';o.rotation.y=i%2?0:-p.steering*.41;o.rotation.x=-p.wheel})
+  place(this.boat,p);this.boat.rotation.order='YXZ';this.boat.rotation.z=p.roll;this.boat.rotation.x=p.pitch
+  place(this.heli,p);this.heli.rotation.order='YXZ';this.heli.rotation.z=p.roll;this.heli.rotation.x=p.pitch
+  this.blade.rotation.y=t*36;this.tail.rotation.x=t*57
+  this.shadow.visible=!hide&&p.mode!=='boat'
+  if(this.shadow.visible){
+   this.shadow.rotation.set(-Math.PI/2+this.car.rotation.x,-p.yaw,0,'YXZ')
+   this.shadow.position.set(p.x,this.w.ground(p)+.09,p.z)
+   this.shadow.scale.setScalar(p.mode==='foot'?.29:p.mode==='heli'?1.4:1)
+  }
+  for(let i=0;i<this.sea.length;i++){
+   const o=this.sea[i];o.visible=p.mode!=='boat'||dist2(p,docks[i].sea)>100
+   o.position.y=-1.62+.094*sin(1.4*t+i);o.rotation.z=.036*sin(1.01*t+i)
+  }
+  this.air.forEach((o,i)=>o.visible=p.mode!=='heli'||dist2(p,helipads[i])>196)
+  let count=0
+  const range=[170,247,335][this.display.quality]
+  const put=(a:CarPose)=>{
+   if(dist2(a,p)>range*range)return
+   const eye=this.display.camera.position
+   if(dist2(eye,a)<8&&abs(a.y+1-eye.y)<3.25)return
+   let o=this.pool[count]
+   const g=this.shape(a.model,a.color,false)
+   if(!o){o=new T.Mesh(g,this.display.mat);o.layers.set(SMALL);this.pool.push(o);this.display.scene.add(o)}
+   o.visible=true;o.geometry=g;place(o,a);count++
+  }
+  for(const a of parked)put(a)
+  for(const a of traffic.vehicles)if(a.visible)put(a)
+  for(const a of traffic.police)put(a)
+  for(let i=count;i<this.pool.length;i++)this.pool[i].visible=false
+  this.trains.forEach((o,i)=>{o.position.x=(((i%2?1:-1)*(t*24+136+i*469)%2210)+2210)%2210-1030})
+  this.cabins.children.forEach((o,i)=>{const a=i*TAU/28+t*.023;o.position.set(72.6*cos(a),72.6*sin(a),0)})
+ }
+}
+export class ChaseCam{
+ yaw=0;pitch=.143;view=0;lookTime=0;shake=0;reverse=false
+ private subject=new T.Vector3()
+ private position=new T.Vector3()
+ private prevMode=''
+ constructor(public d:Display,public w:World){}
+ orbit(dx:number,dy:number){
+  this.yaw+=dx*.004;this.pitch=clamp(this.pitch+dy*.003,-.064,1.26);this.lookTime=2.5
+ }
+ update(p:Driver,dt:number,t:number,snap=false){
+  const cam=this.d.camera,walk=p.mode==='foot',air=p.mode==='heli',boat=p.mode==='boat',dash=this.view===2&&!walk&&!air
+  if(snap||p.mode!==this.prevMode){this.yaw=p.yaw;this.lookTime=0;this.pitch=.143;this.prevMode=p.mode;snap=true}
+  this.lookTime=max(0,this.lookTime-dt)
+  if(this.lookTime<=0&&!walk){
+   this.yaw=turn(this.yaw,p.yaw,air?5.7:abs(p.speed)>2?6:2.6,dt)
+   this.pitch=decay(this.pitch,air?.228:this.view===1?.26:.156,5,dt)
+  }
+  const a=(dash?p.yaw:this.yaw)+(this.reverse?Math.PI:0)
+  const v=clamp(abs(p.speed)/64)
+  const length=walk?(this.view===1?6:3.64):air?16.5:boat?12:this.view===1?11.97:7.65+v*.88
+  const h=walk?1.35:air?2.5:boat?2.21:1.41
+  const baseY=p.y+h
+  const f=air?8:walk?2:boat?6:4.65+v*1.7
+  let pos=offset(p,a,-length*cos(this.pitch),walk?.47:0),alt=baseY+sin(this.pitch)*length+.29
+  const target=offset(p,a,f,walk?.35:0)
+  let lookY=baseY-f*sin(this.pitch)*.48+(walk?.14:0)
+  if(!air&&!walk&&!boat&&!p.air&&this.lookTime<=0){
+   const dh=clamp(this.w.ground(offset(p,a,4))-this.w.ground(offset(p,a,-4)),-.58,.58)
+   alt-=dh*.8;lookY+=dh*.42
+  }
+  if(dash){
+   pos=offset(p,a,boat?-1.4:.63);alt=p.y+(boat?2.34:p.model===1||p.model===7?1.77:1.31)
+   lookY=alt-.16
+  }else{
+   const steps=walk?12:14
+   for(let i=1;i<=steps;i++){
+    const q=mix(p,pos,i/steps)
+    if(this.w.inside(q,.22,lerp(baseY,alt,i/steps))){
+     const frac=max(.12,(i-.75)/steps);pos=mix(p,pos,frac);alt=lerp(baseY,alt,frac);break
+    }
+   }
+  }
+  this.shake=decay(this.shake,0,6,dt)
+  const jitter=this.shake+(p.boosting?.045:0)
+  this.position.set(pos.x+jitter*sin(72*t),max(-.88,alt+jitter*sin(95*t)),pos.z)
+  this.subject.set(target.x,lookY,target.z)
+  cam.position.copy(this.position);cam.lookAt(this.subject)
+  const fov=(walk?60:air?66:dash?73:61)+v*7+(p.boosting?7:0)+(cam.aspect<1?11:0)
+  cam.fov=snap?fov:decay(cam.fov,fov,5,dt);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+  return dash
+ }
+}

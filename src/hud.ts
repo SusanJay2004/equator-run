@@ -1,0 +1,142 @@
+import * as T from 'three'
+import {abs,clamp,clock,cos,decay,dist,floor,fmtTime,heading,lerp,max,meters,min,mod,pad,round,sin,TAU,wrap} from './math'
+import {Game,Event} from './game'
+import {Navigator} from './map'
+import {icon,key,Icon} from './icons'
+import {stationsFM} from './audio'
+import {districtNames,water} from './world'
+import {cast,chapters,Line} from './content'
+import {City} from './scene'
+export const el=<E extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id)! as E
+export const html=(id:string,text:string)=>{const e=el(id);if(e.dataset.value!==text){e.innerHTML=text;e.dataset.value=text}}
+export const show=(id:string,on:boolean)=>{const e=el(id);if(e.hidden===on)e.hidden=!on}
+export const cash=(n:number)=>'S$ '+Math.floor(n).toLocaleString('en-US')
+export function portrait(n:number){return ['0% 0%','100% 0%','0% 100%','100% 100%'][n]||'0 0'}
+export class HUD{
+ private prevZone=''
+ private lineUntil=0;private newsUntil=0;private titleUntil=0;private radioUntil=0;private saveUntil=0;private mapAt=0;private hintUntil=18
+ private currentHint=''
+ private talkText=''
+ private widget=''
+ private target=new T.Vector3()
+ private voices:Line[]=[]
+ private radio=0
+ private lastMode=''
+ private bannerTime=0
+ private introStart=0
+ constructor(public map:Navigator){}
+ reset(g:Game){
+  this.lineUntil=this.newsUntil=this.titleUntil=this.radioUntil=this.saveUntil=this.mapAt=0
+  this.voices=[];this.prevZone=this.lastMode='';this.hintUntil=g.t+21;this.introStart=g.t
+  this.map.refresh(g)
+ }
+ event(g:Game,e:Event){
+  if(e.line){
+   if(e.banner)this.voices=[]
+   this.voices.push(e.line)
+   if(this.voices.length>2)this.voices.shift()
+   if(this.lineUntil>g.t+2.15)this.lineUntil=g.t+2.15
+  }
+  if(e.notice){
+   html('notice','<strong>'+e.notice+'</strong>'+(e.detail?'<small>'+e.detail+'</small>':'')+(e.amount?'<b>＋ '+cash(e.amount)+'</b>':''))
+   this.newsUntil=g.t+3.3;this.pop('notice')
+  }
+  if(e.banner){
+   const label=g.stage?'CHAPTER '+pad(g.storyIndex):'SINGAPORE'
+   html('banner','<small>'+label+'　/　'+e.detail+'</small><strong>'+e.banner+'</strong>')
+   this.titleUntil=g.t+3.65;this.bannerTime=g.t;this.pop('banner')
+  }
+ }
+ private pop(id:string){
+  show(id,true)
+  el(id).animate([{opacity:0,translate:'0px 9px'},{opacity:1,translate:'0px 0px'}],{duration:250,easing:'ease-out'})
+ }
+ radioChange(g:Game){this.radioUntil=g.t+3.2}
+ saved(g:Game){this.saveUntil=g.t+1.5;html('saved',icon('check',14)+' 进度已保存')}
+ clearDialogue(){this.voices=[];this.lineUntil=this.titleUntil=0}
+ update(g:Game,c:City,touch:boolean){
+  const p=g.p,j=g.job,o=g.current,s=g.stage,t=g.t
+  const loc=districtNames[g.location]
+  if(this.prevZone!==loc[0]){
+   this.prevZone=loc[0];html('zone','<b>'+loc[0]+'</b><small>'+loc[1]+'</small>')
+  }
+  if(t>=this.mapAt){
+   this.map.draw(g,false,c.cam.yaw+(c.cam.reverse?Math.PI:0));this.mapAt=t+.051
+  }
+  const mission=g.waypoint?'自定导航':j?j.title:s?'第 '+pad(g.storyIndex)+' 章　'+g.chapter.name:'自由漫游'
+  const desc=o?o.text:j?.kind==='heat'?'摆脱三级追捕':j?.kind==='drift'?round(j.score)+' / 1,500 分':s?.trigger==='escape'?s.text:'打开地图，选择目的地'
+  const badge:Icon=g.waypoint?'pin':j?'flag':s?'wave':'compass'
+  html('objectiveBadge',icon(badge,22))
+  html('chapter',mission)
+  html('objective',desc)
+  const total=j?j.points.length:s?g.chapter.stages.length:0
+  const index=j?j.index+1:s?g.profile.stage+1:0
+  html('missionline',Array.from({length:total},(_,i)=>'<i class="'+(i<index?'lit':'')+'"></i>').join(''))
+  show('missionline',total>0&&!g.waypoint);show('mission',!!o||!!s||!!j||t<this.hintUntil)
+  const station=stationsFM[g.prefs.radio]
+  html('worldInfo',icon(g.rain>.2?'rain':'sun',15)+g.weather+'<i></i>'+clock(g.hour))
+  html('wallet',cash(g.profile.money))
+  html('radio',(g.prefs.radio?icon('wave',16)+' '+station.name+' '+station.freq:icon('mute',15)+' OFF')+(t<this.radioUntil?'<small>'+station.track+'</small>':''))
+  if(t>=this.lineUntil&&this.voices.length){
+   const [who,words]=this.voices.shift()!,box=el('talk')
+   box.querySelector<HTMLElement>('.portrait')!.style.backgroundPosition=portrait(who)
+   box.querySelector('b')!.textContent=cast[who]
+   box.querySelector('span')!.textContent=words
+   this.lineUntil=t+clamp(words.length*.143+1.42,3.81,8.6);this.pop('talk')
+  }
+  show('talk',t<this.lineUntil)
+  show('notice',t<this.newsUntil);show('banner',t<this.titleUntil&&!j);show('saved',t<this.saveUntil)
+  const foot=p.mode==='foot',car=p.mode==='car',air=p.mode==='heli'
+  if(this.lastMode!==p.mode){this.lastMode=p.mode;this.hintUntil=max(t+12,this.hintUntil)}
+  show('dashboard',!foot)
+  if(!foot){
+   html('rideName',(air?round(p.y)+' m　/　':'')+p.name.toUpperCase())
+   const v=String(p.kmh).padStart(3,'0')
+   html('speed','<i>'+v.slice(0,p.kmh>99?0:p.kmh>9?1:2)+'</i>'+String(p.kmh))
+   html('gear',car?(p.gear===-1?'R':p.kmh<2?'N':String(p.gear)):air?'H':p.speed<0?'R':'D')
+   el('rpm').style.transform='scaleX('+clamp(p.rpm)+')'
+   html('meters','<span class="meter">'+icon('tune',14)+'<i><u style="width:'+round(p.durability)+'%;background:'+(p.durability>30?'var(--paper)':'#ff675b')+'"></u></i></span>'+(car?'<span class="meter">'+icon('bolt',14)+'<i><u style="width:'+round(p.boost)+'%"></u></i></span>':''))
+  }
+  const dir=abs(g.turn)>2.3?'↶':g.turnDistance>0&&g.turnDistance<132?g.turn>0?'↱':'↰':'↑'
+  const howFar=g.turnDistance>0&&g.turnDistance<132?g.turnDistance:g.remaining
+  show('direction',!!o)
+  if(o)html('direction','<b>'+dir+'</b><span>'+meters(howFar)+'</span>')
+  show('target',!!o)
+  if(o){
+   const d=dist(o,p)
+   const y=o.alt|| (p.mode==='boat'?-1.6:g.w.ground(o))
+   const pos=this.target.set(o.x,y+(air?28:10+min(17,d*.048)),o.z).project(c.display.camera)
+   const behind=pos.z>1
+   let x=pos.x*50+50,py=50-pos.y*50
+   if(behind){x=wrap(heading(p,o)-c.cam.yaw)>0?91:9;py=46}
+   const side=x>89?' ›':x<11?'‹ ':''
+   el('target').style.left=clamp(x,10,90)+'%';el('target').style.top=clamp(py,18,62)+'%'
+   html('target',(side==='‹ '?side:'')+(o.alt&&p.y<o.alt?'↑ '+o.alt+' m　':'')+meters(d)+(side===' ›'?side:''))
+   show('target',d>(o.radius+3)&&t>this.bannerTime+1.3)
+  }
+  show('pursuit',g.heat>0)
+  if(g.heat){
+   const progress=g.arrest>0?g.arrest/4.5:g.escapeTime/g.escapeGoal
+   html('pursuit','<div>'+Array.from({length:5},(_,i)=>'<b class="'+(i<g.heat?'lit':'')+'">'+icon('star',21)+'</b>').join('')+'</div><small>'+(g.arrest>0?'即将被截停':g.sight>0?'追踪中':'脱离视线')+'</small><em><i style="width:'+floor(progress*100)+'%"></i></em>')
+  }
+  show('combo',g.driftTime>0&&g.drift>10||p.air&&car)
+  if(p.air)html('combo',round(p.jumpDistance)+' m　腾空')
+  else if(g.driftTime>0)html('combo','漂移　'+round(g.drift)+'　×'+g.chain.toFixed(1))
+  const prompt=g.interact
+  const tip=prompt?key('E')+prompt:foot&&g.parked.some(a=>dist(a,p)<6)?key('F')+'驾驶车辆':g.nearbyTape?'♫　附近有隐藏磁带':''
+  html('interact',tip);show('interact',!!tip)
+  const count=j?.kind==='race'&&j.elapsed<.88
+  show('countdown',!!count)
+  if(count&&j)html('countdown',j.elapsed<0?String(Math.ceil(-j.elapsed)):'GO!')
+  show('timer',!!j||g.stageTimer>0)
+  if(j||g.stageTimer>0){
+   const value=j?j.limit&&j.kind!=='race'?max(0,j.limit-j.elapsed):max(0,j.elapsed):g.stageTimer
+   html('timer',icon('clock',18)+' '+fmtTime(value)+(j?.kind==='race'?'<small>目标 '+fmtTime(j.limit)+'</small>':''))
+  }
+  const hint=air?key('空格')+' 上升　'+key('Ctrl')+' 降低　'+key('Q E')+' 横移　'+key('F')+' 降落':
+   foot?key('W A S D')+' 移动　'+key('Shift')+' 奔跑　'+key('空格')+' 跳跃　'+key('F')+' 上车':
+   p.mode==='boat'?key('W S')+' 油门　'+key('A D')+' 转向　'+key('E')+' 靠岸':
+   (t-this.introStart<11?key('W S')+' 油门 / 刹车　'+key('A D')+' 转向　'+key('Shift')+' 氮气　'+key('空格')+' 手刹':key('F')+' 下车　'+key('V')+' 视角　'+key('N')+' 电台　'+key('M')+' 地图　'+key('Esc')+' 暂停')
+  html('hint',hint);show('hint',!touch&&t<this.hintUntil)
+ }
+}

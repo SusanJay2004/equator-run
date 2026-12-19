@@ -1,0 +1,602 @@
+import {abs,along,at,clamp,cos,decay,dist,dist2,floor,fmtTime,heading,hypot,lerp,max,meters,min,mix,mod,offset,P,polyLength,Pose,RNG,round,sin,smooth,TAU,wrap} from './math'
+import {RoadNetwork,World,district,districtNames,docks,garages,helipads,roadPose,spawn,stations,trapSites,water} from './world'
+import {CarPose,cars,Driver,Input,landingPose,modelsForSale,neutral,paint} from './vehicles'
+import {Traffic} from './traffic'
+import {activities,cast,chapters,challenges,courses,finales,Line,Race,Stage,tapeLines,tapes,taxiStops} from './content'
+import {cleanProfile,defaultOptions,GhostFrame,Preferences,Profile} from './save'
+import type {Lighting} from './render'
+
+export type JobId='race'|'taxi'|'courier'|'drift'|'heat'
+export type Sound='click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab'|'horn'|'enter'|'exit'|'boost'|'pass'|'thunder'|'snap'|'stamp'
+export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[]}
+export type Panel='choice'|'end'|'garage'|'metro'|'retry'|'result'
+export type Event={sound?:Sound;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
+export type PointOfInterest=P&{name:string;kind:string;id:number}
+export type Objective=P&{text:string;name:string;kind:string;radius:number;alt?:number}
+export type Result={name:string;copy:string;pay:number;win:boolean;job:JobId|'story';track:number}
+const blankResult=():Result=>({name:'',copy:'',pay:0,win:false,job:'story',track:0})
+const money=(n:number)=>'S$ '+Math.round(n).toLocaleString('en-US')
+function nearest<T extends P>(a:T[],p:P,r:number){
+ let best:undefined|T
+ for(const q of a){const d=dist(p,q);if(d<r){best=q;r=d}}
+ return best
+}
+function copyFrame(p:Pose):GhostFrame{return [round(p.x*10),round(p.z*10),round(p.y*10),round(wrap(p.yaw)*1000)]}
+export class Game{
+ p:Driver
+ traffic:Traffic
+ courses:Race[]
+ parked:CarPose[]=[]
+ job:Job|null=null
+ waypoint:P|null=null
+ t=0;hour=18.42;wet=.54;rain=0;flash=0;damage=0;boost=0;braking=0
+ heat=0;sight=0;escapeTime=0;arrest=0
+ stageTimer=0;lastJump=0;drift=0;driftTime=0;chain=1
+ gps:P[]=[];remaining=0;turn=0;turnDistance=0
+ ghost:Pose|null=null
+ result:Result=blankResult()
+ pausedFor:Panel|null=null
+ events:Event[]=[]
+ autoSave=false
+ private rng=new RNG(3761)
+ private cooldown=0;private routeTime=0;private lastTrap=0;private flashTime=0;private impactCd=0;private passed=new Set<number>()
+ private policeSeen=false;private weatherHold=97;private weatherTarget=0;private saveIn=12;private lastZone=''
+ private hintTime=0
+ private trafficClock=0
+ constructor(public w:World,public profile=cleanProfile(),public prefs=defaultOptions()){
+  this.p=new Driver(spawn(w));this.traffic=new Traffic(w);this.hour=profile.hour
+  this.courses=courses(w);this.applyCar()
+  for(const [i,d] of docks.entries()){
+   const a=w.road.nearest(d.land)
+   this.parked.push({...roadPose(a.e,clamp(a.t,.12,.88),true,7.41),model:[1,5,4,2,7,0][i],color:[1,10,3,2,3,0][i]})
+  }
+  for(const [i,c] of w.road.edges.filter(a=>a.kind===0&&a.length>120).entries()){
+   if(i%3!==0||this.rng.chance(.15))continue
+   this.parked.push({...roadPose(c,this.rng.range(.26,.74),this.rng.chance(.5),8.14),model:this.rng.pick([1,2,4,5,7]),color:this.rng.int(10)})
+  }
+  if(profile.story&&(profile.chapter||profile.stage))this.restoreStage()
+  this.navigate()
+ }
+ get chapter(){return chapters[this.profile.chapter]}
+ get stage(){return this.profile.story&&!this.job?this.chapter?.stages[this.profile.stage]:undefined}
+ get inRun(){return !!this.job||this.stageTimer>0||this.heat>0}
+ get location(){return this.p.mode==='boat'&&district(this.p.x,this.p.z)==='causeway'?'ocean':district(this.p.x,this.p.z)}
+ get weather(){return this.rain>.68?'季风暴雨':this.rain>.18?'阵雨':this.wet>.32?'雨后':'晴朗'}
+ get storyIndex(){return this.profile.chapter+1}
+ get jobWaiting(){return this.job?.kind==='race'&&this.job.elapsed<0}
+ get state():Lighting{return {hour:this.hour,rain:this.rain,wet:this.wet,flash:this.flash,time:this.t,damage:this.damage,alert:this.heat?1:0,braking:this.braking,boost:this.boost,filter:0}}
+ get current():Objective|null{
+  const j=this.job
+  if(this.waypoint)return {...this.waypoint,text:'前往自定标记',name:'导航中',kind:'pin',radius:14}
+  if(j){
+   const a=j.points[j.index]
+   if(!a)return null
+   const stop=taxiStops.find(s=>dist2(a,s)<1)
+   const goal=j.kind==='race'?'通过检查点 '+(j.index+1)+' / '+j.points.length:
+    j.kind==='taxi'?((j.index?'送客':'接客')+' · '+stop?.name+'  减速停车'):'送餐至 '+stop?.name
+   return {...a,text:goal,name:j.title,kind:j.kind,radius:j.kind==='race'?23:j.kind==='taxi'?15:18}
+  }
+  const s=this.stage
+  if(!s||s.trigger==='escape')return null
+  return {...s,name:this.chapter.name,kind:'story',alt:s.altitude}
+ }
+ get nearbyTape(){return nearest(tapes.filter(a=>!this.profile.found.includes(a.id)),this.p,64)}
+ get poi():PointOfInterest[]{
+  const add=(p:P,name:string,kind:string,id:number)=>({x:p.x,z:p.z,name,kind,id})
+  return [
+   ...garages.map((p,i)=>add(p,'港湾车行','garage',i)),
+   ...docks.map((p,i)=>add(p.land,p.name,'dock',i)),
+   ...helipads.map((p,i)=>add(p,'直升机坪','heli',i)),
+   ...stations.map((p,i)=>add(p,p.name+'站','metro',i)),
+   ...trapSites.map((p,i)=>add(p,'测速相机','trap',i)),
+   ...tapes.filter(a=>!this.profile.found.includes(a.id)).map(p=>add(p,p.name,'tape',p.id)),
+   ...this.courses.map((p,i)=>add(p.start,p.name,'race',i))
+  ]
+ }
+ emit(ev:Event){this.events.push(ev)}
+ sound(sound:Sound){this.emit({sound})}
+ notice(notice:string,detail=''){this.emit({notice,detail})}
+ collect(n:number,reason:string){this.profile.money+=n;this.emit({notice:reason,amount:n,sound:'grab'});this.save()}
+ save(){this.profile.hour=this.hour;this.autoSave=true}
+ open(panel:Panel){this.pausedFor=panel;this.emit({panel})}
+ intro(){
+  if(this.stage)this.emit({banner:this.chapter.name,detail:this.chapter.title,line:this.stage.voice})
+  else this.emit({banner:'自由漫游',detail:'FREE ROAM',line:[1,'钥匙给你。打开地图能找车行和比赛，想去哪都行。']})
+ }
+ private applyCar(){
+  this.p.model=this.profile.model;this.p.color=this.profile.colors[this.p.model];this.p.power=this.profile.tune[this.p.model]
+ }
+ private warp(dest:Pose,mode:Driver['mode']='car'){
+  this.p.mode=mode;this.p.move(dest)
+  if(mode==='car'||mode==='foot'){this.p.safe=dest;this.p.lastRoad=dest}
+  this.p.durability=100;this.p.boost=100
+  this.emit({snap:true});this.routeTime=0
+ }
+ reset(stuck=false){
+  const p=this.p
+  if(this.job?.kind==='race'){this.startJob('race',this.job.track);return}
+  if(p.mode==='boat'){
+   const d=nearest(docks.map(d=>d.sea),p,10000)!
+   this.warp({...d,y:-1.65,yaw:heading(d,this.current||at(200,100))},'boat')
+  }else if(p.mode==='heli'){
+   const d=nearest(helipads,p,10000)!
+   this.warp({...d,y:.46,yaw:heading(d,this.current||at(0,0))},'heli')
+  }else{
+   const a=this.w.road.nearest(p),dir=cos(p.yaw-a.e.yaw)>=0
+   const q=roadPose(a.e,dir?a.t:1-a.t,dir,2.72)
+   if(p.mode==='foot')this.applyCar()
+   this.warp(q)
+  }
+  if(!stuck)this.notice('已复位',p.name)
+ }
+ arrive(place:P){
+  if(this.inRun){this.notice('当前无法快移','先结束挑战或摆脱追捕');return false}
+  this.applyCar()
+  const a=this.w.road.nearest(place),q=roadPose(a.e,a.t,true,3)
+  this.warp(q);this.waypoint=null;this.navigate();this.notice('已抵达',districtNames[this.location][0]);return true
+ }
+ travel(id:number){
+  if(this.inRun||!stations[id])return false
+  const q=stations[id]
+  this.warp({...q,y:.14,yaw:Math.PI},'foot')
+  this.hour=mod(this.hour+.33,24);this.pausedFor=null;this.waypoint=null
+  this.notice('已到站 · '+q.name,'按 R 呼叫座驾');this.sound('enter');this.navigate();return true
+ }
+ service(id:number,paintIndex:number,power:number){
+  if(!modelsForSale.includes(id)||!Number.isInteger(paintIndex)||!paint[paintIndex]||!Number.isInteger(power)||power<0||power>3)return false
+  const a=this.profile
+  if(power<a.tune[id]||this.p.mode==='boat'||this.p.mode==='heli'||this.inRun)return false
+  let fee=a.unlocked.includes(id)?0:cars[id].cost
+  for(let i=a.tune[id];i<power;i++)fee+=upgrade(i)
+  if(a.money<fee)return false
+  a.money-=fee
+  if(!a.unlocked.includes(id))a.unlocked.push(id)
+  a.model=id;a.colors[id]=paintIndex;a.tune[id]=power
+  this.applyCar();this.p.durability=100;this.p.boost=100
+  if(this.p.mode==='foot')this.reset(true)
+  this.save();this.sound('stamp');this.notice('座驾就绪',this.p.name+'  ·  Lv.'+(power+1));return true
+ }
+ private parkedCar(){
+  return nearest(this.parked.filter(a=>abs(a.y-this.p.y)<2.3),this.p,6.2)
+ }
+ private dock(){
+  const p=this.p
+  return docks.find(d=>dist(p,p.mode==='boat'?d.sea:d.land)<(p.mode==='boat'?36:25))
+ }
+ get interact(){
+  const p=this.p
+  if(p.mode==='boat')return this.dock()?'靠岸 · '+this.dock()!.name:''
+  if(p.mode==='heli')return p.y<30&&!water(p.x,p.z)?'降落并离机':''
+  if(this.dock())return '登上快艇'
+  if(nearest(helipads,p,24))return '驾驶直升机'
+  if(nearest(garages,p,19))return '进入车行'
+  if(nearest(stations,p,14))return '乘坐地铁'
+  if(this.courses.find(c=>dist(c.start,p)<16)&&!this.job)return '参加计时赛'
+  return ''
+ }
+ use(){
+  const p=this.p,s=this.stage,d=this.dock()
+  if(p.mode==='heli'){this.toggleVehicle();return}
+  if(d&&p.mode==='boat'){
+   if(s?.trigger==='dock'&&d!==docks[2]){this.notice('前往东侧的海堤码头');return}
+   this.warp({...d.land,y:this.w.ground(d.land),yaw:d.yaw+Math.PI},'foot')
+   this.sound('exit');if(s?.trigger==='dock')this.advance();return
+  }
+  if(this.job){this.notice('挑战进行中','可在任务页取消挑战');return}
+  if(d){
+   if(s?.trigger==='launch'&&d!==docks[3]){this.notice('到南岸码头取艇');return}
+   if(p.mode==='car')this.leaveCar()
+   this.warp({...d.sea,y:-1.65,yaw:d.yaw},'boat')
+   this.sound('enter');if(s?.trigger==='launch')this.advance();return
+  }
+  if(p.mode==='boat'){this.notice('请在码头附近靠岸','地图上可查看码头位置');return}
+  const pad=nearest(helipads,p,24)
+  if(pad){
+   if(p.mode==='car')this.leaveCar()
+   this.warp({...pad,y:.46,yaw:Math.PI},'heli')
+   this.sound('enter');if(s?.trigger==='lift'&&pad===helipads[0])this.advance();return
+  }
+  if(nearest(garages,p,19)){this.openGarage();return}
+  if(nearest(stations,p,14)){
+   if(this.inRun)this.notice('当前无法乘车','先结束挑战或摆脱追捕')
+   else this.open('metro')
+   return
+  }
+  const course=this.courses.findIndex(c=>dist(c.start,p)<16)
+  if(course>=0){this.startJob('race',course);return}
+  this.notice('附近没有可互动的设施','M 查看地图 · F 上下车')
+ }
+ openGarage(){
+  if(this.inRun||this.p.mode==='boat'||this.p.mode==='heli'){this.notice('暂时无法调车','回到陆地并结束挑战或追逐');return false}
+  this.open('garage');return true
+ }
+ private leaveCar(){
+  this.parked.unshift(this.p.car())
+  if(this.parked.length>64)this.parked.pop()
+ }
+ toggleVehicle(){
+  const p=this.p
+  if(this.job){this.notice('挑战期间请留在车里');return}
+  if(p.mode==='boat'){this.use();return}
+  if(p.mode==='heli'){
+   if(p.y>30||water(p.x,p.z)||this.w.inside(p,3)){this.notice('先靠近地面','在空地上降到 30 m 以下');return}
+   const pad=nearest(helipads,p,36)
+   const q=landingPose(this.w,p,p.yaw)
+   if(!q){this.notice('请在空地降落');return}
+   this.warp(q,'foot');this.sound('exit')
+   if(this.stage?.trigger==='land'&&pad===helipads[2]){this.advance();this.reset(true)}
+   else this.notice('已降落','按 R 呼叫座驾')
+   return
+  }
+  if(p.mode==='car'){
+   if(p.kmh>35||p.air){this.notice('减速后再下车','车速需低于 35 km/h');return}
+   let q=landingPose(this.w,p,p.yaw)
+   if(!q){
+    for(const s of [-1,1]){
+     const a=offset(p,p.yaw,0,s*2.14)
+     if(this.w.canStand(a)){q={...a,y:this.w.ground(a),yaw:p.yaw};break}
+    }
+   }
+   if(!q){this.notice('车门被挡住了','把车移到开阔的地方');return}
+   this.leaveCar();this.warp(q,'foot');this.sound('exit');return
+  }
+  const own=this.parkedCar(),a=this.traffic.nearest(p,5.8)
+  if(own){
+   this.parked.splice(this.parked.indexOf(own),1)
+   this.take(own);return
+  }
+  if(a&&a.speed<9&&abs(p.y-a.y)<2){
+   a.visible=false;this.take({x:a.x,y:a.y,z:a.z,yaw:a.yaw,model:a.model,color:a.color})
+   this.raiseHeat(1);return
+  }
+  if(this.dock()||nearest(helipads,p,24)){this.use();return}
+  this.notice('靠近停放的车按 F','也可以按 R 呼叫自己的座驾')
+ }
+ private take(car:CarPose){
+  this.p.model=car.model;this.p.color=car.color;this.p.power=this.profile.tune[car.model]
+  this.warp({...car});this.sound('enter');this.notice('已上车',this.p.name)
+ }
+ routeTo(q:P|null){
+  this.waypoint=q?{x:q.x,z:q.z}:null;this.navigate()
+  this.notice(q?'已设置导航':'已清除标记',q?meters(this.remaining):'')
+ }
+ navigate(){
+  const p=this.p,o=this.current
+  this.turn=this.remaining=this.turnDistance=0
+  if(!o){this.gps=[];return}
+  let path:P[]
+  if(p.mode==='boat'||p.mode==='heli'||dist(p,o)<26||p.mode==='foot'&&dist(p,o)<70)path=[p.pose(),o]
+  else path=this.w.road.route(p.pose(),o)
+  this.gps=path;this.remaining=polyLength(path)
+  let d=0
+  for(let i=1;i<path.length-1;i++){
+   d+=dist(path[i-1],path[i])
+   const a=wrap(heading(path[i],path[i+1])-heading(path[i-1],path[i]))
+   if(abs(a)>.46&&d>13){this.turn=a;this.turnDistance=d;break}
+  }
+  const near=along(path,min(30,this.remaining))
+  if(this.remaining>35&&abs(wrap(heading(p,near)-p.yaw))>2.18&&p.mode==='car'){this.turn=3.14;this.turnDistance=0}
+ }
+ raiseHeat(n:number){
+  if(this.job&&this.job.kind!=='heat')return
+  const prev=this.heat
+  this.heat=clamp(max(n,this.heat),1,5);this.escapeTime=0;this.sight=3;this.policeSeen=false
+  if(this.heat!==prev){this.sound('alert');this.notice('巡逻队正在接近','拉开距离，避开视线')}
+ }
+ private clearHeat(){
+  this.heat=this.escapeTime=this.sight=this.arrest=0
+  this.traffic.police.length=0
+ }
+ private updateHeat(dt:number){
+  if(!this.heat)return
+  const p=this.p
+  let near=false,seen=false
+  for(const c of this.traffic.police){
+   const d=dist(p,c)
+   if(d<6.9&&abs(c.y-p.y)<3&&p.kmh<8)near=true
+   if(d<69+this.heat*7&&abs(c.y-p.y)<14&&p.mode!=='boat'){
+    let blocked=false
+    for(let i=1;i<=5;i++)if(this.w.inside(mix(p,c,i/6),.3)){blocked=true;break}
+    if(!blocked)seen=true
+   }
+  }
+  this.policeSeen=seen
+  this.sight=seen?1.7:max(0,this.sight-dt)
+  const hidden=this.sight===0||p.kmh>187
+  this.escapeTime=clamp(this.escapeTime+dt*(hidden?1:-.75),0,20)
+  this.arrest=clamp(this.arrest+dt*(near?1:-1.65),0,5)
+  if(this.arrest>=4.5){this.recover('被巡逻队截停');return}
+  if(this.escapeTime>this.escapeGoal){
+   this.clearHeat();this.profile.escapes++;this.sound('win');this.notice('成功脱身')
+   if(this.job?.kind==='heat')this.finishJob(true)
+   else if(this.stage?.trigger==='escape')this.advance()
+  }
+ }
+ get escapeGoal(){return 6.7+this.heat*1.25}
+ private recover(reason:string){
+  const fine=min(180,this.profile.money)
+  this.profile.money-=fine;this.clearHeat()
+  if(this.job){this.finishJob(false,reason);this.reset(true)}
+  else{
+   this.reset(true)
+   if(this.stage?.trigger==='escape')this.raiseHeat(2)
+  }
+  this.notice(reason,'救援费用 −'+money(fine));this.sound('fail');this.save()
+ }
+ private setStage(){
+  this.stageTimer=0;this.routeTime=0
+  this.navigate();this.save()
+ }
+ private advance(){
+  const a=this.profile,c=this.chapter
+  if(!this.stage)return
+  a.stage++
+  if(a.stage>=c.stages.length){
+   a.stage=0;a.chapter++;this.stageTimer=0
+   this.collect(c.pay,'章节完成 · '+c.name)
+   this.sound('win')
+   if(this.chapter)this.emit({banner:this.chapter.name,detail:this.chapter.title})
+  }else this.sound('gate')
+  this.save();this.navigate()
+  const s=chapters[a.chapter]?.stages[a.stage]
+  if(s){
+   if(s.seconds)this.stageTimer=s.seconds
+   if(s.rain){this.weatherTarget=.91;this.weatherHold=84}
+   if(s.heat)this.raiseHeat(s.heat)
+   if(s.trigger==='escape'&&!this.heat)this.raiseHeat(2)
+   this.emit({line:s.voice})
+  }
+ }
+ chooseEnding(index:number){
+  if(this.stage?.trigger!=='choice'||this.pausedFor!=='choice'||!finales[index])return
+  this.profile.ending=index;this.profile.money+=finales[index].reward
+  this.clearHeat();this.hour=6.59;this.weatherTarget=.01;this.weatherHold=90;this.rain=0
+  this.advance();this.profile.story=false;this.open('end');this.save()
+ }
+ restoreStage(){
+  if(!this.stage)return
+  const a=this.profile
+  let s=this.stage
+  for(let i=a.stage;i>=0;i--){
+   const q=this.chapter.stages[i]
+   if(q.seconds){a.stage=i;s=q;break}
+  }
+  this.applyCar();this.clearHeat()
+  if(a.chapter===0&&!a.stage)this.warp(spawn(this.w))
+  else if(s.mode==='boat')this.warp({...docks[3].sea,y:-1.65,yaw:0},'boat')
+  else if(s.mode==='heli'||s.trigger==='land')this.warp({...helipads[0],y:122,yaw:Math.PI},'heli')
+  else{
+   const q:Stage|undefined=this.chapter.stages[a.stage-1]||chapters[a.chapter-1]?.stages.at(-1)
+   if(q){
+    const n=this.w.road.nearest(q)
+    const dir=cos(n.e.yaw-heading(q,s))>=0
+    this.warp(roadPose(n.e,dir?n.t:1-n.t,dir,3))
+   }
+  }
+  this.stageTimer=s.seconds||0
+  if(s.trigger==='escape'||s.heat)this.raiseHeat(s.heat||2)
+  this.navigate();this.save()
+ }
+ setStory(enable:boolean,retry=false){
+  this.pausedFor=null;this.waypoint=null;this.job=null;this.ghost=null
+  this.clearHeat();this.stageTimer=0
+  if(enable&&this.profile.chapter>=chapters.length){
+   this.profile.chapter=0;this.profile.stage=0;this.profile.ending=-1
+  }
+  this.profile.story=enable;this.save()
+  if(enable&&(retry||this.stage?.mode==='boat'||this.stage?.mode==='heli'||this.stage?.trigger==='land'||this.stage?.trigger==='escape'||this.chapter.stages.slice(0,this.profile.stage+1).some(s=>s.seconds)))this.restoreStage()
+  this.navigate();this.intro()
+ }
+ private story(dt:number){
+  const s=this.stage,p=this.p
+  if(!s)return
+  if(this.stageTimer>0){
+   this.stageTimer-=dt
+   if(this.stageTimer<=0){
+    this.sound('fail');this.stageTimer=0;this.result={...blankResult(),name:'时间到了',copy:'从本段计时开始的路口重试，之前的章节进度已保存。'}
+    this.open('retry');return
+   }
+  }
+  if(this.waypoint||dist2(p,s)>s.radius**2)return
+  if(s.mode&&p.mode!==s.mode||s.altitude&&p.y<s.altitude)return
+  if(!s.mode&&s.trigger!=='land'&&p.mode==='heli'&&p.y>6)return
+  if(s.trigger==='choice'){this.clearHeat();this.open('choice');return}
+  if(s.trigger&&s.trigger!=='foot')return
+  this.advance()
+ }
+ startJob(kind:JobId,index=0){
+  this.clearHeat();this.job=null;this.ghost=null;this.waypoint=null;this.pausedFor=null
+  this.stageTimer=0;this.profile.story=false;this.applyCar()
+  if(this.p.mode!=='car')this.warp(spawn(this.w))
+  let title=activities.find(a=>a.id===kind)?.name||'',points:P[]=[],limit=0
+  const targets=taxiStops.slice().sort((a,b)=>dist(a,this.p)-dist(b,this.p))
+  if(kind==='race'){
+   const c=this.courses[index]||this.courses[0]
+   title=c.name;points=c.points;limit=c.par
+   const pos=offset(c.start,c.yaw,2.3,-3.83)
+   this.warp({...pos,yaw:c.yaw,y:this.w.ground(pos)})
+  }else if(kind==='taxi'){
+   const start=targets[0]
+   const end=this.rng.pick(targets.filter(a=>dist(a,start)>500&&dist(a,start)<1620))
+   points=[start,end||targets.at(-1)!]
+   this.p.model=5;this.p.color=10;this.p.power=this.profile.tune[5]
+  }else if(kind==='courier'){
+   points=[targets[1],targets[4]];limit=135
+  }else if(kind==='drift'){limit=90;this.drift=0;this.chain=1}
+  this.job={kind,title,elapsed:kind==='race'?-3:0,index:0,points,score:0,streak:0,count:0,limit,held:0,wear:this.p.durability,track:index,ghost:[]}
+  if(kind==='heat')this.raiseHeat(3)
+  this.emit({banner:title,detail:kind==='race'?this.courses[index].title:activities.find(a=>a.id===kind)?.title,sound:'enter'})
+  this.navigate();this.save()
+ }
+ stopJob(){
+  if(!this.job)return
+  if(this.job.kind==='taxi')this.applyCar()
+  this.job=null;this.ghost=null;this.clearHeat();this.waypoint=null;this.navigate();this.notice('已结束挑战')
+ }
+ private finishJob(ok:boolean,detail=''){
+  const j=this.job
+  if(!j)return
+  const a=this.profile
+  let pay=0,copy=detail
+  if(j.kind==='race'){
+   const c=this.courses[j.track],best=a.records[j.track]
+   if(!detail){
+    const pb=!best||j.elapsed<best
+    if(pb){a.ghosts[j.track]=j.ghost.slice(0,6500);a.records[j.track]=j.elapsed}
+    copy=fmtTime(j.elapsed)+'  ·  目标 '+fmtTime(j.limit)+(pb?'  ·  个人最佳':'')
+    pay=ok?c.reward:250
+   }
+  }else if(j.kind==='taxi'){
+   if(ok){
+    a.taxi++
+    const tip=round(max(0,350-j.elapsed*1.6-(j.wear-this.p.durability)*4))
+    pay=round(225+dist(j.points[0],j.points[1])*.4)+tip
+    copy='乘客已送达 · 小费 '+money(tip)
+   }
+   this.applyCar()
+  }else if(j.kind==='courier'&&ok){
+   a.orders++;pay=round(690+max(0,j.limit-j.elapsed)*6);copy='两单已送达 · 用时 '+fmtTime(j.elapsed)
+  }else if(j.kind==='heat'&&ok){
+   pay=1600;copy='已甩开三级追捕 · 用时 '+fmtTime(j.elapsed)
+  }else if(j.kind==='drift'){
+   pay=round(min(2400,j.score*.32));copy='漂移 '+round(j.score)+' 分　·　目标 1,500'
+   a.drift=max(a.drift,round(j.score))
+  }
+  a.money+=pay
+  this.result={name:j.title,copy:copy||'时间到了，试试更快的路线。',pay,win:ok,job:j.kind,track:j.track}
+  this.job=null;this.ghost=null;this.save();this.clearHeat();this.navigate()
+  this.sound(ok?'win':'fail');this.open('result')
+ }
+ private activity(dt:number){
+  const j=this.job,p=this.p
+  if(!j)return
+  const prev=j.elapsed;j.elapsed+=dt
+  if(prev<0){
+   if(Math.ceil(-j.elapsed)!==Math.ceil(-prev))this.sound(j.elapsed<0?'click':'gate')
+   return
+  }
+  if(j.kind==='heat')return
+  if(j.kind==='drift'){
+   if(j.elapsed>=j.limit)this.finishJob(j.score>=1500)
+   return
+  }
+  if(j.kind==='race'){
+   const i=floor(j.elapsed*10)
+   if(j.ghost.length<=i&&i<6500)j.ghost.push(copyFrame(p))
+   const frames=this.profile.ghosts[j.track],a=frames[i],b=frames[i+1]
+   if(a&&b){
+    const f=j.elapsed*10-i
+    this.ghost={x:lerp(a[0],b[0],f)*.1,z:lerp(a[1],b[1],f)*.1,y:lerp(a[2],b[2],f)*.1,yaw:a[3]*.001+f*wrap(.001*(b[3]-a[3]))}
+   }else this.ghost=null
+  }
+  if(j.kind==='courier'&&j.elapsed>j.limit){this.finishJob(false);return}
+  const o=j.points[j.index],d=dist(o,p)
+  if(j.kind==='taxi'){
+   j.held=d<15&&p.kmh<10?j.held+dt:0
+   if(j.held<.67)return
+   j.held=0
+   if(!j.index)this.notice('乘客已上车','平稳驾驶可以获得更高小费')
+  }else if(d>(j.kind==='race'?23:18))return
+  j.index++
+  if(j.index>=j.points.length){this.finishJob(!j.limit||j.elapsed<=j.limit);return}
+  this.sound('gate');this.navigate()
+ }
+ private checkAwards(){
+  const a=this.profile,earned=[a.distance>=1000,a.top>=200,a.jump>24,a.passes>=5,a.escapes>0,a.found.length===tapes.length,a.ending>=0,a.records.every((t,i)=>t>0&&t<=this.courses[i].par),a.taxi>=3,a.unlocked.length>=4,a.traps.every(n=>n>0),a.distance>=50000]
+  earned.forEach((v,i)=>{if(v&&!a.awards.includes(i)){a.awards.push(i);this.collect(200,'成就 · '+challenges[i][0])}})
+ }
+ private extras(dt:number){
+  const a=this.profile,p=this.p
+  if(p.mode==='car'){
+   a.top=max(a.top,p.kmh)
+   if(p.landed>6){
+    a.jump=max(p.landed,a.jump);this.lastJump=p.landed
+    this.collect(min(320,round(p.landed*3)),'飞跃 '+round(p.landed)+' m');this.sound('land')
+   }
+   if(p.skid>.32&&p.kmh>33&&!p.air&&abs(p.steering)>.21){
+    const n=p.skid*p.kmh*.86*dt*this.chain
+    this.drift+=n;this.driftTime=1.08;this.chain=min(3.5,this.chain+dt*.42)
+    if(this.job?.kind==='drift')this.job.score+=n
+   }else if(this.drift>0){
+    this.driftTime-=dt
+    if(this.driftTime<=0){
+     if(this.drift>125)this.collect(min(285,round(this.drift*.14)),'漂移 '+round(this.drift)+' 分')
+     this.chain=1;this.drift=0
+    }
+   }
+   if(p.kmh>80){
+    for(const v of this.traffic.vehicles){
+     if(!v.visible)continue
+     const d=dist2(v,p)
+     if(d>540){this.passed.delete(v.id);continue}
+     if(d<13.1&&d>5.5&&abs(v.y-p.y)<1.8&&!this.passed.has(v.id)&&p.invuln<=0){
+      this.passed.add(v.id);p.boost=min(100,p.boost+13);a.passes++
+      this.notice('擦肩而过','氮气 +13%');this.sound('pass')
+     }
+    }
+   }
+   if(this.lastTrap<=0)for(let i=0;i<trapSites.length;i++)if(dist2(p,trapSites[i])<125&&p.kmh>12){
+    const v=p.kmh
+    if(v>a.traps[i]){
+     const first=a.traps[i]===0;a.traps[i]=v;this.collect(first?180:65,'测速纪录 · '+v+' km/h')
+    }else this.notice('测速 '+v+' km/h','最佳 '+a.traps[i]+' km/h')
+    this.lastTrap=3;this.flash=.29;this.sound('snap')
+   }
+  }
+  this.lastTrap-=dt
+  const tape=this.nearbyTape
+  if(tape&&dist2(p,tape)<49&&p.y<12&&(tape.sea?p.mode==='boat':p.mode!=='boat')){
+   a.found.push(tape.id);this.collect(250,'磁带 '+a.found.length+' / '+tapes.length+' · '+tape.name)
+   this.emit({line:[2,tapeLines[tape.id]]})
+  }
+  this.checkAwards()
+ }
+ private climate(dt:number){
+  this.weatherHold-=dt
+  if(this.weatherHold<=0){
+   this.weatherTarget=this.rng.pick([0,0,.04,.42,.94]);this.weatherHold=this.rng.range(92,182)
+  }
+  const target=this.prefs.weather?[0,0,.43,1][this.prefs.weather]:this.weatherTarget
+  this.rain=decay(this.rain,target,.26,dt)
+  this.wet=decay(this.wet,clamp(this.rain*1.65+.085),this.rain>.15?.16:.004,dt)
+  this.flash=decay(this.flash,0,7.4,dt);this.flashTime-=dt
+  if(this.flashTime<=0&&this.rain>.72){this.flash=.81;this.flashTime=this.rng.range(8,21);this.sound('thunder')}
+  if(this.prefs.autoTime)this.hour=mod(this.hour+dt*(this.hour>18.2&&this.hour<19.3?.0055:.012),24)
+ }
+ update(k:Input,dt:number){
+  if(this.pausedFor)return
+  const p=this.p
+  this.t+=dt;this.profile.time+=dt;this.cooldown-=dt;this.impactCd-=dt
+  this.damage=decay(this.damage,0,3.2,dt);this.climate(dt)
+  if(!this.jobWaiting){
+   const last=p.odometer,boost=p.boosting
+   p.update(this.w,k,this.wet,dt)
+   this.profile.distance+=p.odometer-last
+   if(p.drowned){this.recover('落水救援');return}
+   if(!boost&&p.boosting)this.sound('boost')
+  }
+  this.boost=decay(this.boost,p.boosting?1:0,6,dt);this.braking=k.brake||p.speed*k.gas<0?1:0
+  this.trafficClock+=dt
+  if(this.trafficClock>=1/35){
+   this.traffic.update(this.trafficClock,this.t,p,this.heat,v=>{
+    if(v>11&&this.impactCd<=0){this.raiseHeat(min(5,this.heat+1));this.impactCd=3}
+   })
+   this.trafficClock=0
+  }
+  if(p.impact>3){
+   this.damage=clamp(p.impact/32);this.sound('bump');this.drift=0;this.chain=1
+  }
+  if(!p.durability){this.recover('车辆受损');return}
+  this.updateHeat(dt)
+  if(this.pausedFor)return
+  if(this.waypoint&&dist2(p,this.waypoint)<14**2){this.waypoint=null;this.sound('gate');this.notice('到达标记点');this.navigate()}
+  if(this.job)this.activity(dt);else this.story(dt)
+  if(this.pausedFor)return
+  this.extras(dt)
+  this.routeTime-=dt
+  if(this.routeTime<=0){this.navigate();this.routeTime=.165}
+  this.saveIn-=dt
+  if(this.saveIn<=0){this.save();this.saveIn=12}
+ }
+}
+export const upgrade=(level:number)=>[650,1200,2100][level]||0

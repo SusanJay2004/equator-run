@@ -1,0 +1,191 @@
+import * as T from 'three'
+import {Batch,S,V,Ink,color} from './geometry'
+import {abs,cos,clamp,dist2,lerp,max,min,sin,TAU} from './math'
+import {Driver} from './vehicles'
+import {Pedestrian} from './traffic'
+import {Display,PLAYER,SMALL} from './render'
+
+const aqua=0x13747a,cream=0xf1e9cd,orange=0xff7825,ink=0x14242e,jeans=0x263140,sole=0xebdfc3,black=0x151522
+const skins=[0xd49167,0x85533c,0xa5613a,0xf1bc8d,0xbd7955,0xdc9e74]
+const outfits=[0xf16a29,0x478d95,0xdab54c,0x714f8b,0xd15162,0xe6d7c1,0x89a5da,0x42885d,0xc76d4b,0x405272,0xe6af32,0x54aaad]
+type Part='torso'|'head'|'thigh'|'shin'|'sleeve'|'arm'
+const parts:Part[]=['torso','head','thigh','shin','sleeve','arm']
+type BodyMeshes=Record<Part,T.BufferGeometry>
+function figure(lead:boolean,id=0):BodyMeshes{
+ const skin=lead?0xe5a378:skins[id%skins.length],hair=(lead||id%3)?0x211d27:0x583726
+ const jacket=lead?aqua:0xffffff,pants=lead?jeans:(id%2?0x313647:0x514d51)
+ const g={} as BodyMeshes,n=lead?12:6,m=lead?7:4
+ let b=new Batch()
+ // Torso coordinates are relative to the hip. The cuffs, knees and ankles animate around their joints.
+ b.oval(0,.022,0,.172,.132,.125,pants,S.cloth,n,m)
+ b.cyl(0,.235,0,.153,.352,jacket,S.cloth,n,.19)
+ b.oval(0,.405,0,.217,.117,.146,jacket,S.cloth,n,m)
+ b.cyl(0,.512,0,.07,.156,skin,S.skin,n)
+ if(lead){
+  b.oval(0,.256,0,.178,.231,.154,aqua,S.cloth,14,8)
+  b.cyl(0,.084,0,.179,.078,ink,S.cloth,14,.184)
+  b.cyl(0,.098,0,.183,.014,orange,S.cloth,14)
+  b.cyl(0,.481,0,.118,.076,orange,S.cloth,14,.097)
+  for(const s of [-1,1]){
+   b.oval(.165*s,.412,0,.089,.086,.129,cream,S.cloth,10,5)
+   b.beam([0,.47,-.136],[.144*s,.441,-.106],.024,orange,S.cloth)
+   b.beam([.073*s,.183,-.125],[.134*s,.265,-.109],.013,ink,S.cloth)
+  }
+  b.beam([0,.085,-.153],[0,.458,-.14],.012,black,S.cloth)
+  b.box(0,.412,-.154,.021,.051,.014,0xa4bbc4,S.chrome)
+  b.oval(0,.339,.181,.094,.094,.017,cream,S.cloth,16,7)
+  b.oval(0,.339,.194,.081,.081,.011,orange,S.strip,16,7)
+  for(let i=0;i<3;i++)b.box(0,.325-i*.022,.205,.165-i*.024,.009,.005,aqua,S.cloth)
+  b.beam([-.152,.461,.071],[.14,.159,.099],.044,ink,S.cloth,.019)
+  b.box(.12,.185,.137,.116,.096,.061,black,S.cloth)
+  b.box(.118,.201,.17,.098,.024,.012,orange,S.cloth)
+ }
+ g.torso=b.geometry()
+ b=new Batch()
+ b.oval(0,.104,-.016,.106,.139,.105,skin,S.skin,n,m)
+ b.oval(0,.156,.013,.117,.113,.118,hair,S.cloth,n,m)
+ if(lead||id%2){
+  b.oval(0,.084,.072,.136,.132,.082,hair,S.cloth,n,m)
+  for(const s of [-1,1]){
+   b.oval(s*.1,.091,.014,.045,.113,.093,hair,S.cloth,n,m)
+   b.tube([s*.094,.144,.029],[s*.139,-.033,.04],.055,hair,S.cloth,7,.013)
+   if(lead){
+    b.oval(s*.095,.074,-.051,.016,.032,.016,skin,S.skin,8,5)
+    b.ring([s*.109,.049,-.049],.016,.004,0xfbe1a4,S.chrome,9,true)
+   }
+  }
+ }
+ if(!lead){
+  for(const s of [-1,1])b.oval(s*.041,.105,-.106,.014,.008,.01,black,S.eye,6,3)
+  b.box(0,.056,-.101,.039,.005,.011,0x603325,S.skin)
+  b.oval(0,.079,-.11,.012,.015,.015,skin,S.skin,6,4)
+ }else{
+  for(let i=0;i<6;i++){
+   const dx=(i-2.5)*.035
+   b.tube([dx,.211,-.043],[dx-.028,.141+sin(i)*.016,-.112],.036,hair,S.cloth,7,.006)
+  }
+  for(let i=0;i<8;i++){
+   const dx=(i-3.5)*.031
+   b.tube([dx,.108,.097],[dx+sin(i)*.027,-.021+.015*cos(i*3),.1],.033,hair,S.cloth,6,.008)
+  }
+  for(const s of [-1,1]){
+   const x=s*.043
+   b.oval(x,.106,-.109,.021,.007,.006,0xf3dcc4,S.skin,8,4)
+   b.oval(x,.106,-.115,.009,.008,.003,0x382425,S.eye,8,4)
+   b.beam([x-.022,.125,-.107],[x+.021,.129,-.103],.005,hair,S.cloth)
+  }
+  b.oval(0,.083,-.114,.012,.016,.012,0xdd956b,S.skin,8,4)
+  b.oval(0,.045,-.1,.022,.005,.004,0xa94842,S.skin,8,4)
+ }
+ g.head=b.geometry()
+ b=new Batch()
+ b.tube([0,.019,0],[0,-.397,0],.095,pants,S.cloth,n,.071)
+ if(lead){
+  b.box(0,-.197,.014,.174,.173,.162,ink,S.cloth)
+  b.box(0,-.138,.022,.181,.04,.17,0x344454,S.cloth)
+  b.cyl(0,-.326,0,.086,.039,ink,S.cloth,10)
+ }
+ g.thigh=b.geometry()
+ b=new Batch()
+ b.tube([0,.018,0],[0,-.378,0],.072,pants,S.cloth,n,.048)
+ b.oval(0,-.408,-.061,.06,.052,.127,lead?cream:0x2e3339,S.cloth,n,m)
+ if(lead){
+  b.cyl(0,-.32,0,.061,.056,black,S.cloth,n)
+  b.cyl(0,-.359,0,.06,.052,orange,S.cloth,n)
+  b.oval(0,-.44,-.065,.063,.021,.131,sole,S.cloth,n,4)
+  b.box(0,-.401,-.047,.124,.034,.062,aqua,S.cloth)
+  b.box(0,-.4,.061,.083,.043,.025,orange,S.cloth)
+ }
+ g.shin=b.geometry()
+ b=new Batch()
+ b.tube([0,0,0],[0,-.282,0],.077,lead?cream:jacket,S.cloth,n,.057)
+ b.oval(0,-.014,0,.076,.074,.074,lead?cream:jacket,S.cloth,n,m)
+ if(lead)for(const [y,c] of [[-.17,aqua],[-.194,orange]] as const)b.cyl(0,y,0,.069,.019,c,S.cloth,n)
+ g.sleeve=b.geometry()
+ b=new Batch()
+ b.tube([0,.004,0],[0,-.239,0],.058,lead?aqua:skin,lead?S.cloth:S.skin,n,.04)
+ b.oval(0,-.294,-.009,.039,.071,.049,lead?ink:skin,lead?S.cloth:S.skin,n,m)
+ if(lead){
+  b.cyl(0,-.227,0,.047,.044,cream,S.cloth,n)
+  b.cyl(0,-.204,0,.046,.018,orange,S.cloth,n)
+  b.oval(.026,-.273,-.04,.02,.029,.017,black,S.cloth,7,4)
+ }
+ g.arm=b.geometry()
+ return g
+}
+const root=new T.Object3D(),hip=new T.Object3D(),joint=new T.Object3D(),child=new T.Object3D()
+function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,emit:(part:Part,m:T.Matrix4)=>void){
+ const run=clamp((speed-1.5)/4),move=clamp(speed/.85),amt=sin(phase)*move
+ root.position.set(x,y,z);root.rotation.set(0,-yaw,0);root.scale.setScalar(height)
+ root.updateMatrix()
+ hip.position.set(.022*amt,.862+.026*move*(1-Math.cos(2*phase))+.005*sin(time*3),0)
+ hip.rotation.set(-.11*run-.033*move,-amt*.17,.038*amt)
+ hip.updateMatrix();hip.matrix.premultiply(root.matrix);emit('torso',hip.matrix)
+ joint.position.set(0,.534,-.014);joint.rotation.set(.024+.062*run,.128*amt+.14*sin(time*.8)*(1-move),-.026*amt)
+ joint.updateMatrix();joint.matrix.premultiply(hip.matrix);emit('head',joint.matrix)
+ for(const s of [-1,1]){
+  const a=amt*s,thigh=air?s*.48+.36:a*(.45+.51*run)+.09+.16*run
+  const knee=air?-.66:-(.11+.87*run*move*max(0,cos(phase)*s)+.44*max(0,cos(phase)*s)*move)
+  joint.position.set(s*.084,0,0);joint.rotation.set(thigh,0,.025*s)
+  joint.updateMatrix();joint.matrix.premultiply(hip.matrix);emit('thigh',joint.matrix)
+  child.position.set(0,-.396,0);child.rotation.set(knee,0,0)
+  child.updateMatrix();child.matrix.premultiply(joint.matrix);emit('shin',child.matrix)
+  joint.position.set(s*.204,.402,0);joint.rotation.set(air?-.35:-.133-a*(.39+.51*run),0,s*(air?.76:.11+.082*run))
+  joint.updateMatrix();joint.matrix.premultiply(hip.matrix);emit('sleeve',joint.matrix)
+  child.position.set(0,-.273,0);child.rotation.set(air?.76:.24+.87*run,.055*s,-.025*s)
+  child.updateMatrix();child.matrix.premultiply(joint.matrix);emit('arm',child.matrix)
+ }
+}
+export class People{
+ private hero:T.Mesh[]=[]
+ private groups:Record<Part,T.InstancedMesh>[]=[]
+ private count=[0,0,0,0]
+ private tint=new T.Color()
+ constructor(public d:Display){
+  const hero=figure(true)
+  for(const part of ['torso','head','thigh','shin','sleeve','arm','thigh','shin','sleeve','arm'] as Part[]){
+   const o=new T.Mesh(hero[part],d.mat);o.layers.set(PLAYER);o.matrixAutoUpdate=false
+   this.hero.push(o);d.scene.add(o)
+  }
+  for(let i=0;i<4;i++){
+   const g=figure(false,i),group={} as Record<Part,T.InstancedMesh>
+   for(const part of parts){
+    const mesh=new T.InstancedMesh(g[part],d.mat,184)
+    mesh.frustumCulled=false;mesh.layers.set(SMALL);mesh.count=0
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    group[part]=mesh;d.scene.add(mesh)
+   }
+   this.groups.push(group)
+  }
+ }
+ update(p:Driver,crowd:Pedestrian[],t:number){
+  for(const g of this.groups)for(const m of Object.values(g))m.count=0
+  const foot=p.mode==='foot'
+  for(const m of this.hero)m.visible=foot
+  if(foot){
+   let i=0
+   pose(p.x,p.y,p.z,p.yaw,1,p.step,p.speed,p.air,t,(_,a)=>{
+    const o=this.hero[i++];o.matrix.copy(a);o.matrixWorldNeedsUpdate=true
+   })
+  }
+  this.count.fill(0)
+  const range=[62,91,127][this.d.quality],cam=this.d.camera.position
+  for(const a of crowd){
+   if(dist2(a,cam)>range*range||dist2(a,cam)<2.9||dist2(a,p)<(foot?.36:3.8))continue
+   const style=a.skin%4,g=this.groups[style]
+   if(this.count[style]>=90)continue
+   this.tint.setRGB(...color(outfits[a.skin]))
+   pose(a.x,a.y,a.z,a.yaw,.925+(a.seed%131)/1000,a.step,a.speed*(a.panic?3:1),false,t+a.skin,(name,m)=>{
+    const group=g[name],i=group.count++
+    group.setMatrixAt(i,m)
+    if(name==='torso'||name==='sleeve')group.setColorAt(i,this.tint)
+   })
+   this.count[style]++
+  }
+  for(const g of this.groups)for(const m of Object.values(g)){
+   m.visible=m.count>0
+   m.instanceMatrix.needsUpdate=true
+   if(m.instanceColor)m.instanceColor.needsUpdate=true
+  }
+ }
+}

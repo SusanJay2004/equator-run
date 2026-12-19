@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>赤道夜航 · EQUATOR RUN</title>
+<meta name="description" content="在重新想象的新加坡驾驶、漫游、追逐与飞行。赤道夜航，原创 3D 城市冒险。">
+<meta name="theme-color" content="#091b24">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%230b1c27'/%3E%3Cpath fill='%23ff773d' d='M7 28h32l-4 6H4zm6-8h31l-4 6H9zm9-8h15l5 6H15zM5 36h29l-4 4H10z'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<canvas id="city" aria-label="赤道夜航 3D 游戏场景"></canvas>
+<div id="hud" hidden>
+ <div id="mission" class="float"><div id="objectiveBadge"></div><div id="objectiveBody"><div id="chapter"></div><div id="objective"></div><div id="missionline"></div></div></div>
+ <div id="topRight" class="float"><div id="worldInfo"></div><div id="wallet"></div><div id="radio"></div><div id="pursuit" hidden></div></div>
+ <div id="nav" class="float"><div id="direction" hidden></div><div id="radar"><canvas id="minimap"></canvas></div><div id="zone"></div></div>
+ <div class="float" id="dashboard"><div id="rideName"></div><div id="speedrow"><span id="gear"></span><span id="speed"></span><span id="kmh">KM/H</span></div><div class="gauge"><b id="rpm"></b></div><div id="meters"></div></div>
+ <div id="target" class="float" hidden></div><div id="combo" class="float" hidden></div>
+ <div id="interact" class="float" hidden></div>
+ <div id="hint" class="float"></div>
+ <div id="talk" class="float" hidden><div class="portrait"></div><div><b></b><span></span></div></div>
+ <div id="notice" class="float" hidden></div>
+ <div id="banner" class="float" hidden></div>
+ <div id="countdown" class="float" hidden></div>
+ <div id="timer" class="float" hidden></div>
+ <div id="saved" class="float" hidden></div>
+</div>
+<div id="controls" hidden></div>
+<div id="photo" hidden></div>
+<div id="menu" hidden></div>
+<div id="garage" hidden></div>
+<div id="modal" hidden></div>
+<div id="title">
+ <div id="art"></div><div id="vignette"></div><div id="grain"></div>
+ <div class="titleTop"><div id="studio"></div><div id="topButtons"></div></div>
+ <main class="titleLeft">
+  <h1 aria-label="Equator Run"><span>EQUATOR</span><span>RUN</span></h1>
+  <div id="edition"><i></i><b>赤道夜航</b><i></i></div>
+  <nav id="modes"></nav>
+ </main>
+ <div class="titleFoot"><span id="titleHelp"></span><div class="coordinate"><span>01°17′ N &nbsp; 103°51′ E</span><i></i>SINGAPORE</div></div>
+</div>
+<div id="loading" hidden><div class="loadbox"><div id="loadTitle">装载城市</div><div class="loadtrack"><i id="loadfill"></i></div><small id="loadProgress"></small></div></div>
+<div id="fault" hidden role="alert"></div>
+<div id="perf" hidden></div>
+<input id="import" type="file" accept=".json,application/json" hidden>
+<noscript>请启用 JavaScript 后打开游戏。</noscript>
+<script>/*SCRIPT*/</script><!--LICENSES-->
+</body></html>

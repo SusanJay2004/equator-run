@@ -5,3 +5,4 @@
 *.woff2 binary
 *.jpg binary
 *.mp3 binary
+index.html linguist-generated=true -diff

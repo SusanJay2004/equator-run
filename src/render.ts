@@ -1,0 +1,146 @@
+import * as T from 'three'
+import {abs,clamp,cos,lerp,max,min,sin,smooth,TAU} from './math'
+import {loadPosters,loadSky,makeSigns,noiseTexture} from './textures'
+import {bloomFragment,cityFragment,cityVertex,postFragment,quadVertex,skyFragment,skyVertex} from './shaders'
+import {color} from './geometry'
+import {Driver,paint} from './vehicles'
+
+export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5
+export type Lighting={time:number;hour:number;rain:number;wet:number;flash:number;damage:number;alert:number;boost:number;braking:number;filter:number}
+export type Quality=0|1|2
+const v3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
+const tint=(c:number|string)=>new T.Vector3(...color(c))
+const rt=(hdr:boolean,depth=false)=>new T.WebGLRenderTarget(4,4,{type:hdr?T.HalfFloatType:T.UnsignedByteType,depthBuffer:depth})
+const full=(fragmentShader:string,uniforms:T.ShaderMaterialParameters['uniforms'])=>new T.ShaderMaterial({vertexShader:quadVertex,fragmentShader,uniforms,depthTest:false,depthWrite:false})
+export class Display{
+ renderer:T.WebGLRenderer
+ camera=new T.PerspectiveCamera(61,1,.12,3400)
+ scene=new T.Scene()
+ quality:Quality=2;scale=1
+ sky:T.Mesh
+ mat:T.ShaderMaterial
+ uniforms:any
+ private mirrorCam=new T.PerspectiveCamera()
+ private sunCam=new T.OrthographicCamera(-85,85,85,-85,1,520)
+ private depth=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
+ private shadow=new T.WebGLRenderTarget(1536,1536,{depthTexture:new T.DepthTexture(1536,1536,T.UnsignedIntType)})
+ private reflections=rt(false,true)
+ private color:T.WebGLRenderTarget
+ private blur:T.WebGLRenderTarget
+ private glow:T.WebGLRenderTarget
+ private plane=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial())
+ private ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
+ private bloomPass:T.ShaderMaterial
+ private output:T.ShaderMaterial
+ private width=1;private height=1
+ private hdr:boolean
+ private frames=0
+ private look=v3()
+ private tmp=v3()
+ private screenSize=new T.Vector2()
+ private mirrorVP=new T.Matrix4()
+ private shadowVP=new T.Matrix4()
+ metrics={draws:0,tris:0}
+ constructor(public canvas:HTMLCanvasElement){
+  const r=this.renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false,stencil:false})
+  r.info.autoReset=false;r.setClearColor(0x203146);r.setPixelRatio(1)
+  this.camera.layers.enableAll()
+  this.sunCam.layers.set(0);this.sunCam.layers.enable(PLAYER);this.sunCam.layers.enable(SMALL)
+  this.hdr=!!r.extensions.get('EXT_color_buffer_float')
+  this.color=rt(this.hdr,true);this.glow=rt(this.hdr);this.blur=rt(this.hdr)
+  const u=this.uniforms={
+   uTime:{value:0},uDay:{value:.5},uDusk:{value:1},uWet:{value:.45},uRain:{value:0},uFlash:{value:0},
+   uSun:{value:v3()},uLight:{value:v3()},uZenith:{value:v3()},uHorizon:{value:v3()},uFog:{value:1},
+   uCar:{value:v3()},uHeading:{value:v3()},uBrake:{value:0},uBoost:{value:0},uAlert:{value:0},uPaint:{value:tint(paint[0])},
+   uAds:{value:loadPosters()},uClouds:{value:loadSky()},uSigns:{value:makeSigns()},uNoise:{value:noiseTexture()},
+   uShadows:{value:0},uShadowTex:{value:null},uShadowVP:{value:this.shadowVP},
+   uMirrorVP:{value:this.mirrorVP},uMirror:{value:null},uMirrorOn:{value:0},uMirrorPass:{value:0}
+  }
+  this.mat=new T.ShaderMaterial({vertexShader:cityVertex,fragmentShader:cityFragment,side:T.DoubleSide,uniforms:u})
+  this.sky=new T.Mesh(new T.SphereGeometry(8,28,16),new T.ShaderMaterial({vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,depthTest:false,uniforms:u}))
+  this.sky.frustumCulled=false;this.sky.renderOrder=-100;this.sky.layers.set(SKY);this.scene.add(this.sky)
+  this.output=full(postFragment,{source:{value:this.color.texture},bloom:{value:this.glow.texture},resolution:{value:this.screenSize},
+   time:u.uTime,rain:u.uRain,strength:{value:.28},damage:{value:0},speed:{value:0},grade:{value:0}})
+  this.bloomPass=full(bloomFragment,{source:{value:null},stride:{value:new T.Vector2()},threshold:{value:.9}})
+  this.plane.frustumCulled=false
+  this.resize()
+ }
+ resize(quality:Quality=this.quality,scale=this.scale){
+  this.quality=quality;this.scale=scale
+  const cw=innerWidth,ch=innerHeight
+  const ratio=min(devicePixelRatio,Math.sqrt([.84,1.64,2.85][quality]*1e6/(cw*ch)))*scale
+  this.width=Math.max(2,Math.round(cw*ratio));this.height=Math.max(2,Math.round(ch*ratio))
+  const w=this.width,h=this.height
+  this.renderer.setSize(w,h,false);this.screenSize.set(w,h)
+  this.camera.aspect=cw/ch;this.camera.updateProjectionMatrix()
+  this.color.setSize(w,h)
+  const down=quality===2?4:6
+  this.glow.setSize(Math.ceil(w/down),Math.ceil(h/down));this.blur.setSize(this.glow.width,this.glow.height)
+  this.reflections.setSize(Math.ceil(w/(quality===2?2.1:3.4)),Math.ceil(h/(quality===2?2.1:3.4)))
+  const shadowSize=quality===2?2048:1024
+  this.shadow.setSize(shadowSize,shadowSize)
+ }
+ private lighting(p:Driver,state:Lighting){
+  const u=this.uniforms,t=state.hour,r=state.rain
+  const s=sin((t-6.45)/24*TAU),day=smooth(-.205,.225,s),dusk=1-smooth(.025,.39,abs(s))
+  const angle=1.045+(t<12?Math.PI:0)+s*.27
+  u.uDay.value=day;u.uDusk.value=dusk
+  u.uSun.value.set(sin(angle),max(.085,s*1.39+.089),-cos(angle)).normalize()
+  u.uLight.value.copy(tint(0x768cd8)).lerp(tint(0xfff4e4),day).lerp(tint(0xffad6d),dusk)
+  u.uHorizon.value.copy(tint(0x32456a)).lerp(tint(0xc3e1ef),day).lerp(tint(0xf79473),dusk).lerp(tint(day>.4?0x929fae:0x273853),r*.84)
+  u.uZenith.value.copy(tint(0x061127)).lerp(tint(0x2886bb),day).lerp(tint(0x164371),dusk).lerp(tint(day>.4?0x3e536c:0x081427),r*.87)
+  u.uTime.value=state.time;u.uWet.value=state.wet;u.uRain.value=r;u.uFlash.value=state.flash
+  u.uFog.value=this.quality===0?1.36:1
+  u.uCar.value.set(p.x,p.mode==='foot'?p.y+40:p.y,p.z)
+  u.uHeading.value.set(sin(p.yaw),0,-cos(p.yaw))
+  u.uBrake.value=state.braking;u.uBoost.value=state.boost;u.uAlert.value=state.alert
+  u.uPaint.value.set(...color(paint[p.color]||paint[0]))
+  const out=this.output.uniforms
+  out.speed.value=state.boost+.35*clamp((p.kmh-120)/140);out.grade.value=state.filter
+  out.damage.value=state.damage;out.strength.value=this.quality?(.32+.28*(1-day))*(this.hdr?1:.88):0
+ }
+ private shadows(p:Driver){
+  const u=this.uniforms,cam=this.sunCam,r=this.renderer,scene=this.scene
+  u.uShadows.value=this.quality===0?0:1
+  if(!this.quality)return
+  const dir=this.tmp.copy(u.uSun.value)
+  dir.y=max(.54,dir.y);dir.normalize()
+  const center=this.look.set(Math.round(p.x*2)/2,Math.round(p.y),Math.round(p.z*2)/2)
+  cam.position.copy(center).addScaledVector(dir,254);cam.lookAt(center);cam.updateMatrixWorld()
+  this.shadowVP.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+  scene.overrideMaterial=this.depth;r.setRenderTarget(this.shadow);r.render(scene,cam);scene.overrideMaterial=null
+  u.uShadowTex.value=this.shadow.depthTexture
+ }
+ private mirror(p:Driver){
+  const r=this.renderer,cam=this.camera,mirror=this.mirrorCam,u=this.uniforms
+  const h=p.mode==='boat'||p.y>1.6?-1.7:0
+  u.uMirrorOn.value=this.quality>0&&cam.position.y>h+.05?1:0
+  if(u.uMirrorOn.value===0)return
+  mirror.copy(cam);mirror.layers.set(0);mirror.layers.enable(SKY)
+  if(this.quality===2)mirror.layers.enable(SMALL)
+  mirror.position.y=2*h-cam.position.y
+  cam.getWorldDirection(this.look);this.look.y*=-1
+  mirror.up.copy(cam.up);mirror.lookAt(this.look.add(mirror.position));mirror.updateMatrixWorld()
+  this.mirrorVP.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
+  u.uMirror.value=null;u.uMirrorPass.value=1
+  r.setRenderTarget(this.reflections);r.render(this.scene,mirror)
+  u.uMirror.value=this.reflections.texture;u.uMirrorPass.value=0
+ }
+ render(p:Driver,state:Lighting){
+  this.frames++
+  const r=this.renderer,cam=this.camera
+  r.info.reset();this.lighting(p,state)
+  this.shadows(p);this.mirror(p)
+  r.setRenderTarget(this.color);r.render(this.scene,cam)
+  if(this.quality){
+   const b=this.bloomPass.uniforms
+   this.plane.material=this.bloomPass
+   b.source.value=this.color.texture;b.threshold.value=this.hdr?.99:.865;b.stride.value.set(1/this.blur.width,0)
+   r.setRenderTarget(this.blur);r.render(this.plane,this.ortho)
+   b.source.value=this.blur.texture;b.threshold.value=-.4;b.stride.value.set(0,1/this.glow.height)
+   r.setRenderTarget(this.glow);r.render(this.plane,this.ortho)
+  }
+  this.plane.material=this.output;r.setRenderTarget(null);r.render(this.plane,this.ortho)
+  this.metrics.draws=r.info.render.calls;this.metrics.tris=r.info.render.triangles
+ }
+}

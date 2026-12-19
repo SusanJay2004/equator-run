@@ -1,0 +1,66 @@
+import {clamp,mod,Pose} from './math'
+import {chapters,tapes,challenges} from './content'
+import {cars,modelsForSale,paint} from './vehicles'
+export type GhostFrame=[number,number,number,number]
+export interface Profile{
+ version:1;money:number;chapter:number;stage:number;ending:number;time:number;hour:number;story:boolean
+ model:number;unlocked:number[];colors:number[];tune:number[];found:number[];awards:number[]
+ top:number;distance:number;jump:number;passes:number;escapes:number;taxi:number;orders:number;drift:number;traps:number[];records:number[];ghosts:GhostFrame[][]
+}
+export type Preferences={quality:number;volume:number;radio:number;songs:number;shake:boolean;hud:boolean;touch:boolean;autoTime:boolean;weather:number;assist:boolean}
+export const defaultOptions=():Preferences=>({quality:3,volume:.62,radio:1,songs:.63,shake:true,hud:true,touch:false,autoTime:true,weather:0,assist:true})
+export function cleanProfile():Profile{
+ return {version:1,money:1600,chapter:0,stage:0,ending:-1,time:0,hour:18.42,story:true,model:0,
+  unlocked:[0],colors:cars.map(c=>c.color),tune:cars.map(()=>0),found:[],awards:[],
+  top:0,distance:0,jump:0,passes:0,escapes:0,taxi:0,orders:0,drift:0,traps:[0,0,0,0,0,0],records:[0,0,0],ghosts:[[],[],[]]}
+}
+const number=(n:unknown,d=0,hi=1e9)=>typeof n==='number'&&Number.isFinite(n)?clamp(n,0,hi):d
+export function readProfile(data:string):Profile{
+ const obj=JSON.parse(data)
+ if(!obj||obj.version!==1||typeof obj.chapter!=='number'||!Array.isArray(obj.unlocked))throw Error('存档格式不正确')
+ const p=cleanProfile()
+ for(const k of ['money','time','top','distance','jump','passes','escapes','taxi','orders','drift'] as const)p[k]=number(obj[k],p[k])
+ p.hour=mod(number(obj.hour,18.42),24)
+ p.chapter=Math.floor(number(obj.chapter,0,chapters.length))
+ p.stage=Math.floor(number(obj.stage,0,(chapters[p.chapter]?.stages.length||1)-1))
+ p.story=typeof obj.story==='boolean'?obj.story:true
+ p.ending=p.chapter===chapters.length?Number(obj.ending===1):-1
+ p.unlocked=modelsForSale.filter(v=>v===0||obj.unlocked.includes(v))
+ p.model=p.unlocked.includes(obj.model)?obj.model:0
+ p.colors=p.colors.map((c,i)=>Math.floor(number(obj.colors?.[i],c,paint.length-1)))
+ p.tune=p.tune.map((_,i)=>Math.floor(number(obj.tune?.[i],0,3)))
+ p.found=tapes.filter(t=>obj.found?.includes?.(t.id)).map(t=>t.id)
+ p.awards=challenges.map((_,i)=>i).filter(i=>obj.awards?.includes?.(i))
+ p.traps=p.traps.map((_,i)=>number(obj.traps?.[i],0,500))
+ p.records=p.records.map((_,i)=>number(obj.records?.[i],0,5400))
+ p.ghosts=p.ghosts.map((_,i)=>{
+  const a=obj.ghosts?.[i]
+  if(!Array.isArray(a)||!a.every(f=>Array.isArray(f)&&f.length===4&&f.every(v=>Number.isFinite(v)&&Math.abs(v)<30000)))return []
+  return a.slice(0,6500)
+ })
+ return p
+}
+const key='equator.run.1',prefs=key+'.settings'
+export class Storage{
+ available=true
+ load(){
+  try{const s=localStorage.getItem(key);return s?readProfile(s):null}
+  catch{this.available=false;return null}
+ }
+ save(p:Profile){
+  try{localStorage.setItem(key,JSON.stringify(p));this.available=true;return true}
+  catch{this.available=false;return false}
+ }
+ options(){
+  const p=defaultOptions()
+  try{
+   const o=JSON.parse(localStorage.getItem(prefs)||'{}')
+   p.quality=Math.floor(number(o.quality,3,3));p.radio=Math.floor(number(o.radio,1,3))
+   p.volume=number(o.volume,.62,1);p.songs=number(o.songs,.63,1)
+   p.weather=Math.floor(number(o.weather,0,3))
+   for(const k of ['shake','hud','touch','autoTime','assist'] as const)if(typeof o[k]==='boolean')p[k]=o[k]
+  }catch{}
+  return p
+ }
+ setOptions(p:Preferences){try{localStorage.setItem(prefs,JSON.stringify(p))}catch{}}
+}

@@ -1,0 +1,201 @@
+import {icon,Icon,key,logo} from './icons'
+import {el,html,show,cash,portrait} from './hud'
+import {abs,at,clamp,clock,dist,fmtTime,max,meters,min,pad,round} from './math'
+import {Game,JobId,Panel,PointOfInterest,upgrade} from './game'
+import {Navigator} from './map'
+import {cast,chapters,tapes,tapeLines,challenges,activities,finales} from './content'
+import {cars,paint,modelsForSale} from './vehicles'
+import {districtNames,stations,World} from './world'
+import {Preferences} from './save'
+import {stationsFM} from './audio'
+
+export type Tab='atlas'|'jobs'|'collection'|'options'|'guide'
+const tabs:[Tab,string,Icon][]=[['atlas','城市地图','map'],['jobs','任务电台','radio'],['collection','夜航档案','trophy'],['options','设置','settings'],['guide','操作指南','book']]
+export function button(action:string,label:string,symbol?:Icon,kind='secondary',disabled=false,title=''){
+ return '<button type="button" class="'+kind+'" data-action="'+action+'" '+(disabled?'disabled ':'')+(title?'aria-label="'+title+'" title="'+title+'"':'')+'>'+(symbol?icon(symbol):'')+label+'</button>'
+}
+export const roundBtn=(action:string,symbol:Icon,title:string)=>button(action,'',symbol,'iconbtn',false,title)
+const chip=(t:string)=>'<span class="tag">'+t+'</span>'
+const section=(t:string,en='')=>'<header class="sectionTitle"><h2>'+t+'</h2><small>'+en+'</small></header>'
+function setting(id:string,name:string,value:number,list:string[]){
+ return '<label class="setting"><span>'+name+'</span><select data-setting="'+id+'">'+list.map((a,i)=>'<option value="'+i+'" '+(i===value?'selected':'')+'>'+a+'</option>').join('')+'</select></label>'
+}
+function check(id:string,name:string,active:boolean){
+ return '<label class="setting"><span>'+name+'</span><input type="checkbox" data-setting="'+id+'" '+(active?'checked':'')+'><b class="switch"></b></label>'
+}
+function range(id:string,name:string,value:number){
+ return '<label class="setting"><span>'+name+'</span><input type="range" data-setting="'+id+'" value="'+round(value*100)+'" min="0" max="100"></label>'
+}
+export const howTo:[string,string[][]][]=[
+ ['驾驶与步行',[['W S','油门 / 制动 / 倒车'],['A D','转向 / 左右移动'],['Shift','氮气加速 / 奔跑'],['Space','手刹 / 跳跃'],['F','上车或下车，低于 35 km/h'],['E','设施互动 / 上船 / 靠岸'],['R','道路复位 / 呼叫座驾'],['H','鸣笛'],['Z','短时回溯 · 自由驾驶']]],
+ ['飞行与观察',[['Space','直升机爬升'],['Ctrl','直升机下降'],['Q E','直升机横移 / 步行转身'],['A D','直升机转向'],['F','低于 30 米在空地降落'],['拖动','环视 / 调整步行朝向'],['V','切换跟车、远景与驾驶视角'],['C','按住向后看'],['P','进入或退出拍照模式']]],
+ ['城市服务',[['Esc','暂停 / 返回'],['M','地图 · 点击设置导航'],['Tab','任务电台 / 开始挑战'],['G','进入车库'],['N','切换车载电台'],['K','静音 / 恢复'],['B','全屏 / 退出全屏'],['F2','显示性能数据'],['1–5','切换暂停菜单页签']]]
+]
+export class Panels{
+ map:Navigator
+ tab:Tab='atlas'
+ fromTitle=false
+ selected=0
+ car=0;paint=0;tune=0;yaw=-.89
+ lastNotice=''
+ constructor(public g:Game,public opts:Preferences){
+  el('studio').innerHTML=logo+'<span>赤道夜航</span><i class="divider"></i><small>SINGAPORE</small>'
+  el('topButtons').innerHTML=roundBtn('options','settings','设置')+roundBtn('mute','sound','静音')+roundBtn('full','full','全屏')
+  el('titleHelp').innerHTML=key('↑ ↓')+' 选择　'+key('Enter')+' 确认'
+  el('menu').innerHTML=`<header id="menuhead"><div class="brand">${logo}<strong>赤道夜航</strong></div><nav id="tabs"></nav>
+  <div class="hgroup"><span id="menuCash"></span>${button('resume','返回','back','secondary compact')}</div></header>
+  <div id="page"><section id="atlas"><div class="mapView"><canvas id="fullmap" aria-label="可缩放的城市导航地图"></canvas>
+   <div class="maptools">${roundBtn('zoomIn','plus','放大')}${roundBtn('zoomOut','minus','缩小')}${roundBtn('center','focus','定位玩家')}${roundBtn('fit','map','全图')}</div>
+   <div class="northMark">N<i>↑</i></div>
+   <div class="mapFoot">点击标记　·　拖动平移　·　滚轮缩放</div>
+   </div><aside id="mapInfo"></aside></section>
+   <section id="cards" hidden></section></div>
+   <footer id="menuFoot"><div id="menuTip"></div><div id="menuAction"></div></footer>`
+  this.map=new Navigator(g.w,el<HTMLCanvasElement>('fullmap'),el<HTMLCanvasElement>('minimap'))
+  this.map.onPin=(q,poi)=>{
+   if(this.g.inRun){this.mapInfo();this.info('挑战或追逐期间可查看地图，导航由任务控制。');return}
+   const p=poi||this.g.p.mode==='boat'||this.g.p.mode==='heli'?q:this.g.w.road.nearest(q).p
+   this.g.routeTo(p);this.mapInfo()
+  }
+  el('modes').addEventListener('pointerover',ev=>{
+   const b=(ev.target as HTMLElement).closest<HTMLElement>('.mode')
+   if(b)this.selectTitle(Number(b.dataset.index))
+  })
+  this.setupTouch()
+ }
+ title(hasSave:boolean){
+  const options:[string,string,string,Icon][]=[['story',hasSave?'继续故事':'开始故事',hasSave?'CONTINUE':'STORY','play'],['free','自由漫游','FREE ROAM','compass'],['challenges','街头挑战','CHALLENGES','flag']]
+  el('modes').innerHTML=options.map(([a,title,small,symbol],i)=>'<button type="button" class="mode" data-action="'+a+'" data-index="'+i+'">'+icon(symbol)+'<span>'+title+'</span><span class="titleCaption">'+small+'</span><span class="end">'+key('Enter')+icon('next')+'</span></button>').join('')
+  this.selectTitle(0)
+ }
+ selectTitle(i:number){
+  this.selected=(i+3)%3
+  el('modes').querySelectorAll('.mode').forEach((o,i)=>o.classList.toggle('selected',i===this.selected))
+ }
+ info(s:string){el('menuTip').textContent=s}
+ drawTab(tab:Tab){
+  this.tab=tab
+  const g=this.g
+  el('tabs').innerHTML=tabs.filter(a=>!this.fromTitle||['options','guide'].includes(a[0])).map(([id,title,s])=>button('tab-'+id,title,s,'tab'+(tab===id?' on':''))).join('')
+  html('menuCash',this.fromTitle?'':cash(g.profile.money))
+  html('menuAction',this.fromTitle?'':button('photo','拍照','camera','simple')+button('garage','车库','car','simple')+button('home','主菜单','back','simple'))
+  this.info(this.fromTitle?'设置会自动保存在此浏览器。':'游戏已暂停　·　Esc 返回　·　1 – 5 切换页签')
+  show('atlas',tab==='atlas');show('cards',tab!=='atlas')
+  if(tab==='atlas'){
+   this.map.reset(g);this.mapInfo();this.map.draw(g,true,0)
+  }else{
+   const c=el('cards');c.className=tab
+   c.innerHTML=tab==='jobs'?this.jobs():tab==='collection'?this.collection():tab==='guide'?this.guide():this.options()
+   c.scrollTop=0
+  }
+ }
+ mapInfo(){
+  const g=this.g,a=this.map.selection,nav=g.current
+  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['tape','磁带'],['trap','测速']]
+  const info=section('城市地图','SINGAPORE')+
+  '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
+  '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
+  '<div class="pinCard"><small>'+(a?'已选择地点':g.waypoint?'自定标记':nav?'当前目标':'自由漫游')+'</small><h3>'+(a?a.name:nav?nav.text:'在地图上点击一个地点')+'</h3>'+
+   (nav?'<p>'+icon('compass',17)+' '+meters(g.remaining)+'　'+(g.p.mode==='boat'||g.p.mode==='heli'?'直线距离':'导航距离')+'</p>':'')+
+   (a?.kind==='trap'?'<p>个人纪录　'+g.profile.traps[a.id]+' km/h</p>':'')+'</div>'+
+   '<div class="stack">'+
+    (a?.kind==='race'?button('race-'+a.id,'开始计时赛','flag','primary',g.inRun):'')+
+    (a?.kind==='garage'?button('garage','进入车行','car','primary',g.inRun):'')+
+    (g.waypoint?button('resume','跟随导航','next','primary')+button('warp','快移到附近道路','bolt','secondary',g.inRun)+button('unpin','清除标记','close','simple'):button('resume','继续驾驶','play','primary'))+
+   '</div>'
+  el('mapInfo').innerHTML=info
+ }
+ private jobs(){
+  const g=this.g,a=g.profile
+  const c=g.chapter,job=g.job
+  return '<div class="jobsLeft">'+section('任务电台','DISPATCH')+
+   '<article class="storyCard"><div class="storyHead"><div class="portrait" style="background-position:'+portrait(c?.stages[a.stage]?.voice[0]??2)+'"></div><div><small>'+(c?'CHAPTER '+pad(g.storyIndex)+'　/　08':'EPILOGUE')+'</small><h3>'+(c?.name||finales[a.ending]?.name||'日出之后')+'</h3></div></div>'+
+   '<p>'+(c?.summary||'故事已完结。重玩会从第一章开始，并保留车库、收集品和个人纪录。')+'</p>'+
+   (c?'<div class="storyStep">'+icon('pin',17)+'<span>'+c.stages[a.stage].text+'</span></div>':'')+
+   button(c?'resumeStory':'replay',c?'继续主线':'重玩故事','play','primary')+
+   (g.stage?button('retryStage','重试当前路段','retry','simple'):'')+
+   (job?button('stopJob','结束挑战 · '+job.title,'close','secondary'):g.stage?button('stopStory','暂停任务，随意漫游','compass','simple'):'')+'</article>'+
+   '<div class="chapterlist">'+chapters.map((ch,i)=>'<div class="'+(i<a.chapter?'done':i===a.chapter?'now':'future')+'"><b>'+pad(i+1)+'</b>'+ch.name+(i<a.chapter?icon('check',14):'')+'</div>').join('')+'</div></div>'+
+   '<div class="jobsRight">'+section('计时赛','TIME TRIALS')+
+   '<div class="raceGrid">'+g.courses.map((race,i)=>'<button class="raceCard r'+i+'" data-action="race-'+i+'"><small>'+race.title+'</small><strong>'+race.name+'</strong><p>'+race.description+'</p><div>'+icon('clock',15)+' '+fmtTime(race.par)+'　'+cash(race.reward)+'</div><b>'+(a.records[i]?'最佳 '+fmtTime(a.records[i]):'立即开赛')+' '+icon('next',16)+'</b></button>').join('')+'</div>'+
+   section('街头委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>'<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+'</b></div>'+icon('next',17)+'</button>').join('')+'</div>'+
+   '<p class="fine">开启新挑战会结束当前挑战，并保留主线章节进度。计时赛从起跑点开始，第二次参赛可看到个人最佳回放。</p></div>'
+ }
+ private collection(){
+  const g=this.g,a=g.profile
+  return '<div class="statStrip">'+[[meters(a.distance),'总里程'],[a.top+' km/h','最高车速'],[round(a.jump)+' m','最远飞跃'],[String(a.escapes),'摆脱追捕'],[String(a.drift),'漂移纪录'],[Math.floor(a.time/60)+' min','在线时长']].map(([value,k])=>'<div><small>'+k+'</small><b>'+value+'</b></div>').join('')+'</div>'+
+   section('城市成就　'+a.awards.length+' / '+challenges.length,'MILESTONES')+
+   '<div class="awardGrid">'+challenges.map(([name,description],i)=>'<div class="award '+(a.awards.includes(i)?'done':'')+'">'+icon(a.awards.includes(i)?'trophy':'star',27)+'<div><b>'+name+'</b><small>'+description+'</small></div></div>').join('')+'</div>'+
+   section('隐藏磁带　'+a.found.length+' / 18','LOST FREQUENCIES')+
+   '<div class="tapeGrid">'+tapes.map((t,i)=>'<button class="tape '+(a.found.includes(i)?'done':'')+'" data-action="tape-'+i+'">'+icon('radio',19)+'<span>'+pad(i+1)+' · '+t.name+'</span></button>').join('')+'</div>'+
+   '<p id="tapeLine" class="fine">选择已收集的磁带重读留言，或选择未收集的磁带前往地图定位。</p>'
+ }
+ private options(){
+  const p=this.opts
+  return '<article>'+section('画面与城市','DISPLAY')+
+   setting('quality','渲染质量',p.quality,['流畅','均衡','高画质','自动适配'])+
+   setting('weather','天气',p.weather,['自然变化','晴天','阵雨','季风暴雨'])+
+   check('autoTime','昼夜流动',p.autoTime)+
+   '<label class="setting"><span>城市时间　<b id="setTime">'+clock(this.g.hour)+'</b></span><input type="range" data-setting="hour" min="0" max="1439" value="'+Math.floor(this.g.hour*60)+'"></label>'+
+   check('shake','镜头震动',p.shake)+check('assist','道路引导箭头',p.assist)+check('hud','显示仪表和导航',p.hud)+check('touch','显示触屏按键',p.touch)+
+   '</article><article>'+section('声音','AUDIO')+range('volume','主音量',p.volume)+range('songs','电台音量',p.songs)+
+   setting('radio','车载电台',p.radio,stationsFM.map(a=>a.name+' '+a.freq))+
+   '<div class="saveBox">'+section('本地进度','SAVE DATA')+'<p>自动保存在当前浏览器。移动 HTML 文件或换浏览器前，可将进度导出为 JSON。</p>'+
+   '<div class="hgroup">'+button('export','导出','save')+button('import','导入','enter')+'</div></div>'+
+   '<div class="hgroup">'+button('full','切换全屏','full','simple')+button('mute','切换静音','sound','simple')+'</div></article>'
+ }
+ private guide(){
+  return howTo.map(([title,rows])=>'<article>'+section(title)+'<div>'+rows.map(([k,t])=>'<div class="keyrow">'+key(k)+'<span>'+t+'</span></div>').join('')+'</div></article>').join('')+
+  '<div class="fine">手柄　左摇杆转向，RT 油门，LT 制动，A 手刹 / 跳跃，B 上下车，X 互动，Y 氮气，右摇杆环视，Start 暂停。<br>地图上 G 是车行，H 是直升机坪，M 是地铁站，锚是码头。导航门自动触发。按 R 会重新开始当前计时赛。</div>'
+ }
+ setupCar(){
+  const a=this.g.profile
+  this.car=a.model;this.paint=a.colors[this.car];this.tune=a.tune[this.car];this.yaw=-.91
+  this.garage()
+ }
+ changeModel(n:number){
+  this.car=n;this.paint=this.g.profile.colors[n];this.tune=this.g.profile.tune[n];this.garage()
+ }
+ garage(){
+  const p=this.g.profile,c=cars[this.car],owned=p.unlocked.includes(this.car)
+  let fee=owned?0:c.cost
+  for(let k=p.tune[this.car];k<this.tune;k++)fee+=upgrade(k)
+  const pct=(a:number)=>'<i><u style="width:'+clamp(a*100,5,100)+'%"></u></i>'
+  el('garage').innerHTML='<div id="garageHead">'+logo+'<span>港湾车行</span><small>HARBOUR MOTORS</small></div>'+
+   '<div id="garageKeys">'+icon('compass')+' 拖动查看座驾</div>'+
+   '<aside class="garagePanel"><div class="spread">'+chip(cash(p.money))+roundBtn('garageBack','close','离开车行')+'</div>'+
+   '<div class="modelName"><small>'+c.cn+'　·　'+(owned?'已拥有':'待解锁')+'</small><h2>'+c.name+'</h2></div>'+
+   '<div class="spec">'+['极速','加速','操控'].map((n,i)=>'<div>'+n+pct([c.limit*(1+.044*this.tune)/84,c.power*(1+.088*this.tune)/19,c.steer*c.grip/1.38][i])+'</div>').join('')+'</div>'+
+   '<div class="models">'+modelsForSale.map(i=>button('model-'+i,cars[i].name+(p.unlocked.includes(i)?'':' · '+cars[i].cost),undefined,'model'+(i===this.car?' on':''))).join('')+'</div>'+
+   '<h3>车漆</h3><div class="paints">'+paint.map((v,i)=>'<button aria-label="车漆 '+(i+1)+'" style="--paint:'+v+'" class="'+(i===this.paint?'on':'')+'" data-action="paint-'+i+'"></button>').join('')+'</div>'+
+   '<div class="spread tuneRow"><div><b>动力套件　Lv. '+(this.tune+1)+'</b><small>'+(this.tune===3?'满级':'下一级　'+cash(upgrade(this.tune)))+'</small></div><div class="hgroup">'+button('tuneDown','', 'minus','iconbtn',this.tune<=p.tune[this.car],'降低升级等级')+button('tuneUp','','plus','iconbtn',this.tune>=3,'添加升级')+'</div></div>'+
+   button('buy',fee>p.money?'余额不足　'+cash(fee):fee?'确认购买　'+cash(fee):'整备并驾驶','key','primary',fee>p.money)+'</aside>'
+ }
+ modal(panel:Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'){
+  const g=this.g,a=g.profile,r=g.result
+  let content=''
+  if(panel==='choice')content=section('最后的频率','CHAPTER 08')+'<p>沈渡把支票推到面前。红色的播出灯只差最后一次按键。</p>'+button('end-0','直播录音 · 把真相交给听众','radio','primary')+button('end-1','交出母带 · 买下街角的铺子','key','secondary')
+  if(panel==='end'){
+   const f=finales[a.ending]
+   content=section(f.name,'FINALE 0'+(a.ending+1))+'<div class="storyHead"><div class="portrait" style="background-position:'+portrait(f.voice[0])+'"></div><div><b>'+cast[f.voice[0]]+'</b><p>'+f.voice[1]+'</p></div></div><p>'+f.detail+'</p>'+chip('结局奖励 + '+cash(f.reward))+button('resume','回到城市','compass','primary')+button('collection','查看档案','trophy','simple')
+  }
+  if(panel==='metro')content=section('选择到达站','MARINA LINE')+'<p>出站后按 R 即可呼叫座驾。</p><div class="models">'+stations.map((s,i)=>button('travel-'+i,s.name,'pin','secondary')).join('')+'</div>'+button('resume','步行离开','back','simple')
+  if(panel==='retry'||panel==='result')content=section(r.name,panel==='retry'?'RETRY':r.win?'COMPLETE':'CHALLENGE')+'<p>'+r.copy+'</p>'+(r.pay?chip('奖金 + '+cash(r.pay)):'')+button(panel==='retry'?'retryStage':'again',panel==='retry'?'重试本段':'再来一次','retry','primary')+button(panel==='retry'?'stopStory':'resume','自由漫游','compass','secondary')+button('jobs','任务列表','flag','simple')
+  if(panel==='confirmReplay')content=section('重玩故事','REPLAY')+'<p>主线将回到第一章。车库、现金、成就和个人纪录会保留。</p>'+button('replayOK','从第一章开始','play','primary')+button('jobs','取消','back')
+  if(panel==='importOK')content=section('使用导入的进度？','SAVE DATA')+'<p>将替换此浏览器的现有进度。你可以先返回设置导出备份。</p>'+button('loadOK','使用导入存档','save','primary')+button('options','取消','back')
+  if(panel==='importFail')content=section('无法读取存档')+'<p>请选择从本游戏导出的 JSON 文件。原来的进度已保留。</p>'+button('options','返回','back')
+  if(panel==='noSave')content=section('浏览器未开放本地存储')+'<p>仍可正常游玩。离开前，请在设置中手动导出进度。</p>'+button('resume','知道了','check','primary')
+  el('modal').innerHTML='<article class="dialog">'+content+'</article>'
+ }
+ setupTouch(){
+  const act=(id:string,label:string,symbol?:Icon)=>'<button data-key="'+id+'" class="touch touch'+id+'">'+(symbol?icon(symbol):label)+'</button>'
+  el('controls').innerHTML='<div class="touchTop">'+button('menu','','pause','touch')+button('atlas','','map','touch')+button('photo','','camera','touch')+button('jobs','','flag','touch')+'</div><div class="touchLeft">'+act('KeyA','', 'back')+act('KeyD','','next')+'</div><div class="touchRight">'+act('KeyE','互动')+act('KeyF','上下车')+act('KeyR','','retry')+act('Space','手刹')+act('ShiftLeft','','bolt')+act('KeyS','刹车')+act('KeyW','油门')+'</div>'
+ }
+ touch(mode:string){
+  const txt=(id:string,t:string)=>{const b=document.querySelector<HTMLElement>('[data-key="'+id+'"]');if(b)b.textContent=t}
+  txt('KeyF',mode==='heli'?'降落':mode==='boat'?'靠岸':mode==='car'?'下车':'上车')
+  txt('Space',mode==='heli'?'爬升':mode==='foot'?'跳跃':'手刹')
+  txt('KeyW',mode==='foot'||mode==='heli'?'前进':'油门');txt('KeyS',mode==='foot'||mode==='heli'?'后退':'制动')
+  txt('KeyE',mode==='heli'?'下降':'互动')
+ }
+}

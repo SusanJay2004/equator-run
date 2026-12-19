@@ -1,0 +1,140 @@
+import * as T from 'three'
+import {cos,sin,TAU,hypot,lerp,abs} from './math'
+
+export type V=[number,number,number]
+export type UV=[number,number,number,number]
+export type Ink=number|string
+export const S={
+ matte:0,office:1,condo:2,glass:3,hdb:4,
+ road:5,sea:6,concrete:7,grass:8,paint:9,chrome:10,window:11,rubber:12,
+ neon:13,lamp:14,rear:15,front:16,blue:17,red:18,
+ poster:19,sign:20,screen:21,mark:22,foliage:23,wall:24,
+ signalA:25,signalB:26,brake:27,guide:28,shade:29,plate:30,
+ skin:31,cloth:32,strip:33,eye:34,tram:35,chevron:36,led:37,grate:38,frond:39
+} as const
+export const add=(a:V,b:V):V=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
+export const sub=(a:V,b:V):V=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
+export const scale=(a:V,t:number):V=>[a[0]*t,a[1]*t,a[2]*t]
+export const between=(a:V,b:V,t:number):V=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)]
+export const cross=(a:V,b:V):V=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+export const unit=(a:V):V=>scale(a,1/(hypot(a[0],a[1],a[2])||1))
+export function color(n:Ink):V{
+ const v=typeof n==='string'?parseInt(n.replace('#',''),16):n
+ return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]
+}
+export function tone(n:Ink,t:number):number{
+ const [r,g,b]=color(n)
+ return (Math.min(255,r*255*t)<<16)+(Math.min(255,g*255*t)<<8)+Math.min(255,b*255*t)|0
+}
+const up:V=[0,1,0],identity:V=[0,0,0]
+const uv0:UV=[0,0,1,1]
+const white=0xffffff
+
+// A batch is uploaded once per city sector. The material code and atlas UVs travel with the vertices.
+export class Batch {
+ private a:number[]=[]
+ private idx:number[]=[]
+ private base:V=identity
+ private ca=1;private sa=0;private angle=0
+ get count(){return this.idx.length/3}
+ place(x:number,y:number,z:number,yaw:number,draw:()=>void){
+  const o=this.base,t=this.angle
+  this.base=this.pos([x,y,z]);this.angle+=yaw;this.ca=cos(this.angle);this.sa=sin(this.angle)
+  draw()
+  this.angle=t;this.ca=cos(t);this.sa=sin(t);this.base=o
+ }
+ pos(p:V):V{
+  const o=this.base,c=this.ca,s=this.sa
+  return [o[0]+c*p[0]-s*p[2],o[1]+p[1],o[2]+s*p[0]+c*p[2]]
+ }
+ private vertex(p:V,n:V,c:V,surface:number,u:number,v:number){
+  const a=this.ca,b=this.sa,o=this.base
+  this.a.push(o[0]+a*p[0]-b*p[2],o[1]+p[1],o[2]+b*p[0]+a*p[2],
+   a*n[0]-b*n[2],n[1],b*n[0]+a*n[2],c[0],c[1],c[2],surface,u,v)
+ }
+ quad(a:V,b:V,c:V,d:V,ink:Ink=white,s=0,uv:UV=uv0,normals?:V[]|V){
+  const n=normals||unit(cross(sub(b,a),sub(d,a))),list=Array.isArray(n[0])?n as V[]:undefined
+  const base=this.a.length/12,col=color(ink)
+  this.vertex(a,list?list[0]:n as V,col,s,uv[0],uv[1]);this.vertex(b,list?list[1]:n as V,col,s,uv[2],uv[1])
+  this.vertex(c,list?list[2]:n as V,col,s,uv[2],uv[3]);this.vertex(d,list?list[3]:n as V,col,s,uv[0],uv[3])
+  this.idx.push(base,base+1,base+2,base,base+2,base+3)
+ }
+ tri(a:V,b:V,c:V,ink:Ink,s=0,n=unit(cross(sub(b,a),sub(c,a)))){
+  const k=this.a.length/12,col=color(ink)
+  this.vertex(a,n,col,s,0,0);this.vertex(b,n,col,s,1,0);this.vertex(c,n,col,s,.5,1)
+  this.idx.push(k,k+1,k+2)
+ }
+ // The local -Z axis is forward. Positive yaw turns right.
+ box(x:number,y:number,z:number,w:number,h:number,d:number,c:Ink,s=0,yaw=0,closed=true){
+  if(yaw!==0){this.place(x,y,z,yaw,()=>this.box(0,0,0,w,h,d,c,s,0,closed));return}
+  const l=x-w*.5,r=x+w*.5,a=y-h*.5,b=y+h*.5,f=z-d*.5,k=z+d*.5
+  this.quad([l,a,k],[r,a,k],[r,b,k],[l,b,k],c,s,[0,0,w,h],[0,0,1])
+  this.quad([r,a,f],[l,a,f],[l,b,f],[r,b,f],c,s,[0,0,w,h],[0,0,-1])
+  this.quad([l,a,f],[l,a,k],[l,b,k],[l,b,f],c,s,[0,0,d,h],[-1,0,0])
+  this.quad([r,a,k],[r,a,f],[r,b,f],[r,b,k],c,s,[0,0,d,h],[1,0,0])
+  const surface=s>=1&&s<=4?S.wall:s
+  this.quad([l,b,k],[r,b,k],[r,b,f],[l,b,f],c,surface,[0,0,w,d],up)
+  if(closed)this.quad([l,a,f],[r,a,f],[r,a,k],[l,a,k],c,surface,[0,0,w,d],[0,-1,0])
+ }
+ tile(x:number,y:number,z:number,w:number,d:number,c:Ink,s=0,yaw=0,uv:UV=[0,0,w,d]){
+  const a=cos(yaw)*w/2,b=sin(yaw)*w/2,f=sin(yaw)*d/2,g=-cos(yaw)*d/2
+  this.quad([x-a-f,y,z-b-g],[x+a-f,y,z+b-g],[x+a+f,y,z+b+g],[x-a+f,y,z-b+g],c,s,uv,up)
+ }
+ panel(x:number,y:number,z:number,w:number,h:number,yaw:number,c:Ink,s:number,uv:UV=uv0){
+  const a=cos(yaw)*w/2,b=sin(yaw)*w/2
+  this.quad([x+a,y-h/2,z+b],[x-a,y-h/2,z-b],[x-a,y+h/2,z-b],[x+a,y+h/2,z+b],c,s,uv,[sin(yaw),0,-cos(yaw)])
+ }
+ poster(x:number,y:number,z:number,w:number,h:number,yaw:number,i:number){
+  const u=i%3/3,v=1-Math.floor(i/3)*.5
+  this.panel(x,y,z,w,h,yaw,white,S.poster,[u+.003,v-.497,u+1/3-.003,v-.003])
+ }
+ label(x:number,y:number,z:number,w:number,h:number,yaw:number,i:number,glowing=true){
+  this.panel(x,y,z,w,h,yaw,white,glowing?S.sign:S.plate,signUV(i))
+ }
+ beam(a:V,b:V,w:number,c:Ink,s=0,h=w){
+  const dir=unit(sub(b,a)),v=unit(cross(abs(dir[1])>.99?[0,0,1]:up,dir))
+  const u=unit(cross(dir,v)),x=scale(v,w/2),y=scale(u,h/2)
+  const f=[add(x,y),sub(y,x),scale(add(x,y),-1),sub(x,y)]
+  const l=f.map(q=>add(q,a)),r=f.map(q=>add(q,b))
+  for(let i=0;i<4;i++){const j=(i+1)%4;this.quad(l[i],l[j],r[j],r[i],c,s)}
+  this.quad(l[3],l[2],l[1],l[0],c,s);this.quad(r[0],r[1],r[2],r[3],c,s)
+ }
+ tube(a:V,b:V,r:number,c:Ink,s=0,n=8,r2=r,cap=true,smooth=true){
+  const dir=unit(sub(b,a)),u=unit(cross(abs(dir[1])>.99?[0,0,1]:up,dir)),v=cross(dir,u)
+  let na=u,p=add(a,scale(u,r)),q=add(b,scale(u,r2))
+  for(let i=1;i<=n;i++){
+   const t=TAU*i/n,nb=add(scale(u,cos(t)),scale(v,sin(t)))
+   const k=add(a,scale(nb,r)),l=add(b,scale(nb,r2))
+   this.quad(p,k,l,q,c,s,uv0,smooth?[na,nb,nb,na]:undefined)
+   if(cap){this.tri(a,k,p,c,s,scale(dir,-1));this.tri(b,q,l,c,s,dir)}
+   p=k;q=l;na=nb
+  }
+ }
+ cyl(x:number,y:number,z:number,r:number,h:number,c:Ink,s=0,n=10,r2=r,cap=true){
+  this.tube([x,y-h/2,z],[x,y+h/2,z],r,c,s,n,r2,cap)
+ }
+ oval(x:number,y:number,z:number,w:number,h:number,d:number,c:Ink,s=0,n=10,m=6,faceted=false){
+  const point=(u:number,v:number):V=>[cos(u)*cos(v),sin(v),sin(u)*cos(v)]
+  const pos=(p:V):V=>[x+w*p[0],y+h*p[1],z+d*p[2]]
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+   const u=i*TAU/n,v=j*Math.PI/m-Math.PI/2,t=(i+1)*TAU/n,a=(j+1)*Math.PI/m-Math.PI/2
+   const ns=[point(u,v),point(u,a),point(t,a),point(t,v)]
+   this.quad(pos(ns[0]),pos(ns[1]),pos(ns[2]),pos(ns[3]),c,s,uv0,faceted?unit(add(ns[0],ns[2])):ns)
+  }
+ }
+ ring(center:V,r:number,thick:number,c:Ink,s:number,n=48,vertical=false,start=0,end=TAU,ratio=1){
+  const p=(a:number):V=>add(center,[r*cos(a),vertical?r*ratio*sin(a):0,vertical?0:r*ratio*sin(a)])
+  for(let i=0;i<n;i++)this.beam(p(lerp(start,end,i/n)),p(lerp(start,end,(i+1)/n)),thick,c,s)
+ }
+ geometry(){
+  const g=new T.BufferGeometry()
+  const data=new T.InterleavedBuffer(new Float32Array(this.a),12)
+  for(const [name,size,offset] of [['position',3,0],['normal',3,3],['tint',3,6],['surface',1,9],['uv',2,10]] as const)
+   g.setAttribute(name,new T.InterleavedBufferAttribute(data,size,offset))
+  g.setIndex(this.idx);g.computeBoundingSphere()
+  this.a=[];this.idx=[]
+  return g
+ }
+ mesh(material:T.Material){return new T.Mesh(this.geometry(),material)}
+}
+export const signUV=(i:number):UV=>[i%4/4+.0008,1-(Math.floor(i/4)+1)/16+.001,(i%4+1)/4-.0008,1-Math.floor(i/4)/16-.001]

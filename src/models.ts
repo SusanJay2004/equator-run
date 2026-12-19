@@ -1,0 +1,274 @@
+import * as T from 'three'
+import {Batch,S,V,Ink,add,between,scale,sub,cross,unit} from './geometry'
+import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,sin,smooth,TAU} from './math'
+import {cars,paint} from './vehicles'
+const trim=0x18202b,jet=0x0f131b,black=0x141821,carbon=0x262931,chrome=0xb6c7ce,rubber=0x27272b
+const red=0xff190b,head=0xf1fbff,amber=0xff9b24,glass=0x1a3544,white=0xf4f1e7,blue=0x2157af
+export const playerPaint=0x00ffff
+export function wheelSpecs(model:number){
+ const tall=model===1||model===7,short=model===2
+ return {r:tall?.427:model===3?.356:.369,spacing:short?1.21:tall?1.56:1.405,track:tall?.916:short?.829:.917}
+}
+type Section=[number,number,number,number,number]
+function loft(b:Batch,curves:V[][],c:Ink,s:number,smooth=true){
+ const length=curves.length,n=curves[0].length
+ const normal=(i:number,j:number)=>{
+  const a=curves[i][max(0,j-1)],k=curves[i][min(n-1,j+1)]
+  return unit(cross(sub(k,a),sub(curves[min(i+1,length-1)][j],curves[max(i-1,0)][j])))
+ }
+ for(let i=0;i<length-1;i++)for(let j=0;j<n-1;j++){
+  b.quad(curves[i][j],curves[i][j+1],curves[i+1][j+1],curves[i+1][j],c,s,undefined,
+   smooth?[normal(i,j),normal(i,j+1),normal(i+1,j+1),normal(i+1,j)]:undefined)
+ }
+}
+export function carShell(model:number,c:Ink=playerPaint,hi=true){
+ const b=new Batch(),spec=cars[model],patrol=model===6,taxi=model===5,exotic=model===3,hatch=model===2,retro=model===4,van=model===7,suv=model===1,tall=suv||van
+ if(patrol)c=0xf1f1e6
+ if(taxi)c=0x1b65bc
+ const {r,spacing,track}=wheelSpecs(model)
+ const length=hatch?1.99:tall?2.54:2.306
+ const width=track+.15
+ const belt=exotic?.839:van?1.29:suv?1.16:hatch?.99:.956
+ const roof=exotic?1.22:suv?1.89:van?2.22:hatch?1.52:retro?1.39:taxi||patrol?1.52:1.347
+ const hood=van?.95:tall?.864:exotic?.637:.746
+ const base=tall?.27:.17
+ const arches=(z:number)=>{
+  const d=abs(abs(z)-spacing)
+  return d<r+.063?r+Math.sqrt(max(0,(r+.065)**2-d*d)):base
+ }
+ const shoulder=(z:number)=>z<-.46?lerp(belt,hood,clamp((-z-.46)/(length-.46))**1.47):belt+.036*z
+ const w=(z:number)=>width-(tall?.049:.083)*smooth(spacing,0,abs(z))-.108*smooth(length-.43,length,abs(z))
+ const zs=[-length,-length+.098,-length+.3,-spacing-r-.085,0,length-.29,length-.09,length]
+ for(const s of [-1,1]){
+  if(hi)for(let i=0;i<=12;i++)zs.push(s*spacing+cos(i*Math.PI/12)*(r+.061))
+  else zs.push(s*spacing-.415,s*spacing,s*spacing+.415)
+ }
+ zs.sort((a,b)=>a-b)
+ const slices=zs.filter((z,i)=>abs(z)<=length&&(!i||z-zs[i-1]>.001))
+ for(const s of [-1,1]){
+  const curves:V[][]=slices.map(z=>{
+   const h=shoulder(z),a=w(z),g=hi?arches(z):base
+   const mid=max(lerp(g,h,.56),g+.015),k=max(h-.084,mid+.018)
+   return [[s*(a-.087),g,z],[s*(a-.023),mid,z],[s*a,k,z],[s*(a-.068),h+.007,z],[s*(a-.227),h+.024,z],[0,h-.009,z]]
+  })
+  loft(b,curves,c,S.paint)
+  for(let i=0;i<slices.length-1;i++){
+   const za=slices[i],zb=slices[i+1],a=curves[i][0],d=curves[i+1][0]
+   if(hi&&abs(abs((za+zb)/2)-spacing)<r+.1){
+    b.quad(a,d,add(d,[-s*.19,-.028,0]),add(a,[-s*.19,-.028,0]),black,S.rubber)
+   }
+  }
+  b.box(s*(track+.026),base+.043,0,.13,.105,(spacing-r-.072)*2,trim)
+  if(hi){
+   b.box(s*(track+.083),base+.064,0,.034,.042,(spacing-r-.083)*2,c,S.paint)
+   for(const end of [-1,1]){
+    for(let i=0;i<16;i++){
+     const f=(j:number):V=>[s*(track+.15),r+sin(j*Math.PI/16)*(r+.037),end*spacing+cos(j*Math.PI/16)*(r+.043)]
+     b.beam(f(i),f(i+1),.042,tall?jet:c,tall?S.rubber:S.paint)
+    }
+   }
+   const x=s*(width-.072)
+   b.box(x,.76,.46,.043,.033,.245,trim)
+   b.beam([x,.757,.687],[s*(track-.03),base+.109,.73],.012,trim)
+   b.beam([x,.803,-.793],[s*(track-.024),base+.117,-.808],.012,trim)
+  }
+ }
+ b.box(0,base+.06,0,track*1.76,.119,length*1.96,jet,S.rubber)
+ for(const flip of [-1,1]){
+  const z=length*flip,h=shoulder(z),a=w(z)
+  b.box(0,(h+base)*.5,z-flip*.055,(a-.036)*2,h-base,.119,c,S.paint)
+  b.box(0,base+.028,z,(a+.01)*2,.116,.162,trim,S.rubber)
+  if(hi)for(const s of [-1,1]){
+   b.quad([s*(a-.09),base,z],[s*a,h-.101,z],[s*(a-.067),h,z],[0,h-.012,z],c,S.paint)
+  }
+ }
+ // Curved windshield, dark roof and raked C-pillars.
+ const rear=van?length-.145:hatch||suv?length-.28:retro?1.27:taxi?1.5:1.66
+ const front=van?-1.86:exotic?-1.125:-.986
+ const backTop=tall||hatch?rear-.13:retro?.77:.69
+ const frontTop=van?-1.39:tall?-.59:exotic?-.187:-.296
+ const widthTop=(tall?.85:hatch?.718:exotic?.668:.746),low=track-.056
+ const frames:Section[]=[
+  [front,low,.8,shoulder(front)+.011,shoulder(front)+.023],
+  [frontTop,widthTop,.74,roof-.056,roof-.014],
+  [(frontTop+backTop)*.5,widthTop,.72,roof-.037,roof+.016],
+  [backTop,widthTop-.017,.72,roof-.034,roof],
+  [rear,low,.72,shoulder(rear)+.021,shoulder(rear)+.026]
+ ]
+ for(const s of [-1,1]){
+  for(let i=0;i<4;i++){
+   const [z,x,a,y,h]=frames[i],[q,w,k,v,t]=frames[i+1],roofPanel=i>0&&i<3
+   b.quad([s*x,y,z],[s*a*x,h-.004,z],[s*k*w,t-.004,q],[s*w,v,q],roofPanel?trim:glass,S.window)
+   b.quad([s*a*x,h-.004,z],[0,h,z],[0,t,q],[s*k*w,t-.004,q],roofPanel&&retro?c:glass,roofPanel&&retro?S.paint:S.window)
+   b.quad([s*low,shoulder(z),z],[s*x,y,z],[s*w,v,q],[s*low,shoulder(q),q],van&&i>1?c:glass,van&&i>1?S.paint:S.window)
+   b.beam([s*x,y,z],[s*w,v,q],i===3?.09:.049,c,S.paint)
+  }
+  const cp:V=[s*(widthTop-.018),roof-.052,backTop]
+  b.tri(cp,[s*(low+.063),belt+.018,rear+.046],[s*(low+.013),belt+.014,backTop-.11],c,S.paint)
+  b.beam([s*low,belt+.012,.17],[s*(widthTop+.005),roof-.038,.17],.054,jet)
+  b.beam([s*low,shoulder(front),front],[s*(low+.014),shoulder(rear)+.011,rear],.041,trim)
+  b.beam([s*(low+.011),belt,-.665],[s*(width+.093),belt+.11,-.664],.052,jet)
+  b.box(s*(width+.118),belt+.134,-.654,.227,.105,.165,c,S.paint,s*.31)
+  b.box(s*(width+.111),belt+.133,-.585,.19,.082,.057,chrome,S.chrome,s*.31)
+  if(hi&&!tall&&!hatch){
+   b.beam([s*.673,belt+.052,1.568],[s*.727,roof-.003,.701],.055,c,S.paint)
+   for(let j=0;j<7;j++){
+    const f=j/8,y=lerp(roof-.017,belt+.082,f),z=lerp(.784,1.626,f)
+    b.box(s*.344,y,z,.695,.019,.04,trim)
+   }
+   b.beam([s*.537,hood+.026,-2.178],[s*.652,belt+.024,-.98],.024,c,S.paint)
+  }
+ }
+ // Fascias are model-specific; the GT carries twin separated horizontal rear lamps.
+ const tail=shoulder(length),zt=length+.01,frontZ=-length-.013
+ b.box(0,tail-.148,zt,1.835,.204,.052,jet)
+ b.box(0,tail-.487,zt+.014,1.658,.222,.055,trim)
+ b.box(0,tail-.421,zt+.062,.55,.181,.032,black)
+ b.label(0,tail-.421,zt+.082,.485,.138,Math.PI,taxi?33:retro?34:32,false)
+ b.box(0,hood-.255,frontZ,1.79,.253,.053,jet)
+ b.box(0,hood-.384,frontZ-.004,.856,.204,.066,trim,S.grate)
+ b.box(0,base+.007,frontZ,.97,.066,.238,black)
+ const taillight=hi?S.brake:S.rear
+ for(const s of [-1,1]){
+  if(retro){
+   for(let i=0;i<2;i++){
+    const dx=s*(.543+.251*i)
+    b.tube([dx,tail-.147,zt],[dx,tail-.147,zt+.06],.101,red,taillight,12)
+    b.tube([dx,hood-.201,frontZ],[dx,hood-.201,frontZ-.07],.103,head,S.front,12)
+   }
+  }else{
+   b.box(s*.565,tail-.127,zt+.04,.648,.046,.032,red,taillight)
+   b.box(s*.679,tail-.192,zt+.039,.412,.027,.03,red,taillight)
+   b.box(s*.9,tail-.133,zt-.075,.054,.068,.25,red,taillight)
+   b.box(s*.666,hood-.138,frontZ-.03,.442,.068,.038,head,S.front)
+   b.box(s*.861,hood-.204,frontZ-.03,.04,.151,.041,head,S.front)
+   if(hi){
+    b.box(s*.569,tail-.233,zt+.039,.183,.02,.03,amber,S.strip)
+    b.box(s*.659,hood-.305,frontZ-.033,.411,.142,.04,carbon,S.grate)
+    b.box(s*.843,tail-.475,zt+.039,.154,.027,.073,red,S.rear)
+   }
+  }
+  if(hi){
+   for(const dx of [0,.185]){
+    const x=s*(.554+dx)
+    b.tube([x,base+.136,zt-.069],[x,base+.136,zt+.125],.088,chrome,S.chrome,14)
+    b.tube([x,base+.136,zt+.124],[x,base+.136,zt+.132],.071,jet,S.rubber,14)
+   }
+   for(let j=1;j<=3;j++)b.box(s*.141*j,base+.039,zt+.051,.028,.135,.153,jet)
+   b.beam([s*.061,tail-.109,zt+.054],[0,tail-.179,zt+.054],.019,chrome,S.chrome)
+  }
+ }
+ if(model===0||exotic||hatch){
+  for(const s of [-1,1])b.beam([s*.58,tail+.002,length-.319],[s*.58,tail+.171,length-.166],.058,trim)
+  b.box(0,tail+.186,length-.155,2.043,.055,.22,trim,S.window)
+  b.box(0,tail+.173,length-.045,.614,.024,.035,red,taillight)
+  for(const s of [-1,1])b.box(s*1.015,tail+.181,length-.154,.037,.143,.285,trim)
+ }
+ if(taxi){
+  b.box(0,roof+.125,.12,.7,.24,.36,amber,S.lamp)
+  b.label(0,roof+.128,.31,.619,.202,Math.PI,35)
+  b.label(0,roof+.128,-.068,.619,.202,0,35)
+ }
+ if(patrol){
+  b.box(0,roof+.072,.02,1.39,.102,.31,jet)
+  for(const s of [-1,1]){
+   b.box(s*.336,roof+.173,.02,.637,.122,.307,s<0?0x2280ff:0xff1f15,s<0?S.blue:S.red)
+   b.box(s*(width-.049),.646,.036,.067,.356,1.803,blue)
+   b.label(s*(width-.007),.653,0,1.457,.313,s*Math.PI/2,36)
+  }
+ }
+ if(suv||van){
+  for(const s of [-1,1])b.box(s*.68,roof+.046,.48,.085,.093,2.44,black)
+ }
+ if(!hi)for(const sign of [-1,1])for(const s of [-1,1]){
+  const x=track*sign,z=spacing*s
+  b.tube([x-sign*.125,r,z],[x+sign*.147,r,z],r,rubber,S.rubber,10)
+  b.tube([x+sign*.149,r,z],[x+sign*.16,r,z],r*.691,steelGrey,S.chrome,10)
+ }
+ return b
+}
+const steelGrey=0x798299
+export function tyre(model:number,sign:number){
+ const b=new Batch(),{r}=wheelSpecs(model)
+ const hub=r*.715
+ b.tube([-.151,0,0],[.151,0,0],r,rubber,S.rubber,24)
+ b.tube([sign*.15,0,0],[sign*.157,0,0],hub,chrome,S.chrome,24)
+ b.tube([sign*.157,0,0],[sign*.161,0,0],hub*.94,jet,S.rubber,24)
+ b.tube([sign*.161,0,0],[sign*.165,0,0],hub*.75,0x555765,S.chrome,18)
+ const count=model===3?5:7
+ for(let i=0;i<count;i++){
+  const a=i*TAU/count
+  for(const s of [-1,1])b.beam([sign*.188,0,0],[sign*.169,hub*.951*cos(a+.14*s),hub*.951*sin(a+.14*s)],.025,model===4?0xbea272:chrome,S.chrome)
+ }
+ b.tube([sign*.17,0,0],[sign*.194,0,0],.065,black,S.rubber,12)
+ return b
+}
+export function boat(){
+ const b=new Batch()
+ const section=(z:number,w:number,h:number):V[]=>[[-w,h,z],[-w*.9,h-.58,z],[0,-.39,z],[w*.9,h-.58,z],[w,h,z]]
+ const cs=[section(-4.3,.015,1.26),section(-3,.86,1.1),section(-1.7,1.42,1.05),section(.57,1.49,.89),section(3,1.38,.83)]
+ loft(b,cs,white,S.paint)
+ for(const s of [-1,1]){
+  for(let i=0;i<cs.length-1;i++){
+   const u=cs[i][s<0?0:4],v=cs[i+1][s<0?0:4]
+   b.beam(u,v,.103,0x29e4e3,S.strip)
+   b.quad(u,v,[0,v[1],v[2]],[0,u[1],u[2]],0x845b38,S.wall)
+  }
+  b.box(s*.62,1.23,.54,.71,.39,1,white)
+  b.box(s*.62,1.52,1.01,.68,.69,.26,trim)
+  b.box(s*.77,.6,3.28,.65,1.29,.75,trim,S.paint)
+  b.box(s*.77,.87,3.674,.54,.046,.046,red,S.rear)
+  b.beam([s*1.21,1,-1.6],[s*1.21,1.91,-.77],.084,chrome,S.chrome)
+  b.beam([s*1.21,1.91,-.77],[s*1.35,1.04,1.57],.083,white)
+ }
+ b.quad([-1.21,1,-1.6],[1.21,1,-1.6],[1.21,1.91,-.77],[-1.21,1.91,-.77],glass,S.window)
+ b.box(0,.54,3,2.66,.72,.13,white)
+ b.box(0,1.02,2.18,2.62,.36,1.32,0xff6c2e,S.paint)
+ return b
+}
+export function helicopter(){
+ const b=new Batch()
+ b.oval(0,1.58,-.31,1.32,1.26,2.37,0xff5b23,S.paint,18,12)
+ b.oval(0,1.83,-1.02,1.255,1.02,1.79,glass,S.window,18,12)
+ b.tube([0,1.69,1],[0,2.19,6.83],.7,white,S.paint,10,.157)
+ b.beam([0,1.61,6.63],[0,3.86,7.26],.242,0xfe6523,S.paint,.72)
+ b.box(0,2,5.8,3.01,.112,.654,trim)
+ b.box(0,3.95,7.16,.22,.18,.29,red,S.red)
+ b.cyl(0,2.99,.03,.164,.73,chrome,S.chrome)
+ b.oval(0,2.52,.59,.71,.62,1.39,0x34374a,S.paint,12,6)
+ for(const s of [-1,1]){
+  b.beam([s*1.19,.129,-2.026],[s*1.19,.129,2],.158,jet)
+  b.beam([s*1.19,.129,-2.026],[s*1.19,.326,-2.21],.148,jet)
+  for(const i of [-1,1])b.beam([s*.62,1,i*1.04],[s*1.19,.145,i*1.23],.107,jet)
+  b.box(s*1.277,1.49,.25,.104,.83,1.56,white)
+  b.box(s*1.303,1.98,.27,.126,.64,1.33,glass,S.window)
+  b.box(s*1.52,2,5.84,.17,.13,.28,s<0?red:0x41feb7,S.lamp)
+ }
+ return b
+}
+export function rotor(tail=false){
+ const b=new Batch(),d=tail?1.18:6.24
+ for(let i=0;i<(tail?3:4);i++)b.place(0,0,0,i*TAU/(tail?3:4),()=>{
+  b.box(d*.5,0,0,d,.059,tail?.088:.207,jet)
+  b.box(d,0,0,d*.089,.061,tail?.088:.211,amber,S.strip)
+ })
+ return b
+}
+export function train(){
+ const b=new Batch()
+ for(let i=0;i<5;i++){
+  const x=i*18.2
+  b.box(x,1.87,0,17.84,3.43,3.65,0xdee2e0,S.paint)
+  b.box(x,2.26,0,17.92,1.21,3.706,0x111b21)
+  b.box(x,1.16,0,17.87,.396,3.71,0xfc4631,S.strip)
+  for(const s of [-1,1])for(let j=-3;j<=3;j++){
+   const xx=x+j*2.39
+   b.box(xx,2.28,s*1.862,1.82,.983,.088,white,S.tram)
+   if(abs(j)===2)b.box(xx,.88,s*1.883,1.854,1.52,.077,0x8c9aa4)
+  }
+  b.box(x,.16,0,13.35,.43,2.64,jet)
+  b.box(x,3.62,0,13.56,.29,2.71,0x78808b)
+ }
+ for(const s of [-1,1])b.box(-8.973,1.18,s*1.28,.175,.23,.43,head,S.front)
+ return b
+}
