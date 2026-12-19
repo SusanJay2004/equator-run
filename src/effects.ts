@@ -281,8 +281,8 @@ export class Effects{
   const p=g.p,o=g.current,cam=this.d.camera.position
   const mat=new T.Matrix4(),t=g.t
   this.guide.count=this.markers.count=0
-  this.gate.visible=!!o&&!photo&&!g.job?.rescue
-  if(!photo&&o&&!g.job?.rescue){
+  this.gate.visible=!!o&&!photo&&!g.job?.rescue&&!g.flight
+  if(!photo&&o&&!g.job?.rescue&&!g.flight){
    const gate=this.gate
    gate.position.set(o.x,o.alt|| (p.mode==='boat'?-1.59:this.w.ground(o)+.06),o.z)
    const airborne=p.mode==='heli'

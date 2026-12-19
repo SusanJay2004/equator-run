@@ -8,7 +8,8 @@ import {BusFleet,BusShift,Ride,serviceStops,serviceTime,startBus} from './bus'
 import {Concert,concertPose,showLength,TapSound,venue} from './concert'
 import {Airlift,launchPose,rafts,Regatta,rescueLimit,rescueRadius,rescueRoute,seaPar,seaWidth,sortie,straitCourse} from './strait'
 import {views} from './postcards'
-import {liftNear,lifts,closestLift} from './decks'
+import {liftNear,lifts,closestLift,onLaunch} from './decks'
+import {Wings,glideRoutes,launchPose as baseJump,endGlide} from './glide'
 import {exhibit,pier} from './lotus'
 import {CourtSession,courts,courtNear,PlaySound} from './hoops'
 import {Infiltration,entry,exhibits,exhibitsText,finalLeg,getaway,pickup,relays,scanAction,scanRadius,yardLimit} from './harbor'
@@ -17,9 +18,9 @@ import {activities,cast,chapters,challenges,courses,finales,Line,Race,Stage,tape
 import {cleanProfile,defaultOptions,GhostFrame,Preferences,Profile} from './save'
 import type {Lighting} from './render'
 
-export type JobId='race'|'taxi'|'courier'|'drift'|'heat'|'yard'|'hoops'|'sea'|'rescue'|'concert'|'bus'
+export type JobId='race'|'taxi'|'courier'|'drift'|'heat'|'yard'|'hoops'|'sea'|'rescue'|'concert'|'bus'|'flight'
 export type Sound='click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab'|'horn'|'enter'|'exit'|'boost'|'pass'|'thunder'|'snap'|'stamp'|'pulse'|'bell'|'busDoor'|'busNext'|PlaySound|TapSound
-export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[];yard?:Infiltration;hoops?:CourtSession;sea?:Regatta;rescue?:Airlift;concert?:Concert;bus?:BusShift}
+export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[];yard?:Infiltration;hoops?:CourtSession;sea?:Regatta;rescue?:Airlift;concert?:Concert;bus?:BusShift;flight?:Wings}
 export type Panel='choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'
 export type Event={sound?:Sound;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
 export type PointOfInterest=P&{name:string;kind:string;id:number}
@@ -87,6 +88,7 @@ export class Game{
  get storyIndex(){return this.profile.chapter+1}
  get basketball(){return this.job?.hoops}
  get concert(){return this.job?.concert}
+ get flight(){return this.job?.flight}
  tap(lane:number,late=0){
   const tone=this.concert?.tap(lane,late)
   if(tone)this.sound(tone)
@@ -104,6 +106,7 @@ export class Game{
  get current():Objective|null{
   const j=this.job
   if(j?.hoops||j?.concert||this.ride)return null
+  if(j?.flight)return {...j.flight.current,text:j.flight.instruction(this.p),name:j.title,kind:'flight',alt:j.flight.current.y,radius:j.flight.current.r}
   if(j?.bus&&j.bus.target)return {...j.bus.target,text:j.bus.instruction,name:j.title,kind:'bus',radius:5.12}
   if(this.waypoint){
    const target=this.waypoint,stall=stalls[stallNear(target,.3)]
@@ -185,6 +188,7 @@ export class Game{
  }
  reset(stuck=false){
   const p=this.p
+  if(this.flight){this.startJob('flight',this.job!.track);return}
   if(p.deck&&!stuck){this.descend();return}
   if(this.ride){this.alight();return}
   if(this.job?.bus){
@@ -281,8 +285,9 @@ export class Game{
   const p=this.p
   if(this.ride)return this.ride.canExit?'下车 · '+stops[this.ride.exit].name:this.ride.requested?'已按铃 · 取消下车':'按铃 · 下一站下车'
   if(this.job?.bus)return this.job.bus.prompt(p)
+  if(this.flight)return ''
   if(this.basketball||this.job?.rescue||this.job?.sea||this.concert)return ''
-  if(p.deck)return liftNear(p,p.deck)?'乘电梯 · 返回地面':''
+  if(p.deck)return p.deck==='roof'&&onLaunch(p)?'穿上翼装 · 天际邮差':liftNear(p,p.deck)?'乘电梯 · 返回地面':''
   const photo=!this.inRun&&p.mode==='foot'?exhibit(p):-1
   if(photo>=0)return (this.profile.pictures[photo]?'观看作品 · ':'空展位 · ')+views[photo].name
   const l=!this.inRun&&(p.mode==='car'||p.mode==='foot')&&liftNear(p)
@@ -310,7 +315,7 @@ export class Game{
   if(this.inRun||!l)return false
   this.applyCar();this.warp(l.top,'foot');this.p.deck=l.deck
   this.waypoint=null;this.navigate()
-  this.notice(l.name,l.deck==='garden'?'沿栈道探访七棵超级树 · R 下楼':'走入水中游泳 · R 下楼')
+  this.notice(l.name,l.deck==='garden'?'沿栈道探访七棵超级树 · R 下楼':'下水游泳 · 往东 60 米可体验滑翔')
   this.sound('bell');return true
  }
  descend(){
@@ -341,7 +346,9 @@ export class Game{
  }
  use(){
   const p=this.p,s=this.stage,d=this.dock()
+  if(this.flight){if(!this.jobWaiting)this.flight.action();return}
   if(p.deck){
+   if(p.deck==='roof'&&onLaunch(p)){this.startJob('flight');return}
    if(liftNear(p,p.deck))this.descend()
    else this.notice('返回地面','走到电梯口按 E 或按 R 下楼')
    return
@@ -458,6 +465,7 @@ export class Game{
  }
  toggleVehicle(){
   const p=this.p
+  if(this.flight){this.use();return}
   if(p.deck){this.descend();return}
   if(this.ride||this.job?.bus){this.use();return}
   if(this.job?.rescue){
@@ -534,7 +542,8 @@ export class Game{
   this.turn=this.remaining=this.turnDistance=0
   if(!o){this.gps=[];return}
   let path:P[]
-  if(this.job?.bus)path=approachPath(p,this.job.bus.target)||this.w.road.route(p.pose(),o)
+  if(this.flight)path=[p.pose(),o]
+  else if(this.job?.bus)path=approachPath(p,this.job.bus.target)||this.w.road.route(p.pose(),o)
   else if(this.stealth)path=this.stealth.route(p,o)
   else if(p.deck||p.mode==='boat'||p.mode==='heli'||dist(p,o)<26||p.mode==='foot'&&dist(p,o)<70)path=[p.pose(),o]
   else path=this.w.road.route(p.pose(),o)
@@ -651,6 +660,7 @@ export class Game{
  }
  setStory(enable:boolean,retry=false){
   if(this.ride)this.alight()
+  if(this.flight)this.warp(spawn(this.w))
   if(this.p.deck)this.descend()
   if(this.job?.bus)this.applyCar()
   this.pausedFor=null;this.kitchen=null;this.waypoint=null;this.job=null;this.ghost=null
@@ -691,6 +701,12 @@ export class Game{
    title=c.name;points=c.points;limit=c.par
    const pos=offset(c.start,c.yaw,2.3,group?-3.83:-2.55)
    this.warp({...pos,yaw:c.yaw,y:this.w.ground(pos)})
+  }else if(kind==='flight'){
+   if(!glideRoutes[index])index=0
+   const plan=glideRoutes[index]
+   title=plan.name;points=[...plan.gates,plan.target]
+   this.warp(baseJump,'foot')
+   this.emit({line:[1,'轻点左右键就能转向。穿过最后一环再按空格开伞，降到三米时再按一次。']})
   }else if(kind==='bus'){
    points=serviceStops;limit=serviceTime
    const q=startBus()
@@ -728,6 +744,7 @@ export class Game{
   const rivals=kind==='race'&&!group?[true,false].map(inside=>new Opponent(this.w,this.courses[index],inside)):[]
   this.job={kind,title,elapsed:kind==='race'||kind==='sea'?-3:0,index:0,points,score:0,streak:0,count:0,limit,held:0,wear:this.p.durability,track:index,ghost:[],rivals}
   if(kind==='sea')this.job.sea=new Regatta()
+  if(kind==='flight'){this.job.flight=new Wings(glideRoutes[index]);this.job.elapsed=-3}
   if(kind==='bus')this.job.bus=new BusShift(this.fleet)
   if(kind==='concert')this.job.concert=new Concert()
   if(kind==='rescue')this.job.rescue=new Airlift()
@@ -738,11 +755,12 @@ export class Game{
    this.parked=this.parked.filter(a=>courtNear(a)!==index)
   }
   if(kind==='heat')this.raiseHeat(3)
-  this.emit({banner:title,detail:kind==='race'?this.courses[index].title:activities.find(a=>a.id===kind)?.title,sound:'enter'})
+  this.emit({banner:title,detail:kind==='race'?this.courses[index].title:kind==='flight'?glideRoutes[index].title:activities.find(a=>a.id===kind)?.title,sound:'enter'})
   this.navigate();this.save()
  }
  stopJob(){
   if(!this.job)return
+  if(this.flight){this.warp(lifts[0].top,'foot');this.p.deck='roof'}
   if(this.job.kind==='taxi'||this.job.bus)this.applyCar()
   this.job=null;this.ghost=null;this.clearHeat();this.waypoint=null;this.navigate();this.notice('已结束挑战')
  }
@@ -751,7 +769,14 @@ export class Game{
   if(!j)return
   const a=this.profile
   let pay=0,copy=detail
-  if(j.bus){
+  if(j.flight){
+   const f=j.flight,pb=ok&&f.score>a.glides[j.track]
+   if(pb)a.glides[j.track]=f.score
+   pay=f.payout
+   copy=f.message+' · 穿环 '+f.hits+'/7 · 靶心 '+f.bulls+' · 落点偏差 '+f.distance.toFixed(1)+' m'+(ok?' · '+f.score+' 分'+(pb?' · 个人最佳':''):'')
+   if(ok)this.warp(endGlide,'foot')
+   else{this.warp(lifts[0].top,'foot');this.p.deck='roof'}
+  }else if(j.bus){
    const b=j.bus
    pay=ok?b.payout:0
    copy=(detail?detail+' · ':'')+b.boarded+' 人上车 · 精准停靠 '+b.perfect+' 次 · 评分 '+b.rating.toFixed(1)+' / 5'
@@ -845,6 +870,17 @@ export class Game{
   }
   if(prev<0){
    if(Math.ceil(-j.elapsed)!==Math.ceil(-prev))this.sound(j.elapsed<0?'click':'gate')
+   return
+  }
+  if(j.flight){
+   const f=j.flight,event=f.update(p,k,dt)
+   j.index=f.index
+   if(event==='out'||event==='landed'){this.finishJob(f.win);return}
+   if(event==='ring'||event==='bull'||event==='miss'){
+    this.sound(event==='miss'?'bump':event==='bull'?'pass':'gate')
+    this.navigate()
+   }else if(event==='canopy')this.sound('boost')
+   else if(event==='flare')this.sound('land')
    return
   }
   if(j.sea){
@@ -948,6 +984,7 @@ export class Game{
  private checkAwards(){
   const a=this.profile,earned=[a.distance>=1000,a.top>=200,a.jump>24,a.passes>=5,a.escapes>0,a.found.length===tapes.length,a.ending>=0,a.records.every((t,i)=>t>0&&t<=this.courses[i].par),a.taxi>=3,a.unlocked.length>=4,a.traps.every(n=>n>0),a.distance>=50000,a.quiet>0,courts.every((c,i)=>a.baskets[i]>=c.goal)]
   earned.push(a.seaWins>0,a.rescues>=2,a.concertBest>=9000,a.busBest>=45)
+  earned.push(a.glides.some(n=>n>0),a.glides.every(n=>n>=7000))
   earned.forEach((v,i)=>{if(v&&!a.awards.includes(i)){a.awards.push(i);this.collect(200,'成就 · '+challenges[i][0])}})
  }
  private extras(dt:number){
@@ -1018,7 +1055,7 @@ export class Game{
    const event=this.ride.update(p)
    if(event==='exit'){this.alight();return}
    if(event==='arrived'){this.sound('busNext');this.notice(this.ride.label,'按 E 下车')}
-  }else if(!this.jobWaiting&&!this.basketball&&!this.concert){
+  }else if(!this.jobWaiting&&!this.basketball&&!this.concert&&!this.flight){
    const last=p.odometer,boost=p.boosting
    p.update(this.w,this.job?.bus?.open?{...neutral(),brake:true}:this.job?.rescue?.control(p,k)??k,this.wet,dt)
    this.nourished=max(0,this.nourished-dt)
@@ -1050,7 +1087,7 @@ export class Game{
   if(this.waypoint&&dist2(p,this.waypoint)<(this.current?.radius??14)**2){this.waypoint=null;this.sound('gate');this.notice('到达标记点');this.navigate()}
   if(this.job)this.activity(dt,k);else this.story(dt)
   if(this.pausedFor)return
-  if(!this.ride&&!p.bus&&!p.deck)this.extras(dt)
+  if(!this.ride&&!p.bus&&!p.deck&&!this.flight)this.extras(dt)
   this.routeTime-=dt
   if(this.routeTime<=0){this.navigate();this.routeTime=.165}
   this.saveIn-=dt

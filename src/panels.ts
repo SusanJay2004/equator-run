@@ -8,6 +8,7 @@ import {cars,paint,modelsForSale} from './vehicles'
 import {districtNames,stations,World} from './world'
 import {Preferences} from './save'
 import {stationsFM} from './audio'
+import {glideRoutes} from './glide'
 import {views} from './postcards'
 import {courts} from './hoops'
 import {stalls,Shift,shiftLength,orderTarget} from './food'
@@ -138,6 +139,9 @@ export class Panels{
     const record=v.id==='bus'&&a.busBest?'　★ '+(a.busBest/10).toFixed(1):v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
     return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
    }).join('')+'</div>'+
+   section('翼装滑翔　'+a.glides.filter(Boolean).length+' / 3','SKY DIVE')+
+   '<div class="courtGrid">'+glideRoutes.map((s,i)=>'<button class="hoopCard" data-action="flight-'+i+'"><small>'+s.title+'　/　'+cash(s.reward)+'</small><strong>'+s.name+'</strong><span>穿过 '+s.need+' 环并着陆　·　'+(a.glides[i]?a.glides[i]+' 分':'开始')+'</span></button>').join('')+'</div>'+
+   '<p class="fine">轻点 A / D 转向。W 俯冲，S 抬头。青色准星表示预计穿过靶心，红色表示偏离。过第 7 环按空格开伞。伞下 W 向前，S 减速。降到 3 米再按空格拉平。V 切换第一视角。</p>'+
    section('空中花园　·　观景','SKY GARDENS')+
    '<div class="models">'+button('lift-0','云舟泳池','play','secondary',g.inRun)+button('lift-1','超级树西门','play','secondary',g.inRun)+button('lift-2','兰花台','play','secondary',g.inRun)+button('lift-3','超级树东门','play','secondary',g.inRun)+'</div>'+
    '<p class="fine">登上云舟酒店顶楼游泳，或走过跨越七座树冠的空中步道。P 打开相机。走到电梯前按 E 或随时按 R 下楼。</p>'+
@@ -172,7 +176,7 @@ export class Panels{
    setting('weather','天气',p.weather,['自然变化','晴天','阵雨','季风暴雨'])+
    check('autoTime','昼夜流动',p.autoTime)+
    '<label class="setting"><span>城市时间　<b id="setTime">'+clock(this.g.hour)+'</b></span><input type="range" data-setting="hour" min="0" max="1439" value="'+Math.floor(this.g.hour*60)+'"></label>'+
-   check('shake','镜头震动',p.shake)+check('assist','道路引导箭头',p.assist)+check('hud','显示仪表和导航',p.hud)+check('touch','显示触屏按键',p.touch)+
+   check('shake','镜头震动',p.shake)+check('assist','道路引导和滑翔准星',p.assist)+check('hud','显示仪表和导航',p.hud)+check('touch','显示触屏按键',p.touch)+
    '</article><article>'+section('声音','AUDIO')+range('volume','主音量',p.volume)+range('songs','电台音量',p.songs)+
    setting('radio','车载电台',p.radio,stationsFM.map(a=>a.name+' '+a.freq))+
    '<div class="saveBox">'+section('本地进度','SAVE DATA')+'<p>自动保存在当前浏览器。移动 HTML 文件或换浏览器前，可将进度导出为 JSON。</p>'+
@@ -263,15 +267,17 @@ export class Panels{
  }
  touch(mode:string,stealth=false,sport=false,rescue=false){
   const ride=!!this.g.ride,bus=!!this.g.job?.bus
+  const fly=this.g.flight,deck=this.g.p.deck
+  el('controls').classList.toggle('flight',!!fly)
   el('controls').classList.toggle('passenger',ride)
   el('controls').classList.toggle('coach',bus)
   el('controls').classList.toggle('sport',sport)
-  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('walking',mode==='foot')
+  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('walking',mode==='foot'&&!fly)
   document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('stealth',stealth)
   const txt=(id:string,t:string)=>{const b=document.querySelector<HTMLElement>('[data-key="'+id+'"]');if(b)b.textContent=t}
-  txt('KeyF',rescue?'悬停':mode==='heli'?'降落':mode==='boat'?'靠岸':mode==='car'?'下车':'上车')
-  txt('Space',sport?'投篮':mode==='heli'?'爬升':mode==='foot'?'跳跃':'手刹')
-  txt('KeyW',mode==='foot'||mode==='heli'?'前进':'油门');txt('KeyS',mode==='foot'||mode==='heli'?'后退':'制动')
+  txt('KeyF',deck?'下楼':rescue?'悬停':mode==='heli'?'降落':mode==='boat'?'靠岸':mode==='car'?'下车':'上车')
+  txt('Space',fly?(fly.opened?'拉平':'开伞'):sport?'投篮':mode==='heli'?'爬升':mode==='foot'?'跳跃':'手刹')
+  txt('KeyW',fly?(fly.opened?'前进':'俯冲'):mode==='foot'||mode==='heli'?'前进':'油门');txt('KeyS',fly?(fly.opened?'减速':'抬头'):mode==='foot'||mode==='heli'?'后退':'制动')
   txt('KeyE',ride?(this.g.ride?.canExit?'下车':this.g.ride?.requested?'取消':'按铃'):bus?'开门':sport?'点投':mode==='heli'?'下降':'互动')
   txt('KeyV',ride?'换座':'视角')
  }

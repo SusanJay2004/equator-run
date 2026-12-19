@@ -223,7 +223,7 @@ export class People{
  update(p:Driver,crowd:Pedestrian[],t:number,sport?:CourtSession,rain=0,game?:Game){
   for(const g of this.groups)for(const m of Object.values(g))m.count=0
   const foot=p.mode==='foot',eye=this.d.camera.position
-  const visible=foot&&!game?.ride&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
+  const visible=foot&&!game?.ride&&!(game?.flight&&game.flight.time>0)&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
   for(const m of this.hero)m.visible=visible
   if(visible){
    let i=0

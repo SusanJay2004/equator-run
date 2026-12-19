@@ -16,6 +16,7 @@ import {ShowLights} from './performance'
 import {Transit} from './transit'
 import {LotusGallery} from './gallery'
 import {Dockside} from './dockside'
+import {Aerial} from './aerial'
 
 export class City{
  display:Display
@@ -31,6 +32,7 @@ export class City{
  transit:Transit
  gallery:LotusGallery
  dockside:Dockside
+ aerial:Aerial
  effects:Effects
  constructor(canvas:HTMLCanvasElement,public world:World){
   this.display=new Display(canvas)
@@ -47,6 +49,7 @@ export class City{
   this.flights=new FlightTraffic(this.display)
   this.lights=new ShowLights(this.display)
   this.transit=new Transit(this.display)
+  this.aerial=new Aerial(this.display)
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
   const hide=photo?false:this.cam.update(p,dt,light.time,snap)
@@ -56,6 +59,7 @@ export class City{
   this.flights.update(light.time)
   this.lights.draw(g?.concert,photo)
   this.transit.update(g,this.cam,photo)
+  this.aerial.update(g,this.cam,dt,photo)
   this.gallery.update(g?.profile)
   this.dockside.update(light.time)
   this.sport.update(g?.basketball)
@@ -63,7 +67,7 @@ export class City{
   this.display.radio=g?.prefs.radio??1
   this.scenery.update(this.display.camera.position)
   const rivals=g?.job?.rivals
-  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride)
+  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride||!!g?.flight)
   this.people.update(p,t.people,light.time,g?.basketball,light.rain,g)
   this.yard.update(g)
   if(g)this.effects.update(g,photo?0:dt,photo,light.rain)

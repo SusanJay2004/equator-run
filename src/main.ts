@@ -379,6 +379,9 @@ class Application{
   if(a==='replay'){this.dialog('confirmReplay');return}
   if(id==='end'){g.chooseEnding(n);this.process();return}
   if(a==='again'){g.startJob(g.result.job as JobId,g.result.track);this.resume();return}
+  if(id==='flight'){
+   this.hud.clearDialogue();g.startJob('flight',n);this.resume();this.process();return
+  }
   if(id==='hoop'){
    this.hud.clearDialogue();g.startJob('hoops',n);this.resume();this.process();return
   }
@@ -486,6 +489,10 @@ class Application{
   if(k==='KeyH'){g.sound('horn');this.net.wave()}
   if(k==='KeyN')this.radio()
   if(k==='KeyV'){
+   if(g.flight){
+    g.flight.firstPerson=!g.flight.firstPerson
+    g.notice(g.flight.firstPerson?'头盔视角':'跟随视角');return
+   }
    if(g.ride){
     const ride=g.ride
     ride.view=(ride.view+1)%3;ride.look=0;ride.tilt=0
@@ -495,7 +502,7 @@ class Application{
    c.cam.lookTime=0;g.notice(['跟随视角','远景视角','驾驶视角'][c.cam.view])
   }
   if(k==='KeyZ'&&g.inRun)g.notice('此时不能回溯','挑战和追逐期间暂停回溯')
-  if(k==='Space'&&!g.ride&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.sound('jump')
+  if(k==='Space'&&!g.flight&&!g.ride&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.sound('jump')
   this.process()
  }
  private process(){
@@ -541,7 +548,7 @@ class Application{
    show('hud',false);show('controls',false)
   }else if(this.prefs.hud)this.hud.update(g,city,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
-  const touchMode=g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode
+  const touchMode=g.flight?(g.flight.opened?'chute':'flight'):p.deck|| (g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode)
   if(this.lastMode!==touchMode){this.lastMode=touchMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball,!!g.job?.rescue)}
   this.frames++
  }

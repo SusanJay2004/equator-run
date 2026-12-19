@@ -165,6 +165,11 @@ export class Navigator{
     ctx.beginPath();ctx.arc(target.x,target.z,25,0,TAU);ctx.strokeStyle='#55e9d5';ctx.lineWidth=1.4/scale;ctx.stroke()
    }
   }
+  if(g.flight){
+   const pathAhead=[g.p,...g.flight.plan.gates.slice(g.flight.index),g.flight.plan.target]
+   ctx.setLineDash([6/scale,5/scale]);path(ctx,pathAhead,'#ffc057',2.1/scale);ctx.setLineDash([])
+   for(const p of pathAhead.slice(1))disc(ctx,p.x,p.z,3.15/scale,'#92f9ed')
+  }
   if(g.job?.kind==='race'){
    const route=[g.job.points[g.job.index],...g.job.points.slice(g.job.index+1)]
    const road=route.flatMap((a,i)=>i?this.world.road.route(route[i-1],a):[a])

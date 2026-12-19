@@ -271,7 +271,7 @@ export class Soundscape{
   const pan=(n:StereoPannerNode,q:P)=>param(n.pan,.8*sin(heading(p,q)-cameraYaw),t,.09)
   const bus=game.ride?.bus||game.fleet.buses.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b)
   const aboard=!!game.ride||p.bus
-  const near=aboard?1:game.online?0:1-smooth(4,52,dist(p,bus))
+  const near=aboard?1:game.online?0:1-smooth(4,52,hypot(dist(p,bus),p.y))
   const speed=p.bus?Math.abs(p.speed):bus.speed
   if(aboard)param(this.electricPan.pan,0,t,.1)
   else if(near>0)pan(this.electricPan,bus)
@@ -292,12 +292,16 @@ export class Soundscape{
    param(this.whine.frequency,(360+836*jet.power)*doppler,t,.081)
    param(this.turbine.gain,(.23+.72*jet.power)/(1+(jd/105)**2),t,.16)
   }else param(this.turbine.gain,0,t,.22)
-  param(this.air.gain,v*.216+(p.mode==='boat'?.09:.017),t)
+  param(this.air.gain,v*(game.flight?.554:.216)+(p.mode==='boat'?.09:.017),t)
   param(this.tyres.gain,p.skid*.15,t)
   const nearest=game.traffic.police.reduce((r,a)=>min(r,dist(p,a)),480)
   param(this.siren.frequency,722+sin(t*4.7)*239,t)
   param(this.alarm.gain,game.heat?.091*clamp(1-nearest/156):0,t)
-  if(p.mode==='foot'&&!p.air&&p.speed>.5&&t>this.lastStep&&!paused){this.lastStep=t+.41/clamp(p.speed/4,.48,1.79);this.burst(t,.146,.21,374)}
+  if(p.mode==='foot'&&!p.air&&p.speed>.5&&t>this.lastStep&&!paused){
+   this.lastStep=t+.41/clamp(p.speed/4,.48,1.79)
+   if(p.swim>.32)this.burst(t,.439,.171,1030)
+   else this.burst(t,.146,.21,374)
+  }
   if(this.fm!==fm){this.tick=0;this.next=t+.045;this.fm=fm}
   if(fm&&!show&&c.state==='running'){
    if(this.next<t-.08)this.next=t+.005

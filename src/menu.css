@@ -213,6 +213,9 @@ input:focus-visible+.switch{outline:2px solid var(--gold)}
 .passenger .touchKeyE,.coach .touchKeyE{color:#e6ff9a;border-color:#d2ef5d;background:#214129da}
 .sport .touchKeyW,.sport .touchKeyF,.sport .touchKeyR,.sport .touchKeyS,.sport .touchShiftLeft,.sport .touchKeyX{display:none}
 .sport .touchSpace{background:#ef7834c9;border-color:#fadea7;width:66px;height:66px}
+.flight .touchKeyF,.flight .touchKeyE,.flight .touchShiftLeft{display:none}
+.flight .touchSpace{color:#ffd681;background:#55381cce;border-color:#ffd681}
+.flight .touchRight{grid-template-columns:repeat(2,1fr)}
 .courtGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .hoopCard{display:flex;flex-direction:column;text-align:left;align-items:start;gap:9px;background:linear-gradient(133deg,#1a4646,#0b2631);border:1px solid #96e2c744;border-radius:11px;padding:17px 13px}
 .hoopCard small{color:var(--sea)}.hoopCard strong{font-size:1.04em;color:var(--paper)}
