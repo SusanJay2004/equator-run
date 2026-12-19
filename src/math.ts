@@ -28,7 +28,10 @@ export class RNG{
   pick<T>(a:readonly T[]){return a[this.int(a.length)]}
   chance(p:number){return this.next()<p}
 }
-export const fmtTime=(s:number)=>Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')
+export function fmtTime(s:number){
+ const n=round(max(0,s)*100)
+ return floor(n/6000)+':'+pad(n/100%60)+'.'+pad(n%100)
+}
 export const meters=(d:number)=>d<1000?Math.round(d)+' m':(d/1000).toFixed(2)+' km'
 export const pad=(n:number)=>String(Math.floor(n)).padStart(2,'0')
 export const clock=(h:number)=>pad(mod(h,24))+':'+pad(mod(h*60,60))

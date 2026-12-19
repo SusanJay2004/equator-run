@@ -10,6 +10,8 @@ import {nearBoutique} from './atelier'
 import {Display,FX} from './render'
 import {place} from './actors'
 import {carShell} from './models'
+import {streetBike} from './motorcycle'
+import {bikeModel} from './vehicles'
 import {rafts,seaGates,seaWidth} from './strait'
 import {hall} from './airfield'
 
@@ -60,7 +62,8 @@ export class Effects{
  private tyreIndex=0
  private last:P[]=[]
  private prevDamage=0
- private ghost:T.Mesh
+ private ghost:T.Mesh<T.BufferGeometry,T.ShaderMaterial>
+ private ghostId=0
  private markers:T.InstancedMesh
  private gate:T.Group
  private arrow:T.Mesh
@@ -115,7 +118,25 @@ export class Effects{
   for(const sign of [-1,1])chevron.quad([sign*.57,0,.16],[sign*.57,0,.47],[0,0,.054],[0,0,-.32],0xffcf69,S.guide)
   this.guide=new T.InstancedMesh(chevron.geometry(),d.mat,38)
   this.guide.frustumCulled=false;this.guide.layers.set(FX);d.scene.add(this.guide)
-  this.ghost=new T.Mesh(carShell(0,0x2ffcef,false).geometry(),new T.MeshBasicMaterial({color:0x24dfda,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide,forceSinglePass:true}))
+  this.ghost=new T.Mesh(carShell(0,0x2ffcef,false).geometry(),new T.ShaderMaterial({
+   transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+   uniforms:{phase:{value:0},opacity:{value:1}},
+   vertexShader:`varying float rim;varying vec3 point;
+    void main(){
+     vec4 q=modelViewMatrix*vec4(position,1.);
+     point=position;
+     rim=pow(1.-abs(dot(normalize(normalMatrix*normal),normalize(q.xyz))),2.);
+     gl_Position=projectionMatrix*q;
+    }`,
+   fragmentShader:`uniform float opacity,phase;varying float rim;varying vec3 point;
+    void main(){
+     float roll=fract(point.y*.65-phase*.48);
+     float scan=smoothstep(.91,.99,roll);
+     float lines=.5+.5*sin(point.y*145.-phase*6.);
+     vec3 glow=mix(vec3(.003,.42,.62),vec3(.25,2.8,2.4),rim+.3*scan);
+     gl_FragColor=vec4(glow,opacity*(.093+.13*lines+.21*scan+.56*rim));
+    }`
+  }))
   this.ghost.layers.set(FX);d.scene.add(this.ghost)
   const g=new T.BufferGeometry(),base=new T.BufferAttribute(new Float32Array(2700*6),3)
   for(let i=0;i<2700;i++){
@@ -162,7 +183,18 @@ export class Effects{
   const shader=this.rain.material as T.ShaderMaterial
   shader.uniforms.time.value=t;shader.uniforms.weight.value=rain
   this.rain.geometry.setDrawRange(0,2*floor(2700*rain))
-  if(this.ghost.visible=!!g.ghost)place(this.ghost,g.ghost!)
+  this.ghost.visible=!!g.ghost
+  if(g.ghost){
+   if(this.ghostId!==g.ghostModel){
+    this.ghostId=g.ghostModel
+    this.ghost.geometry.dispose()
+    this.ghost.geometry=(this.ghostId===bikeModel?streetBike(0x2ffcef,true):carShell(this.ghostId,0x2ffcef,false)).geometry()
+   }
+   place(this.ghost,g.ghost)
+   const u=this.ghost.material.uniforms
+   u.phase.value=t
+   u.opacity.value=smooth(.6,4.2,dist(p,g.ghost))
+  }
   const cam=this.d.camera.position
   const factor=clamp(dt*42,.2,2.3)
   if((cam.x-this.lastX)**2+(cam.z-this.lastZ)**2>34*34){

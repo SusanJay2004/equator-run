@@ -25,8 +25,9 @@ import {BayHUD,still} from './bayHUD'
 import {BayShow,bayKeys,decodeBay} from './bay'
 import {railViews} from './rail'
 import {Fitting} from './fitting'
+import {Cinema,challengeFrom} from './cinema'
 
-type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'|'outfit'
+type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'|'outfit'|'cinema'
 type Dialog=Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'
 const query=new URLSearchParams(location.search)
 const waitPaint=()=>new Promise<void>(res=>requestAnimationFrame(()=>requestAnimationFrame(()=>res())))
@@ -51,6 +52,9 @@ class Application{
  duelHUD=new SparHUD()
  relayHUD=new RelayHUD()
  outfit=new Fitting()
+ theatre=new Cinema()
+ private filmFrom:State='title'
+ private invite=challengeFrom(location.hash,this.g.courses)
  letter=decodeBay(location.hash)
  bayHUD=new BayHUD(s=>this.bayAction(s))
  audio=new Soundscape(this.prefs)
@@ -83,11 +87,15 @@ class Application{
   this.controls=new Controls(k=>this.hotkey(k),(dx,dy)=>this.drag(dx,dy),delta=>{
    if(this.state==='photo')this.director?.zoom(delta)
    if(this.state==='outfit')this.outfit.zoom(delta)
+   if(this.state==='cinema')this.theatre.zoom(delta)
   })
+  this.ui.invite=this.invite?.name||''
   this.ui.letter=!!this.letter;this.ui.title(!!this.initial)
   window.addEventListener('hashchange',()=>{
    this.letter=decodeBay(location.hash)
    this.ui.letter=!!this.letter
+   this.invite=challengeFrom(location.hash,this.g.courses)
+   this.ui.invite=this.invite?.name||''
    if(this.state==='title')this.ui.title(this.started||!!this.initial)
   })
   this.ui.roomContent=()=>this.net.panel(this.g)
@@ -166,6 +174,7 @@ class Application{
   const old=this.state;this.state=next
   if(old==='garage'&&next!=='garage')this.director?.leave()
   if(old==='outfit'&&next!=='outfit'){this.g.leaveFitting();this.snap=true}
+  if(old==='cinema'&&next!=='cinema')this.snap=true
   if(next==='garage')this.net.hide()
   if(old==='photo'||old==='garage')this.snap=true
   show('title',next==='title'||!this.started&&next==='menu'||!this.started&&next==='modal')
@@ -178,8 +187,9 @@ class Application{
   show('controls',freeHUD&&this.touch);show('menu',next==='menu')
   show('modal',next==='modal');show('garage',next==='garage')
   show('outfit',next==='outfit')
+  show('cinema',next==='cinema')
   show('photo',next==='photo'&&!this.director?.hidden)
-  el('city').style.cursor=next==='play'?'grab':next==='photo'||next==='garage'||next==='outfit'?'move':'auto'
+  el('city').style.cursor=next==='play'?'grab':next==='photo'||next==='garage'||next==='outfit'||next==='cinema'?'move':'auto'
   this.last=performance.now();this.tick=0
   if(next==='play'){this.frameCounter=0;this.startTime=performance.now()}
  }
@@ -210,6 +220,11 @@ class Application{
    }
    this.quality()
    await this.loading(82,'校准灯光和路面反射')
+   if(kind==='cinema'&&this.invite&&this.theatre.open(this.g,this.invite,this.invite)){
+    this.filmFrom='title'
+    this.theatre.draw(this.city,0);await this.loading(97,'装入战书')
+    this.switchState('cinema');return
+   }
    const p=this.g.profile
    p.story=kind==='story'&&!!this.g.chapter
    const hour=this.g.hour
@@ -288,11 +303,32 @@ class Application{
   if(id==='photo'&&!b.editor&&this.city){still(this.city,g);return}
   this.bayHUD.press(b,id)
  }
+ private filmAction(id:string){
+  if(!this.city||this.state!=='cinema')return
+  const g=this.g,r=this.theatre.action(id,this.city)
+  if(g.autoSave){
+   if(this.started)this.persist()
+   else{if(this.storage.save(g.profile))this.initial=g.profile;g.autoSave=false}
+  }
+  if(r==='leave'){
+   if(this.filmFrom==='title')this.ui.title(this.started||!!this.initial)
+   else this.city.draw(g.p,g.traffic,g.parked,g.state,0,true,false,g)
+   this.switchState(this.filmFrom)
+  }else if(r==='race'&&!g.online){
+   const a=this.theatre.lap
+   if(!this.started||this.filmFrom==='title'){
+    this.started=true;this.ui.fromTitle=false
+    this.hud.reset(g);this.net.connect()
+   }
+   this.hud.clearDialogue();g.startJob('race',a.track,false,a)
+   this.rewind.clear();this.resume();this.process();this.pauseGuard=performance.now()+900
+  }
+ }
  private action(a:string){
   if(this.state==='loading')return
   const [id,raw]=a.split('-'),n=Number(raw)
   const g=this.g,ui=this.ui,d=this.director
-  if(g.online&&['job','race','resumeStory','retryStage','replay','again'].includes(id)){
+  if(g.online&&['job','race','reel','resumeStory','retryStage','replay','again'].includes(id)){
    ui.info('正在联机比赛，先按 L 进入车队页面退赛。');return
   }
   if(id==='net'){
@@ -300,7 +336,14 @@ class Application{
    if(a==='net-leave'&&g.online){g.stopJob();g.online=false}
    return
   }
-  if(a==='story'||a==='free'||a==='challenges'||a==='letter'){this.start(a);return}
+  if(a==='story'||a==='free'||a==='challenges'||a==='letter'||a==='cinema'){this.start(a);return}
+  if(id==='film'){this.filmAction(raw);return}
+  if(id==='reel'&&this.city){
+   if(this.theatre.open(g,raw==='last'?g.lastRun||0:raw==='invite'?this.invite||0:n,this.invite)){
+    this.filmFrom=this.state;this.net.hide();this.switchState('cinema')
+   }
+   return
+  }
   if(id==='bay'){this.bayAction(raw);return}
   if(id==='outfit'&&this.state==='outfit'&&this.city){
    if(raw==='back')this.resume()
@@ -444,7 +487,7 @@ class Application{
   }
   if(a==='replay'){this.dialog('confirmReplay');return}
   if(id==='end'){g.chooseEnding(n);this.process();return}
-  if(a==='again'){g.startJob(g.result.job as JobId,g.result.track);this.resume();return}
+  if(a==='again'){g.startJob(g.result.job as JobId,g.result.track,false,g.result.job==='race'?g.rematch:undefined);this.resume();return}
   if(id==='flight'){
    this.hud.clearDialogue();g.startJob('flight',n);this.resume();this.process();return
   }
@@ -476,12 +519,19 @@ class Application{
   if(this.state==='photo')this.director?.drag(dx,dy)
   if(this.state==='garage')this.ui.yaw+=dx*.009
   if(this.state==='outfit')this.outfit.drag(dx,dy)
+  if(this.state==='cinema')this.theatre.drag(dx,dy)
  }
  private hotkey(k:string){
   this.audio.unlock()
   const g=this.g
   if(k==='F2'){this.perf=!this.perf;show('perf',this.perf);return}
   if(k==='KeyB'){this.action('full');return}
+  if(this.state==='cinema'){
+   if(k==='KeyK'){this.action('mute');return}
+   const a=this.theatre.input(k)
+   if(a)this.filmAction(a)
+   return
+  }
   if(this.state==='outfit'){
    const a=this.outfit.input(k)
    if(a)this.action('outfit-'+a)
@@ -729,6 +779,8 @@ class Application{
   }else if(this.state==='garage'&&this.director){
    this.ui.yaw+=dt*(this.controls.get('ArrowRight')-this.controls.get('ArrowLeft'))*1.62
    this.director.garage(this.g,dt)
+  }else if(this.state==='cinema'&&this.city){
+   if(!document.hidden)this.theatre.draw(this.city,dt)
   }else if(this.state==='outfit'&&this.city){
    const k=this.controls
    this.outfit.draw(this.g,this.city,dt,k.get('KeyD')+k.get('ArrowRight')-k.get('KeyA')-k.get('ArrowLeft'))
@@ -739,7 +791,8 @@ class Application{
    d.pitch=clamp(d.pitch+dt*(this.controls.get('ArrowDown')-this.controls.get('ArrowUp')),-.31,1.44)
    this.director.draw(this.g,dt)
   }
-  this.audio.update(this.g,this.state!=='play',this.city?.cam.yaw)
+  if(this.state==='cinema')this.audio.update(this.theatre.screening,this.theatre.silent,this.theatre.screening.p.yaw)
+  else this.audio.update(this.g,this.state!=='play',this.city?.cam.yaw)
   requestAnimationFrame(this.frame)
  }
 }

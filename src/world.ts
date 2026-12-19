@@ -20,6 +20,9 @@ export const BAY={left:-148,right:583,top:-83,bottom:438}
 export const island={left:-929,right:1049,top:-849,bottom:884}
 export const ROAD=10, SIDE=16
 export const CROSS_A=at(-175,275), CROSS_B=at(200,-110)
+// The diagonal merge needs more space than an orthogonal junction. A parapet
+// 10 m into the deck would cut across the through lanes on the waterfront.
+export const bayShoulder=28.1
 export const docks=[
  {name:'浮尔顿码头',land:at(-158,90),sea:at(-130,90),yaw:Math.PI/2},
  {name:'金沙码头',land:at(400,-93),sea:at(400,-65),yaw:Math.PI},

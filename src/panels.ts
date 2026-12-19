@@ -77,9 +77,11 @@ export class Panels{
   this.setupTouch()
  }
  letter=false
+ invite=''
  title(hasSave:boolean){
   const options:[string,string,string,Icon][]=[['story',hasSave?'继续故事':'开始故事',hasSave?'CONTINUE':'STORY','play'],['free','自由漫游','FREE ROAM','compass'],['challenges','街头挑战','CHALLENGES','flag']]
   if(this.letter)options.unshift(['letter','播放滨海来信','LIGHT LETTERS','play'])
+  if(this.invite)options.unshift(['cinema','查看追光战书','TIME TRIAL','flag'])
   el('modes').innerHTML=options.map(([a,title,small,symbol],i)=>'<button type="button" class="mode" data-action="'+a+'" data-index="'+i+'">'+icon(symbol)+'<span>'+title+'</span><span class="titleCaption">'+small+'</span><span class="end">'+key('Enter')+icon('next')+'</span></button>').join('')
   this.selectTitle(0)
  }
@@ -148,6 +150,9 @@ export class Panels{
    '<div class="chapterlist">'+chapters.map((ch,i)=>'<div class="'+(i<a.chapter?'done':i===a.chapter?'now':'future')+'"><b>'+pad(i+1)+'</b>'+ch.name+(i<a.chapter?icon('check',14):'')+'</div>').join('')+'</div></div>'+
    '<div class="jobsRight">'+section('计时赛','TIME TRIALS')+
    '<div class="raceGrid">'+g.courses.map((race,i)=>'<button class="raceCard r'+i+'" data-action="race-'+i+'"><small>'+race.title+'</small><strong>'+race.name+'</strong><p>'+race.description+'</p><div>'+icon('clock',15)+' '+fmtTime(race.par)+'　'+cash(race.reward)+'</div><b>'+(a.records[i]?'最佳 '+fmtTime(a.records[i]):'立即开赛')+' '+icon('next',16)+'</b></button>').join('')+'</div>'+
+   '<div class="reelBar">'+g.courses.map((c,i)=>button('reel-'+i,(a.reels[i]?'最佳回放':'追光战书')+'　0'+(i+1),'play','secondary',g.online)).join('')+'</div>'+
+   (this.invite?button('reel-invite','查看 '+this.invite+' 的战书','flag','simple',g.online):'')+
+   '<p class="fine">看回放、借同款车追影，或去片库粘贴同学的战书链接。完成比赛还能分享自己的战书。</p>'+
    section('全城委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>{
     const best=v.id==='yard'?a.yardBest:v.id==='sea'?a.seaBest:v.id==='rescue'?a.rescueBest:0
     const record=v.id==='relay'&&a.relayBest?'　最佳 '+a.relayBest+' 分':v.id==='bike'&&a.bikeBest?'　最佳 '+a.bikeBest+' 分':v.id==='spar'&&a.sparBest?'　最佳 '+a.sparBest+' 分':v.id==='bus'&&a.busBest?'　★ '+(a.busBest/10).toFixed(1):v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
@@ -262,7 +267,7 @@ export class Panels{
    if(p)content=section(p.code+'　'+p.name+'站',railNames[p.line]+' / '+p.english.toUpperCase())+this.platforms(id)
    content+='<p>按 E 候车或 X 快进上车，V 换视角，R 出站。也可以在下面选站直接到达。</p>'+this.railDiagram('travel')+button('resume','返回街道','back','simple')
   }
-  if(panel==='retry'||panel==='result')content=section(r.name,panel==='retry'?'RETRY':r.win?'COMPLETE':'CHALLENGE')+'<p>'+r.copy+'</p>'+(r.pay?chip('奖金 + '+cash(r.pay)):'')+button(panel==='retry'?'retryStage':'again',panel==='retry'?'重试本段':'再来一次','retry','primary')+button(panel==='retry'?'stopStory':'resume','自由漫游','compass','secondary')+button('jobs','任务列表','flag','simple')
+  if(panel==='retry'||panel==='result')content=section(r.name,panel==='retry'?'RETRY':r.win?'COMPLETE':'CHALLENGE')+'<p>'+r.copy+'</p>'+(r.pay?chip('奖金 + '+cash(r.pay)):'')+button(panel==='retry'?'retryStage':'again',panel==='retry'?'重试本段':'再来一次','retry','primary')+(panel==='result'&&r.job==='race'&&g.lastRun?button('reel-last','回放 · 发战书','play','secondary'):'')+button(panel==='retry'?'stopStory':'resume','自由漫游','compass','secondary')+button('jobs','任务列表','flag','simple')
   if(panel==='confirmReplay')content=section('重玩故事','REPLAY')+'<p>主线将回到第一章。车库、现金、成就和个人纪录会保留。</p>'+button('replayOK','从第一章开始','play','primary')+button('jobs','取消','back')
   if(panel==='importOK')content=section('使用导入的进度？','SAVE DATA')+'<p>将替换此浏览器的现有进度。你可以先返回设置导出备份。</p>'+button('loadOK','使用导入存档','save','primary')+button('options','取消','back')
   if(panel==='importFail')content=section('无法读取存档')+'<p>请选择从本游戏导出的 JSON 文件。原来的进度已保留。</p>'+button('options','返回','back')

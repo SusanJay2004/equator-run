@@ -227,6 +227,10 @@ export class Navigator{
    disc(ctx,0,0,r*.41,ink);ctx.restore()
   }
   const player=to(p)
+  if(g.ghost){
+   const a=to(g.ghost)
+   arrow(ctx,a.x,a.z,g.ghost.yaw-angle,full?12:8,'#51e9ff')
+  }
   for(const r of g.job?.sea?.rivals||[]){
    if(r.finish)continue
    const a=to(r.p)

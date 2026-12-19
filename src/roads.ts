@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Batch,S,V,Ink,add,between,signUV,color} from './geometry'
 import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,sin,smooth,TAU} from './math'
-import {BAY,Edge,Node,X,Z,World,docks,garages,height,helipads,island,ramps,roadPose,stations,trapSites,water,wheel} from './world'
+import {BAY,Edge,Node,X,Z,World,bayShoulder,docks,garages,height,helipads,island,ramps,roadPose,stations,trapSites,water,wheel} from './world'
 import {Display,GROUND,SMALL,DETAIL,FINE,REFLECT} from './render'
 import {murals} from './postcards'
 import {plate,streetIndex} from './streets'
@@ -134,8 +134,8 @@ export function buildRoads(world:World,sc:Scenery){
   const strip=(b:Batch,t:number,t2:number,a:number,w:number,ink:Ink,above:number,s:number)=>{
    b.quad(point(t,a,above),point(t,a+w,above),point(t2,a+w,above),point(t2,a,above),ink,s,[a+10,t*len,a+w+10,t2*len])
   }
-  const trim0=e.a.links.some(v=>v.kind===2)&&e.a.links.length===2?0:10
-  const trim1=e.b.links.some(v=>v.kind===2)&&e.b.links.length===2?0:10
+  const trim0=bay?bayShoulder:e.a.links.some(v=>v.kind===2)&&e.a.links.length===2?0:10
+  const trim1=bay?bayShoulder:e.b.links.some(v=>v.kind===2)&&e.b.links.length===2?0:10
   for(let j=0;j<n;j++){
    const t=j/n,t2=(j+1)/n,over=express?.84/len:0
    strip(surface,t-over,t2+over,-10,20,0x414654,.009,S.road)
@@ -174,7 +174,7 @@ export function buildRoads(world:World,sc:Scenery){
    if(u<1)for(const s of [-1,1])lamp(small,point(u,s*9.9),dir,s,1)
    accum=(accum+len)%30
   }else{
-   for(let d=29;d<len-16;d+=30)for(const s of [-1,1]){
+   for(let d=bay?35:29;d<len-(bay?30:16);d+=30)for(const s of [-1,1]){
     let p=point(d/len,s*(e.kind?9.85:11.5))
     // Leave both the artwork and its opposite pavement clear for a tripod.
     const wall=murals.find(q=>abs(p[0]-q.road)<12&&abs(p[2]-q.z)<10)
@@ -188,7 +188,23 @@ export function buildRoads(world:World,sc:Scenery){
    }
   }
   if(!e.kind)streetSurface(e,small)
-  if(bay)bayBridge(props,small,e,point)
+  if(bay){
+   for(const end of [0,1])for(const s of [-1,1]){
+    const sign=end?-1:1
+    const pos=(d:number)=>end+sign*d/len
+    for(let i=0;i<3;i++){
+     const d=bayShoulder-1.5-4.75*i
+     strip(lines,pos(d),pos(d-1.62),s*7.89-.08,.16,white,.052,S.mark)
+    }
+    const foot=point(pos(bayShoulder),s*9.918)
+    small.place(...foot,dir+end*Math.PI,()=>{
+     small.box(0,.436,0,.816,.87,.57,0x27303d)
+     for(const y of [.23,.57])small.box(0,y,.301,.713,.137,.037,amber,S.strip,s*sign*.24)
+     small.cyl(0,.948,0,.146,.19,amber,S.lamp,10)
+    })
+   }
+   bayBridge(props,small,e,point)
+  }
   if(express&&((e.from<.56&&e.to>.56)||(e.from<.62&&e.to>.62))){
    const a=point(.5,-10),b=point(.5,10)
    props.beam(a,add(b,[0,41,0]),1.2,0xdedada,0,1.74)

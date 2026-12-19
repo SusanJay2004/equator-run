@@ -74,7 +74,7 @@ export class HUD{
   if(t>=this.mapAt){
    this.map.draw(g,false,c.cam.yaw+(c.cam.reverse?Math.PI:0));this.mapAt=t+.051
   }
-  const mission=g.waypoint?'自定导航':j?j.title+(j.rivals.length||j.sea?'　排名 '+g.position+' / 3':''):s?'第 '+pad(g.storyIndex)+' 章　'+g.chapter.name:'自由漫游'
+  const mission=g.waypoint?'自定导航':j?j.title+(j.lap?.target?'　对 '+j.lap.target.name+'　'+g.position+'/2':j.rivals.length||j.sea?'　排名 '+g.position+' / 3':''):s?'第 '+pad(g.storyIndex)+' 章　'+g.chapter.name:'自由漫游'
   const h=g.basketball
   const desc=h?'第 '+(h.turns+1)+' / '+attempts+' 球　·　'+h.spot.points+' 分球':o?o.text:j?.kind==='heat'?'摆脱三级追捕':j?.kind==='drift'?round(j.score)+' / 1,500 分':s?.trigger==='escape'?s.text:'打开地图，选择目的地'
   const badge:Icon=g.waypoint?'pin':j?'flag':s?'wave':'compass'

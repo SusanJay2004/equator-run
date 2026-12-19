@@ -405,12 +405,12 @@ export class Soundscape{
   const radius=hypot(dist(p,hall),p.y),atten=smooth(48,69,radius)
   param(this.hiss.gain,game.relay?.focusing?.023:game.relay?.126:game.rain*.12*(.23+.77*atten)+.004,t)
   const pan=(n:StereoPannerNode,q:P)=>param(n.pan,.8*sin(heading(p,q)-cameraYaw),t,.09)
-  const bus=game.ride?.bus||game.fleet.buses.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b)
+  const bus=game.ride?.bus||(game.fleet.buses.length?game.fleet.buses.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b):null)
   const aboard=!!game.ride||p.bus
-  const near=aboard?1:game.online?0:1-smooth(4,52,hypot(dist(p,bus),p.y))
-  const speed=p.bus?Math.abs(p.speed):bus.speed
+  const near=aboard?1:game.online||!bus?0:1-smooth(4,52,hypot(dist(p,bus),p.y))
+  const speed=p.bus?Math.abs(p.speed):bus?.speed||0
   if(aboard)param(this.electricPan.pan,0,t,.1)
-  else if(near>0)pan(this.electricPan,bus)
+  else if(bus&&near>0)pan(this.electricPan,bus)
   param(this.traction.frequency,105+speed*24,t,.112)
   param(this.electric.gain,near*(.057+speed*.009),t,.14)
   this.railway(game,cameraYaw,t)
