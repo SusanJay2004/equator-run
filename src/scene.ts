@@ -8,6 +8,7 @@ import {World} from './world'
 import {People} from './people'
 import {Effects} from './effects'
 import {Game} from './game'
+import {CourtFX} from './court'
 import {YardFX} from './signal'
 
 export class City{
@@ -16,6 +17,7 @@ export class City{
  scenery:Scenery
  actors:Actors
  people:People
+ sport:CourtFX
  yard:YardFX
  effects:Effects
  constructor(canvas:HTMLCanvasElement,public world:World){
@@ -27,15 +29,18 @@ export class City{
   this.people=new People(this.display)
   this.effects=new Effects(this.display,world)
   this.yard=new YardFX(this.display)
+  this.sport=new CourtFX(this.display)
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
   const hide=photo?false:this.cam.update(p,dt,light.time,snap)
+  if(g?.basketball&&!photo)this.sport.camera(g.basketball)
+  this.sport.update(g?.basketball)
   this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse
   this.display.radio=g?.prefs.radio??1
   this.scenery.update(this.display.camera.position)
   const rivals=g?.job?.rivals
   this.actors.update(p,t,parked,light.time,hide,rivals)
-  this.people.update(p,t.people,light.time)
+  this.people.update(p,t.people,light.time,g?.basketball,light.rain)
   this.yard.update(g)
   if(g)this.effects.update(g,photo?0:dt,photo,light.rain)
   else this.effects.hide()

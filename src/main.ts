@@ -354,6 +354,9 @@ class Application{
   if(a==='replay'){this.dialog('confirmReplay');return}
   if(id==='end'){g.chooseEnding(n);this.process();return}
   if(a==='again'){g.startJob(g.result.job as JobId,g.result.track);this.resume();return}
+  if(id==='hoop'){
+   this.hud.clearDialogue();g.startJob('hoops',n);this.resume();this.process();return
+  }
   if(id==='job'||id==='race'){
    this.hud.clearDialogue();g.startJob(id==='race'?'race':raw as JobId,id==='race'?n:0);this.resume();this.process();return
   }
@@ -438,7 +441,7 @@ class Application{
   if(k==='KeyP'){this.photo();return}
   if(k==='KeyG'){this.garage();return}
   if(k==='KeyF')g.toggleVehicle()
-  if(k==='KeyX'&&g.p.mode==='foot'&&!g.p.air)g.p.crouch=!g.p.crouch
+  if(k==='KeyX'&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.p.crouch=!g.p.crouch
   if(k==='KeyJ')g.pulse()
   if(k==='KeyE'&&g.p.mode!=='heli')g.use()
   if(k==='KeyR')g.reset()
@@ -449,7 +452,7 @@ class Application{
    c.cam.lookTime=0;g.notice(['跟随视角','远景视角','驾驶视角'][c.cam.view])
   }
   if(k==='KeyZ'&&g.inRun)g.notice('此时不能回溯','挑战和追逐期间暂停回溯')
-  if(k==='Space'&&g.p.mode==='foot'&&!g.p.air)g.sound('jump')
+  if(k==='Space'&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.sound('jump')
   this.process()
  }
  private process(){
@@ -491,24 +494,24 @@ class Application{
   city.draw(p,g.traffic,g.parked,light,dt,this.snap,false,g);this.snap=false
   if(this.prefs.hud)this.hud.update(g,city,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
-  const touchMode=g.stealth?'yard':p.mode
-  if(this.lastMode!==touchMode){this.lastMode=touchMode;this.ui.touch(p.mode,!!g.stealth)}
+  const touchMode=g.basketball?'hoops':g.stealth?'yard':p.mode
+  if(this.lastMode!==touchMode){this.lastMode=touchMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball)}
   this.frames++
  }
  private stats(now:number){
   const seconds=(now-this.startTime)/1000
-  if(seconds<1.6)return
+  if(seconds<1.36)return
   this.fps=this.frameCounter/seconds;this.frameCounter=0;this.startTime=now
   const c=this.city
   if(!c||this.state!=='play')return
   const d=c.display
   if(this.perf)el('perf').textContent=round(this.fps)+' FPS · '+d.canvas.width+'×'+d.canvas.height+' · Q'+d.quality+' · '+round(d.metrics.tris/1000)+'k △ · '+d.metrics.draws+' calls'
   if(this.prefs.quality!==3)return
-  this.lowFrames=this.fps<32?this.lowFrames+1:0;this.highFrames=this.fps>56?this.highFrames+1:0
+  this.lowFrames=this.fps<34?this.lowFrames+(this.fps<22?3:this.fps<29?2:1):0;this.highFrames=this.fps>56?this.highFrames+1:0
   if(this.lowFrames>=3){
-   if(d.quality===2)d.resize(1,.91)
-   else if(d.scale>.73)d.resize(d.quality,d.scale-.1)
-   else if(d.quality>0&&this.fps<23)d.resize(0,.9)
+   if(d.quality===2)d.resize(1,this.fps<22?.76:this.fps<26?.83:.93)
+   else if(d.scale>.687)d.resize(d.quality,max(.68,d.scale-.1))
+   else if(d.quality>0&&this.fps<28)d.resize(0,.94)
    this.lowFrames=0
   }
   if(this.highFrames>=9){

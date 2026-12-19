@@ -195,7 +195,7 @@ export class Driver implements Pose{
   for(const a of (this.mode==='car'?[-1.12,1.12]:[0])){
    const p=offset(this,this.yaw,a)
    for(const b of w.near(p)){
-    if(b.h<this.y+.05)continue
+    if(b.h<this.y+.05||b.clearance&&this.y+1.94<b.clearance)continue
     const dx=p.x-b.x,dz=p.z-b.z
     const overlapX=b.w*.5+r-abs(dx),overlapZ=b.d*.5+r-abs(dz)
     if(overlapX<=0||overlapZ<=0)continue

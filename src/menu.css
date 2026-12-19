@@ -207,6 +207,14 @@ input:focus-visible+.switch{outline:2px solid var(--gold)}
 .touch{pointer-events:auto;touch-action:none;width:56px;height:56px;color:#f6f7e8;font-size:12px;background:#051927ac;border:1px solid #fff8;border-radius:50%;text-shadow:0 1px 4px #030e21}
 .touchTop .touch{width:37px;height:37px}.touch:active,.touch.held{color:var(--ink);background:var(--sea);text-shadow:none}
 .touchKeyW{grid-row:1/3;grid-column:4;height:115px;border-radius:30px;background:#ff814a9e}
+.sport .touchRight{display:flex;align-items:center}
+.sport .touchKeyW,.sport .touchKeyF,.sport .touchKeyR,.sport .touchKeyS,.sport .touchShiftLeft,.sport .touchKeyX{display:none}
+.sport .touchSpace{background:#ef7834c9;border-color:#fadea7;width:66px;height:66px}
+.courtGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.hoopCard{display:flex;flex-direction:column;text-align:left;align-items:start;gap:9px;background:linear-gradient(133deg,#1a4646,#0b2631);border:1px solid #96e2c744;border-radius:11px;padding:17px 13px}
+.hoopCard small{color:var(--sea)}.hoopCard strong{font-size:1.04em;color:var(--paper)}
+.hoopCard span{font-size:.81em;color:#ffcf7a}.hoopCard:hover{border-color:var(--gold)}
+@media(max-width:650px){.courtGrid{grid-template-columns:1fr}.hoopCard{gap:4px;padding:11px}}
 .touchKeyS{background:#e642459e}.touchShiftLeft{color:var(--sea)}
 .touching #dashboard,.touching #nav{bottom:142px}
 .touching #hud #talk{bottom:16px;max-width:40%}.touching #interact{bottom:32%}

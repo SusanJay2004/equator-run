@@ -4242,15 +4242,33 @@ function fillGrid(grid, x1, z1, x2, z2, value) {
 var hotelX = [250, 342, 458];
 var supertrees = [at(655, -161), at(724, -224), at(768, -165), at(692, -185), at(753, -247), at(865, -183), at(956, -225)];
 var wheel = at(724, 4);
+var liftCenter = (b) => at(b.x + b.w * 0.234, b.z);
+function pillars(b) {
+  const points = [];
+  for (const k of [-1, 1]) for (let i = 0; i <= 6; i++) points.push(at(b.x + (b.w - 1.47) * (i / 6 - 0.5), b.z + k * (b.d / 2 - 0.72)));
+  return points;
+}
 var World = class {
   road = new RoadNetwork();
   blocks = [];
   buildings = [];
   grid = /* @__PURE__ */ new Map();
+  units = 0;
   seed = new RNG(61683);
   building(x, z, w, d, h, style, side = 0) {
     const b = { x, z, w, d, h, style, side, seed: this.seed.int(1e7) + 1 };
+    if (style === "hdb") {
+      b.clearance = 4.1;
+      b.unit = this.units++;
+      const core = liftCenter(b);
+      this.fixture(core.x, core.z, 7.2, 7.5, 5);
+      for (const p of pillars(b)) this.fixture(p.x, p.z, 0.79, 0.79, 4.23);
+    }
     this.buildings.push(b);
+    fillGrid(this.grid, x - w / 2 - 7, z - d / 2 - 7, x + w / 2 + 7, z + d / 2 + 7, b);
+  }
+  fixture(x, z, w, d, h) {
+    const b = { x, z, w, d, h, style: "landmark", seed: 0, side: 0 };
     fillGrid(this.grid, x - w / 2 - 7, z - d / 2 - 7, x + w / 2 + 7, z + d / 2 + 7, b);
   }
   constructor() {
@@ -4311,7 +4329,7 @@ var World = class {
     return this.grid.get(cell(p.x, p.z)) || [];
   }
   inside(p, r = 1, y = 0) {
-    return this.near(p).some((b) => b.h > y && abs(b.x - p.x) < b.w * 0.5 + r && abs(b.z - p.z) < b.d * 0.5 + r);
+    return this.near(p).some((b) => b.h > y && (!b.clearance || y + 1.94 > b.clearance) && abs(b.x - p.x) < b.w * 0.5 + r && abs(b.z - p.z) < b.d * 0.5 + r);
   }
   canStand(p, r = 0.6) {
     return (!water(p.x, p.z) || this.road.nearest(p, true).d < ROAD - r) && !this.inside(p, r);

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {abs,clamp,clock,cos,decay,dist,floor,fmtTime,heading,lerp,max,meters,min,mod,pad,round,sin,TAU,wrap} from './math'
+import {attempts} from './hoops'
 import {copyTime} from './harbor'
 import {Game,Event} from './game'
 import {Navigator} from './map'
@@ -66,13 +67,14 @@ export class HUD{
    this.map.draw(g,false,c.cam.yaw+(c.cam.reverse?Math.PI:0));this.mapAt=t+.051
   }
   const mission=g.waypoint?'自定导航':j?j.title+(j.rivals.length?'　排名 '+g.position+' / 3':''):s?'第 '+pad(g.storyIndex)+' 章　'+g.chapter.name:'自由漫游'
-  const desc=o?o.text:j?.kind==='heat'?'摆脱三级追捕':j?.kind==='drift'?round(j.score)+' / 1,500 分':s?.trigger==='escape'?s.text:'打开地图，选择目的地'
+  const h=g.basketball
+  const desc=h?'第 '+(h.turns+1)+' / '+attempts+' 球　·　'+h.spot.points+' 分球':o?o.text:j?.kind==='heat'?'摆脱三级追捕':j?.kind==='drift'?round(j.score)+' / 1,500 分':s?.trigger==='escape'?s.text:'打开地图，选择目的地'
   const badge:Icon=g.waypoint?'pin':j?'flag':s?'wave':'compass'
   html('objectiveBadge',icon(badge,22))
   html('chapter',mission)
   html('objective',desc)
-  const total=j?j.points.length:s?g.chapter.stages.length:0
-  const index=j?j.index+1:s?g.profile.stage+1:0
+  const total=h?attempts:j?j.points.length:s?g.chapter.stages.length:0
+  const index=h?h.turns+1:j?j.index+1:s?g.profile.stage+1:0
   html('missionline',Array.from({length:total},(_,i)=>'<i class="'+(i<index?'lit':'')+'"></i>').join(''))
   show('missionline',total>0&&!g.waypoint);show('mission',!!o||!!s||!!j||t<this.hintUntil)
   const station=stationsFM[g.prefs.radio]
@@ -138,7 +140,14 @@ export class HUD{
   show('countdown',!!count)
   if(count&&j)html('countdown',j.elapsed<0?String(Math.ceil(-j.elapsed)):'GO!')
   show('timer',!!j||g.stageTimer>0)
-  if(j||g.stageTimer>0){
+  show('shotMeter',!!h)
+  if(h){
+   html('timer',icon('trophy',19)+h.score+' / '+h.court.goal+' 分')
+   const offset=50+h.aim*50,center=h.sweet*100,range=h.tolerance*100
+   html('shotMeter','<b>'+(h.fly?(h.hint||'出手！'):touch?'左右调准　·　按住投篮后松开':'A / D 调准　·　按住空格蓄力，松开投篮')+'</b>'+
+    '<div><small>方向</small><span><i style="left:'+(50-h.aimBand*50)+'%;width:'+h.aimBand*100+'%"></i><em style="left:'+offset+'%"></em></span></div>'+
+    '<div><small>力量</small><span><i style="left:'+(center-range)+'%;width:'+2*range+'%;background:var(--gold)"></i><em style="left:'+h.power*100+'%"></em></span></div>')
+  }else if(j||g.stageTimer>0){
    const value=j?j.limit&&j.kind!=='race'?max(0,j.limit-j.elapsed):max(0,j.elapsed):g.stageTimer
    html('timer',icon('clock',18)+' '+fmtTime(value)+(j?.kind==='race'?'<small>目标 '+fmtTime(j.limit)+'</small>':''))
   }
@@ -147,6 +156,6 @@ export class HUD{
    foot?key('W A S D')+' 移动　'+key('Shift')+' 奔跑　'+key('空格')+' 跳跃　'+key('F')+' 上车':
    p.mode==='boat'?key('W S')+' 油门　'+key('A D')+' 转向　'+key('E')+' 靠岸':
    (t-this.introStart<11?key('W S')+' 油门 / 刹车　'+key('A D')+' 转向　'+key('Shift')+' 氮气　'+key('空格')+' 手刹':key('F')+' 下车　'+key('V')+' 视角　'+key('N')+' 电台　'+key('M')+' 地图　'+key('Esc')+' 暂停')
-  html('hint',hint);show('hint',!touch&&(!!yard||t<this.hintUntil))
+  html('hint',hint);show('hint',!touch&&!h&&(!!yard||t<this.hintUntil))
  }
 }

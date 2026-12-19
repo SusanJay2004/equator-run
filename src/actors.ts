@@ -134,7 +134,7 @@ export class ChaseCam{
  private prevMode=''
  constructor(public d:Display,public w:World){}
  orbit(dx:number,dy:number){
-  this.yaw+=dx*.004;this.pitch=clamp(this.pitch+dy*.003,-.064,1.26);this.lookTime=2.5
+  this.yaw+=dx*.004;this.pitch=clamp(this.pitch+dy*.003,-1.16,1.26);this.lookTime=2.5
  }
  update(p:Driver,dt:number,t:number,snap=false){
   const cam=this.d.camera,walk=p.mode==='foot',air=p.mode==='heli',boat=p.mode==='boat',dash=this.view===2&&!walk&&!air
@@ -153,6 +153,12 @@ export class ChaseCam{
   let pos=offset(p,a,-length*cos(this.pitch),walk?.47:0),alt=baseY+sin(this.pitch)*length+.29
   const target=offset(p,a,f,walk?.35:0)
   let lookY=baseY-f*sin(this.pitch)*.48+(walk?.14:0)
+  if(this.pitch<-.064&&!dash){
+   // Lift the aim with the camera above the road instead of orbiting below it.
+   const up=-this.pitch-.064
+   alt=max(alt,p.y+(walk?.74:.59))
+   lookY=alt+Math.tan(up)*(length*cos(this.pitch)+f)
+  }
   if(!air&&!walk&&!boat&&!p.air&&this.lookTime<=0){
    const dh=clamp(this.w.ground(offset(p,a,4))-this.w.ground(offset(p,a,-4)),-.58,.58)
    alt-=dh*.8;lookY+=dh*.42

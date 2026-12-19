@@ -43,6 +43,16 @@
 .meter+.meter{flex:1.3;color:var(--sea)}
 .meter i{flex:1;height:4px;background:#c4d6dc52}
 .meter u{display:block;height:100%;background:var(--sea)}
+#shotMeter{bottom:8%;left:50%;transform:translateX(-50%);width:min(34vw,381px);font-size:.92em;background:#071d29e3;padding:13px 19px 15px;border-radius:9px;border:1px solid #e3f8f12e}
+#shotMeter b{display:block;text-align:center;color:var(--paper)}
+#shotMeter small{color:#f1ebd9}
+#shotMeter>div{display:flex;align-items:center;margin-top:8px;gap:12px}
+#shotMeter span{background:#79869277;height:9px;flex:1;display:block;position:relative}
+#shotMeter i,#shotMeter em{display:block;position:absolute;height:100%;background:var(--sea)}
+#shotMeter em{width:4px;border-radius:2px;height:19px;top:-5px;margin-left:-2px;background:white;box-shadow:0 0 3px black;border:1px solid #15343477}
+@media(min-width:760px) and (min-height:601px){#shotMeter{left:auto;right:var(--edge);bottom:var(--edge);transform:none;width:min(31vw,375px)}}
+@media(max-height:600px){#shotMeter{bottom:2.5%;width:38vw;font-size:11px;padding:6px 12px 10px}}
+@media(orientation:portrait){#shotMeter{bottom:21%;width:76vw}}
 #target,#combo,#hint,#interact,#timer,#talk,#banner,#countdown,#saved{left:50%;transform:translateX(-50%);text-align:center}
 #target{color:var(--gold);font-size:1em;padding:4px 9px;line-height:1.28;background:#0d1b25d9;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #target:after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#0d1b25d9}

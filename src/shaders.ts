@@ -143,9 +143,10 @@ void main(){
  vec3 amb=mix(vec3(.226,.247,.339),vec3(.54,.595,.665),uDay)*(.62+.49*up);
  amb+=vec3(.092,.072,.106)*uDusk;
  vec3 direct=(.58*uDay+.19*uDusk)*max(0.,sun)*uLight*sh*(1.-uRain*.66);
- vec3 street=vec3(0.);
+ vec3 street=vec3(0.);float ao=0.;
  if(vWorld.y<14.&&vWorld.y>-.5){
-  street=texture2D(uStreet,.5+vWorld.xz/2304.).rgb;
+  vec4 mapLight=texture2D(uStreet,.5+vWorld.xz/2304.);
+  street=mapLight.rgb;ao=mapLight.a;
   street*=(1.-smoothstep(4.,14.,vWorld.y))*(.1+.73*night+.24*uDusk);
  }
  vec3 light=amb+direct+uFlash*.4+street;
@@ -217,6 +218,7 @@ void main(){
    rgb=rgb*(.82+.12*noise.g+.19*fine)*grid+lamps;
    rgb+=skyColor(r)*uWet*.15*fres;
   }else rgb=rgb*(.62+noise.g*.5+fine*.27)+lamps*.68;
+  if(h<.81)rgb*=1.-ao*(.76+.24*uDay);
  }else if(id==6){
   vec2 p=vWorld.xz;
   vec3 a=texture2D(uNoise,p*vec2(.017,.053)+uTime*vec2(.007,.013)).rgb;

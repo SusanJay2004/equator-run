@@ -9,6 +9,7 @@ import {districtNames,stations,World} from './world'
 import {Preferences} from './save'
 import {stationsFM} from './audio'
 import {views} from './postcards'
+import {courts} from './hoops'
 import {stalls,Shift,shiftLength,orderTarget} from './food'
 
 export type Tab='atlas'|'jobs'|'collection'|'options'|'guide'|'network'
@@ -96,13 +97,14 @@ export class Panels{
  }
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
-  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食']]
+  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场']]
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
   '<div class="pinCard"><small>'+(a?'已选择地点':g.waypoint?'自定标记':nav?'当前目标':'自由漫游')+'</small><h3>'+(a?a.name:nav?nav.text:'在地图上点击一个地点')+'</h3>'+
    (nav?'<p>'+icon('compass',17)+' '+meters(g.remaining)+'　'+(g.p.mode==='boat'||g.p.mode==='heli'?'直线距离':'导航距离')+'</p>':'')+
     (a?.kind==='view'?'<p>'+views[a.id].subtitle+'<br>'+(g.profile.pictures[a.id]?'已收录 · 可重拍':'抵达后按 P 拍入相册')+'</p>':'')+
+    (a?.kind==='hoops'?button('hoop-'+a.id,'参加投篮挑战','trophy','secondary',g.inRun):'')+
     (a?.kind==='food'?'<div class="dishPin">'+dish(a.id)+'<p>'+stalls[a.id].dish+'<br>走到摊前按 E</p></div>':'')+
     (a?.kind==='trap'?'<p>个人纪录　'+g.profile.traps[a.id]+' km/h</p>':'')+'</div>'+
    '<div class="stack">'+
@@ -126,6 +128,9 @@ export class Panels{
    '<div class="jobsRight">'+section('计时赛','TIME TRIALS')+
    '<div class="raceGrid">'+g.courses.map((race,i)=>'<button class="raceCard r'+i+'" data-action="race-'+i+'"><small>'+race.title+'</small><strong>'+race.name+'</strong><p>'+race.description+'</p><div>'+icon('clock',15)+' '+fmtTime(race.par)+'　'+cash(race.reward)+'</div><b>'+(a.records[i]?'最佳 '+fmtTime(a.records[i]):'立即开赛')+' '+icon('next',16)+'</b></button>').join('')+'</div>'+
    section('街头委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>'<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+(v.id==='yard'&&a.yardBest?'　最佳 '+fmtTime(a.yardBest):'')+'</b></div>'+icon('next',17)+'</button>').join('')+'</div>'+
+   section('组屋球场　'+courts.filter((s,i)=>a.baskets[i]>=s.goal).length+' / 3','SHOOTAROUND')+
+   '<div class="courtGrid">'+courts.map((s,i)=>'<button class="hoopCard" data-action="hoop-'+i+'"><small>'+s.label+'　/　'+cash(s.reward)+'</small><strong>'+s.name+'</strong><span>目标 '+s.goal+' 分　·　最佳 '+a.baskets[i]+' 分</span></button>').join('')+'</div>'+
+   '<p class="fine">每场 10 投。A / D 把方向调进绿区，按住空格蓄力，指针进入金区时松开。也可按两次 E。三场达标加奖 S$ 1,500。</p>'+
    section('夜市帮厨　'+a.servings.filter(n=>n>=orderTarget).length+' / 6','HAWKER SHIFT')+
    '<div class="marketGrid">'+stalls.map((s,i)=>'<button data-action="food-'+i+'">'+dish(i)+'<span><small>'+s.district+'</small><b>'+s.dish+'</b><small>'+(a.servings[i]>=orderTarget?'✓ ':'')+(a.servings[i]?'纪录 '+a.servings[i]+' 单':'前往摊位 ↗')+'</small></span></button>').join('')+'</div>'+
    '<p class="fine">步行到摊位按 E。38 秒完成 6 单可得当摊奖金，六摊都达标再获 S$ 1,200。已尝过 '+a.tasted.filter(Boolean).length+' / 6 道招牌菜。</p>'+
@@ -233,13 +238,14 @@ export class Panels{
   const act=(id:string,label:string,symbol?:Icon)=>'<button data-key="'+id+'" class="touch touch'+id+'">'+(symbol?icon(symbol):label)+'</button>'
   el('controls').innerHTML='<div class="touchTop">'+button('menu','','pause','touch')+button('atlas','','map','touch')+button('photo','','camera','touch')+button('jobs','','flag','touch')+'</div><div class="touchLeft">'+act('KeyX','潜行')+act('KeyJ','脉冲')+act('KeyA','', 'back')+act('KeyD','','next')+'</div><div class="touchRight">'+act('KeyE','互动')+act('KeyF','上下车')+act('KeyR','','retry')+act('Space','手刹')+act('ShiftLeft','','bolt')+act('KeyS','刹车')+act('KeyW','油门')+'</div>'
  }
- touch(mode:string,stealth=false){
+ touch(mode:string,stealth=false,sport=false){
+  el('controls').classList.toggle('sport',sport)
   document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('walking',mode==='foot')
   document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('stealth',stealth)
   const txt=(id:string,t:string)=>{const b=document.querySelector<HTMLElement>('[data-key="'+id+'"]');if(b)b.textContent=t}
   txt('KeyF',mode==='heli'?'降落':mode==='boat'?'靠岸':mode==='car'?'下车':'上车')
-  txt('Space',mode==='heli'?'爬升':mode==='foot'?'跳跃':'手刹')
+  txt('Space',sport?'投篮':mode==='heli'?'爬升':mode==='foot'?'跳跃':'手刹')
   txt('KeyW',mode==='foot'||mode==='heli'?'前进':'油门');txt('KeyS',mode==='foot'||mode==='heli'?'后退':'制动')
-  txt('KeyE',mode==='heli'?'下降':'互动')
+  txt('KeyE',sport?'点投':mode==='heli'?'下降':'互动')
  }
 }

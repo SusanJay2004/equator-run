@@ -7,6 +7,10 @@ export const markUV=(id:number):UV=>{
  const u=(id%4)*.25,v=1-Math.floor(id/4)/16
  return [u+.001,v-.0615,u+.249,v-.001]
 }
+export const numberUV=(n:number):UV=>{
+ const u=n%12/12,v=1-(6+Math.floor(n/12))/16
+ return [u+.001,v-.061,u+.082,v-.001]
+}
 export function marks(){
  const c=document.createElement('canvas')
  c.width=2048;c.height=2048
@@ -69,7 +73,9 @@ export function marks(){
   for(let i=0;i<92;i++)box('#151a1c',16+i*5.2,9,1+((17*i+3)%5),74)
   label('SG  72 868   2 9 4 8 2 5   02',256,104,27,443,'#151a1c')
  })
- for(let i=0;i<16;i++)tile(i+24,()=>label(String(107+i*31),256,69,134,431,'#fff','Arial'))
+ for(let i=0;i<16;i++)tile(i+24,()=>{
+  for(let k=0;k<3;k++)label(String(101+i*3+k),512*(k+.5)/3,68,101,156,'#fff','Arial')
+ })
  for(const [i,t] of ['TOA  PAYOH','MARINE  VIEW','LIFT  ↑','VOID  DECK'].entries())tile(40+i,()=>{
   box(['#016359','#315173','#304272','#13776c'][i])
   label(t,256,68,73,467)
@@ -78,6 +84,25 @@ export function marks(){
   box('#192831');box('#e4ad16',7,7,498,7)
   label(t,256,70,67,455,'#ffc63a')
  })
+ tile(52,()=>{
+  box('#b6b8ae');box('#878e89',3,4,309,120)
+  g.save();g.translate(151,64);g.scale(1.92,1)
+  g.fillStyle='#27343b';g.beginPath();g.arc(0,0,58,0,Math.PI*2);g.fill()
+  for(let i=6;i<61;i+=6){g.beginPath();g.strokeStyle='#89949b';g.lineWidth=2;g.arc(0,0,i,0,Math.PI*2);g.stroke()}
+  for(let i=0;i<20;i++){g.rotate(Math.PI/10);box('#89949b',0,-1,59,2)}
+  g.restore();label('AC',399,41,38,109,'#416485')
+  for(let j=0;j<8;j++)box('#777e7a',347,74+5*j,109,3)
+ })
+ tile(53,()=>{
+  box('#5a686f')
+  for(let i=0;i<12;i++)for(let j=0;j<4;j++){
+   const x=i*42+6,y=j*31+3
+   box((i+j)%11===0?'#c9aa83':'#bac2c4',x,y,40,29)
+   box('#29323e',x+3,y+3,34,4);label(String((j+1)*10+i),x+19,y+18,11,27,'#394452')
+  }
+ })
+ tile(54,()=>{box('#56564e');label('COMMUNITY  •  COURT',256,70,61,497,'#ffda68')})
+ tile(55,()=>{box('#1c3639');label('PLAYGROUND',256,70,71,469,'#fff4b9')})
  const m=new T.CanvasTexture(c);m.anisotropy=4
  return m
 }

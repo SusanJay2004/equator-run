@@ -7,7 +7,7 @@ import {marks} from './marks'
 import {Driver,paint} from './vehicles'
 import {Cockpit} from './cockpit'
 
-export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5,DETAIL=6,FINE=7
+export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5,DETAIL=6,FINE=7,REFLECT=8,SHADE=9
 export type Lighting={time:number;hour:number;rain:number;wet:number;flash:number;damage:number;alert:number;boost:number;braking:number;filter:number}
 export type Quality=0|1|2
 const v3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
@@ -23,6 +23,11 @@ export class Display{
  mat:T.ShaderMaterial
  uniforms:any
  private mirrorCam=new T.PerspectiveCamera()
+ private lastMirror=-100
+ private reflectPos=new T.Vector3()
+ private reflectRot=new T.Quaternion()
+ private reflectHeight=NaN
+ private reflectFov=-1
  private sunCam=new T.OrthographicCamera(-85,85,85,-85,1,520)
  private depth=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
  private shadow=new T.WebGLRenderTarget(1536,1536,{depthTexture:new T.DepthTexture(1536,1536,T.UnsignedIntType)})
@@ -72,7 +77,7 @@ export class Display{
   this.resize()
  }
  resize(quality:Quality=this.quality,scale=this.scale){
-  this.quality=quality;this.scale=scale
+  this.quality=quality;this.scale=scale;this.lastMirror=-100
   const cw=innerWidth,ch=innerHeight
   const ratio=min(devicePixelRatio,Math.sqrt([.84,1.64,2.85][quality]*1e6/(cw*ch)))*scale
   this.width=Math.max(2,Math.round(cw*ratio));this.height=Math.max(2,Math.round(ch*ratio))
@@ -83,7 +88,7 @@ export class Display{
   const down=quality===2?4:6
   this.glow.setSize(Math.ceil(w/down),Math.ceil(h/down));this.blur.setSize(this.glow.width,this.glow.height)
   this.reflections.setSize(Math.ceil(w/(quality===2?2.1:3.4)),Math.ceil(h/(quality===2?2.1:3.4)))
-  const shadowSize=quality===2?1536:1024
+  const shadowSize=quality===2?1280:896
   this.shadow.setSize(shadowSize,shadowSize)
  }
  private lighting(p:Driver,state:Lighting){
@@ -107,10 +112,12 @@ export class Display{
  }
  private shadows(p:Driver){
   const u=this.uniforms,cam=this.sunCam,r=this.renderer,scene=this.scene
-  u.uShadows.value=this.quality===0?0:1
-  if(!this.quality)return
-  if(this.quality===2)cam.layers.enable(DETAIL)
-  else cam.layers.disable(DETAIL)
+  // Night street lights use the static irradiance map. When there is no
+  // directional light left, its depth pass cannot change any surface.
+  u.uShadows.value=this.quality&&(.58*u.uDay.value+.19*u.uDusk.value)>.034?1:0
+  if(!u.uShadows.value)return
+  if(this.quality===2)cam.layers.enable(SHADE)
+  else cam.layers.disable(SHADE)
   const dir=this.tmp.copy(u.uSun.value)
   dir.y=max(.54,dir.y);dir.normalize()
   const center=this.look.set(Math.round(p.x*2)/2,Math.round(p.y),Math.round(p.z*2)/2)
@@ -124,8 +131,17 @@ export class Display{
   const h=p.mode==='boat'||p.y>1.6?-1.7:0
   u.uMirrorOn.value=this.quality>0&&cam.position.y>h+.05?1:0
   if(u.uMirrorOn.value===0)return
-  mirror.copy(cam);mirror.layers.set(0);mirror.layers.enable(SKY)
-  if(this.quality===2){mirror.layers.enable(SMALL);mirror.layers.enable(DETAIL)}
+  // Reuse the previous projected image for slow movement. The exact view
+  // projection that produced it stays bound until we draw the next mirror.
+  const high=this.quality===2,age=this.frames-this.lastMirror
+  if(age<(high?2:3)&&this.reflectHeight===h&&abs(cam.fov-this.reflectFov)<.75&&
+     this.reflectPos.distanceToSquared(cam.position)<(high?1.4:8.2)&&
+     abs(this.reflectRot.dot(cam.quaternion))>(high?.99983:.9991))return
+  this.reflectPos.copy(cam.position);this.reflectRot.copy(cam.quaternion)
+  this.reflectHeight=h;this.reflectFov=cam.fov;this.lastMirror=this.frames
+  mirror.copy(cam);mirror.layers.set(0);mirror.layers.enable(SKY);mirror.layers.enable(REFLECT)
+  mirror.far=high?1050:714;mirror.updateProjectionMatrix()
+  if(high)mirror.layers.enable(SMALL)
   mirror.position.y=2*h-cam.position.y
   cam.getWorldDirection(this.look);this.look.y*=-1
   mirror.up.copy(cam.up);mirror.lookAt(this.look.add(mirror.position));mirror.updateMatrixWorld()

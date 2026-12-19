@@ -158,20 +158,37 @@ function fillGrid<T>(grid:Map<number,T[]>,x1:number,z1:number,x2:number,z2:numbe
  }
 }
 export type Style='glass'|'hotel'|'shophouse'|'hdb'|'shed'|'mall'|'container'|'landmark'
-export type Building=P & {w:number,d:number,h:number,style:Style,seed:number,side:number}
+export type Building=P & {w:number,d:number,h:number,style:Style,seed:number,side:number,clearance?:number,unit?:number}
 export type Block=P & {w:number,d:number,zone:District,park:boolean,seed:number}
 export const hotelX=[250,342,458]
 export const supertrees=[at(655,-161),at(724,-224),at(768,-165),at(692,-185),at(753,-247),at(865,-183),at(956,-225)]
 export const wheel=at(724,4)
+export const liftCenter=(b:Building)=>at(b.x+b.w*.234,b.z)
+export function pillars(b:Building){
+ const points:P[]=[]
+ for(const k of [-1,1])for(let i=0;i<=6;i++)points.push(at(b.x+(b.w-1.47)*(i/6-.5),b.z+k*(b.d/2-.72)))
+ return points
+}
 export class World{
  road=new RoadNetwork()
  blocks:Block[]=[]
  buildings:Building[]=[]
  private grid=new Map<number,Building[]>()
+ private units=0
  private seed=new RNG(61683)
  private building(x:number,z:number,w:number,d:number,h:number,style:Style,side=0){
-  const b={x,z,w,d,h,style,side,seed:this.seed.int(1e7)+1}
+  const b:Building={x,z,w,d,h,style,side,seed:this.seed.int(1e7)+1}
+  if(style==='hdb'){
+   b.clearance=4.1;b.unit=this.units++
+   const core=liftCenter(b)
+   this.fixture(core.x,core.z,7.2,7.5,5)
+   for(const p of pillars(b))this.fixture(p.x,p.z,.79,.79,4.23)
+  }
   this.buildings.push(b)
+  fillGrid(this.grid,x-w/2-7,z-d/2-7,x+w/2+7,z+d/2+7,b)
+ }
+ private fixture(x:number,z:number,w:number,d:number,h:number){
+  const b:Building={x,z,w,d,h,style:'landmark',seed:0,side:0}
   fillGrid(this.grid,x-w/2-7,z-d/2-7,x+w/2+7,z+d/2+7,b)
  }
  constructor(){
@@ -229,7 +246,7 @@ export class World{
   }
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}
- inside(p:P,r=1,y=0){return this.near(p).some(b=>b.h>y&&abs(b.x-p.x)<b.w*.5+r&&abs(b.z-p.z)<b.d*.5+r)}
+ inside(p:P,r=1,y=0){return this.near(p).some(b=>b.h>y&&(!b.clearance||y+1.94>b.clearance)&&abs(b.x-p.x)<b.w*.5+r&&abs(b.z-p.z)<b.d*.5+r)}
  canStand(p:P,r=.6){return (!water(p.x,p.z)||this.road.nearest(p,true).d<ROAD-r)&&!this.inside(p,r)}
  ground(p:P){
   const a=this.road.nearest(p,true)

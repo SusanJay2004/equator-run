@@ -3,8 +3,11 @@ import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,
 import {BAY,Block,Building,World,district,helipads,hotelX,island,stations,supertrees,water,wheel} from './world'
 import {Display,GROUND,SMALL,DETAIL,FINE} from './render'
 import {Scenery} from './roads'
+import {Greenery,rainTree,shrub} from './greenery'
 import {brand} from './retail'
 import {murals} from './postcards'
+import {communityCourt} from './court'
+import {housing} from './estate'
 import {markets} from './market'
 import {cargo,logistics} from './port'
 import {stallNear} from './food'
@@ -15,9 +18,11 @@ const shutters=[0x2e6f76,0x9f412a,0x556946,0x214d61,0x873133,0x385138]
 const office=[0x7799af,0x5b758b,0x627486,0x547d85,0x798c9c,0x445c7b,0x6896af,0x446789,0x82979f]
 const neon=[0x64d8ff,0xff826d,0xffbf65,0x67fbda,0xf9669f,0x91abff,0xfce7a8]
 export function buildDistricts(world:World,sc:Scenery){
+ const vegetation=new Greenery(sc)
  for(const block of world.blocks){
   const {x,z,w,d,zone,park}=block,r=new RNG(block.seed)
   const base=new Batch(),near=new Batch(),mid=new Batch(),ground=new Batch()
+  const crowns=new Batch(),branches=new Batch(),flowers=new Batch(),seeds=new RNG(block.seed+812)
   ground.box(x,.047,z,w+12,.188,d+12,0xc4bca9,S.concrete,0,false)
   const green=park&&zone!=='airport'&&!helipads.some(p=>dist(p,block)<55)&&!(z===-200&&x<600)
   if(green){
@@ -36,8 +41,18 @@ export function buildDistricts(world:World,sc:Scenery){
     if(zone==='airport'||zone==='port')continue
     const ch=zone==='chinatown'||zone==='india'
     if(ch&&r.chance(.6))continue
-    if(r.chance(.64)||zone==='bay')palm(mid,p.x,p.z,r.range(6.5,11.4),r)
-    else tree(mid,p.x,p.z,r.range(6.2,10.8),r)
+    if(r.chance(zone==='estate'||zone==='orchard'?.32:.51)||zone==='bay')palm(branches,p.x,p.z,r.range(6.5,11.4),r)
+    else rainTree(branches,crowns,p.x,p.z,r.range(6.5,12.3),seeds)
+    sc.shade(p,13,12,.61)
+    if(!ch){
+     const length=seeds.range(4.2,8.42),id=seeds.int(4)+4
+     near.box(p.x,.269,p.z,length,.25,1.63,0x9d9789,0,yaw)
+     near.tile(p.x,.406,p.z,length-.25,1.445,0x4d5837,S.grass,yaw)
+     for(let j=-length*.45;j<length*.49;j+=.84){
+      const u=offset(p,yaw,seeds.range(-.27,.27),j)
+      shrub(flowers,u.x,u.z,seeds,seeds.chance(.3)?7:id,seeds.range(.78,1.25),.362)
+     }
+    }else if(seeds.chance(.76))shrub(flowers,p.x,p.z,seeds,6,1.12)
     if(r.chance(.3))bench(near,p.x+2*cos(yaw),p.z+2*sin(yaw),yaw)
    }
    if(!park&&r.chance(.44)){
@@ -48,21 +63,33 @@ export function buildDistricts(world:World,sc:Scenery){
   if(green){
    for(let i=0;i<Math.round(w*d/580);i++){
     const a=x+r.range(-w*.45,w*.45),b=z+r.range(-d*.45,d*.45)
-    if(world.inside(at(a,b),9)||dist(at(a,b),wheel)<50)continue
-    if(r.chance(.35))palm(mid,a,b,r.range(6,11),r)
-    else tree(mid,a,b,r.range(6,13),r)
+    if(world.inside(at(a,b),9)||dist(at(a,b),wheel)<50||abs(b-z)<3||abs(a-x)<3||abs(abs(a-x)-w*.34)<2.7)continue
+    if(r.chance(.32))palm(branches,a,b,r.range(6,11),r)
+    else rainTree(branches,crowns,a,b,r.range(7.1,13.46),seeds)
+    sc.shade(at(a,b),16,14,.56)
+    const type=4+seeds.int(4)
+    for(let i=0;i<4;i++)shrub(flowers,a+seeds.range(-2,2),b+seeds.range(-2,2),seeds,type,seeds.range(.9,2.1))
    }
   }
   for(const b of world.buildings){
    if(b.style==='landmark'||abs(b.x-x)>w/2+.1||abs(b.z-z)>d/2+.1)continue
    const rnd=new RNG(b.seed)
+   sc.shade(b,b.w+14,b.d+14,.74)
    if(b.style==='shophouse')shop(base,mid,near,b,rnd,sc,zone==='india',world)
+   else if(b.style==='hdb'){
+    const balcony=new Batch(),washing=new Batch()
+    housing(base,balcony,washing,flowers,b,sc,zone==='coast')
+    sc.attach(balcony,DETAIL,234,b.x,b.z)
+    sc.attach(washing,FINE,129,b.x,b.z)
+   }
    else if(b.style==='container')cargo(base,mid,near,b,rnd)
    else if(b.style==='shed')hangar(base,mid,b)
    else tower(base,mid,near,b,rnd,sc)
   }
   if(zone==='port'&&!park)logistics(mid,near,sc,block)
+  if(!park&&(zone==='estate'||zone==='coast'))communityCourt(mid,near,sc,block)
   if((zone==='chinatown'||zone==='india')&&!park)lanterns(mid,block,zone==='chinatown')
+  vegetation.plantBlock(branches,crowns,flowers,x,z)
   sc.attach(base,0,1640,x,z);sc.attach(mid,DETAIL,415,x,z);sc.attach(near,FINE,212,x,z);sc.attach(ground,GROUND,750,x,z)
  }
  skyline(sc)
@@ -313,14 +340,6 @@ export function palm(b:Batch,x:number,z:number,h:number,r:RNG,base=0){
    const l=i*.25,k=l+.25
    b.quad(f(l,-1),f(l,1),f(k,1),f(k,-1),col,S.frond,[0,l,1,k])
   }
- }
-}
-function tree(b:Batch,x:number,z:number,h:number,r:RNG){
- b.cyl(x,h*.3,z,.37,h*.61,0x624a36,0,6,.176,false)
- for(let i=0;i<5;i++){
-  const dx=h*.245*sin(i*2.4),dz=h*.245*cos(i*2.4),dy=h*r.range(.58,.91)
-  b.beam([x,h*.36,z],[x+dx,dy,z+dz],.17,0x59412e)
-  b.oval(x+dx,dy,z+dz,h*.305,h*.22,h*.33,r.pick(leafColors),S.foliage,6,3,true)
  }
 }
 function bench(b:Batch,x:number,z:number,a:number){

@@ -1,6 +1,7 @@
 import * as T from 'three'
+import type {CourtSession} from './hoops'
 import {Batch,S,V,Ink,color} from './geometry'
-import {abs,cos,clamp,dist2,lerp,max,min,sin,TAU} from './math'
+import {abs,cos,clamp,dist2,heading,lerp,max,min,sin,TAU} from './math'
 import {Driver} from './vehicles'
 import {Pedestrian} from './traffic'
 import {Display,PLAYER,SMALL} from './render'
@@ -114,7 +115,7 @@ function figure(lead:boolean,id=0):BodyMeshes{
  return g
 }
 const root=new T.Object3D(),hip=new T.Object3D(),joint=new T.Object3D(),child=new T.Object3D()
-function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,emit:(part:Part,m:T.Matrix4)=>void,duck=0){
+function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,emit:(part:Part,m:T.Matrix4)=>void,duck=0,sport?:CourtSession,cheer=0,umbrella=false){
  const run=clamp((speed-1.5)/4),move=clamp(speed/.85),amt=sin(phase)*move
  root.position.set(x,y,z);root.rotation.set(0,-yaw,0);root.scale.setScalar(height)
  root.updateMatrix()
@@ -131,17 +132,40 @@ function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,s
   child.position.set(0,-.396,0);child.rotation.set(knee-1.39*duck+.44*duck*move*max(0,cos(phase)*s),0,0)
   child.updateMatrix();child.matrix.premultiply(joint.matrix);emit('shin',child.matrix)
   joint.position.set(s*.204,.402,0);joint.rotation.set(air?-.35:-.133-a*(.39+.51*run),0,s*(air?.76:.11+.082*run))
+  if(sport){
+   const fire=sport.animation
+   const a=s>0?.24+Math.abs(sin(sport.dribble*4.187))*.58:.12
+   joint.rotation.x=a+(2.21-a)*fire
+   joint.rotation.z=s*(.16-.35*fire)
+  }
+  if(cheer){joint.rotation.x+=cheer*2.2;joint.rotation.z+=cheer*.55*s}
+  if(umbrella&&s===1)joint.rotation.set(.652,0,.086)
   joint.updateMatrix();joint.matrix.premultiply(hip.matrix);emit('sleeve',joint.matrix)
   child.position.set(0,-.273,0);child.rotation.set(air?.76:.24+.87*run+.82*duck,.055*s,-.025*s)
+  if(sport)child.rotation.x=.29+sport.animation*.587
+  if(cheer)child.rotation.x=.11+cheer*.505
+  if(umbrella&&s===1)child.rotation.x=1.879
   child.updateMatrix();child.matrix.premultiply(joint.matrix);emit('arm',child.matrix)
  }
 }
 export class People{
+ private umbrellas:T.InstancedMesh
+ private matrix=new T.Matrix4()
  private hero:T.Mesh[]=[]
  private groups:Record<Part,T.InstancedMesh>[]=[]
  private count=[0,0,0,0]
  private tint=new T.Color()
  constructor(public d:Display){
+  const b=new Batch()
+  const pt=(r:number,y:number,i:number):V=>[r*cos(TAU*i/10),y,r*sin(TAU*i/10)]
+  for(let i=0;i<10;i++){
+   const col=i%2?0xffffff:0xceced3
+   b.tri([0,2.301,0],pt(.441,2.204,i),pt(.441,2.204,i+1),col,S.cloth)
+   b.quad(pt(.441,2.204,i),pt(.753,1.942,i),pt(.753,1.942,i+1),pt(.441,2.204,i+1),col,S.cloth)
+  }
+  b.cyl(0,1.69,0,.015,1.283,0x777777,S.chrome,6)
+  this.umbrellas=new T.InstancedMesh(b.geometry(),d.mat,192)
+  this.umbrellas.layers.set(SMALL);this.umbrellas.frustumCulled=false;this.umbrellas.count=0;d.scene.add(this.umbrellas)
   const hero=figure(true)
   for(const part of ['torso','head','thigh','shin','sleeve','arm','thigh','shin','sleeve','arm'] as Part[]){
    const o=new T.Mesh(hero[part],d.mat);o.layers.set(PLAYER);o.matrixAutoUpdate=false
@@ -158,7 +182,7 @@ export class People{
    this.groups.push(group)
   }
  }
- update(p:Driver,crowd:Pedestrian[],t:number){
+ update(p:Driver,crowd:Pedestrian[],t:number,sport?:CourtSession,rain=0){
   for(const g of this.groups)for(const m of Object.values(g))m.count=0
   const foot=p.mode==='foot'
   for(const m of this.hero)m.visible=foot
@@ -166,22 +190,46 @@ export class People{
    let i=0
    pose(p.x,p.y,p.z,p.yaw,1,p.step,p.speed,p.air,t,(_,a)=>{
     const o=this.hero[i++];o.matrix.copy(a);o.matrixWorldNeedsUpdate=true
-   },p.duck)
+   },p.duck,sport)
   }
   this.count.fill(0)
+  this.umbrellas.count=0
+  if(sport)for(let i=0;i<12;i++){
+   const side=i%2===0?1:-1,style=i%4,g=this.groups[style]
+   const q={x:sport.court.x+side*(2.37+Math.floor(i/2)*1.162),z:sport.court.z-15.26+.291*sin(i*6.119)}
+   const wave=sport.hit?clamp((sport.age-sport.hitTime-.026*(i%5))*6.19):0
+   this.tint.setRGB(...color(outfits[(i*7+1)%outfits.length]))
+   pose(q.x,.174+wave*.14*max(0,sin(t*19+i)),q.z,heading(q,p),.917+i%4*.037,i,0,false,t+i,(name,m)=>{
+    const group=g[name],id=group.count++
+    group.setMatrixAt(id,m)
+    if(name==='torso'||name==='sleeve')group.setColorAt(id,this.tint)
+   },0,undefined,wave)
+   this.count[style]++
+  }
   const range=[62,91,127][this.d.quality],cam=this.d.camera.position
   for(const a of crowd){
    if(dist2(a,cam)>range*range||dist2(a,cam)<2.9||dist2(a,p)<(foot?.36:3.8))continue
    const style=a.skin%4,g=this.groups[style]
    if(this.count[style]>=90)continue
    this.tint.setRGB(...color(outfits[a.skin]))
+   const umbrella=rain>(.133+(a.seed%31)*.017)&&dist2(cam,a)<69**2&&this.umbrellas.count<192
+   if(umbrella){
+    const id=this.umbrellas.count++,c=cos(a.yaw),s=sin(a.yaw)
+    this.matrix.makeRotationY(-a.yaw)
+    this.matrix.setPosition(a.x+c*.226+s*.315,a.y+.035*sin(a.step*2),a.z+s*.226-c*.315)
+    this.umbrellas.setMatrixAt(id,this.matrix)
+    this.umbrellas.setColorAt(id,this.tint)
+   }
    pose(a.x,a.y,a.z,a.yaw,.925+(a.seed%131)/1000,a.step,a.speed*(a.panic?3:1),false,t+a.skin,(name,m)=>{
     const group=g[name],i=group.count++
     group.setMatrixAt(i,m)
     if(name==='torso'||name==='sleeve')group.setColorAt(i,this.tint)
-   })
+   },0,undefined,0,umbrella)
    this.count[style]++
   }
+  this.umbrellas.visible=this.umbrellas.count>0
+  this.umbrellas.instanceMatrix.needsUpdate=true
+  if(this.umbrellas.instanceColor)this.umbrellas.instanceColor.needsUpdate=true
   for(const g of this.groups)for(const m of Object.values(g)){
    m.visible=m.count>0
    m.instanceMatrix.needsUpdate=true

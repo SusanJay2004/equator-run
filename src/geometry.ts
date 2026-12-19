@@ -130,15 +130,37 @@ export class Batch {
   const p=(a:number):V=>add(center,[r*cos(a),vertical?r*ratio*sin(a):0,vertical?0:r*ratio*sin(a)])
   for(let i=0;i<n;i++)this.beam(p(lerp(start,end,i/n)),p(lerp(start,end,(i+1)/n)),thick,c,s)
  }
- geometry(){
+ geometry(compact=false){
   const g=new T.BufferGeometry()
-  const data=new T.InterleavedBuffer(new Float32Array(this.a),12)
-  for(const [name,size,offset] of [['position',3,0],['normal',3,3],['tint',3,6],['surface',1,9],['uv',2,10]] as const)
-   g.setAttribute(name,new T.InterleavedBufferAttribute(data,size,offset))
+  if(compact){
+   // Static surfaces use integral material IDs and 8-bit source colours.
+   // Keep full precision positions and UVs for the long bridges and sign atlas.
+   const a=this.a,count=a.length/12,coords=new Float32Array(count*5)
+   const dirs=new Int8Array(count*3),tags=new Uint8Array(count*4)
+   for(let i=0,j=0;i<count;i++,j+=12){
+    coords[i*5]=a[j];coords[i*5+1]=a[j+1];coords[i*5+2]=a[j+2]
+    coords[i*5+3]=a[j+10];coords[i*5+4]=a[j+11]
+    for(let k=0;k<3;k++){
+     dirs[i*3+k]=Math.round(127*a[j+3+k])
+     tags[i*4+k]=Math.round(255*a[j+6+k])
+    }
+    tags[i*4+3]=a[j+9]
+   }
+   const data=new T.InterleavedBuffer(coords,5),palette=new T.InterleavedBuffer(tags,4)
+   g.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0))
+   g.setAttribute('uv',new T.InterleavedBufferAttribute(data,2,3))
+   g.setAttribute('tint',new T.InterleavedBufferAttribute(palette,3,0,true))
+   g.setAttribute('surface',new T.InterleavedBufferAttribute(palette,1,3))
+   g.setAttribute('normal',new T.BufferAttribute(dirs,3,true))
+  }else{
+   const data=new T.InterleavedBuffer(new Float32Array(this.a),12)
+   for(const [name,size,offset] of [['position',3,0],['normal',3,3],['tint',3,6],['surface',1,9],['uv',2,10]] as const)
+    g.setAttribute(name,new T.InterleavedBufferAttribute(data,size,offset))
+  }
   g.setIndex(this.idx);g.computeBoundingSphere()
   this.a=[];this.idx=[]
   return g
  }
- mesh(material:T.Material){return new T.Mesh(this.geometry(),material)}
+ mesh(material:T.Material,compact=false){return new T.Mesh(this.geometry(compact),material)}
 }
 export const signUV=(i:number):UV=>[i%8/8+.0008,1-(Math.floor(i/8)+1)/16+.001,(i%8+1)/8-.0008,1-Math.floor(i/8)/16-.001]

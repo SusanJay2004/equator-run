@@ -2,11 +2,11 @@ import * as T from 'three'
 import {Batch,S,V,Ink,add,between,signUV,color} from './geometry'
 import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,sin,smooth,TAU} from './math'
 import {BAY,Edge,Node,X,Z,World,docks,garages,height,helipads,island,ramps,roadPose,stations,trapSites,water,wheel} from './world'
-import {Display,GROUND,SMALL,DETAIL,FINE} from './render'
+import {Display,GROUND,SMALL,DETAIL,FINE,REFLECT} from './render'
 import {murals} from './postcards'
 
 const ice=0xb8ffff,orange=0xffb25f,metal=0x84919c,steel=0x596574,black=0x242837,white=0xf5e7d3,amber=0xfeb933,red=0xff4538
-type Sector=P&{mesh:T.Mesh,range:number}
+type Sector=P&{mesh:T.Mesh,range:number,layer:number}
 export class Scenery{
  sectors:Sector[]=[]
  // Project the spill from many static lamps into one low-cost ground map.
@@ -27,17 +27,34 @@ export class Scenery{
     for(let h=0;h<3;h++)this.pixels[k+h]=min(255,this.pixels[k+h]+a*c[h]+.5)
    }
  }
+ // Alpha stores contact shade independently of the coloured light spill.
+ shade(p:P,w:number,d:number,opacity:number){
+  const rx=w/4.5,rz=d/4.5,x=p.x/2.25+511.5,z=p.z/2.25+511.5
+  for(let i=max(0,floor(x-rx));i<=min(1023,x+rx);i++)for(let j=max(0,floor(z-rz));j<=min(1023,z+rz);j++){
+   const v=clamp(1-((i-x)/rx)**2-((j-z)/rz)**2)
+   const k=(j*1024+i)*4+3
+   this.pixels[k]=max(this.pixels[k],floor(opacity*v*255))
+  }
+ }
  attach(b:Batch,layer=0,range=Infinity,x=0,z=0){
   if(!b.count)return
-  const m=b.mesh(this.display.mat);m.layers.set(layer);m.matrixAutoUpdate=false
+  const m=b.mesh(this.display.mat,true);m.layers.set(layer);m.matrixAutoUpdate=false
   if(layer===GROUND)m.renderOrder=5
   this.display.scene.add(m)
-  if(isFinite(range))this.sectors.push({mesh:m,x,z,range})
+  if(isFinite(range))this.sectors.push({mesh:m,x,z,range,layer})
   return m
  }
  update(p:P){
   const quality=this.display.quality,f=[.68,.85,1][quality]
-  for(const s of this.sectors)s.mesh.visible=dist2(s,p)<(s.range*f)**2
+  const reflected=quality===2?225:152
+  for(const s of this.sectors){
+   const d=dist2(s,p)
+   s.mesh.visible=d<(s.range*f)**2
+   if(s.layer===DETAIL){
+    if(d<reflected**2)s.mesh.layers.enable(REFLECT)
+    else s.mesh.layers.disable(REFLECT)
+   }
+  }
  }
 }
 export function buildRoads(world:World,sc:Scenery){
