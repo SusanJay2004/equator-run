@@ -147,7 +147,7 @@ export class ChaseCam{
   const a=(dash?p.yaw:this.yaw)+(this.reverse?Math.PI:0)
   const v=clamp(abs(p.speed)/64)
   const length=walk?(this.view===1?6:3.64):air?16.5:boat?12:this.view===1?11.97:7.65+v*.88
-  const h=walk?1.35:air?2.5:boat?2.21:1.41
+  const h=walk?1.35-.25*p.duck:air?2.5:boat?2.21:1.41
   const baseY=p.y+h
   const f=air?8:walk?2:boat?6:4.65+v*1.7
   let pos=offset(p,a,-length*cos(this.pitch),walk?.47:0),alt=baseY+sin(this.pitch)*length+.29

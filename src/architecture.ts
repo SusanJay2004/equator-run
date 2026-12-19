@@ -6,6 +6,7 @@ import {Scenery} from './roads'
 import {brand} from './retail'
 import {murals} from './postcards'
 import {markets} from './market'
+import {cargo,logistics} from './port'
 import {stallNear} from './food'
 const white=0xe4ded3,black=0x1f2933,steel=0x697481,silver=0x9aa9b3,aqua=0x56e6ed,amber=0xffb263,red=0xfe3924,roof=0xb44932
 const stems=[0x5e4b3a,0x86735b,0x685345],leafColors=[0x529440,0x30724a,0x428550,0x395e3f,0x6f9a38,0x5d904c]
@@ -24,7 +25,7 @@ export function buildDistricts(world:World,sc:Scenery){
    for(let j=-1;j<=1;j++)ground.tile(x+j*w*.34,.193,z,3.7,d,0xc6b79c,S.concrete)
    ground.tile(x,.202,z,w,4.4,0xc9b99e,S.concrete)
   }else if(!park){
-   ground.tile(x,.165,z,w-1,d-1,0x7e807d,S.concrete)
+   ground.tile(x,.165,z,w-1,d-1,zone==='port'?0x555c64:0x7e807d,zone==='port'?S.road:S.concrete)
   }
   // Narrow aprons keep the corners rounded and readable from a moving vehicle.
   for(const side of [0,1,2,3]){
@@ -56,10 +57,11 @@ export function buildDistricts(world:World,sc:Scenery){
    if(b.style==='landmark'||abs(b.x-x)>w/2+.1||abs(b.z-z)>d/2+.1)continue
    const rnd=new RNG(b.seed)
    if(b.style==='shophouse')shop(base,mid,near,b,rnd,sc,zone==='india',world)
-   else if(b.style==='container')cargo(base,mid,b,rnd)
+   else if(b.style==='container')cargo(base,mid,near,b,rnd)
    else if(b.style==='shed')hangar(base,mid,b)
    else tower(base,mid,near,b,rnd,sc)
   }
+  if(zone==='port'&&!park)logistics(mid,near,sc,block)
   if((zone==='chinatown'||zone==='india')&&!park)lanterns(mid,block,zone==='chinatown')
   sc.attach(base,0,1640,x,z);sc.attach(mid,DETAIL,415,x,z);sc.attach(near,FINE,212,x,z);sc.attach(ground,GROUND,750,x,z)
  }
@@ -284,17 +286,6 @@ function lanterns(b:Batch,block:Block,ch:boolean){
     b.cyl(p[0],p[1]-.85,p[2],.091,.25,amber,S.lamp,4)
     prev=p
    }
-  }
- }
-}
-function cargo(b:Batch,m:Batch,p:Building,r:RNG){
- const colors=[0xc7543e,0x288582,0x9d4130,0xe4daca,0xd18936,0x346284]
- for(let i=0;i<floor(p.h/2.9);i++){
-  for(let j=-2;j<=2;j++){
-   const x=p.x+j*2.92,y=1.56+i*2.92
-   const color=r.pick(colors)
-   b.box(x,y,p.z,2.87,2.86,12.5,color,0,0,false)
-   for(const side of [-1,1])m.box(x+side*.71,y,p.z+6.267,.04,2.8,.059,silver)
   }
  }
 }

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {abs,clamp,clock,cos,decay,dist,floor,fmtTime,heading,lerp,max,meters,min,mod,pad,round,sin,TAU,wrap} from './math'
+import {copyTime} from './harbor'
 import {Game,Event} from './game'
 import {Navigator} from './map'
 import {icon,key,Icon} from './icons'
@@ -116,8 +117,13 @@ export class HUD{
    html('target',(side==='‹ '?side:'')+(o.alt&&p.y<o.alt?'↑ '+o.alt+' m　':'')+meters(d)+(side===' ›'?side:''))
    show('target',d>(o.radius+3)&&t>this.bannerTime+1.3)
   }
-  show('pursuit',g.heat>0)
-  if(g.heat){
+  const yard=g.stealth
+  show('pursuit',g.heat>0||!!yard)
+  if(yard){
+   const color=yard.spotted?'#ff785e':'var(--sea)'
+   html('pursuit','<strong style="color:'+color+'">'+(yard.spotted?'被发现中':p.crouch?'潜行中':'警戒区')+'　'+(yard.silent?'零警报':'警报 ×'+yard.alarms)+'</strong>'+
+    '<small>暴露 '+round(yard.exposure*100)+'%　·　脉冲 '+(yard.cooldown?Math.ceil(yard.cooldown)+' s':'就绪')+'</small><em><i style="width:'+round(yard.exposure*100)+'%"></i></em>')
+  }else if(g.heat){
    const progress=g.arrest>0?g.arrest/4.5:g.escapeTime/g.escapeGoal
    html('pursuit','<div>'+Array.from({length:5},(_,i)=>'<b class="'+(i<g.heat?'lit':'')+'">'+icon('star',21)+'</b>').join('')+'</div><small>'+(g.arrest>0?'即将被截停':g.sight>0?'追踪中':'脱离视线')+'</small><em><i style="width:'+floor(progress*100)+'%"></i></em>')
   }
@@ -126,7 +132,7 @@ export class HUD{
   else if(g.driftTime>0)html('combo','漂移　'+round(g.drift)+'　×'+g.chain.toFixed(1))
   const prompt=g.interact
   const viewpoint=g.inRun?-1:viewNear(p)
-  const tip=prompt?key('E')+prompt:foot&&g.parked.some(a=>dist(a,p)<6)?key('F')+'驾驶车辆':viewpoint>=0&&!g.profile.pictures[viewpoint]?key('P')+'取景 · '+views[viewpoint].name:g.nearbyTape?'♫　附近有隐藏磁带':''
+  const tip=yard?.copying?'取证中 · '+Math.floor(yard.copy/copyTime*100)+'%':prompt?key('E')+prompt:foot&&(!yard||j?.index===3)&&g.parked.some(a=>dist(a,p)<6)?key('F')+'驾驶车辆':viewpoint>=0&&!g.profile.pictures[viewpoint]?key('P')+'取景 · '+views[viewpoint].name:g.nearbyTape?'♫　附近有隐藏磁带':''
   html('interact',tip);show('interact',!!tip)
   const count=j?.kind==='race'&&j.elapsed<.88
   show('countdown',!!count)
@@ -137,9 +143,10 @@ export class HUD{
    html('timer',icon('clock',18)+' '+fmtTime(value)+(j?.kind==='race'?'<small>目标 '+fmtTime(j.limit)+'</small>':''))
   }
   const hint=air?key('空格')+' 上升　'+key('X')+' 降低　'+key('Q E')+' 横移　'+key('F')+' 降落':
+   yard?key('X')+' 潜行　'+key('J')+' 脉冲　'+key('E')+' 取证　'+key('F')+' 上车':
    foot?key('W A S D')+' 移动　'+key('Shift')+' 奔跑　'+key('空格')+' 跳跃　'+key('F')+' 上车':
    p.mode==='boat'?key('W S')+' 油门　'+key('A D')+' 转向　'+key('E')+' 靠岸':
    (t-this.introStart<11?key('W S')+' 油门 / 刹车　'+key('A D')+' 转向　'+key('Shift')+' 氮气　'+key('空格')+' 手刹':key('F')+' 下车　'+key('V')+' 视角　'+key('N')+' 电台　'+key('M')+' 地图　'+key('Esc')+' 暂停')
-  html('hint',hint);show('hint',!touch&&t<this.hintUntil)
+  html('hint',hint);show('hint',!touch&&(!!yard||t<this.hintUntil))
  }
 }

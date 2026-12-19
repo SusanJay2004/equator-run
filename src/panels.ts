@@ -30,7 +30,7 @@ function range(id:string,name:string,value:number){
  return '<label class="setting"><span>'+name+'</span><input type="range" data-setting="'+id+'" value="'+round(value*100)+'" min="0" max="100"></label>'
 }
 export const howTo:[string,string[][]][]=[
- ['驾驶与步行',[['W S','油门 / 制动 / 倒车'],['A D','转向 / 左右移动'],['Shift','氮气加速 / 奔跑'],['Space','手刹 / 跳跃'],['F','上车或下车，低于 35 km/h'],['E','设施互动 / 上船 / 靠岸'],['R','道路复位 / 呼叫座驾'],['H','鸣笛'],['Z','短时回溯 · 自由驾驶']]],
+ ['驾驶与步行',[['W S','油门 / 制动 / 倒车'],['A D','转向 / 左右移动'],['Shift','氮气加速 / 奔跑'],['Space','手刹 / 跳跃'],['F','上车或下车，低于 35 km/h'],['E','设施互动 / 上船 / 靠岸'],['R','道路复位 / 呼叫座驾'],['H','鸣笛'],['Z','短时回溯 · 自由驾驶'],['X','步行时切换潜行'],['J','西港暗线 · 脉冲压制巡逻机']]],
  ['飞行与观察',[['Space','直升机爬升'],['X','直升机下降'],['Q E','直升机横移 / 步行转身'],['A D','直升机转向'],['F','低于 30 米在空地降落'],['拖动','环视 / 调整步行朝向'],['V','切换跟车、远景与驾驶视角'],['C','按住向后看'],['P','进入或退出拍照模式']]],
  ['城市服务',[['Esc','暂停 / 返回'],['M','地图 · 点击设置导航'],['Tab','任务电台 / 开始挑战'],['G','进入车库'],['N','切换车载电台'],['K','静音 / 恢复'],['B','全屏 / 退出全屏'],['F2','显示性能数据'],['1–5','切换暂停菜单页签']]]
 ]
@@ -125,7 +125,7 @@ export class Panels{
    '<div class="chapterlist">'+chapters.map((ch,i)=>'<div class="'+(i<a.chapter?'done':i===a.chapter?'now':'future')+'"><b>'+pad(i+1)+'</b>'+ch.name+(i<a.chapter?icon('check',14):'')+'</div>').join('')+'</div></div>'+
    '<div class="jobsRight">'+section('计时赛','TIME TRIALS')+
    '<div class="raceGrid">'+g.courses.map((race,i)=>'<button class="raceCard r'+i+'" data-action="race-'+i+'"><small>'+race.title+'</small><strong>'+race.name+'</strong><p>'+race.description+'</p><div>'+icon('clock',15)+' '+fmtTime(race.par)+'　'+cash(race.reward)+'</div><b>'+(a.records[i]?'最佳 '+fmtTime(a.records[i]):'立即开赛')+' '+icon('next',16)+'</b></button>').join('')+'</div>'+
-   section('街头委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>'<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+'</b></div>'+icon('next',17)+'</button>').join('')+'</div>'+
+   section('街头委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>'<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+(v.id==='yard'&&a.yardBest?'　最佳 '+fmtTime(a.yardBest):'')+'</b></div>'+icon('next',17)+'</button>').join('')+'</div>'+
    section('夜市帮厨　'+a.servings.filter(n=>n>=orderTarget).length+' / 6','HAWKER SHIFT')+
    '<div class="marketGrid">'+stalls.map((s,i)=>'<button data-action="food-'+i+'">'+dish(i)+'<span><small>'+s.district+'</small><b>'+s.dish+'</b><small>'+(a.servings[i]>=orderTarget?'✓ ':'')+(a.servings[i]?'纪录 '+a.servings[i]+' 单':'前往摊位 ↗')+'</small></span></button>').join('')+'</div>'+
    '<p class="fine">步行到摊位按 E。38 秒完成 6 单可得当摊奖金，六摊都达标再获 S$ 1,200。已尝过 '+a.tasted.filter(Boolean).length+' / 6 道招牌菜。</p>'+
@@ -159,7 +159,7 @@ export class Panels{
  }
  private guide(){
   return howTo.map(([title,rows])=>'<article>'+section(title)+'<div>'+rows.map(([k,t])=>'<div class="keyrow">'+key(k)+'<span>'+t+'</span></div>').join('')+'</div></article>').join('')+
-  '<div class="fine">手柄　左摇杆转向，RT 油门，LT 制动，A 手刹 / 跳跃，B 上下车，X 互动，Y 氮气，右摇杆环视，Start 暂停。<br>地图上 G 是车行，H 是直升机坪，M 是地铁站，锚是码头。导航门自动触发。按 R 会重新开始当前计时赛。</div>'
+  '<div class="fine">手柄　左摇杆转向，RT 油门，LT 制动，A 手刹 / 跳跃，B 上下车，X 互动，Y 氮气，右摇杆环视，按下右摇杆潜行，十字键上释放脉冲，Start 暂停。<br>地图上 G 是车行，H 是直升机坪，M 是地铁站，锚是码头。导航门自动触发。按 R 会重新开始当前计时赛。</div>'
  }
  setupCar(){
   const a=this.g.profile
@@ -231,9 +231,11 @@ export class Panels{
  }
  setupTouch(){
   const act=(id:string,label:string,symbol?:Icon)=>'<button data-key="'+id+'" class="touch touch'+id+'">'+(symbol?icon(symbol):label)+'</button>'
-  el('controls').innerHTML='<div class="touchTop">'+button('menu','','pause','touch')+button('atlas','','map','touch')+button('photo','','camera','touch')+button('jobs','','flag','touch')+'</div><div class="touchLeft">'+act('KeyA','', 'back')+act('KeyD','','next')+'</div><div class="touchRight">'+act('KeyE','互动')+act('KeyF','上下车')+act('KeyR','','retry')+act('Space','手刹')+act('ShiftLeft','','bolt')+act('KeyS','刹车')+act('KeyW','油门')+'</div>'
+  el('controls').innerHTML='<div class="touchTop">'+button('menu','','pause','touch')+button('atlas','','map','touch')+button('photo','','camera','touch')+button('jobs','','flag','touch')+'</div><div class="touchLeft">'+act('KeyX','潜行')+act('KeyJ','脉冲')+act('KeyA','', 'back')+act('KeyD','','next')+'</div><div class="touchRight">'+act('KeyE','互动')+act('KeyF','上下车')+act('KeyR','','retry')+act('Space','手刹')+act('ShiftLeft','','bolt')+act('KeyS','刹车')+act('KeyW','油门')+'</div>'
  }
- touch(mode:string){
+ touch(mode:string,stealth=false){
+  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('walking',mode==='foot')
+  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('stealth',stealth)
   const txt=(id:string,t:string)=>{const b=document.querySelector<HTMLElement>('[data-key="'+id+'"]');if(b)b.textContent=t}
   txt('KeyF',mode==='heli'?'降落':mode==='boat'?'靠岸':mode==='car'?'下车':'上车')
   txt('Space',mode==='heli'?'爬升':mode==='foot'?'跳跃':'手刹')

@@ -71,7 +71,7 @@ export class Controls{
      if(k[i])this.hotkey(k[i])
     }else{
      if(i===0)this.pressJump=true
-     const k:Record<number,string>={1:'KeyF',2:'KeyE',4:'KeyV',5:'KeyN',8:'KeyM',9:'Escape',10:'KeyH',13:'KeyR'}
+     const k:Record<number,string>={1:'KeyF',2:'KeyE',4:'KeyV',5:'KeyN',8:'KeyM',9:'Escape',10:'KeyH',11:'KeyX',12:'KeyJ',13:'KeyR'}
      if(k[i])this.hotkey(k[i])
     }
    }
@@ -88,7 +88,7 @@ export class Controls{
   const ctrl=max(this.get('ControlLeft'),this.get('ControlRight'),this.get('KeyX'),button(11))
   const touchE=Array.from(this.touch.values()).includes('KeyE')
   const lift=space-max(ctrl,touchE?1:0)
-  const strafe=(touchE?0:this.get('KeyE'))-this.get('KeyQ')
+  const strafe=(touchE||g.stealth?.copying?0:this.get('KeyE'))-this.get('KeyQ')
   if(g.p.mode==='foot')city.cam.yaw+=strafe*dt*2.52
   if(abs(axis(2))>.05||abs(axis(3))>.05)city.cam.orbit(axis(2)*680*dt,axis(3)*470*dt)
   city.cam.reverse=this.keys.has('KeyC')

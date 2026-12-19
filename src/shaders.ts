@@ -91,7 +91,7 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*world;
 }`
 export const cityFragment=skyCommon+`
-uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals,uFood;
+uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals,uFood,uPrint;
 uniform mat4 uMirrorVP;
 uniform float uMirrorOn,uMirrorPass,uShadows,uBrake,uBoost,uFog,uAlert;
 uniform vec3 uCar,uHeading,uPaint;
@@ -248,6 +248,28 @@ void main(){
  }else if(id==19||id==20||id==21||id==30){
   vec3 tex=id==19?texture2D(uAds,uv).rgb:texture2D(uSigns,uv).rgb;
   rgb=tex*(id==30?.77+.25*uDay:id==21?.6+.37*uDay:1.02+.16*night);
+ }else if(id==49){
+  vec4 decal=texture2D(uPrint,uv);
+  if(decal.a<.31)discard;
+  rgb=decal.rgb*c*(.34+.74*light+.19*lamps);
+ }else if(id==48){
+  float grain=texture2D(uNoise,vec2(dot(vWorld.xz,vec2(.23)),vWorld.y*.11)).r;
+  float panel=fract(uv.x*3.41);
+  float fade=1.-smoothstep(55.,147.,dist);
+  float relief=smoothstep(.22,.33,panel)-smoothstep(.74,.87,panel);
+  float lip=smoothstep(.73,.81,panel)-smoothstep(.81,.895,panel);
+  float edge=min(uv.y,2.86-uv.y);
+  float shadow=smoothstep(.027,.23,edge)*.34+.66;
+  if(abs(n.y)>.7)shadow=1.;
+  rgb=(c*(light+.084)+lamps*.48)*shadow*(.7+.33*grain);
+  rgb*=mix(1.,.73+.48*relief+.58*lip,fade);
+  rgb+=vec3(.14,.12,.08)*lip*(.39+fres)*fade;
+  if(abs(n.z)>.8){
+   float cut=abs(uv.x-1.435);
+   rgb*=.45+.55*smoothstep(.013,.035,cut);
+   if(edge<.067||cut>1.358)rgb+=vec3(.095);
+  }
+  rgb+=uWet*.092*fres+spec*.3;
  }else if(id==47){
   rgb=texture2D(uFood,uv).rgb*(.9+.19*night);
  }else if(id==46){

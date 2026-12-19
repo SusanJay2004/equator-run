@@ -114,25 +114,25 @@ function figure(lead:boolean,id=0):BodyMeshes{
  return g
 }
 const root=new T.Object3D(),hip=new T.Object3D(),joint=new T.Object3D(),child=new T.Object3D()
-function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,emit:(part:Part,m:T.Matrix4)=>void){
+function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,emit:(part:Part,m:T.Matrix4)=>void,duck=0){
  const run=clamp((speed-1.5)/4),move=clamp(speed/.85),amt=sin(phase)*move
  root.position.set(x,y,z);root.rotation.set(0,-yaw,0);root.scale.setScalar(height)
  root.updateMatrix()
- hip.position.set(.022*amt,.862+.026*move*(1-Math.cos(2*phase))+.005*sin(time*3),0)
- hip.rotation.set(-.11*run-.033*move,-amt*.17,.038*amt)
+ hip.position.set(.022*amt,.862+.026*move*(1-Math.cos(2*phase))+.005*sin(time*3)-.26*duck,.065*duck)
+ hip.rotation.set(-.11*run-.033*move-.42*duck,-amt*.17,.038*amt)
  hip.updateMatrix();hip.matrix.premultiply(root.matrix);emit('torso',hip.matrix)
- joint.position.set(0,.534,-.014);joint.rotation.set(.024+.062*run,.128*amt+.14*sin(time*.8)*(1-move),-.026*amt)
+ joint.position.set(0,.534,-.014);joint.rotation.set(.024+.062*run+.36*duck,.128*amt+.14*sin(time*.8)*(1-move),-.026*amt)
  joint.updateMatrix();joint.matrix.premultiply(hip.matrix);emit('head',joint.matrix)
  for(const s of [-1,1]){
   const a=amt*s,thigh=air?s*.48+.36:a*(.45+.51*run)+.09+.16*run
   const knee=air?-.66:-(.11+.87*run*move*max(0,cos(phase)*s)+.44*max(0,cos(phase)*s)*move)
-  joint.position.set(s*.084,0,0);joint.rotation.set(thigh,0,.025*s)
+  joint.position.set(s*.084,0,0);joint.rotation.set(thigh+1.09*duck-.36*duck*a,0,(.025+.11*duck)*s)
   joint.updateMatrix();joint.matrix.premultiply(hip.matrix);emit('thigh',joint.matrix)
-  child.position.set(0,-.396,0);child.rotation.set(knee,0,0)
+  child.position.set(0,-.396,0);child.rotation.set(knee-1.39*duck+.44*duck*move*max(0,cos(phase)*s),0,0)
   child.updateMatrix();child.matrix.premultiply(joint.matrix);emit('shin',child.matrix)
   joint.position.set(s*.204,.402,0);joint.rotation.set(air?-.35:-.133-a*(.39+.51*run),0,s*(air?.76:.11+.082*run))
   joint.updateMatrix();joint.matrix.premultiply(hip.matrix);emit('sleeve',joint.matrix)
-  child.position.set(0,-.273,0);child.rotation.set(air?.76:.24+.87*run,.055*s,-.025*s)
+  child.position.set(0,-.273,0);child.rotation.set(air?.76:.24+.87*run+.82*duck,.055*s,-.025*s)
   child.updateMatrix();child.matrix.premultiply(joint.matrix);emit('arm',child.matrix)
  }
 }
@@ -166,7 +166,7 @@ export class People{
    let i=0
    pose(p.x,p.y,p.z,p.yaw,1,p.step,p.speed,p.air,t,(_,a)=>{
     const o=this.hero[i++];o.matrix.copy(a);o.matrixWorldNeedsUpdate=true
-   })
+   },p.duck)
   }
   this.count.fill(0)
   const range=[62,91,127][this.d.quality],cam=this.d.camera.position

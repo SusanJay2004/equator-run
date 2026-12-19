@@ -123,7 +123,7 @@ export class Navigator{
   if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi)}
   ctx.setTransform(dpi,0,0,dpi,0,0);ctx.clearRect(0,0,w,h)
   const p=g.p,center=full?this.center:p,angle=full?0:yaw
-  const factor=p.mode==='foot'?100:p.mode==='heli'?440:196+clamp(p.kmh/180)*120
+  const factor=g.stealth?66:p.mode==='foot'?100:p.mode==='heli'?440:196+clamp(p.kmh/180)*120
   const scale=full?min(w/WIDTH,h/HEIGHT)*this.zoom:w/(factor*2)
   if(full){this.scale=scale;this.width=w;this.height=h}
   ctx.fillStyle=waterColor;ctx.fillRect(0,0,w,h)
@@ -142,6 +142,20 @@ export class Navigator{
    const route=[g.job.points[g.job.index],...g.job.points.slice(g.job.index+1)]
    const road=route.flatMap((a,i)=>i?this.world.road.route(route[i-1],a):[a])
    ctx.setLineDash([5/scale,5/scale]);path(ctx,road,'#ed8d5b',2.15/scale);ctx.setLineDash([])
+  }
+  if(g.stealth){
+   const yard=g.stealth
+   for(const box of yard.walls){
+    ctx.fillStyle='#455464';ctx.fillRect(box.left,box.top,box.right-box.left,box.bottom-box.top)
+   }
+   for(const a of yard.guards){
+    if(!a.stun){
+     ctx.fillStyle=a.locked?'#ff4733b8':'#ff9d45a0';ctx.beginPath();ctx.moveTo(a.x,a.z)
+     for(const q of yard.fan(a))ctx.lineTo(q.x,q.z)
+     ctx.closePath();ctx.fill()
+    }
+    disc(ctx,a.x,a.z,4/scale,a.stun?'#63ffee':'#ff5e46')
+   }
   }
   if(g.gps.length>1){path(ctx,g.gps,'#704625',6/scale);path(ctx,g.gps,route,3.8/scale)}
   ctx.restore()

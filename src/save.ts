@@ -8,6 +8,7 @@ export interface Profile{
  version:1;money:number;chapter:number;stage:number;ending:number;time:number;hour:number;story:boolean
  model:number;unlocked:number[];colors:number[];tune:number[];found:number[];awards:number[];pictures:string[]
  servings:number[];tasted:number[]
+ vaults:number;quiet:number;yardBest:number
  top:number;distance:number;jump:number;passes:number;escapes:number;taxi:number;orders:number;drift:number;traps:number[];records:number[];ghosts:GhostFrame[][]
 }
 export type Preferences={quality:number;volume:number;radio:number;songs:number;shake:boolean;hud:boolean;touch:boolean;autoTime:boolean;weather:number;assist:boolean}
@@ -15,7 +16,7 @@ export const defaultOptions=():Preferences=>({quality:3,volume:.62,radio:1,songs
 export function cleanProfile():Profile{
  return {version:1,money:1600,chapter:0,stage:0,ending:-1,time:0,hour:18.42,story:true,model:0,
   unlocked:[0],colors:cars.map(c=>c.color),tune:cars.map(()=>0),found:[],awards:[],pictures:readPictures(null),
-  servings:foodRecords(),tasted:foodRecords(),
+  servings:foodRecords(),tasted:foodRecords(),vaults:0,quiet:0,yardBest:0,
   top:0,distance:0,jump:0,passes:0,escapes:0,taxi:0,orders:0,drift:0,traps:[0,0,0,0,0,0],records:[0,0,0],ghosts:[[],[],[]]}
 }
 const number=(n:unknown,d=0,hi=1e9)=>typeof n==='number'&&Number.isFinite(n)?clamp(n,0,hi):d
@@ -35,6 +36,9 @@ export function readProfile(data:string):Profile{
  p.tune=p.tune.map((_,i)=>Math.floor(number(obj.tune?.[i],0,3)))
  p.pictures=readPictures(obj.pictures)
  p.servings=foodRecords(obj.servings);p.tasted=foodRecords(obj.tasted)
+ p.vaults=Math.floor(number(obj.vaults))
+ p.quiet=Math.floor(number(obj.quiet,0,p.vaults))
+ p.yardBest=number(obj.yardBest,0,3600)
  p.found=tapes.filter(t=>obj.found?.includes?.(t.id)).map(t=>t.id)
  p.awards=challenges.map((_,i)=>i).filter(i=>obj.awards?.includes?.(i))
  p.traps=p.traps.map((_,i)=>number(obj.traps?.[i],0,500))

@@ -102,6 +102,10 @@ export class Soundscape{
   const t=this.ctx.currentTime+.006
   const arp=(notes:number[],d:number,v:number,type:Timbre='sine')=>notes.forEach((n,i)=>this.note(hz(n),t+i*d,.31,v,type))
   if(s==='click'){this.note(790,t,.075,.094,'sine',undefined,480)}
+  if(s==='pulse'){
+   this.note(280,t,.45,.31,'sine',undefined,35);this.note(1730,t+.04,.48,.059,'triangle',undefined,83)
+   this.burst(t,.32,.23,4861);this.note(66,t+.15,.66,.31,'sine',undefined,39)
+  }
   if(s==='stamp'){this.note(114,t,.2,.38,'sine',undefined,35);arp([67,74],.089,.156)}
   if(s==='gate')arp([74,81],.053,.119)
   if(s==='win')arp([57,64,69,72,76,81],.077,.21,'triangle')

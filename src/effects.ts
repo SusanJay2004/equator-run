@@ -258,9 +258,9 @@ export class Effects{
    if(g.prefs.assist&&!airborne&&g.gps.length>1){
     const d=g.remaining
     for(let i=0;i<35;i++){
-     const s=7+i*7.5+mod(t*4.5,7.5)
+     const s=g.stealth?1.75+i*2.5+mod(t*1.88,2.5):7+i*7.5+mod(t*4.5,7.5)
      if(s>d-2)break
-     const q=along(g.gps,s),q2=along(g.gps,s+3),a=heading(q,q2)
+     const q=along(g.gps,s),q2=along(g.gps,s+(g.stealth?1:3)),a=heading(q,q2)
      const loc=p.mode==='car'&&s>11&&d-s>16?offset(q,a,0,-2.4):q
      const h=p.mode==='boat'?-1.46:this.w.ground(loc)+.112
      mat.makeRotationY(-a).setPosition(loc.x,h,loc.z)

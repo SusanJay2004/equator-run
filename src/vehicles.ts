@@ -22,6 +22,7 @@ export function modelRadius(model:number){return model===7?1.28:model===1?1.16:1
 export class Driver implements Pose{
  x=0;z=0;y=0;yaw=0;vx=0;vz=0;vy=0
  mode:Mode='car'
+ crouch=false;duck=0
  model=0;color=0;power=0
  speed=0;side=0;roll=0;pitch=0;steering=0;wheel=0
  durability=100;boost=100;boosting=false;skid=0;rpm=0;gear=1
@@ -30,6 +31,7 @@ export class Driver implements Pose{
  safe:Pose;lastRoad:Pose
  constructor(p:Pose){this.safe=this.lastRoad={...p};this.move(p)}
  move(p:Pose){
+  this.crouch=false;this.duck=0
   this.x=p.x;this.z=p.z;this.yaw=p.yaw;this.y=p.y
   this.speed=this.side=this.vx=this.vz=this.vy=this.steering=this.roll=this.pitch=0
   this.air=this.onRamp=this.drowned=this.boosting=false
@@ -84,7 +86,9 @@ export class Driver implements Pose{
   if(!this.air&&!this.onRamp)this.pitch=decay(this.pitch,(braking?-.052:k.gas*.02)+(this.boosting?.025:0),6,dt)
  }
  private walk(dt:number,k:Input){
-  const v=k.boost?8.3:4.3,len=max(1,hypot(k.gas,k.steer))
+  if(k.jump||k.boost)this.crouch=false
+  this.duck=decay(this.duck,this.crouch?1:0,13,dt)
+  const v=this.crouch?2.72:k.boost?8.3:4.3,len=max(1,hypot(k.gas,k.steer))
   const p=offset(at(0,0),k.view,v*k.gas/len,v*k.steer/len)
   this.vx=decay(this.vx,p.x,12,dt);this.vz=decay(this.vz,p.z,12,dt)
   this.speed=hypot(this.vx,this.vz);this.side=0

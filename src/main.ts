@@ -438,6 +438,8 @@ class Application{
   if(k==='KeyP'){this.photo();return}
   if(k==='KeyG'){this.garage();return}
   if(k==='KeyF')g.toggleVehicle()
+  if(k==='KeyX'&&g.p.mode==='foot'&&!g.p.air)g.p.crouch=!g.p.crouch
+  if(k==='KeyJ')g.pulse()
   if(k==='KeyE'&&g.p.mode!=='heli')g.use()
   if(k==='KeyR')g.reset()
   if(k==='KeyH'){g.sound('horn');this.net.wave()}
@@ -489,7 +491,8 @@ class Application{
   city.draw(p,g.traffic,g.parked,light,dt,this.snap,false,g);this.snap=false
   if(this.prefs.hud)this.hud.update(g,city,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
-  if(this.lastMode!==p.mode){this.lastMode=p.mode;this.ui.touch(p.mode)}
+  const touchMode=g.stealth?'yard':p.mode
+  if(this.lastMode!==touchMode){this.lastMode=touchMode;this.ui.touch(p.mode,!!g.stealth)}
   this.frames++
  }
  private stats(now:number){
