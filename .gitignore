@@ -1,0 +1,12 @@
+node_modules/
+output/
+.playwright-cli/
+artwork-source/
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+.env*
+dist/
+*.zip
+*.local

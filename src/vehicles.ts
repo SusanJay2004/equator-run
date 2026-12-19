@@ -1,0 +1,217 @@
+import {abs,at,atan2,clamp,cos,decay,dist,dist2,heading,hypot,lerp,max,min,mix,offset,P,Pose,project,round,sin,smooth,turn,wrap} from './math'
+import {height,helipads,ramps,ROAD,roadPose,water,World} from './world'
+
+export const paint=['#ff621e','#1be2cf','#d8ed43','#f3eee3','#e83254','#697aff','#25273a','#f297cb','#a6b8c2','#e0ac41','#2557bc','#48a4f2']
+export const cars=[
+ {name:'Kestrel GT',cn:'游隼',body:'coupe',power:12.1,limit:61,steer:1,grip:1,color:0,cost:0},
+ {name:'Sambar 4×4',cn:'水鹿',body:'suv',power:10,limit:50,steer:.91,grip:1.22,color:2,cost:1800},
+ {name:'Civet RS',cn:'灵猫',body:'hatch',power:12,limit:54,steer:1.16,grip:1.12,color:1,cost:2500},
+ {name:'Orchid V12',cn:'兰影',body:'exotic',power:15,limit:73,steer:.97,grip:1.12,color:4,cost:5200},
+ {name:'Straits 86',cn:'海峡',body:'retro',power:11.2,limit:57,steer:1.11,grip:.78,color:3,cost:3200},
+ {name:'Meridian TX',cn:'经纬出租车',body:'taxi',power:9,limit:49,steer:1,grip:1.17,color:10,cost:1200},
+ {name:'Rapid Response',cn:'巡逻车',body:'patrol',power:13,limit:63,steer:1,grip:1.09,color:3,cost:0},
+ {name:'Harbour XL',cn:'海港货车',body:'van',power:7.8,limit:43,steer:.85,grip:1.1,color:8,cost:1600},
+] as const
+export const modelsForSale=[0,2,1,4,3,5,7]
+export const boatName='Mako 38',heliName='Swift H6'
+export type Mode='car'|'foot'|'boat'|'heli'
+export type Input={gas:number,steer:number,strafe:number,lift:number,brake:boolean,boost:boolean,jump:boolean,view:number}
+export const neutral=():Input=>({gas:0,steer:0,strafe:0,lift:0,brake:false,boost:false,jump:false,view:0})
+export type CarPose=Pose & {model:number,color:number}
+export function modelRadius(model:number){return model===7?1.28:model===1?1.16:1.02}
+export class Driver implements Pose{
+ x=0;z=0;y=0;yaw=0;vx=0;vz=0;vy=0
+ mode:Mode='car'
+ model=0;color=0;power=0
+ speed=0;side=0;roll=0;pitch=0;steering=0;wheel=0
+ durability=100;boost=100;boosting=false;skid=0;rpm=0;gear=1
+ air=false;onRamp=false;jumpDistance=0;landed=0;step=0;impact=0
+ invuln=0;drowned=false;odometer=0;grounded=true
+ safe:Pose;lastRoad:Pose
+ constructor(p:Pose){this.safe=this.lastRoad={...p};this.move(p)}
+ move(p:Pose){
+  this.x=p.x;this.z=p.z;this.yaw=p.yaw;this.y=p.y
+  this.speed=this.side=this.vx=this.vz=this.vy=this.steering=this.roll=this.pitch=0
+  this.air=this.onRamp=this.drowned=this.boosting=false
+  this.skid=this.jumpDistance=0;this.grounded=true;this.invuln=.65
+ }
+ pose():Pose{return {x:this.x,z:this.z,y:this.y,yaw:this.yaw}}
+ car():CarPose{return {...this.pose(),model:this.model,color:this.color}}
+ get kmh(){return round(hypot(this.vx,this.vz)*3.6)}
+ get radius(){return this.mode==='foot'?.38:this.mode==='boat'?1.8:this.mode==='heli'?1.65:modelRadius(this.model)}
+ get name(){return this.mode==='foot'?'林岚  LIN':this.mode==='boat'?boatName:this.mode==='heli'?heliName:cars[this.model].name}
+ hit(strength:number){
+  if(this.invuln>0||strength<2.4)return
+  this.impact=max(this.impact,strength)
+  if(this.mode!=='foot')this.durability=max(0,this.durability-min(32,max(0,strength-4)*.79))
+  this.invuln=.34
+ }
+ private drive(dt:number,k:Input,wet:number,offroad:boolean){
+  const spec=cars[this.model],s=sin(this.yaw),c=cos(this.yaw)
+  let f=this.vx*s-this.vz*c,l=this.vx*c+this.vz*s
+  const v=abs(f),braking=k.gas*f<0&&v>1,drift=k.brake&&v>5
+  this.steering=decay(this.steering,k.steer,k.steer?7.7:11,dt)
+  this.boosting=k.boost&&k.gas>0&&f>1&&this.boost>.2&&!this.air
+  this.boost=clamp(this.boost+dt*(this.boosting?-30:k.boost?.04:3.4+10*this.skid),0,100)
+  const force=spec.power*(1+.088*this.power)*(this.durability<18?.72:1)
+  const vmax=spec.limit*(1+.044*this.power)
+  const resistance=(offroad?.87:.56)+.011*v+force*(v/vmax)**2
+  const drag=resistance+(k.brake?14:0)
+  const traction=spec.grip*(1-.24*wet)*(offroad?.74:1)
+  if(!this.air){
+   if(braking)f-=Math.sign(f)*min(v,dt*24*abs(k.gas))
+   else f+=dt*k.gas*force*(k.gas<0?.7:1)*(1-.33*smooth(9,16,-f))
+   f-=Math.sign(f)*min(abs(f),drag*dt)
+   if(this.boosting)f+=dt*19
+   f=clamp(f,-15,vmax*1.32)
+   const turnRate=clamp(v/6)*(1.95/(1+v*.024))*spec.steer*(drift?1.48:1)
+   const yawStep=this.steering*turnRate*Math.sign(f)*dt
+   this.yaw=wrap(this.yaw+yawStep)
+   const newF=f*cos(yawStep)+l*sin(yawStep)
+   l=l*cos(yawStep)-f*sin(yawStep)
+   f=newF
+   l=decay(l,0,traction*(drift?2.35:10.8),dt)
+   if(offroad&&f>27)f=decay(f,27,1.7,dt)
+  }else this.yaw+=this.steering*dt*.34
+  this.speed=f;this.side=l
+  this.vx=sin(this.yaw)*f+cos(this.yaw)*l
+  this.vz=-cos(this.yaw)*f+sin(this.yaw)*l
+  this.skid=clamp((abs(l)-2.65)/8+(drift?.55:0)+(braking&&v>11?.21:0))
+  this.wheel+=f*dt/.35
+  this.gear=f<-.5?-1:min(6,1+Math.floor(v/10.8))
+  this.rpm=decay(this.rpm,.14+clamp(v/52)*.37+(v%10.8)/10.8*.31+abs(k.gas)*.16,10,dt)
+  this.roll=decay(this.roll,this.steering*clamp(v/18)*.073,6,dt)
+  if(!this.air&&!this.onRamp)this.pitch=decay(this.pitch,(braking?-.052:k.gas*.02)+(this.boosting?.025:0),6,dt)
+ }
+ private walk(dt:number,k:Input){
+  const v=k.boost?8.3:4.3,len=max(1,hypot(k.gas,k.steer))
+  const p=offset(at(0,0),k.view,v*k.gas/len,v*k.steer/len)
+  this.vx=decay(this.vx,p.x,12,dt);this.vz=decay(this.vz,p.z,12,dt)
+  this.speed=hypot(this.vx,this.vz);this.side=0
+  if(this.speed>.25)this.yaw=turn(this.yaw,atan2(this.vx,-this.vz),13,dt)
+  this.step+=this.speed*dt*1.93
+  if(k.jump&&!this.air){this.vy=6.9;this.air=true}
+ }
+ private sail(dt:number,k:Input){
+  this.steering=decay(this.steering,k.steer,6,dt)
+  this.speed=clamp(this.speed+dt*(k.gas*(k.boost?18:13)-this.speed*(k.brake?2.4:.33)),-9,k.boost?48:36)
+  this.yaw+=this.steering*(this.speed<-.4?-1:1)*dt*(.72+.48*clamp(abs(this.speed)/10))
+  this.vx=decay(this.vx,sin(this.yaw)*this.speed,3.4,dt);this.vz=decay(this.vz,-cos(this.yaw)*this.speed,3.4,dt)
+  this.roll=decay(this.roll,this.steering*.22,4,dt);this.step+=dt*(2+abs(this.speed)*.1)
+  this.pitch=.025+.07*clamp(this.speed/30)+.038*sin(this.step)
+  this.y=-1.65+.095*sin(this.step*.75);this.rpm=abs(this.speed)/45
+ }
+ private fly(dt:number,k:Input){
+  this.yaw+=k.steer*dt*1.37
+  const v=k.boost?66:43
+  this.vy=decay(this.vy,k.lift*17,4.4,dt)
+  const p=offset(at(0,0),this.yaw,v*k.gas,24*k.strafe)
+  this.vx=decay(this.vx,p.x,k.brake?5:1.48,dt);this.vz=decay(this.vz,p.z,k.brake?5:1.48,dt)
+  this.speed=hypot(this.vx,this.vz);this.side=k.strafe
+  this.y=clamp(this.y+this.vy*dt,0,370)
+  this.roll=decay(this.roll,(-k.steer-k.strafe)*.23,4.1,dt);this.pitch=decay(this.pitch,-k.gas*.23,4.1,dt)
+  this.step+=dt*34;this.rpm=.52+this.speed*.006
+ }
+ update(w:World,k:Input,wet:number,dt:number){
+  this.invuln=max(0,this.invuln-dt);this.landed=this.impact=0;this.drowned=false
+  const prev={x:this.x,z:this.z},mode=this.mode
+  const road=w.road.nearest(this,true)
+  if(mode==='car')this.drive(dt,k,wet,road.d>ROAD)
+  else if(mode==='foot')this.walk(dt,k)
+  else if(mode==='boat')this.sail(dt,k)
+  else this.fly(dt,k)
+  this.x+=this.vx*dt;this.z+=this.vz*dt
+  this.odometer+=dist(this,prev)
+  if(mode==='boat'){
+   if(!water(this.x,this.z)||abs(this.x)>1520||abs(this.z)>1380||road.d<11&&road.y<1.1){
+    this.x=prev.x;this.z=prev.z;this.hit(abs(this.speed)*.65)
+    this.vx*=-.36;this.vz*=-.36;this.speed*=-.36
+   }
+   return
+  }
+  if(mode==='heli'){
+   const ground=water(this.x,this.z)?max(w.ground(this),3):w.ground(this)
+   this.y=max(this.y,ground)
+   this.x=clamp(this.x,-1540,1540);this.z=clamp(this.z,-1420,1420)
+   for(const b of w.near(this))if(abs(b.x-this.x)<b.w*.5+2&&abs(b.z-this.z)<b.d*.5+2&&this.y<b.h+.2){
+    if(this.y>b.h-1)this.y=b.h+.2
+    else{this.x=prev.x;this.z=prev.z;this.hit(this.speed*.55);this.vx*=-.2;this.vz*=-.2}
+   }
+   this.grounded=this.y<.6&&!water(this.x,this.z)
+   return
+  }
+  const nearest=w.road.nearest(this,true)
+  let ground=w.ground(this)
+  const r=this.radius,edge=nearest.e
+  if(edge.kind&&nearest.d>ROAD-r&&nearest.d<ROAD+4&&nearest.t>.005&&nearest.t<.995&&water(this.x,this.z)&&!this.air){
+   const nx=(this.x-nearest.p.x)/nearest.d,nz=(this.z-nearest.p.z)/nearest.d
+   this.x=nearest.p.x+nx*(ROAD-r-.05);this.z=nearest.p.z+nz*(ROAD-r-.05)
+   this.rebound(nx,nz,.1);ground=nearest.y
+  }
+  if(!this.air&&water(this.x,this.z)&&nearest.d>ROAD+.1){
+   this.drowned=true
+   return
+  }
+  let ramp=false
+  if(mode==='car'){
+   for(const q of ramps){
+    if(dist2(this,q)>105)continue
+    const dx=this.x-q.x,dz=this.z-q.z
+    const d=sin(q.yaw)*dx-cos(q.yaw)*dz
+    if(abs(d)<=7&&abs(dx*cos(q.yaw)+dz*sin(q.yaw))<3.15&&cos(this.yaw-q.yaw)>.45){
+     ramp=true;ground+=(d+7)*.21;this.pitch=decay(this.pitch,.20,14,dt)
+    }
+   }
+   if(!ramp&&this.onRamp&&this.speed>8){this.air=true;this.vy=this.speed*.225+1.9;this.jumpDistance=0}
+   this.onRamp=ramp
+   if(!ramp&&!this.air&&nearest.d<=ROAD&&edge.kind){
+    const du=1/edge.length
+    const slope=(height(edge,clamp(nearest.t+du))-height(edge,clamp(nearest.t-du)))*.5
+    this.pitch=decay(this.pitch,slope*cos(this.yaw-edge.yaw),13,dt)
+   }
+  }
+  if(this.air){
+   this.vy-=dt*16;this.y+=this.vy*dt;this.jumpDistance+=dt*abs(this.speed)
+   if(mode==='car')this.pitch=decay(this.pitch,clamp(this.vy*.024,-.17,.24),5,dt)
+   if(this.y<=ground&&this.vy<=0){
+    this.air=false;this.vy=0;this.y=ground;this.landed=this.jumpDistance;this.jumpDistance=0
+   }
+  }else this.y=ground
+  if(!this.air&&nearest.d<8&&!ramp){
+   this.lastRoad=this.pose()
+   if(nearest.d<7.5&&!this.invuln){
+    const dir=cos(this.yaw-nearest.e.yaw)>=0
+    this.safe=roadPose(nearest.e,dir?nearest.t:1-nearest.t,dir)
+   }
+  }
+  this.obstacles(w)
+ }
+ obstacles(w:World){
+  const r=this.radius
+  for(const a of (this.mode==='car'?[-1.12,1.12]:[0])){
+   const p=offset(this,this.yaw,a)
+   for(const b of w.near(p)){
+    if(b.h<this.y+.05)continue
+    const dx=p.x-b.x,dz=p.z-b.z
+    const overlapX=b.w*.5+r-abs(dx),overlapZ=b.d*.5+r-abs(dz)
+    if(overlapX<=0||overlapZ<=0)continue
+    const nx=overlapX<overlapZ?Math.sign(dx)||1:0,nz=nx?0:Math.sign(dz)||1
+    const d=min(overlapX,overlapZ)+.001
+    this.x+=nx*d;this.z+=nz*d;this.rebound(-nx,-nz,.19)
+   }
+  }
+ }
+ rebound(nx:number,nz:number,bounce:number){
+  const d=nx*this.vx+nz*this.vz
+  if(d<=0)return
+  this.vx-=(1+bounce)*d*nx;this.vz-=(1+bounce)*d*nz
+  this.hit(d)
+ }
+}
+export function landingPose(w:World,p:P,yaw:number):Pose|undefined{
+ for(const s of [1,-1])for(const d of [2.1,3,4,5,6,8])for(const f of [0,-1,1]){
+  const q=offset(p,yaw,f,s*d)
+  if(w.canStand(q,.48)&&!water(q.x,q.z))return {...q,yaw,y:w.ground(q)}
+ }
+ return undefined
+}

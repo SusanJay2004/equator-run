@@ -1,0 +1,26 @@
+{
+  "name": "equator-run",
+  "private": true,
+  "description": "赤道夜航 · Equator Run — an original open-world Singapore night drive",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/build.mjs --serve",
+    "build": "node tools/build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "verify": "npm run check && npm test && npm run build"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "5.2.6",
+    "@fontsource/space-grotesk": "5.2.6",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.180.0",
+    "esbuild": "0.25.10",
+    "playwright-core": "1.55.1",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3"
+  }
+}
