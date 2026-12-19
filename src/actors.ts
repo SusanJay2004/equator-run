@@ -4,6 +4,7 @@ import {abs,at,clamp,cos,decay,dist,dist2,floor,heading,lerp,max,min,mix,offset,
 import {World,docks,helipads,wheel,water} from './world'
 import {Driver,CarPose,paint,Input} from './vehicles'
 import {Traffic} from './traffic'
+import type {Opponent} from './pilot'
 import {Display,FX,PLAYER,SMALL} from './render'
 import {tyre,carShell,wheelSpecs,boat,helicopter,rotor,train} from './models'
 
@@ -83,7 +84,7 @@ export class Actors{
   this.car.traverse(o=>o.layers.set(PLAYER))
   this.prevModel=id
  }
- update(p:Driver,traffic:Traffic,parked:CarPose[],t:number,hide=false){
+ update(p:Driver,traffic:Traffic,parked:CarPose[],t:number,hide=false,rivals?:Opponent[]){
   if(p.model!==this.prevModel)this.switchCar(p.model)
   this.car.visible=p.mode==='car'&&!hide;this.boat.visible=p.mode==='boat'&&!hide;this.heli.visible=p.mode==='heli'&&!hide
   const slope=this.w.ground(offset(p,p.yaw,1.11))-this.w.ground(offset(p,p.yaw,-1.11))
@@ -120,6 +121,7 @@ export class Actors{
   for(const a of parked)put(a)
   for(const a of traffic.vehicles)if(a.visible)put(a)
   for(const a of traffic.police)put(a)
+  if(rivals)for(const a of rivals)if(!a.finish&&dist2(p,a.car)>10)put(a.car)
   for(let i=count;i<this.pool.length;i++)this.pool[i].visible=false
   this.trains.forEach((o,i)=>{o.position.x=(((i%2?1:-1)*(t*24+136+i*469)%2210)+2210)%2210-1030})
   this.cabins.children.forEach((o,i)=>{const a=i*TAU/28+t*.023;o.position.set(72.6*cos(a),72.6*sin(a),0)})

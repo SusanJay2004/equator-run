@@ -28,7 +28,7 @@ function range(id:string,name:string,value:number){
 }
 export const howTo:[string,string[][]][]=[
  ['驾驶与步行',[['W S','油门 / 制动 / 倒车'],['A D','转向 / 左右移动'],['Shift','氮气加速 / 奔跑'],['Space','手刹 / 跳跃'],['F','上车或下车，低于 35 km/h'],['E','设施互动 / 上船 / 靠岸'],['R','道路复位 / 呼叫座驾'],['H','鸣笛'],['Z','短时回溯 · 自由驾驶']]],
- ['飞行与观察',[['Space','直升机爬升'],['Ctrl','直升机下降'],['Q E','直升机横移 / 步行转身'],['A D','直升机转向'],['F','低于 30 米在空地降落'],['拖动','环视 / 调整步行朝向'],['V','切换跟车、远景与驾驶视角'],['C','按住向后看'],['P','进入或退出拍照模式']]],
+ ['飞行与观察',[['Space','直升机爬升'],['X','直升机下降'],['Q E','直升机横移 / 步行转身'],['A D','直升机转向'],['F','低于 30 米在空地降落'],['拖动','环视 / 调整步行朝向'],['V','切换跟车、远景与驾驶视角'],['C','按住向后看'],['P','进入或退出拍照模式']]],
  ['城市服务',[['Esc','暂停 / 返回'],['M','地图 · 点击设置导航'],['Tab','任务电台 / 开始挑战'],['G','进入车库'],['N','切换车载电台'],['K','静音 / 恢复'],['B','全屏 / 退出全屏'],['F2','显示性能数据'],['1–5','切换暂停菜单页签']]]
 ]
 export class Panels{
@@ -120,7 +120,7 @@ export class Panels{
    '<div class="jobsRight">'+section('计时赛','TIME TRIALS')+
    '<div class="raceGrid">'+g.courses.map((race,i)=>'<button class="raceCard r'+i+'" data-action="race-'+i+'"><small>'+race.title+'</small><strong>'+race.name+'</strong><p>'+race.description+'</p><div>'+icon('clock',15)+' '+fmtTime(race.par)+'　'+cash(race.reward)+'</div><b>'+(a.records[i]?'最佳 '+fmtTime(a.records[i]):'立即开赛')+' '+icon('next',16)+'</b></button>').join('')+'</div>'+
    section('街头委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>'<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+'</b></div>'+icon('next',17)+'</button>').join('')+'</div>'+
-   '<p class="fine">开启新挑战会结束当前挑战，并保留主线章节进度。计时赛从起跑点开始，第二次参赛可看到个人最佳回放。</p></div>'
+   '<p class="fine">开启挑战会保留主线进度。两位电脑车手与个人最佳回放不会碰撞。限时内夺冠另奖 S$ 350，亚军另奖 S$ 150。</p></div>'
  }
  private collection(){
   const g=this.g,a=g.profile

@@ -229,9 +229,9 @@ export class World{
   return a.d>ROAD&&!water(p.x,p.z)?.14:0
  }
 }
-export function roadPose(e:Edge,t:number,forward=true,lane=4.8){
+export function roadPose(e:Edge,t:number,forward=true,lane=2.55){
  const yaw=forward?e.yaw:e.yaw+Math.PI
  const u=forward?t:1-t
  return {...offset(mix(e.a,e.b,u),yaw,0,-lane),yaw,y:height(e,u)}
 }
-export const spawn=(w:World)=>roadPose(w.road.bridge,.092,true,4.6)
+export const spawn=(w:World)=>roadPose(w.road.bridge,.092,true,2.58)

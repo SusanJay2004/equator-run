@@ -174,6 +174,11 @@ export class Navigator{
    disc(ctx,0,0,r*.41,ink);ctx.restore()
   }
   const player=to(p)
+  for(const r of g.job?.rivals||[]){
+   if(r.finish)continue
+   const a=to(r.car)
+   arrow(ctx,a.x,a.z,r.car.yaw-angle,full?11:8,r.inside?'#ff5267':'#5dc4ff')
+  }
   for(const v of this.remote){
    const a=to(v)
    arrow(ctx,a.x,a.z,v.yaw-angle,full?13:9,badges[v.id])

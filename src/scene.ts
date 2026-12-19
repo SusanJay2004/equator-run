@@ -28,9 +28,10 @@ export class City{
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
   const hide=photo?false:this.cam.update(p,dt,light.time,snap)
   this.scenery.update(this.display.camera.position)
-  this.actors.update(p,t,parked,light.time,hide)
+  const rivals=g?.job?.rivals
+  this.actors.update(p,t,parked,light.time,hide,rivals)
   this.people.update(p,t.people,light.time)
-  if(g)this.effects.update(g,photo?0:dt,photo)
+  if(g)this.effects.update(g,photo?0:dt,photo,light.rain)
   else this.effects.hide()
   this.display.render(p,light)
  }

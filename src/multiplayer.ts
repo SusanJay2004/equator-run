@@ -92,7 +92,7 @@ export class Multiplayer{
   }
   if(race&&(race.phase==='countdown'||race.phase==='live')&&this.listed&&this.started!==race.id&&this.finished!==race.id){
    this.started=race.id
-   g.startJob('race',race.track);g.online=true
+   g.startJob('race',race.track,true);g.online=true
    const idx=race.players.findIndex(a=>a.id===this.id),q=offset(g.p,g.p.yaw,-Math.floor(idx/2)*5.4,(idx%2)*7.8)
    if(g.w.canStand(q,1)){g.p.x=q.x;g.p.z=q.z;g.p.y=g.w.ground(q)}
    g.job!.elapsed=(now-this.deadline)/1000

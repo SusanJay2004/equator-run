@@ -146,15 +146,15 @@ export class Effects{
   this.flames.obj.visible=this.smoke.obj.visible=false
   for(const m of this.tapes)m.visible=false
  }
- update(g:Game,dt:number,photo=false){
+ update(g:Game,dt:number,photo=false,rain=g.rain){
   this.tyre.visible=this.flames.obj.visible=this.smoke.obj.visible=true
   const p=g.p,t=g.t
   const darkness=1-this.d.uniforms.uDay.value*.86
   this.time=t
-  this.rain.visible=g.rain>.06
+  this.rain.visible=rain>.06
   const shader=this.rain.material as T.ShaderMaterial
-  shader.uniforms.time.value=t;shader.uniforms.weight.value=g.rain
-  this.rain.geometry.setDrawRange(0,2*floor(2700*g.rain))
+  shader.uniforms.time.value=t;shader.uniforms.weight.value=rain
+  this.rain.geometry.setDrawRange(0,2*floor(2700*rain))
   if(this.ghost.visible=!!g.ghost)place(this.ghost,g.ghost!)
   const cam=this.d.camera.position
   const factor=clamp(dt*42,.2,2.3)

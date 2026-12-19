@@ -12,7 +12,7 @@ export interface Cop extends CarPose{speed:number;vx:number;vz:number;stuck:numb
 export function direction(e:Edge,n:Node){return e.a===n?e.yaw:e.yaw+Math.PI}
 function lane(e:Edge,from:Node,d:number){
  const t=clamp(d/e.length)
- return roadPose(e,t,e.a===from,4.95)
+ return roadPose(e,t,e.a===from,e.kind?6.92:2.55)
 }
 export function carPosition(car:TrafficCar){
  const {e,s,from,next}=car,n=other(e,from),turnDist=min(13,e.length*.29,next.length*.29)
@@ -99,7 +99,14 @@ export class Traffic{
    Object.assign(a,carPosition(a))
    if(!far&&p.mode==='car'&&dist2(a,p)<23&&abs(a.y-p.y)<1.8){
     const v=resolveVehicle(p,a,a.speed)
-    if(v>0){a.stopped=1.1;a.speed*=.35}
+    // A single collision can last many ticks. Reapplying the stop on every
+    // tick used to permanently pin cross traffic against a car's bonnet.
+    if(v>3.5&&a.flash<=0){
+     const rear=cos(p.yaw-a.yaw)>.72&&(p.x-a.x)*sin(a.yaw)-(p.z-a.z)*cos(a.yaw)<0
+     a.stopped=rear?0:.45
+     a.speed=rear?min(a.maxSpeed*1.4,a.speed+v*.39):a.speed*.61
+     if(v<=5)a.flash=1.6
+    }
     if(v>5&&a.flash<=0){a.flash=2.6;impact(v)}
    }
   }
@@ -153,10 +160,10 @@ export class Traffic{
   this.police=this.police.filter(c=>dist2(c,p)<370**2&&c.stuck<3)
  }
 }
-function resolveVehicle(p:Driver,a:CarPose,speed:number){
+export function resolveVehicle(p:Driver,a:CarPose,speed:number){
  const radius=p.radius+modelRadius(a.model)
  let deepest=0,nx=0,nz=0
- for(const i of [-1,1])for(const j of [-1,1]){
+ for(const i of [-1,1])for(const j of (p.mode==='foot'?[0]:[-1,1])){
   const dx=a.x+sin(a.yaw)*i-p.x-sin(p.yaw)*j,dz=a.z-cos(a.yaw)*i-p.z+cos(p.yaw)*j
   const d=hypot(dx,dz)||.001
   if(radius-d>deepest){deepest=radius-d;nx=dx/d;nz=dz/d}

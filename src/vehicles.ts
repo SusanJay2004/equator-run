@@ -33,7 +33,7 @@ export class Driver implements Pose{
   this.x=p.x;this.z=p.z;this.yaw=p.yaw;this.y=p.y
   this.speed=this.side=this.vx=this.vz=this.vy=this.steering=this.roll=this.pitch=0
   this.air=this.onRamp=this.drowned=this.boosting=false
-  this.skid=this.jumpDistance=0;this.grounded=true;this.invuln=.65
+  this.skid=this.jumpDistance=this.impact=this.landed=this.rpm=0;this.gear=1;this.grounded=true;this.invuln=.65
  }
  pose():Pose{return {x:this.x,z:this.z,y:this.y,yaw:this.yaw}}
  car():CarPose{return {...this.pose(),model:this.model,color:this.color}}

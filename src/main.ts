@@ -265,7 +265,10 @@ class Application{
   if(a==='home'){this.home();return}
   if(id==='tab'){ui.drawTab(raw as Tab);return}
   if(a==='menu'||a==='atlas'){this.menu('atlas');return}
-  if(a==='jobs'||a==='collection'){g.pausedFor=null;this.menu(a);return}
+  if(a==='jobs'||a==='collection'){
+   if(g.pausedFor==='retry')g.setStory(false)
+   g.pausedFor=null;this.modal=undefined;this.menu(a);return
+  }
   if(a==='garage'){this.garage();return}
   if(a==='garageBack'){
    g.pausedFor=null

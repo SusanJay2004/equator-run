@@ -1,14 +1,15 @@
 import {abs,along,at,clamp,cos,decay,dist,dist2,floor,fmtTime,heading,hypot,lerp,max,meters,min,mix,mod,offset,P,polyLength,Pose,RNG,round,sin,smooth,TAU,wrap} from './math'
 import {RoadNetwork,World,district,districtNames,docks,garages,helipads,roadPose,spawn,stations,trapSites,water} from './world'
 import {CarPose,cars,Driver,Input,landingPose,modelsForSale,neutral,paint} from './vehicles'
-import {Traffic} from './traffic'
+import {Traffic,resolveVehicle} from './traffic'
+import {Opponent} from './pilot'
 import {activities,cast,chapters,challenges,courses,finales,Line,Race,Stage,tapeLines,tapes,taxiStops} from './content'
 import {cleanProfile,defaultOptions,GhostFrame,Preferences,Profile} from './save'
 import type {Lighting} from './render'
 
 export type JobId='race'|'taxi'|'courier'|'drift'|'heat'
 export type Sound='click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab'|'horn'|'enter'|'exit'|'boost'|'pass'|'thunder'|'snap'|'stamp'
-export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[]}
+export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[]}
 export type Panel='choice'|'end'|'garage'|'metro'|'retry'|'result'
 export type Event={sound?:Sound;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
 export type PointOfInterest=P&{name:string;kind:string;id:number}
@@ -26,7 +27,7 @@ export class Game{
  p:Driver
  traffic:Traffic
  courses:Race[]
- parked:CarPose[]=[]
+ parked:(CarPose & {durability?:number;boost?:number})[]=[]
  job:Job|null=null
  waypoint:P|null=null
  t=0;hour=18.42;wet=.54;rain=0;flash=0;damage=0;boost=0;braking=0
@@ -65,6 +66,12 @@ export class Game{
  get weather(){return this.rain>.68?'季风暴雨':this.rain>.18?'阵雨':this.wet>.32?'雨后':'晴朗'}
  get storyIndex(){return this.profile.chapter+1}
  get jobWaiting(){return this.job?.kind==='race'&&this.job.elapsed<0}
+ get position(){
+  const j=this.job
+  if(!j||!j.rivals.length)return 1
+  const q=j.points[j.index]
+  return 1+j.rivals.filter(r=>r.finish||r.index>j.index||(q&&r.index===j.index&&dist2(r.car,q)<dist2(this.p,q))).length
+ }
  get state():Lighting{return {hour:this.hour,rain:this.rain,wet:this.wet,flash:this.flash,time:this.t,damage:this.damage,alert:this.heat?1:0,braking:this.braking,boost:this.boost,filter:0}}
  get current():Objective|null{
   const j=this.job
@@ -215,7 +222,7 @@ export class Game{
   this.open('garage');return true
  }
  private leaveCar(){
-  this.parked.unshift(this.p.car())
+  this.parked.unshift({...this.p.car(),durability:this.p.durability,boost:this.p.boost})
   if(this.parked.length>64)this.parked.pop()
  }
  toggleVehicle(){
@@ -256,9 +263,10 @@ export class Game{
   if(this.dock()||nearest(helipads,p,24)){this.use();return}
   this.notice('靠近停放的车按 F','也可以按 R 呼叫自己的座驾')
  }
- private take(car:CarPose){
+ private take(car:CarPose & {durability?:number;boost?:number}){
   this.p.model=car.model;this.p.color=car.color;this.p.power=this.profile.tune[car.model]
-  this.warp({...car});this.sound('enter');this.notice('已上车',this.p.name)
+  this.warp({...car});this.p.durability=car.durability??100;this.p.boost=car.boost??100
+  this.sound('enter');this.notice('已上车',this.p.name)
  }
  routeTo(q:P|null){
   this.waypoint=q?{x:q.x,z:q.z}:null;this.navigate()
@@ -408,7 +416,7 @@ export class Game{
   if(s.trigger&&s.trigger!=='foot')return
   this.advance()
  }
- startJob(kind:JobId,index=0){
+ startJob(kind:JobId,index=0,group=false){
   this.clearHeat();this.job=null;this.ghost=null;this.waypoint=null;this.pausedFor=null
   this.stageTimer=0;this.profile.story=false;this.applyCar()
   if(this.p.mode!=='car')this.warp(spawn(this.w))
@@ -417,7 +425,7 @@ export class Game{
   if(kind==='race'){
    const c=this.courses[index]||this.courses[0]
    title=c.name;points=c.points;limit=c.par
-   const pos=offset(c.start,c.yaw,2.3,-3.83)
+   const pos=offset(c.start,c.yaw,2.3,group?-3.83:-2.55)
    this.warp({...pos,yaw:c.yaw,y:this.w.ground(pos)})
   }else if(kind==='taxi'){
    const start=targets[0]
@@ -427,7 +435,8 @@ export class Game{
   }else if(kind==='courier'){
    points=[targets[1],targets[4]];limit=135
   }else if(kind==='drift'){limit=90;this.drift=0;this.chain=1}
-  this.job={kind,title,elapsed:kind==='race'?-3:0,index:0,points,score:0,streak:0,count:0,limit,held:0,wear:this.p.durability,track:index,ghost:[]}
+  const rivals=kind==='race'&&!group?[true,false].map(inside=>new Opponent(this.w,this.courses[index],inside)):[]
+  this.job={kind,title,elapsed:kind==='race'?-3:0,index:0,points,score:0,streak:0,count:0,limit,held:0,wear:this.p.durability,track:index,ghost:[],rivals}
   if(kind==='heat')this.raiseHeat(3)
   this.emit({banner:title,detail:kind==='race'?this.courses[index].title:activities.find(a=>a.id===kind)?.title,sound:'enter'})
   this.navigate();this.save()
@@ -447,8 +456,9 @@ export class Game{
    if(!detail){
     const pb=!best||j.elapsed<best
     if(pb){a.ghosts[j.track]=j.ghost.slice(0,6500);a.records[j.track]=j.elapsed}
-    copy=fmtTime(j.elapsed)+'  ·  目标 '+fmtTime(j.limit)+(pb?'  ·  个人最佳':'')
-    pay=ok?c.reward:250
+    const rank=j.rivals.length?this.position:0
+    copy=(rank?'第 '+rank+' 名  ·  ':'')+fmtTime(j.elapsed)+'  ·  目标 '+fmtTime(j.limit)+(pb?'  ·  个人最佳':'')
+    pay=ok?c.reward+(rank===1?350:rank===2?150:0):250
    }
   }else if(j.kind==='taxi'){
    if(ok){
@@ -485,6 +495,7 @@ export class Game{
    return
   }
   if(j.kind==='race'){
+   for(const r of j.rivals)r.update(this.wet,dt)
    const i=floor(j.elapsed*10)
    if(j.ghost.length<=i&&i<6500)j.ghost.push(copyFrame(p))
    const frames=this.profile.ghosts[j.track],a=frames[i],b=frames[i+1]
@@ -575,6 +586,9 @@ export class Game{
   if(!this.jobWaiting){
    const last=p.odometer,boost=p.boosting
    p.update(this.w,k,this.wet,dt)
+   if((p.mode==='car'||p.mode==='foot')&&!p.air){
+    for(const a of this.parked)if(dist2(p,a)<25&&abs(a.y-p.y)<1.85)resolveVehicle(p,a,0)
+   }
    this.profile.distance+=p.odometer-last
    if(p.drowned){this.recover('落水救援');return}
    if(!boost&&p.boosting)this.sound('boost')

@@ -63,7 +63,7 @@ export class HUD{
   if(t>=this.mapAt){
    this.map.draw(g,false,c.cam.yaw+(c.cam.reverse?Math.PI:0));this.mapAt=t+.051
   }
-  const mission=g.waypoint?'自定导航':j?j.title:s?'第 '+pad(g.storyIndex)+' 章　'+g.chapter.name:'自由漫游'
+  const mission=g.waypoint?'自定导航':j?j.title+(j.rivals.length?'　排名 '+g.position+' / 3':''):s?'第 '+pad(g.storyIndex)+' 章　'+g.chapter.name:'自由漫游'
   const desc=o?o.text:j?.kind==='heat'?'摆脱三级追捕':j?.kind==='drift'?round(j.score)+' / 1,500 分':s?.trigger==='escape'?s.text:'打开地图，选择目的地'
   const badge:Icon=g.waypoint?'pin':j?'flag':s?'wave':'compass'
   html('objectiveBadge',icon(badge,22))
@@ -133,7 +133,7 @@ export class HUD{
    const value=j?j.limit&&j.kind!=='race'?max(0,j.limit-j.elapsed):max(0,j.elapsed):g.stageTimer
    html('timer',icon('clock',18)+' '+fmtTime(value)+(j?.kind==='race'?'<small>目标 '+fmtTime(j.limit)+'</small>':''))
   }
-  const hint=air?key('空格')+' 上升　'+key('Ctrl')+' 降低　'+key('Q E')+' 横移　'+key('F')+' 降落':
+  const hint=air?key('空格')+' 上升　'+key('X')+' 降低　'+key('Q E')+' 横移　'+key('F')+' 降落':
    foot?key('W A S D')+' 移动　'+key('Shift')+' 奔跑　'+key('空格')+' 跳跃　'+key('F')+' 上车':
    p.mode==='boat'?key('W S')+' 油门　'+key('A D')+' 转向　'+key('E')+' 靠岸':
    (t-this.introStart<11?key('W S')+' 油门 / 刹车　'+key('A D')+' 转向　'+key('Shift')+' 氮气　'+key('空格')+' 手刹':key('F')+' 下车　'+key('V')+' 视角　'+key('N')+' 电台　'+key('M')+' 地图　'+key('Esc')+' 暂停')
