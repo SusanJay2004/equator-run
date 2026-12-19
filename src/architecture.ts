@@ -21,6 +21,8 @@ import {skypark} from './skypark'
 import {financial} from './cbd'
 import {LotusGallery} from './gallery'
 import {flowerStreet,shopDisplay} from './serangoon'
+import {guildBlock} from './guild'
+import {buildGuild} from './guildScene'
 const white=0xe4ded3,black=0x1f2933,steel=0x697481,silver=0x9aa9b3,aqua=0x56e6ed,amber=0xffb263,red=0xfe3924,roof=0xb44932
 const stems=[0x5e4b3a,0x86735b,0x685345],leafColors=[0x529440,0x30724a,0x428550,0x395e3f,0x6f9a38,0x5d904c]
 const storefront=[0xc4ddc6,0xe0ab68,0xefc6cb,0xd4d0b3,0x7ad0c3,0xd5a562,0xe68d76,0xb8d8d3,0xeac682]
@@ -32,7 +34,7 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
   const base=new Batch(),near=new Batch(),mid=new Batch(),ground=new Batch()
   const crowns=new Batch(),branches=new Batch(),flowers=new Batch(),seeds=new RNG(block.seed+812)
   ground.box(x,.047,z,w+12,.188,d+12,0xc4bca9,S.concrete,0,false)
-  const green=park&&zone!=='airport'&&!helipads.some(p=>dist(p,block)<55)&&!(z===-200&&x<600)
+  const green=park&&!guildBlock(block)&&zone!=='airport'&&!helipads.some(p=>dist(p,block)<55)&&!(z===-200&&x<600)
   if(green){
    ground.tile(x,.17,z,w-1,d-1,0x61864a,S.grass)
    for(let j=-1;j<=1;j++)ground.tile(x+j*w*.34,.193,z,3.7,d,0xc6b79c,S.concrete)
@@ -111,6 +113,7 @@ export function buildDistricts(world:World,sc:Scenery,vegetation:Greenery){
  markets(sc)
  orchardStreet(sc)
  flowerStreet(sc)
+ buildGuild(sc)
  shelters(sc)
  atrium(sc,vegetation)
  const port=new Batch()

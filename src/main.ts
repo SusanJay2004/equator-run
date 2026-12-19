@@ -18,6 +18,8 @@ import {icon} from './icons'
 import {Multiplayer} from './multiplayer'
 import {Scoreboard} from './performance'
 import {inputLane,laneKeys} from './concert'
+import {sparKeys} from './spar'
+import {SparHUD} from './sparHUD'
 
 type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'
 type Dialog=Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'
@@ -41,6 +43,7 @@ class Application{
  ui=new Panels(this.g,this.prefs)
  hud=new HUD(this.ui.map)
  board=new Scoreboard(i=>this.hotkey('Key'+laneKeys[i]))
+ duelHUD=new SparHUD()
  audio=new Soundscape(this.prefs)
  controls:Controls
  city?:City
@@ -122,7 +125,7 @@ class Application{
  syncTouch(){
   this.touch=this.prefs.touch||matchMedia('(pointer:coarse)').matches
   document.body.classList.toggle('touching',this.touch)
-  show('controls',this.state==='play'&&this.touch&&!this.g.concert)
+  show('controls',this.state==='play'&&this.touch&&!this.g.concert&&!this.g.duel)
  }
  private persist(){
   if(!this.started)return
@@ -148,8 +151,9 @@ class Application{
   if(old==='photo'||old==='garage')this.snap=true
   show('title',next==='title'||!this.started&&next==='menu'||!this.started&&next==='modal')
   this.board.active(next==='play'&&!!this.g.concert)
-  show('loading',next==='loading');show('hud',next==='play'&&this.prefs.hud&&!this.g.concert)
-  show('controls',next==='play'&&this.touch&&!this.g.concert);show('menu',next==='menu')
+  this.duelHUD.active(next==='play'&&!!this.g.duel)
+  show('loading',next==='loading');show('hud',next==='play'&&this.prefs.hud&&!this.g.concert&&!this.g.duel)
+  show('controls',next==='play'&&this.touch&&!this.g.concert&&!this.g.duel);show('menu',next==='menu')
   show('modal',next==='modal');show('garage',next==='garage')
   show('photo',next==='photo'&&!this.director?.hidden)
   el('city').style.cursor=next==='play'?'grab':next==='photo'||next==='garage'?'move':'auto'
@@ -420,6 +424,13 @@ class Application{
   const g=this.g
   if(k==='F2'){this.perf=!this.perf;show('perf',this.perf);return}
   if(k==='KeyB'){this.action('full');return}
+  if(this.state==='play'&&g.duel){
+   const action=sparKeys[k]
+   if(action)g.duel.request(action)
+   if(k==='KeyR')g.reset()
+   if(k==='Escape'||k==='Tab')this.menu('jobs')
+   return
+  }
   if(this.state==='play'&&g.concert){
    const lane=inputLane(k)
    if(lane>=0){
@@ -545,11 +556,15 @@ class Application{
   if(this.state!=='play')return
   const light=g.state
   if(g.concert){light.hour=19.92;light.rain=0;light.wet=.65;light.flash=0}
+  if(g.duel){light.hour=18.805;light.rain=0;light.wet=.23;light.flash=0}
   if(active){light.filter=2;light.boost=.47}
   this.net.draw(city.display,dt)
   this.ui.map.remote=this.net.remote
   city.draw(p,g.traffic,g.parked,light,dt,this.snap,false,g);this.snap=false
-  if(g.concert){
+  if(g.duel){
+   this.duelHUD.update(g.duel)
+   show('hud',false);show('controls',false)
+  }else if(g.concert){
    this.board.active(true);this.board.draw(g.concert)
    show('hud',false);show('controls',false)
   }else if(this.prefs.hud)this.hud.update(g,city,this.touch)
@@ -582,7 +597,7 @@ class Application{
  }
  private frame=(now:number)=>{
   const dt=clamp((now-this.last)/1000,0,.092);this.last=now
-  this.controls.pollPad(this.state==='play',!!this.g.concert)
+  this.controls.pollPad(this.state==='play',!!this.g.concert,!!this.g.duel)
   if(this.started&&this.state!=='title'&&this.state!=='loading'){
    this.net.update(this.g,now,this.state==='play',()=>{
     this.hud.clearDialogue();this.ui.fromTitle=false;this.modal=undefined;this.switchState('play')

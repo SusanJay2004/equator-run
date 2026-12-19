@@ -1,4 +1,69 @@
 #hud{z-index:2;pointer-events:none;text-shadow:0 2px 8px #01141eaa;font-size:clamp(13px,1.1vw,17px)}
+#sparBoard{position:fixed;inset:0;z-index:3;pointer-events:none;color:#fff9ea;text-shadow:0 2px 9px #071420dd;font-size:clamp(13px,1.24vw,25px);background:linear-gradient(#04101cdb,#07142500 26%,transparent 69%,#071828bf)}
+#sparBoard button{pointer-events:auto;touch-action:none}
+#sparBoard header{display:grid;grid-template-columns:1fr 7em 1fr;position:absolute;top:4.8%;left:10%;right:10%;align-items:start}
+#sparBoard header section{--hp:#68f7da;padding-top:.21em}
+#sparBoard header section:last-child{--hp:#ff8759;text-align:right}
+#sparBoard header aside{text-align:center}
+#sparBoard header aside b{display:block;font:var(--face);font-size:3.05em;color:var(--paper)}
+#sparBoard header aside small,#sparEnergy small,#sparCall small{color:var(--gold);font-size:.76em;line-height:1.6}
+.martialName{font-size:1.254em;font-weight:900;line-height:1.42;letter-spacing:.05em}
+.martialHealth,.martialStamina,#sparEnergy div,#sparCue i{background:#051420de;overflow:hidden;transform:skew(-14deg);margin:.14em 0;height:.726em;display:block}
+.martialHealth b,.martialStamina b,#sparEnergy div b,#sparCue i b{display:block;height:100%;background:var(--hp);transform-origin:left}
+.martialStamina{height:.246em;margin-bottom:.33em}.martialStamina b{background:#f9f4e3}
+#sparBoard header section:first-child b{transform-origin:right}
+.sparSub{font-size:.758em;color:#fff0ce}
+#sparBoard footer{position:absolute;bottom:4.6%;left:3.9%;right:3.9%;display:grid;grid-template-columns:1fr 20% 1fr;align-items:end;gap:1.3em}
+.martialWalk,.martialAct{display:flex;gap:.383em}
+.martialAct{justify-content:flex-end}
+.martialKey,.sparPause{color:#fff6de;white-space:nowrap;background:#06131ede;border:1px solid #fff7da4a;padding:.8em .677em;border-radius:.466em;gap:.374em;font-size:.83em;text-align:center}
+.martialKey kbd{font-size:.9em}
+.martialKey.held,.martialKey:active{background:var(--sea);color:#10191f}
+.martialKey.held kbd,.charged .martialKey.palm kbd{color:inherit;border-color:#19131866}
+.sparPause{display:none;position:absolute;right:1.61%;top:5.81%;width:2.7em;height:2.7em}
+#sparEnergy{text-align:center}#sparPoints{font:var(--face);font-size:1.55em}
+#sparEnergy div{height:.42em;margin-top:.32em}
+#sparEnergy div b,.charged .martialKey.palm{background:var(--gold);color:#25120b}
+#sparCall,#sparFlash,#sparCue,#sparLesson{position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
+#sparCall{background:linear-gradient(90deg,transparent,#190f1cdd 20%,#290b0cec 80%,transparent);width:min(96%,37em);padding:1.11em .3em}
+#sparCall b{display:block;font-size:2.22em;font-weight:900;letter-spacing:.073em}
+#sparFlash{top:69%;font-size:1.5em;color:#96fbf4;font-weight:900;text-shadow:1px 1px #121727,0 2px 6px #071428,0 3px 15px #071428}
+#sparFlash[data-mode=perfect]{color:#ffde75}#sparFlash[data-mode=bad]{color:#ff8d62}#sparFlash[data-mode=neutral]{color:#fff}
+#sparCue,#sparLesson{padding:.46em 1.11em;background:#0a1b29e8;border-radius:4px}
+#sparCue{color:var(--tangerine);min-width:8.71em;top:26%}
+#sparCue.now{color:#241407;background:var(--gold);text-shadow:none}
+#sparCue i{height:.23em;margin-top:.37em}#sparCue i b{background:#fff}
+#sparLesson{top:auto;bottom:16%;font-size:.78em;color:var(--paper)}
+.touching #sparBoard kbd{display:none}.touching .sparPause{display:flex}
+.touching #sparBoard .martialKey{font-size:1em;padding:.95em .865em;min-height:3.8em}
+@media(max-height:570px),(max-width:950px){
+ #sparBoard{font-size:11px}
+ #sparBoard header{top:3.1%;left:8.9%;right:8.9%}
+ #sparBoard footer{left:2.7%;right:2.7%;bottom:3.4%;grid-template-columns:1fr 17% 1fr;gap:.611em}
+ #sparLesson{bottom:19%}
+ #sparBoard .martialKey{padding:.72em .5em}
+ #sparCue{top:25.6%}
+ #sparFlash{top:64%}
+ #sparCall{top:27%}
+}
+@media(max-width:735px){
+ #sparBoard .martialKey{display:flex;flex-direction:column;gap:.25em}
+ #sparBoard footer{grid-template-columns:1fr 1fr}
+ #sparEnergy{position:absolute;top:-5.411em;left:30%;right:30%}
+ #sparLesson{bottom:calc(5% + 10.75em)}
+}
+@media(max-width:580px) and (orientation:portrait){
+ #sparBoard{font-size:12px}
+ #sparBoard header{top:7.26%;left:5%;right:5%;grid-template-columns:1fr 5.78em 1fr}
+ .sparPause{top:1.44%;right:3%}
+ #sparBoard footer{bottom:4.4%;display:flex;flex-direction:column;align-items:center}
+ #sparEnergy{top:-5.4em;left:19%;right:19%}
+ #sparLesson{bottom:calc(4% + 16.7em);font-size:.83em}
+ #sparFlash{top:59.5%;font-size:1.23em}
+ #sparCall b{font-size:1.67em}
+ #sparCall small{font-size:.611em;letter-spacing:0}
+ #sparBoard .martialKey{min-width:4.55em}
+}
 #hud:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0414226b,transparent 24%,transparent 79%,#0618203b)}
 .float{position:absolute;pointer-events:none}
 #mission{top:var(--edge);left:var(--edge);display:flex;align-items:center;gap:13px;max-width:34vw;padding:13px 26px 13px 15px;background:linear-gradient(95deg,#071821eb,#071922b5 78%,#071a2100);border-left:3px solid var(--gold)}

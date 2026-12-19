@@ -7,6 +7,7 @@ import {deckVolumes,supertrees,crowns} from './decks'
 import {profileOf} from './crown'
 import {dockVolumes,galleryLand,galleryVolumes} from './lotus'
 import {festiveVolumes} from './flowerLane'
+import {guildVolumes,stallPitch} from './guild'
 export {supertrees} from './decks'
 export const X=[-900,-705,-520,-350,-175,0,200,400,610,825,1020]
 export const Z=[-820,-635,-465,-290,-110,90,275,465,670,855]
@@ -257,6 +258,7 @@ export class World{
   airportVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   platformVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   festiveVolumes(this.buildings,(x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
+  guildVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   for(const x of crosswalks)this.fixture(x,-465,7.82,62.5,14.91,8.44)
   this.building(875,-538,20,20,64,'landmark')
   for(const stall of stalls){
@@ -264,7 +266,7 @@ export class World{
    this.building(q.x,q.z,side?4.5:8.74,side?8.74:4.5,4.5,'landmark')
   }
   for(const i of [-3,-2,-1,1,2,3]){
-   this.building(-493.9,-10+i*9.63,4.5,8.74,4.5,'landmark')
+   this.building(-493.9,-10+i*stallPitch,4.5,8.74,4.5,'landmark')
   }
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}

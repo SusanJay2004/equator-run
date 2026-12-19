@@ -356,7 +356,7 @@ void main(){
   float pulse=smoothstep(.63,.94,band)*(1.-smoothstep(.94,1.,band));
   rgb=mix(c*vec3(.526,.51,.57),mix(c,vec3(.99,.79,.41),pulse)*(.99+.85*pulse),.27+night*.73);
  }else if(id==63){
-  vec4 ornament=texture2D(uFestival,uv);
+  vec4 ornament=texture2D(uFestival,vec2(uv.x,.5+.5*uv.y));
   if(ornament.a<.41)discard;
   float powered=step(.5,uv.y);
   float chase=sin(h*1.35+dot(vWorld.xz,vec2(.211,.157))-uTime*2.4);
@@ -375,6 +375,12 @@ void main(){
   float fold=.941+.088*cos(uv.x*48.)+.133*sin(uv.x*17.);
   rgb=mix(c,gold,.72*gilt*(1.-smoothstep(13.,29.,dist)))*fold*(.365+light*.84+lamps*.54);
   rgb+=gold*(.073*pow(1.+sin(uv.x*21.),2.)+gilt*fres*.16);
+ }else if(id==65){
+  vec4 tile=texture2D(uFestival,vec2(uv.x,.5*uv.y));
+  if(tile.a<.36)discard;
+  vec3 gilt=vec3(.92,.49,.078)*smoothstep(.75,.98,tile.r)*smoothstep(.48,.77,tile.g);
+  rgb=tile.rgb*c*(.507+.84*light+.35*lamps+night*.284);
+  rgb+=gilt*(.11+fres*.31+spec);
  }else if(id==58){
   vec2 p=uv;
   float head=1.-smoothstep(.091,.106,length((p-vec2(.612,.48))*vec2(1.26,1.)));
@@ -482,7 +488,28 @@ void main(){
   float which=ph<9.?0.:ph<11.?1.:2.;
   rgb=c*(abs(which-uv.y)<.4?1.95:.19);
  }else if(id==29)rgb=c;
- else if(id==31||id==32||id==34)rgb=c*(.38+.56*light);
+ else if(id==31||id==32||id==34){
+  // Ground bounce, a cool sky key and the warm rim from shop lights give
+  // fabric, skin and hair volume even after the directional sun has set.
+  float key=max(0.,dot(n,vec3(-.405,.761,.503)));
+  float rim=max(0.,dot(n,vec3(.429,.552,-.715)));
+  float closeUp=1.-smoothstep(4.,14.,dist);
+  vec3 fill=vec3(.235,.215,.216)+vec3(.37,.407,.461)*up;
+  fill+=vec3(.29,.255,.196)*key+.22*amb+.45*direct+.35*street;
+  rgb=c*fill;
+  rgb+=vec3(.09,.136,.146)*fres*(.47+up);
+  rgb+=vec3(.98,.48,.172)*pow(rim,3.)*(.04+.148*night)*(.45+fres);
+  if(id==31){
+   rgb+=vec3(.141,.037,.008)*(.27+.73*fres)*(.3+up);
+   rgb+=vec3(.16,.136,.12)*pow(max(0.,dot(r,vec3(-.405,.761,.503))),14.);
+  }else if(id==32&&closeUp>.005){
+   vec2 p=vec2(vWorld.x+vWorld.z,h);
+   float stitch=sin(p.x*579.)*sin(p.y*555.)*smoothstep(6.,2.,dist);
+   float crease=texture2D(uNoise,uv*vec2(.68,.131)).r-.5;
+   rgb*=1.+(.039*stitch+.093*crease)*closeUp;
+   rgb+=vec3(.074,.078,.095)*pow(key,9.)*closeUp;
+  }
+ }
  else if(id==35)rgb=mix(vec3(.14,.26,.31),vec3(.96,.8,.57),.6+.25*night)*(.57+.43*step(.18,fract(uv.x*.72)));
  else if(id==36)rgb=c*(.65+.7*step(.45,fract(uv.y*.6+abs(uv.x-3.)*.26)));
  else if(id==38)rgb*=.36+.5*step(.4,fract(uv.y*6.));

@@ -12,15 +12,24 @@ import {promenade,Walker} from './promenade'
 import type {Game} from './game'
 import {queueAtStops} from './commuters'
 import {tourists} from './decks'
+import {guild,guildVisitors,ringRadius} from './guild'
+import type {Fighter} from './spar'
 
-const aqua=0x13747a,cream=0xf1e9cd,orange=0xff7825,ink=0x14242e,jeans=0x263140,sole=0xebdfc3,black=0x151522
+const sole=0xebdfc3,black=0x151522
+const jackets=[
+ [0x13747a,0xf1e9cd,0xff7825,0x14242e,0x263140],
+ [0x9d232c,0xed5126,0xffcf52,0x361418,0x302127],
+ [0x4d367d,0xf5d3ae,0xc856fb,0x423262,0x302747],
+ [0x242d39,0x364453,0xf8c262,0x683b15,0x181d24]
+]
 const skins=[0xd49167,0x85533c,0xa5613a,0xf1bc8d,0xbd7955,0xdc9e74]
 const outfits=[0xf16a29,0x478d95,0xdab54c,0x714f8b,0xd15162,0xe6d7c1,0x89a5da,0x42885d,0xc76d4b,0x405272,0xe6af32,0x54aaad]
 type Part='torso'|'head'|'thigh'|'shin'|'sleeve'|'arm'
 const parts:Part[]=['torso','head','thigh','shin','sleeve','arm']
 type BodyMeshes=Record<Part,T.BufferGeometry>
 function figure(lead:boolean,id=0):BodyMeshes{
- const skin=lead?0xe5a378:skins[id%skins.length],hair=(lead||id%3)?0x211d27:0x583726
+ const foe=lead&&id>0,[aqua,cream,orange,ink,jeans]=jackets[foe?id:0]
+ const skin=lead?[0xe5a378,0xb47757,0xf1b87b,0xcf8256][id]:skins[id%skins.length],hair=foe&&id===3?0xa59e90:(lead||id%3)?0x211d27:0x583726
  const jacket=lead?aqua:0xffffff,pants=lead?jeans:(id%2?0x313647:0x514d51)
  const g={} as BodyMeshes,n=lead?12:6,m=lead?7:4
  let b=new Batch()
@@ -52,12 +61,12 @@ function figure(lead:boolean,id=0):BodyMeshes{
  b=new Batch()
  b.oval(0,.104,-.016,.106,.139,.105,skin,S.skin,n,m)
  b.oval(0,.156,.013,.117,.113,.118,hair,S.cloth,n,m)
- if(lead||id%2){
+ if(lead?(!foe||id===2):id%2){
   b.oval(0,.084,.072,.136,.132,.082,hair,S.cloth,n,m)
   for(const s of [-1,1]){
    b.oval(s*.1,.091,.014,.045,.113,.093,hair,S.cloth,n,m)
    b.tube([s*.094,.144,.029],[s*.139,-.033,.04],.055,hair,S.cloth,7,.013)
-   if(lead){
+   if(lead&&!foe){
     b.oval(s*.095,.074,-.051,.016,.032,.016,skin,S.skin,8,5)
     b.ring([s*.109,.049,-.049],.016,.004,0xfbe1a4,S.chrome,9,true)
    }
@@ -68,29 +77,52 @@ function figure(lead:boolean,id=0):BodyMeshes{
   b.box(0,.056,-.101,.039,.005,.011,0x603325,S.skin)
   b.oval(0,.079,-.11,.012,.015,.015,skin,S.skin,6,4)
  }else{
-  for(let i=0;i<6;i++){
-   const dx=(i-2.5)*.035
-   b.tube([dx,.211,-.043],[dx-.028,.141+sin(i)*.016,-.112],.036,hair,S.cloth,7,.006)
+  for(let i=0;i<(foe&&id===3?0:9);i++){
+   const dx=(i-4)*.024
+   const tint=i%3===1?0x342938:hair
+   b.tube([dx,.209+.018*cos(i*.69),-.041],[dx-.019,.155+sin(i)*.013,-.115+dx*dx*2.7],.029,tint,S.cloth,8,.005)
   }
-  for(let i=0;i<8;i++){
+  for(let i=0;i<(!foe||id===2?8:0);i++){
    const dx=(i-3.5)*.031
    b.tube([dx,.108,.097],[dx+sin(i)*.027,-.021+.015*cos(i*3),.1],.033,hair,S.cloth,6,.008)
   }
   for(const s of [-1,1]){
-   const x=s*.043
-   b.oval(x,.106,-.109,.021,.007,.006,0xf3dcc4,S.skin,8,4)
-   b.oval(x,.106,-.115,.009,.008,.003,0x382425,S.eye,8,4)
-   b.beam([x-.022,.125,-.107],[x+.021,.129,-.103],.005,hair,S.cloth)
+   const x=s*.042
+   b.oval(x,.106,-.112,.0224,.009,.008,0xfff0d8,S.skin,10,5)
+   b.oval(x,.106,-.121,.0097,.009,.005,0x201621,S.eye,8,4)
+   b.oval(x-.002,.109,-.126,.0024,.0027,.0021,0xfff5d5,S.neon,6,3)
+   b.beam([s*.018,.124,-.121],[s*.056,.134,-.11],.007,hair,S.cloth)
+   b.beam([s*.056,.134,-.11],[s*.071,.126,-.097],.005,hair,S.cloth)
+   b.beam([s*.022,.112,-.121],[s*.062,.114,-.111],.003,black,S.cloth)
+   b.oval(s*.056,.078,-.092,.036,.026,.021,skin,S.skin,9,5)
+   b.oval(s*.101,.084,-.018,.019,.032,.017,skin,S.skin,9,6)
+   b.tube([s*.096,.133,-.032],[s*.097,.091,-.044],.018,hair,S.cloth,7,.006)
+   for(let j=0;j<5;j++){
+    const z=-.025+j*.031
+    b.tube([s*.081,.217,z],[s*(.112-.002*j),.128+.006*cos(j),z-.024],.026,hair,S.cloth,6,.008)
+   }
   }
-  b.oval(0,.083,-.114,.012,.016,.012,0xdd956b,S.skin,8,4)
-  b.oval(0,.045,-.1,.022,.005,.004,0xa94842,S.skin,8,4)
+  b.oval(0,.083,-.118,.014,.018,.017,skin,S.skin,10,5)
+  b.oval(0,.048,-.11,.023,.0052,.007,foe?0x843d32:0xa94842,S.skin,10,5)
+  if(foe){
+   b.cyl(0,.16,.004,.132,.046,orange,S.cloth,14,.128)
+   b.oval(.104,.152,.118,.036,.044,.043,orange,S.cloth,7,4)
+   if(id===3){
+    b.tube([0,.038,-.079],[0,-.04,-.114],.048,hair,S.cloth,8,.017)
+    for(const k of [-1,1])b.beam([0,.064,-.109],[k*.054,.035,-.112],.014,hair,S.cloth)
+   }else if(id===2)b.oval(0,.231,.098,.085,.087,.088,hair,S.cloth,10,5)
+  }
  }
  g.head=b.geometry()
  b=new Batch()
  b.tube([0,.019,0],[0,-.397,0],.095,pants,S.cloth,n,.071)
  if(lead){
   b.box(0,-.197,.014,.174,.173,.162,ink,S.cloth)
-  b.box(0,-.138,.022,.181,.04,.17,0x344454,S.cloth)
+  b.box(0,-.138,.022,.181,.04,.17,jeans,S.cloth)
+  for(const k of [-1,1]){
+   b.box(.089*k,-.172,.021,.006,.015,.092,orange,S.cloth)
+   b.box(.089*k,-.23,.021,.004,.064,.107,jeans,S.cloth)
+  }
   b.cyl(0,-.326,0,.086,.039,ink,S.cloth,10)
  }
  g.thigh=b.geometry()
@@ -117,6 +149,10 @@ function figure(lead:boolean,id=0):BodyMeshes{
   b.cyl(0,-.227,0,.047,.044,cream,S.cloth,n)
   b.cyl(0,-.204,0,.046,.018,orange,S.cloth,n)
   b.oval(.026,-.273,-.04,.02,.029,.017,black,S.cloth,7,4)
+  if(foe){
+   b.oval(0,-.286,0,.072,.081,.079,aqua,S.cloth,10,6)
+   b.cyl(0,-.242,0,.069,.022,orange,S.cloth,10)
+  }
  }
  g.arm=b.geometry()
  return g
@@ -163,6 +199,70 @@ function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,s
   child.updateMatrix();child.matrix.premultiply(joint.matrix);emit('arm',child.matrix)
  }
 }
+const order:Part[]=['torso','head','thigh','shin','sleeve','arm','thigh','shin','sleeve','arm']
+function rig(d:Display,id:number){
+ const shapes=figure(true,id)
+ return order.map(part=>{
+  const mesh=new T.Mesh(shapes[part],d.mat)
+  mesh.layers.set(PLAYER);mesh.matrixAutoUpdate=false
+  d.scene.add(mesh)
+  return mesh
+ })
+}
+function fightPose(actor:Fighter,meshes:T.Mesh[],scale:number,t:number,rest:number){
+ const a=actor,f=a.form,guard=a.guardPose,twist=f.palm?0:f.hand
+ const avoid=sin(Math.PI*clamp(a.dodge/.392)),reaction=a.retreat>0?clamp(a.reaction/.076):1
+ const hit=a.stagger*reaction,lose=a.hp===0?clamp(a.reaction/.165):0
+ const walk=clamp(a.speed/2),stride=sin(a.phase)*walk,breathe=sin(t*5.1)
+ const low=.091*avoid+.041*guard+.37*lose+.061*f.wind
+ const level=.784+.008*breathe+.017*abs(stride)-low
+ const yaw=twist*(f.extend*.594-f.wind*.53)
+ root.position.set(a.x,a.y,a.z);root.rotation.set(0,-a.yaw,0);root.scale.setScalar(scale);root.updateMatrix()
+ let i=0
+ const emit=(o:T.Object3D,parent:T.Object3D)=>{
+  o.updateMatrix();o.matrix.premultiply(parent.matrix)
+  const m=meshes[i++];m.visible=true;m.matrix.copy(o.matrix);m.matrixWorldNeedsUpdate=true
+ }
+ hip.position.set(.135*avoid*a.slip,level,.081*hit-.058*f.extend)
+ hip.rotation.set(-.138-.143*guard-.16*f.extend+.59*f.kick+.52*hit-.46*lose-.18*rest,yaw+.149,.047*breathe-.233*avoid*a.slip)
+ emit(hip,root)
+ joint.position.set(0,.538,-.034)
+ joint.rotation.set(.081+.279*hit-.229*lose,-yaw*.8-.11,.015*stride)
+ emit(joint,hip)
+ for(const s of [-1,1]){
+  const kicking=f.hand===s&&a.strike?.kind==='kick'
+  const kneeUp=kicking?f.wind:0,front=s===-1?1:-1
+  // Solve the two segments to keep the supporting foot on the floor while
+  // the torso twists, ducks and transfers weight into the striking side.
+  const ahead=front*(.202+.122*stride)+.058*guard
+  const down=level-.069-max(0,s*walk*cos(a.phase))*.086
+  const spread=.106+.082*guard+.093*avoid
+  let bend=-2*Math.acos(clamp(Math.hypot(ahead,down,spread)/.806))
+  let thigh=Math.atan2(ahead,down)-bend*.5
+  if(kicking){
+   thigh=lerp(thigh,1.84,kneeUp)
+   bend=lerp(bend,-1.92,kneeUp)
+   thigh=lerp(thigh,2.152,f.kick)
+   bend=lerp(bend,-.176,f.kick)
+  }
+  joint.position.set(s*.091,level,0)
+  joint.rotation.set(thigh,kicking?.125*s:0,s*lerp(spread/.733,-.098,kicking?f.kick:0))
+  emit(joint,root)
+  child.position.set(0,-.396,0);child.rotation.set(bend,0,0)
+  emit(child,joint)
+  const punching=!kicking&&(f.palm||s===f.hand)
+  const reach=punching?f.extend:0
+  const wind=punching?f.wind:0
+  const brace=guard*.53+.31*hit
+  joint.position.set(s*.206,.412,0)
+  const base=.956+.052*breathe+.114*front+brace
+  joint.rotation.set(lerp(base-.658*wind-.472*f.kick-.87*lose,2.072,reach),s*(.114+reach*.38),s*(.198+.38*wind+.46*f.kick+.45*hit-.257*reach))
+  emit(joint,hip)
+  child.position.set(0,-.272,0)
+  child.rotation.set(lerp(1.92+.31*guard-.48*hit-.76*lose,.091,reach),.01*s,-s*(.495-.35*reach))
+  emit(child,joint)
+ }
+}
 export class People{
  private bags:T.InstancedMesh
  private grip=new T.Vector3()
@@ -172,6 +272,7 @@ export class People{
  private cases:T.InstancedMesh
  private matrix=new T.Matrix4()
  private hero:T.Mesh[]=[]
+ private challengers:T.Mesh[][]=[]
  private groups:Record<Part,T.InstancedMesh>[]=[]
  private count=[0,0,0,0]
  private tint=new T.Color()
@@ -204,11 +305,7 @@ export class People{
   roll.box(0,.859,-.052,.176,.037,.026,0x5a5754)
   this.cases=new T.InstancedMesh(roll.geometry(),d.mat,passengerCount)
   this.cases.layers.set(SMALL);this.cases.frustumCulled=false;this.cases.count=0;d.scene.add(this.cases)
-  const hero=figure(true)
-  for(const part of ['torso','head','thigh','shin','sleeve','arm','thigh','shin','sleeve','arm'] as Part[]){
-   const o=new T.Mesh(hero[part],d.mat);o.layers.set(PLAYER);o.matrixAutoUpdate=false
-   this.hero.push(o);d.scene.add(o)
-  }
+  this.hero=rig(d,0)
   for(let i=0;i<4;i++){
    const g=figure(false,i),group={} as Record<Part,T.InstancedMesh>
    for(const part of parts){
@@ -222,10 +319,16 @@ export class People{
  }
  update(p:Driver,crowd:Pedestrian[],t:number,sport?:CourtSession,rain=0,game?:Game){
   for(const g of this.groups)for(const m of Object.values(g))m.count=0
-  const foot=p.mode==='foot',eye=this.d.camera.position
+  const foot=p.mode==='foot',eye=this.d.camera.position,duel=game?.duel
   const visible=foot&&!game?.ride&&!(game?.flight&&game.flight.time>0)&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
   for(const m of this.hero)m.visible=visible
-  if(visible){
+  for(const team of this.challengers)if(team)for(const mesh of team)mesh.visible=false
+  if(duel){
+   const team=this.challengers[duel.level]??=rig(this.d,duel.level+1)
+   const bow=sin(Math.PI*clamp((duel.intro-.5)/.981))
+   fightPose(duel.me,this.hero,1,t,bow)
+   fightPose(duel.foe,team,[1.044,.987,1.083][duel.level],t+.8,bow)
+  }else if(visible){
    let i=0
    pose(p.x,p.y,p.z,p.yaw,1,p.step,p.speed,p.air,t,(_,a)=>{
     const o=this.hero[i++];o.matrix.copy(a);o.matrixWorldNeedsUpdate=true
@@ -233,6 +336,21 @@ export class People{
   }
   this.count.fill(0)
   this.umbrellas.count=0
+  if(duel)for(let i=0;i<29;i++){
+   const a=i*TAU/29
+   const radius=ringRadius+1.36+.78*sin(i*8.319)
+   const x=guild.x+radius*cos(a),z=guild.z+radius*sin(a)
+   if(dist2({x,z},eye)<3.6)continue
+   const style=i%4,g=this.groups[style]
+   const wave=duel.outro>0?1:duel.impact?clamp(1.4-3*duel.impact.age-.085*(i%9)):0
+   this.tint.setRGB(...color(outfits[(i*7+2)%outfits.length]))
+   pose(x,.201+wave*.094*max(0,sin(t*18+i)),z,heading({x,z},guild),.92+i%4*.043,i,0,false,t+i,(name,m)=>{
+    const group=g[name],id=group.count++
+    group.setMatrixAt(id,m)
+    if(name==='torso'||name==='sleeve')group.setColorAt(id,this.tint)
+   },0,undefined,wave)
+   this.count[style]++
+  }
   if(sport)for(let i=0;i<12;i++){
    const side=i%2===0?1:-1,style=i%4,g=this.groups[style]
    const q={x:sport.court.x+side*(2.37+Math.floor(i/2)*1.162),z:sport.court.z-15.26+.291*sin(i*6.119)}
@@ -308,6 +426,7 @@ export class People{
   }
   for(const a of crowd)show(a)
   tourists(cam,range,t,show)
+  guildVisitors(cam,t,show)
   promenade(this.world,cam,range,t,show)
   if(game&&!game.online)queueAtStops(game,cam,range,show)
   this.bags.visible=!!this.bags.count

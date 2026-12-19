@@ -4297,6 +4297,49 @@ function festiveVolumes(buildings, put) {
   }
 }
 
+// src/guild.ts
+var guild = at(-435, -10);
+var gateCorners = [-65, 45];
+var stallPitch = 11.36;
+var bays = [-24, -16, -8, 8, 16, 24];
+var galleryLine = [-28, -21, -14, -7, 7, 14, 21, 28];
+function guildSolids() {
+  const result = [];
+  const put = (...box) => result.push(box);
+  put(0, -44, 63, 39, 14, 7.35);
+  put(0, -44, 53, 32, 22, 13);
+  put(0, -44, 42, 26, 29.4, 21.7);
+  put(0, -44, 32, 21, 38, 28.9);
+  put(0, -60.14, 51.2, 0.73, 8.8);
+  put(0, -53.2, 14.5, 5.47, 3.6);
+  for (const k of [-1, 1]) {
+    put(k * 25.33, -44, 0.83, 32.59, 9.5);
+    put(k * 42.86, -33.57, 0.83, 60.91, 5.6);
+    put(k * 42.86, 26.26, 0.83, 46.64, 5.6);
+    put(k * 42.86, 0, 1.89, 7.22, 6.8, 5.29);
+    put(k * 25.09, 49, 35.58, 0.83, 5.62);
+    put(k * 25.09, -64, 35.58, 0.83, 5.62);
+    put(k * 35.45, 0, 9.23, 63.65, 8.64, 5.49);
+    for (const z of galleryLine) for (const a of [32.3, 38.55]) put(k * a, z, 0.614, 0.614, 5.83);
+    for (const i of [-1, 1]) {
+      put(8.87 * k, 49 + 2.8 * i, 0.99, 0.99, 8.7);
+      put(3.84 * k, 49 + 2.8 * i, 0.92, 0.92, 8.7);
+      put(k * 35.5, i * 41.53, 9.78, 9.76, 15.28);
+    }
+    for (const x of bays) put(x, -44 + k * 13.4, 1.02, 1.02, 7.92);
+    for (const z of [-18, 18]) put(k * 19.36, z, 1.47, 1.47, 4.61);
+  }
+  put(0, 49, 24.7, 10.3, 13.1, 6.64);
+  return result;
+}
+function guildVolumes(put) {
+  for (const [x, z, w2, d, h2, c] of guildSolids()) put(x + guild.x, z + guild.z, w2, d, h2, c);
+  for (const z of gateCorners) {
+    for (const k of [-1, 1]) put(-520 + k * 11.542, z, 1.42, 1.42, 9.45);
+    put(-520, z, 25.64, 3.44, 11.45, 6.64);
+  }
+}
+
 // src/world.ts
 var X = [-900, -705, -520, -350, -175, 0, 200, 400, 610, 825, 1020];
 var Z = [-820, -635, -465, -290, -110, 90, 275, 465, 670, 855];
@@ -4569,6 +4612,7 @@ var World = class {
     airportVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     platformVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     festiveVolumes(this.buildings, (x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
+    guildVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
     for (const x of crosswalks) this.fixture(x, -465, 7.82, 62.5, 14.91, 8.44);
     this.building(875, -538, 20, 20, 64, "landmark");
     for (const stall of stalls) {
@@ -4576,7 +4620,7 @@ var World = class {
       this.building(q.x, q.z, side ? 4.5 : 8.74, side ? 8.74 : 4.5, 4.5, "landmark");
     }
     for (const i of [-3, -2, -1, 1, 2, 3]) {
-      this.building(-493.9, -10 + i * 9.63, 4.5, 8.74, 4.5, "landmark");
+      this.building(-493.9, -10 + i * stallPitch, 4.5, 8.74, 4.5, "landmark");
     }
   }
   near(p) {

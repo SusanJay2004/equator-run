@@ -14,6 +14,7 @@ export interface Profile{
  seaBest:number;seaWins:number;rescueBest:number;rescues:number
  concertBest:number;encores:number
  busBest:number;riders:number
+ sparBest:number;sparWins:number;parries:number
  glides:number[]
  top:number;distance:number;jump:number;passes:number;escapes:number;taxi:number;orders:number;drift:number;traps:number[];records:number[];ghosts:GhostFrame[][]
 }
@@ -24,7 +25,7 @@ export function cleanProfile():Profile{
   unlocked:[0],colors:cars.map(c=>c.color),tune:cars.map(()=>0),found:[],awards:[],pictures:readPictures(null),
   servings:foodRecords(),tasted:foodRecords(),vaults:0,quiet:0,yardBest:0,baskets:courtStats(),
   seaBest:0,seaWins:0,rescueBest:0,rescues:0,
-  concertBest:0,encores:0,busBest:0,riders:0,glides:glideRecord(),
+  concertBest:0,encores:0,busBest:0,riders:0,glides:glideRecord(),sparBest:0,sparWins:0,parries:0,
   top:0,distance:0,jump:0,passes:0,escapes:0,taxi:0,orders:0,drift:0,traps:[0,0,0,0,0,0],records:[0,0,0],ghosts:[[],[],[]]}
 }
 const number=(n:unknown,d=0,hi=1e9)=>typeof n==='number'&&Number.isFinite(n)?clamp(n,0,hi):d
@@ -53,6 +54,7 @@ export function readProfile(data:string):Profile{
  p.concertBest=Math.floor(number(obj.concertBest,0,10000));p.encores=Math.floor(number(obj.encores))
  p.busBest=Math.floor(number(obj.busBest,0,50));p.riders=Math.floor(number(obj.riders))
  p.glides=glideRecord(obj.glides)
+ p.sparBest=Math.floor(number(obj.sparBest,0,500000));p.sparWins=Math.floor(number(obj.sparWins));p.parries=Math.floor(number(obj.parries,0,999))
  p.found=tapes.filter(t=>obj.found?.includes?.(t.id)).map(t=>t.id)
  p.awards=challenges.map((_,i)=>i).filter(i=>obj.awards?.includes?.(i))
  p.traps=p.traps.map((_,i)=>number(obj.traps?.[i],0,500))

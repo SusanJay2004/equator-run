@@ -19,6 +19,7 @@ import {Dockside} from './dockside'
 import {Aerial} from './aerial'
 import {Greenery} from './greenery'
 import {BlockLoader} from './blockLoader'
+import {SparView} from './sparView'
 
 export class City{
  display:Display
@@ -27,6 +28,7 @@ export class City{
  actors:Actors
  people:People
  sport:CourtFX
+ spar:SparView
  yard:YardFX
  marine:Maritime
  flights:FlightTraffic
@@ -85,6 +87,7 @@ export class City{
   this.effects=new Effects(this.display,world)
   this.yard=new YardFX(this.display)
   this.sport=new CourtFX(this.display)
+  this.spar=new SparView(this.display)
   this.marine=new Maritime(this.display)
   this.flights=new FlightTraffic(this.display)
   this.lights=new ShowLights(this.display)
@@ -94,6 +97,7 @@ export class City{
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
   const hide=photo?false:this.cam.update(p,dt,light.time,snap)
   if(g?.basketball&&!photo)this.sport.camera(g.basketball)
+  this.spar.update(g?.duel,dt,!!g?.prefs.shake)
   if(g?.job?.rescue&&!photo)this.marine.camera(g)
   this.marine.update(g,photo)
   this.flights.update(light.time)
@@ -107,7 +111,7 @@ export class City{
   this.display.radio=g?.prefs.radio??1
   this.scenery.update(this.display.camera.position)
   const rivals=g?.job?.rivals
-  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride||!!g?.flight)
+  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride||!!g?.flight||!!g?.duel)
   this.people.update(p,t.people,light.time,g?.basketball,light.rain,g)
   this.yard.update(g)
   if(g)this.effects.update(g,photo?0:dt,photo,light.rain)

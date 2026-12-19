@@ -126,6 +126,19 @@ export class Soundscape{
   const t=this.ctx.currentTime+.006
   const arp=(notes:number[],d:number,v:number,type:Timbre='sine')=>notes.forEach((n,i)=>this.note(hz(n),t+i*d,.31,v,type))
   if(s==='click'){this.note(790,t,.075,.094,'sine',undefined,480)}
+  if(s==='gong'){
+   for(const f of [136,207,269,421,618,833])this.note(f,t,1.62,24/f,'sine',this.fx,f*.958,.023,true)
+   this.burst(t,.184,.38,3961)
+  }
+  if(s==='fist'||s==='foot'||s==='guard'){
+   const kick=s==='foot'
+   this.burst(t,.145,kick?.54:.36,s==='guard'?1712:938)
+   this.note(kick?132:189,t,kick?.26:.14,s==='guard'?.22:.45,'triangle',this.fx,48)
+  }
+  if(s==='parry'){this.burst(t,.186,.52,5207);arp([84,91,96],.035,.11)}
+  if(s==='cloth')this.burst(t,.173,.233,1123)
+  if(s==='chi'){this.burst(t,.342,.36,737);this.note(81,t,.516,.281,'sine',this.fx,483,.04,true)}
+  if(s==='cheer'){this.burst(t,1.09,.19,471);arp([67,72,76,79],.049,.13)}
   if(s.startsWith('tap')){
    const f=hz([74,76,78,81][Number(s[3])])
    this.note(f,t,.294,.185,'sine',this.live)

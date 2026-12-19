@@ -3,6 +3,7 @@ import {Scenery} from './roads'
 import {DETAIL,FINE,SMALL} from './render'
 import {abs,at,cos,offset,RNG,sin,TAU} from './math'
 import {stalls,counter,Stall} from './food'
+import {stallPitch} from './guild'
 
 const ink=0x182936,cream=0xf5ead3,gold=0xf9b44b,bulb=0xffd388,red=0xc6382e,teal=0x116955,brass=0xc99348
 const steel=0xb9c7ca,wood=0x714132
@@ -10,7 +11,7 @@ function dish(b:Batch,x:number,y:number,z:number,i:number,size:number,a=0){
  const u=i%3/3,v=1-Math.floor(i/3)*.5
  b.panel(x,y,z,size,size,a,cream,S.food,[u+.003,v-.496,u+.33,v-.004])
 }
-function lampion(b:Batch,x:number,y:number,z:number,c:Ink,s=1){
+export function lampion(b:Batch,x:number,y:number,z:number,c:Ink,s=1){
  b.cyl(x,y,z,.284*s,.42*s,c,S.neon,9,.29*s)
  b.cyl(x,y+.251*s,z,.272*s,.11*s,c,S.strip,9,.17*s)
  b.cyl(x,y-.246*s,z,.166*s,.087*s,gold,S.strip,8,.255*s)
@@ -144,10 +145,10 @@ export function markets(sc:Scenery){
   if(i===0){
    for(const k of [-3,-2,-1,1,2,3]){
     const a=(k+6)%6,j=stalls[a]
-    m.place(q.x,0,q.z+k*9.63,s.yaw,()=>kiosk(m,m,j,a))
-    sc.glow(at(s.x,s.z+k*9.63),12,0xffac60,.64)
-    mealTable(m,s.x-1.9,s.z+k*9.63,true,k%2?teal:red)
-    mealTable(m,s.x-1.9,s.z+k*9.63+3.96,false,k%2?red:teal)
+    m.place(q.x,0,q.z+k*stallPitch,s.yaw,()=>kiosk(m,m,j,a))
+    sc.glow(at(s.x,s.z+k*stallPitch),12,0xffac60,.64)
+    mealTable(m,s.x-1.9,s.z+k*stallPitch,true,k%2?teal:red)
+    mealTable(m,s.x-1.9,s.z+k*stallPitch+3.96*Math.sign(k),false,k%2?red:teal)
    }
    gate(b,-520,-65);gate(b,-520,45)
    for(let j=-4;j<=4;j++){

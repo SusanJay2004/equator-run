@@ -3,7 +3,7 @@ import type {UV} from './geometry'
 
 // Printed decals are drawn only once. Keep the carrier names and freight numbers
 // original. Every part occupies one four-to-one tile with a two-pixel safety inset.
-const rows=24
+const rows=26
 export const markUV=(id:number):UV=>{
  const u=(id%4)*.25,v=1-Math.floor(id/4)/rows
  return [u+.001,v-1/rows+.001,u+.249,v-.001]
@@ -151,6 +151,14 @@ export function marks(){
   label(name,256,45,65,456,'#fff6d5','Georgia')
   if(tamil)label(ta,135,95,35,214,'#fff1c7','Nirmala UI','600')
   label(sub,tamil?371:256,97,31,tamil?202:434,gold)
+ })
+ const guild=['瑞 声 会 馆','南 拳 擂 台','以 武 会 友','同 声 相 应','牛 车 水','舞 狮 堂','传 灯','南 洋']
+ const english=['RUI SHENG   /   GUILD HALL','SOUTHERN   BOXING','RESPECT   •   COURAGE','H A R M O N Y','C H I N A T O W N','L I O N   D A N C E','LANTERN    COURT','N A N Y A N G']
+ for(const [i,name] of guild.entries())tile(96+i,()=>{
+  box(i%2?'#8c1613':'#351514')
+  g.lineWidth=4;g.strokeStyle='#e7a148';g.strokeRect(8,8,496,112)
+  label(name,256,50,75,453,'#ffe192','KaiTi')
+  label(english[i],256,99,24,442,'#f4d497','Georgia')
  })
  const m=new T.CanvasTexture(c);m.anisotropy=4
  return m

@@ -30,14 +30,13 @@ export class Controls{
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(evt,()=>this.prevMouse=undefined)
   surface.addEventListener('contextmenu',e=>e.preventDefault())
   surface.addEventListener('wheel',e=>{e.preventDefault();this.zoom(e.deltaY)},{passive:false})
-  const buttons=document.getElementById('controls')!
-  buttons.addEventListener('pointerdown',e=>{
-   const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-key]')
+  for(const container of ['controls','sparBoard'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
+   const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-key],[data-spar]')
    if(!b)return
    e.preventDefault()
    b.setPointerCapture(e.pointerId)
    b.classList.add('held')
-   const key=b.dataset.key!
+   const key=b.dataset.key||b.dataset.spar!
    this.touch.set(e.pointerId,key)
    this.down(key)
   })
@@ -60,7 +59,7 @@ export class Controls{
   this.keys.clear();this.touch.clear();this.pressJump=false;this.prevMouse=undefined;this.steering=0
   document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))
  }
- pollPad(playing:boolean,concert=false){
+ pollPad(playing:boolean,concert=false,duel=false){
   try{this.pad=Array.from(navigator.getGamepads?.()||[]).find((g):g is Gamepad=>!!g)}catch{return}
   const pad=this.pad
   if(!pad)return
@@ -69,6 +68,9 @@ export class Controls{
     if(!playing){
      const k:Record<number,string>={0:'Enter',1:'Escape',9:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}
      if(k[i])this.hotkey(k[i])
+    }else if(duel){
+     const key:Record<number,string>={0:'Space',1:'KeyK',2:'KeyJ',3:'KeyE',4:'ShiftLeft',5:'ShiftRight',9:'Escape',13:'KeyR'}
+     if(key[i])this.hotkey(key[i])
     }else if(concert){
      const key:Record<number,string>={0:'KeyF',1:'KeyK',2:'KeyD',3:'KeyJ',4:'KeyD',5:'KeyK',9:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}
      if(key[i])this.hotkey(key[i])
@@ -97,6 +99,6 @@ export class Controls{
   city.cam.reverse=this.keys.has('KeyC')
   const jump=this.pressJump
   this.pressJump=false
-  return {gas,steer,lift,strafe,brake:!!space&&g.p.mode!=='heli',boost:shift,jump,view:city.cam.yaw}
+  return {gas:g.duel?clamp(gas-axis(1),-1,1):gas,steer,lift,strafe,brake:!!space&&g.p.mode!=='heli',boost:shift,jump,view:city.cam.yaw}
  }
 }
