@@ -5,6 +5,8 @@ import {abs,cos,clamp,dist2,heading,lerp,max,min,sin,TAU} from './math'
 import {Driver} from './vehicles'
 import {Pedestrian} from './traffic'
 import {Display,PLAYER,SMALL} from './render'
+import {luggage,passengerCount,visitor} from './passengers'
+import {hall} from './airfield'
 
 const aqua=0x13747a,cream=0xf1e9cd,orange=0xff7825,ink=0x14242e,jeans=0x263140,sole=0xebdfc3,black=0x151522
 const skins=[0xd49167,0x85533c,0xa5613a,0xf1bc8d,0xbd7955,0xdc9e74]
@@ -115,7 +117,7 @@ function figure(lead:boolean,id=0):BodyMeshes{
  return g
 }
 const root=new T.Object3D(),hip=new T.Object3D(),joint=new T.Object3D(),child=new T.Object3D()
-function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,emit:(part:Part,m:T.Matrix4)=>void,duck=0,sport?:CourtSession,cheer=0,umbrella=false){
+function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,emit:(part:Part,m:T.Matrix4)=>void,duck=0,sport?:CourtSession,cheer=0,umbrella=false,caseGrip=false){
  const run=clamp((speed-1.5)/4),move=clamp(speed/.85),amt=sin(phase)*move
  root.position.set(x,y,z);root.rotation.set(0,-yaw,0);root.scale.setScalar(height)
  root.updateMatrix()
@@ -140,16 +142,19 @@ function pose(x:number,y:number,z:number,yaw:number,height:number,phase:number,s
   }
   if(cheer){joint.rotation.x+=cheer*2.2;joint.rotation.z+=cheer*.55*s}
   if(umbrella&&s===1)joint.rotation.set(.652,0,.086)
+  if(caseGrip&&s===1)joint.rotation.set(-.482,0,.28)
   joint.updateMatrix();joint.matrix.premultiply(hip.matrix);emit('sleeve',joint.matrix)
   child.position.set(0,-.273,0);child.rotation.set(air?.76:.24+.87*run+.82*duck,.055*s,-.025*s)
   if(sport)child.rotation.x=.29+sport.animation*.587
   if(cheer)child.rotation.x=.11+cheer*.505
   if(umbrella&&s===1)child.rotation.x=1.879
+  if(caseGrip&&s===1)child.rotation.x=.082
   child.updateMatrix();child.matrix.premultiply(joint.matrix);emit('arm',child.matrix)
  }
 }
 export class People{
  private umbrellas:T.InstancedMesh
+ private cases:T.InstancedMesh
  private matrix=new T.Matrix4()
  private hero:T.Mesh[]=[]
  private groups:Record<Part,T.InstancedMesh>[]=[]
@@ -166,6 +171,17 @@ export class People{
   b.cyl(0,1.69,0,.015,1.283,0x777777,S.chrome,6)
   this.umbrellas=new T.InstancedMesh(b.geometry(),d.mat,192)
   this.umbrellas.layers.set(SMALL);this.umbrellas.frustumCulled=false;this.umbrellas.count=0;d.scene.add(this.umbrellas)
+  const roll=new Batch()
+  roll.box(0,.357,0,.359,.573,.246,0xffffff,S.cloth)
+  for(const s of [-1,1]){
+   roll.box(s*.072,.728,-.052,.017,.245,.014,0xd3dbdb,S.chrome)
+   roll.tube([s*.124,.054,0],[s*.163,.054,0],.054,0x494c58,S.rubber,6)
+   roll.box(0,.355,s*.126,.36,.025,.029,0x585858)
+   for(let i=-1;i<=1;i++)roll.box(i*.094,.37,s*.127,.021,.468,.018,0xcccccc,S.cloth)
+  }
+  roll.box(0,.859,-.052,.176,.037,.026,0x5a5754)
+  this.cases=new T.InstancedMesh(roll.geometry(),d.mat,passengerCount)
+  this.cases.layers.set(SMALL);this.cases.frustumCulled=false;this.cases.count=0;d.scene.add(this.cases)
   const hero=figure(true)
   for(const part of ['torso','head','thigh','shin','sleeve','arm','thigh','shin','sleeve','arm'] as Part[]){
    const o=new T.Mesh(hero[part],d.mat);o.layers.set(PLAYER);o.matrixAutoUpdate=false
@@ -184,9 +200,10 @@ export class People{
  }
  update(p:Driver,crowd:Pedestrian[],t:number,sport?:CourtSession,rain=0){
   for(const g of this.groups)for(const m of Object.values(g))m.count=0
-  const foot=p.mode==='foot'
-  for(const m of this.hero)m.visible=foot
-  if(foot){
+  const foot=p.mode==='foot',eye=this.d.camera.position
+  const visible=foot&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
+  for(const m of this.hero)m.visible=visible
+  if(visible){
    let i=0
    pose(p.x,p.y,p.z,p.yaw,1,p.step,p.speed,p.air,t,(_,a)=>{
     const o=this.hero[i++];o.matrix.copy(a);o.matrixWorldNeedsUpdate=true
@@ -207,6 +224,29 @@ export class People{
    this.count[style]++
   }
   const range=[62,91,127][this.d.quality],cam=this.d.camera.position
+  this.cases.count=0
+  if(dist2(hall,cam)<(range+118)**2)for(let i=0;i<passengerCount;i++){
+   const a=visitor(i,t)
+   if(dist2(a,cam)>range*range||dist2(a,cam)<2.61||dist2(a,p)<(foot?.5:4.66))continue
+   const style=i%4,g=this.groups[style]
+   this.tint.setRGB(...color(outfits[a.skin]))
+   pose(a.x,.178,a.z,a.yaw,a.size,a.step,a.speed,false,t+i,(name,m)=>{
+    const arr=g[name],id=arr.count++
+    arr.setMatrixAt(id,m)
+    if(name==='torso'||name==='sleeve')arr.setColorAt(id,this.tint)
+   },0,undefined,0,false,!!a.caseColor)
+   this.count[style]++
+   if(a.caseColor){
+    const q=luggage(a),id=this.cases.count++
+    this.matrix.makeRotationY(-a.yaw)
+    this.matrix.setPosition(q.x,.18,q.z)
+    this.cases.setMatrixAt(id,this.matrix)
+    this.cases.setColorAt(id,this.tint.setRGB(...color(a.caseColor)))
+   }
+  }
+  this.cases.visible=!!this.cases.count
+  this.cases.instanceMatrix.needsUpdate=true
+  if(this.cases.instanceColor)this.cases.instanceColor.needsUpdate=true
   for(const a of crowd){
    if(dist2(a,cam)>range*range||dist2(a,cam)<2.9||dist2(a,p)<(foot?.36:3.8))continue
    const style=a.skin%4,g=this.groups[style]

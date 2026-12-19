@@ -60,6 +60,7 @@ export class Display{
   this.color=rt(this.hdr,true);this.glow=rt(this.hdr);this.blur=rt(this.hdr)
   const u=this.uniforms={
    uTime:{value:0},uDay:{value:.5},uDusk:{value:1},uWet:{value:.45},uRain:{value:0},uFlash:{value:0},
+   uShow:{value:new T.Vector4()},
    uSun:{value:v3()},uLight:{value:v3()},uZenith:{value:v3()},uHorizon:{value:v3()},uFog:{value:1},
    uCar:{value:v3()},uHeading:{value:v3()},uDownwash:{value:0},uBrake:{value:0},uBoost:{value:0},uAlert:{value:0},uPaint:{value:tint(paint[0])},
    uAds:{value:loadPosters()},uClouds:{value:loadSky()},uSigns:{value:makeSigns()},uNoise:{value:noiseTexture()},uInside:{value:loadInteriors()},

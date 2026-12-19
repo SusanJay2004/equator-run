@@ -60,7 +60,7 @@ export class Controls{
   this.keys.clear();this.touch.clear();this.pressJump=false;this.prevMouse=undefined;this.steering=0
   document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))
  }
- pollPad(playing:boolean){
+ pollPad(playing:boolean,concert=false){
   try{this.pad=Array.from(navigator.getGamepads?.()||[]).find((g):g is Gamepad=>!!g)}catch{return}
   const pad=this.pad
   if(!pad)return
@@ -69,6 +69,9 @@ export class Controls{
     if(!playing){
      const k:Record<number,string>={0:'Enter',1:'Escape',9:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}
      if(k[i])this.hotkey(k[i])
+    }else if(concert){
+     const key:Record<number,string>={0:'KeyF',1:'KeyK',2:'KeyD',3:'KeyJ',4:'KeyD',5:'KeyK',9:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}
+     if(key[i])this.hotkey(key[i])
     }else{
      if(i===0)this.pressJump=true
      const k:Record<number,string>={1:'KeyF',2:'KeyE',4:'KeyV',5:'KeyN',8:'KeyM',9:'Escape',10:'KeyH',11:'KeyX',12:'KeyJ',13:'KeyR'}

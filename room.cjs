@@ -27,8 +27,8 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+var __commonJS = (cb, mod2) => function __require() {
+  return mod2 || (0, cb[__getOwnPropNames(cb)[0]])((mod2 = { exports: {} }).exports, mod2), mod2.exports;
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -38,13 +38,13 @@ var __copyProps = (to, from, except, desc) => {
   }
   return to;
 };
-var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+var __toESM = (mod2, isNodeMode, target) => (target = mod2 != null ? __create(__getProtoOf(mod2)) : {}, __copyProps(
   // If the importer is in node compatibility mode or this is not an ESM
   // file that has been converted to a CommonJS file using a Babel-
   // compatible transform (i.e. "__esModule" has not been set), then set
   // "default" to the CommonJS "module.exports" for node compatibility.
-  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
-  mod
+  isNodeMode || !mod2 || !mod2.__esModule ? __defProp(target, "default", { value: mod2, enumerable: true }) : target,
+  mod2
 ));
 
 // node_modules/ws/lib/constants.js
@@ -4057,6 +4057,45 @@ var stalls = [
 ];
 var counter = (a) => offset(a, a.yaw, -5.1);
 
+// src/airfield.ts
+var hall = at(712, -550);
+var hallPiers = Array.from({ length: 28 }, (_, i) => {
+  const a = (i + 0.5) * TAU / 28;
+  return { ...offset(hall, a, 60), yaw: a };
+});
+var hallShops = Array.from({ length: 22 }, (_, i) => {
+  const yaw = (i - 10.5) * TAU / 28 - Math.PI * 0.5;
+  return { ...offset(hall, yaw, 52.6), yaw };
+}).filter((p) => Math.abs(p.x - hall.x) > 7.1 && Math.abs(p.z - hall.z) > 7);
+var flowerBeds = Array.from({ length: 12 }, (_, i) => {
+  const a = (i + 0.5) * TAU / 12;
+  return { ...offset(hall, a, i % 2 ? 22 : 31), yaw: a };
+});
+var entrances = [at(790, -586), at(790, -514)];
+var jetStand = at(655, -699);
+function airportVolumes(put) {
+  for (let i = -8; i <= 8; i++) put(hall.x + i * 0.989, hall.z, 1, 2 * Math.sqrt(8.34 ** 2 - (i * 0.989) ** 2), 1.21);
+  put(hall.x, hall.z, 8, 8, 27);
+  put(hall.x, hall.z, 119, 119, 34, 22);
+  for (const p of hallPiers) put(p.x, p.z, 1.02, 1.02, 11.7);
+  for (const p of flowerBeds) put(p.x, p.z, 5.8, 5.8, 2.34);
+  for (const p of hallShops) {
+    for (let j = -1; j <= 1; j++) {
+      const q = offset(p, p.yaw, 0, j * 3.95);
+      put(q.x, q.z, 6.1, 6.1, 9.65);
+    }
+  }
+  for (const p of entrances) {
+    put(p.x, p.z, 28, 44, 13);
+    for (const z of [-14, 0, 14]) put(p.x + 17.8, p.z + z, 0.56, 0.56, 6.6);
+  }
+  put(jetStand.x, jetStand.z, 4.4, 31, 9.5);
+  put(jetStand.x, jetStand.z, 29, 5.4, 3);
+  put(874, -539, 19, 19, 66);
+  put(914, -585, 23, 48, 9);
+  put(872, -778, 45, 24, 11);
+}
+
 // src/world.ts
 var X = [-900, -705, -520, -350, -175, 0, 200, 400, 610, 825, 1020];
 var Z = [-820, -635, -465, -290, -110, 90, 275, 465, 670, 855];
@@ -4267,8 +4306,8 @@ var World = class {
     this.buildings.push(b);
     fillGrid(this.grid, x - w / 2 - 7, z - d / 2 - 7, x + w / 2 + 7, z + d / 2 + 7, b);
   }
-  fixture(x, z, w, d, h) {
-    const b = { x, z, w, d, h, style: "landmark", seed: 0, side: 0 };
+  fixture(x, z, w, d, h, clearance) {
+    const b = { x, z, w, d, h, style: "landmark", seed: 0, side: 0, clearance };
     fillGrid(this.grid, x - w / 2 - 7, z - d / 2 - 7, x + w / 2 + 7, z + d / 2 + 7, b);
   }
   constructor() {
@@ -4315,7 +4354,8 @@ var World = class {
     for (const p of supertrees) this.building(p.x, p.z, 8, 8, 39, "landmark");
     this.building(wheel.x, wheel.z, 58, 15, 12, "landmark");
     this.building(43, -48, 39, 34, 28, "landmark");
-    for (const z of [-550, -689, -760]) this.building(727, z, 96, 49, 18, "shed");
+    for (const z of [-689, -760]) this.building(727, z, 96, 49, 18, "shed");
+    airportVolumes((x, z, w, d, h, clearance) => this.fixture(x, z, w, d, h, clearance));
     this.building(875, -538, 20, 20, 64, "landmark");
     for (const stall of stalls) {
       const q = counter(stall), side = abs(cos(stall.yaw)) < 0.5;

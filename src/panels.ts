@@ -129,7 +129,8 @@ export class Panels{
    '<div class="raceGrid">'+g.courses.map((race,i)=>'<button class="raceCard r'+i+'" data-action="race-'+i+'"><small>'+race.title+'</small><strong>'+race.name+'</strong><p>'+race.description+'</p><div>'+icon('clock',15)+' '+fmtTime(race.par)+'　'+cash(race.reward)+'</div><b>'+(a.records[i]?'最佳 '+fmtTime(a.records[i]):'立即开赛')+' '+icon('next',16)+'</b></button>').join('')+'</div>'+
    section('全城委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>{
     const best=v.id==='yard'?a.yardBest:v.id==='sea'?a.seaBest:v.id==='rescue'?a.rescueBest:0
-    return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+(best?'　最佳 '+fmtTime(best):'')+'</b></div>'+icon('next',17)+'</button>'
+    const record=v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
+    return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
    }).join('')+'</div>'+
    section('组屋球场　'+courts.filter((s,i)=>a.baskets[i]>=s.goal).length+' / 3','SHOOTAROUND')+
    '<div class="courtGrid">'+courts.map((s,i)=>'<button class="hoopCard" data-action="hoop-'+i+'"><small>'+s.label+'　/　'+cash(s.reward)+'</small><strong>'+s.name+'</strong><span>目标 '+s.goal+' 分　·　最佳 '+a.baskets[i]+' 分</span></button>').join('')+'</div>'+

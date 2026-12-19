@@ -11,6 +11,8 @@ import {housing} from './estate'
 import {markets} from './market'
 import {cargo,logistics} from './port'
 import {stallNear} from './food'
+import {atrium} from './atrium'
+import {airport} from './airport'
 const white=0xe4ded3,black=0x1f2933,steel=0x697481,silver=0x9aa9b3,aqua=0x56e6ed,amber=0xffb263,red=0xfe3924,roof=0xb44932
 const stems=[0x5e4b3a,0x86735b,0x685345],leafColors=[0x529440,0x30724a,0x428550,0x395e3f,0x6f9a38,0x5d904c]
 const storefront=[0xc4ddc6,0xe0ab68,0xefc6cb,0xd4d0b3,0x7ad0c3,0xd5a562,0xe68d76,0xb8d8d3,0xeac682]
@@ -94,11 +96,12 @@ export function buildDistricts(world:World,sc:Scenery){
  }
  skyline(sc)
  markets(sc)
+ atrium(sc,vegetation)
  const port=new Batch()
  for(const z of [352,544,737])crane(port,-931,z)
  for(let i=0;i<9;i++)ship(port,-720+i*210,1157+130*sin(i*6.17),i*.53)
  ship(port,1320,18,.35);ship(port,-1327,-320,-2.8)
- airport(port)
+ airport(sc)
  sc.attach(port,0,2010,60,150)
  shoreline(world,sc)
  const walls=new Batch()
@@ -484,15 +487,6 @@ function ship(b:Batch,x:number,z:number,a:number){
   b.box(0,13,46,19,13,20,white,S.hdb)
   for(let i=0;i<6;i++)for(const s of [-1,1])b.box(s*5.5,10,-50+i*14,10.3,rng.range(4.4,9.2),13.5,rng.pick([roof,0x4a7076,white,0xba9144]))
  })
-}
-function airport(b:Batch){
- b.cyl(875,26,-538,7,52,white,0,12,5)
- b.cyl(875,54,-538,6,8,0x7a7f87,0,12,13)
- b.cyl(875,61,-538,13,6,0x445d70,S.glass,16,14)
- b.cyl(875,64,-538,14,.77,0xff835a,S.lamp,16)
- b.cyl(875,69,-538,.34,10,steel)
- b.cyl(875,74,-538,.56,1.8,red,S.red)
- for(let i=0;i<33;i++)for(const s of [-1,1])b.cyl(920+s*29,.45,-486-i*9.2,.24,.6,aqua,S.lamp,6)
 }
 function shoreline(world:World,sc:Scenery){
  const b=new Batch(),r=new RNG(165)

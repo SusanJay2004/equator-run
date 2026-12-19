@@ -27,7 +27,7 @@ export function carPosition(car:TrafficCar){
  return a
 }
 function sidewalk(b:Block,d:number){
- const w=b.w+6,h=b.d+6
+ const w=b.w+1.1,h=b.d+1.1
  let s=(d%(2*(w+h))+2*(w+h))%(2*(w+h))
  if(s<w)return {x:b.x-w*.5+s,z:b.z-h*.5,yaw:Math.PI*.5}
  if((s-=w)<h)return {x:b.x+w*.5,z:b.z-h*.5+s,yaw:Math.PI}
@@ -45,7 +45,7 @@ export class Traffic{
   for(const b of world.blocks){
    if(b.zone==='airport'||b.zone==='port')continue
    for(let i=0;i<(b.zone==='chinatown'||b.zone==='india'?16:8);i++){
-    const s=this.rng.range(0,(b.w+b.d+12)*2),a=sidewalk(b,s)
+    const s=this.rng.range(0,(b.w+b.d+2.2)*2),a=sidewalk(b,s)
     this.people.push({...a,y:.14,s,dir:this.rng.chance(.5)?1:-1,step:this.rng.range(0,6),speed:this.rng.range(.85,1.78),seed:this.rng.int(1e6),skin:this.rng.int(12),block:b,panic:0})
    }
   }

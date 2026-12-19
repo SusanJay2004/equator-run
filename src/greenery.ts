@@ -37,6 +37,8 @@ varying vec3 loc;
 void main(){
  vec4 leaf=texture2D(plants,tc);
  float d=distance(cameraPosition,loc);
+ if(d<1.05)discard;
+ if(d<2.71&&fract(dot(gl_FragCoord.xy,vec2(.7548777,.5698403)))>smoothstep(1.05,2.71,d))discard;
  if(leaf.a<.419-.17*smoothstep(41.,148.,d))discard;
  vec3 street=texture2D(uStreet,.5+loc.xz/2304.).rgb;
  vec3 c=leaf.rgb*(color+uFlash*.66+street*(1.-uDay)*.75);

@@ -173,10 +173,22 @@ export class ChaseCam{
    const slope=boat?0:clamp((this.w.ground(offset(p,a,3))-this.w.ground(offset(p,a,-3)))/6,-.09,.09)
    lookY=alt-.04+f*(p.air?p.pitch*.31:slope)
   }else{
-   const steps=walk?12:14
+   const steps=walk?14:19
    for(let i=1;i<=steps;i++){
-    const q=mix(p,pos,i/steps)
-    if(this.w.inside(q,.22,lerp(baseY,alt,i/steps))){
+    const f=i/steps,q=mix(p,pos,f)
+    let obstruction=0
+    for(const b of this.w.near(q)){
+     const y=lerp(baseY,alt,f)
+     if(y>b.h+.09||b.clearance&&y<b.clearance-.14)continue
+     if(abs(q.x-b.x)>b.w*.5+.22||abs(q.z-b.z)>b.d*.5+.22)continue
+     obstruction=max(obstruction,b.h+.23)
+    }
+    if(!obstruction)continue
+    // A top-down shoulder view clears low planters and railings without
+    // forcing the lens inside the avatar. Tall walls still shorten the boom.
+    const lift=baseY+(obstruction-baseY)/f
+    if(lift<p.y+(walk?5.54:7.21))alt=max(alt,lift)
+    else{
      const frac=max(.12,(i-.75)/steps);pos=mix(p,pos,frac);alt=lerp(baseY,alt,frac);break
     }
    }

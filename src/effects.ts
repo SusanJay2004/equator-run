@@ -9,6 +9,7 @@ import {Display,FX} from './render'
 import {place} from './actors'
 import {carShell} from './models'
 import {rafts,seaGates,seaWidth} from './strait'
+import {hall} from './airfield'
 
 class Sprites{
  geo=new T.BufferGeometry()
@@ -153,7 +154,9 @@ export class Effects{
   const p=g.p,t=g.t
   const darkness=1-this.d.uniforms.uDay.value*.86
   this.time=t
-  this.rain.visible=rain>.06
+  const camera=this.d.camera.position
+  const shelter=dist2(camera,hall)<59**2&&camera.y<24
+  this.rain.visible=rain>.06&&!shelter
   const shader=this.rain.material as T.ShaderMaterial
   shader.uniforms.time.value=t;shader.uniforms.weight.value=rain
   this.rain.geometry.setDrawRange(0,2*floor(2700*rain))

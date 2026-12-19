@@ -1,5 +1,6 @@
 import {abs,at,clamp,cos,dist,dist2,floor,heading,hypot,lerp,max,min,mix,offset,P,project,RNG,sin,smooth,TAU} from './math'
 import {counter,stalls} from './food'
+import {airportVolumes} from './airfield'
 export const X=[-900,-705,-520,-350,-175,0,200,400,610,825,1020]
 export const Z=[-820,-635,-465,-290,-110,90,275,465,670,855]
 export const BAY={left:-148,right:583,top:-83,bottom:438}
@@ -187,8 +188,8 @@ export class World{
   this.buildings.push(b)
   fillGrid(this.grid,x-w/2-7,z-d/2-7,x+w/2+7,z+d/2+7,b)
  }
- private fixture(x:number,z:number,w:number,d:number,h:number){
-  const b:Building={x,z,w,d,h,style:'landmark',seed:0,side:0}
+ private fixture(x:number,z:number,w:number,d:number,h:number,clearance?:number){
+  const b:Building={x,z,w,d,h,style:'landmark',seed:0,side:0,clearance}
   fillGrid(this.grid,x-w/2-7,z-d/2-7,x+w/2+7,z+d/2+7,b)
  }
  constructor(){
@@ -235,7 +236,8 @@ export class World{
   for(const p of supertrees)this.building(p.x,p.z,8,8,39,'landmark')
   this.building(wheel.x,wheel.z,58,15,12,'landmark')
   this.building(43,-48,39,34,28,'landmark')
-  for(const z of [-550,-689,-760])this.building(727,z,96,49,18,'shed')
+  for(const z of [-689,-760])this.building(727,z,96,49,18,'shed')
+  airportVolumes((x,z,w,d,h,clearance)=>this.fixture(x,z,w,d,h,clearance))
   this.building(875,-538,20,20,64,'landmark')
   for(const stall of stalls){
    const q=counter(stall),side=abs(cos(stall.yaw))<.5

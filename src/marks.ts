@@ -103,6 +103,24 @@ export function marks(){
  })
  tile(54,()=>{box('#56564e');label('COMMUNITY  •  COURT',256,70,61,497,'#ffda68')})
  tile(55,()=>{box('#1c3639');label('PLAYGROUND',256,70,71,469,'#fff4b9')})
+ tile(56,()=>{label('C H A N G I',256,52,96,495);label('樟  宜  空  港    /    S I N G A P O R E',256,109,31,478)})
+ tile(57,()=>{label('L U M E N',256,61,93,490,'#113d60','Georgia');label('S I N G A P O R E   •   E Q U A T O R',252,109,21,455,'#167e94')})
+ tile(58,()=>{box('#111d24');label('雨 林 瀑 布　→',254,44,58,467,'#fcbe44');label('RAIN   VORTEX     /     LEVEL  01',256,99,29,456)})
+ tile(59,()=>{box('#09403c');label('TAXI   •   德士',256,66,78,455,'#fffce6')})
+ tile(60,()=>{
+  box('#0a1923')
+  for(let j=0;j<5;j++){
+   const y=14+j*25
+   if(j%2)box('#133a46',0,y-12,512,24)
+   label(['19:42','20:05','20:20','20:36','21:05'][j],42,y,20,71,'#dbebee')
+   label(['PENANG','JAKARTA','HANOI','OSAKA','BANGKOK'][j],191,y,22,184)
+   label('LQ   '+(506+j*19),322,y,18,82,'#fac25b')
+   label(j>1?'ON  TIME':'BOARDING',445,y,18,119,j>1?'#7fe2df':'#ffd25c')
+  }
+ })
+ tile(61,()=>{box('#2c4144');label('B A G G A G E',256,48,73,476);label('行 李 领 取   /   TERMINAL  1',256,105,27,454,'#f4ca79')})
+ tile(62,()=>{box('#192831');box('#e9b322',0,0,93,128);label('1',46,70,98,69,'#192831');label('出 发   ↑',302,44,55,356,'#ffd589');label('D E P A R T U R E S',302,100,34,366)})
+ tile(63,()=>{label('E Q U A T O R',256,63,92,484)})
  const m=new T.CanvasTexture(c);m.anisotropy=4
  return m
 }

@@ -8,6 +8,19 @@
 #missionline{display:flex;gap:4px;width:100%;margin-top:9px}
 #missionline i{flex:1;height:3px;max-width:36px;background:#ffffff3b}
 #missionline i.lit{background:var(--gold)}
+#stage{position:fixed;inset:0;background:linear-gradient(#031a2bce,transparent 28%,transparent 63%,#000e1bb3);font-family:var(--font);touch-action:none}
+#stage canvas{width:100%;height:100%;position:absolute;inset:0}
+#stage small{display:block;color:#defff8;font-size:clamp(9px,1.46vh,14px);letter-spacing:.13em}
+.stageTitle,.stageProgress,.stageScore,#stagePause{position:absolute;top:var(--edge);text-shadow:0 2px 8px #0b1823}
+.stageTitle{left:var(--edge)}
+.stageTitle strong{font-size:clamp(17px,3.48vh,40px);font-weight:900;color:var(--paper);letter-spacing:.12em}
+.stageProgress{width:min(34vw,442px);left:50%;transform:translateX(-50%);text-align:center}
+.stageProgress div{height:4px;background:#cde4ee66;margin-bottom:12px}
+.stageProgress i{height:100%;display:block;background:linear-gradient(90deg,#3cfde0,#fff6ba);box-shadow:0 0 13px #7bfde2}
+.stageScore{right:calc(var(--edge) + 71px);text-align:right}
+.stageScore b{font:italic 800 clamp(25px,5.31vh,52px)/1 Drive,sans-serif;color:var(--gold)}
+#stagePause{right:var(--edge);border:1px solid #b8e6fb6b;border-radius:50%;background:#06202c99;color:white;width:44px;height:44px;z-index:2}
+@media(max-width:650px),(max-height:460px){.stageProgress{top:0;width:100vw}#stage .stageProgress small{display:none}.stageScore{right:calc(var(--edge) + 48px)}#stagePause{width:36px;height:36px}#stage .stageTitle small,#stage .stageScore small{font-size:9px;letter-spacing:.05em}}
 #topRight{top:var(--edge);right:var(--edge);text-align:right;display:flex;flex-direction:column;align-items:end;filter:drop-shadow(0 1px 4px #03141f96)}
 #worldInfo,#radio{display:flex;align-items:center;gap:8px;font-size:.92em;color:#fff}
 #worldInfo i{height:11px;width:1px;background:#fff7}

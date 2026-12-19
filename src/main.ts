@@ -14,6 +14,8 @@ import {abs,clamp,clock,cos,lerp,max,min,round,sin} from './math'
 import {Quality} from './render'
 import {icon} from './icons'
 import {Multiplayer} from './multiplayer'
+import {Scoreboard} from './performance'
+import {inputLane,laneKeys} from './concert'
 
 type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'
 type Dialog=Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'
@@ -36,6 +38,7 @@ class Application{
  g=new Game(this.world,this.initial||cleanProfile(),this.prefs)
  ui=new Panels(this.g,this.prefs)
  hud=new HUD(this.ui.map)
+ board=new Scoreboard(i=>this.hotkey('Key'+laneKeys[i]))
  audio=new Soundscape(this.prefs)
  controls:Controls
  city?:City
@@ -117,7 +120,7 @@ class Application{
  syncTouch(){
   this.touch=this.prefs.touch||matchMedia('(pointer:coarse)').matches
   document.body.classList.toggle('touching',this.touch)
-  show('controls',this.state==='play'&&this.touch)
+  show('controls',this.state==='play'&&this.touch&&!this.g.concert)
  }
  private persist(){
   if(!this.started)return
@@ -142,8 +145,9 @@ class Application{
   if(next==='garage')this.net.hide()
   if(old==='photo'||old==='garage')this.snap=true
   show('title',next==='title'||!this.started&&next==='menu'||!this.started&&next==='modal')
-  show('loading',next==='loading');show('hud',next==='play'&&this.prefs.hud)
-  show('controls',next==='play'&&this.touch);show('menu',next==='menu')
+  this.board.active(next==='play'&&!!this.g.concert)
+  show('loading',next==='loading');show('hud',next==='play'&&this.prefs.hud&&!this.g.concert)
+  show('controls',next==='play'&&this.touch&&!this.g.concert);show('menu',next==='menu')
   show('modal',next==='modal');show('garage',next==='garage')
   show('photo',next==='photo'&&!this.director?.hidden)
   el('city').style.cursor=next==='play'?'grab':next==='photo'||next==='garage'?'move':'auto'
@@ -383,6 +387,16 @@ class Application{
   const g=this.g
   if(k==='F2'){this.perf=!this.perf;show('perf',this.perf);return}
   if(k==='KeyB'){this.action('full');return}
+  if(this.state==='play'&&g.concert){
+   const lane=inputLane(k)
+   if(lane>=0){
+    g.tap(lane,(performance.now()-this.last)/1000+this.tick)
+    this.process();return
+   }
+   if(k==='KeyR'){g.reset();return}
+   if(k==='Escape'||k==='Tab')this.menu('jobs')
+   return
+  }
   if(k==='KeyK'){this.action('mute');return}
   if(this.state==='title'){
    if(['ArrowUp','KeyW','ArrowDown','KeyS'].includes(k)){this.ui.selectTitle(this.ui.selected+(['ArrowUp','KeyW'].includes(k)?-1:1));this.audio.cue('click')}
@@ -488,11 +502,15 @@ class Application{
   this.process()
   if(this.state!=='play')return
   const light=g.state
+  if(g.concert){light.hour=19.92;light.rain=0;light.wet=.65;light.flash=0}
   if(active){light.filter=2;light.boost=.47}
   this.net.draw(city.display,dt)
   this.ui.map.remote=this.net.remote
   city.draw(p,g.traffic,g.parked,light,dt,this.snap,false,g);this.snap=false
-  if(this.prefs.hud)this.hud.update(g,city,this.touch)
+  if(g.concert){
+   this.board.active(true);this.board.draw(g.concert)
+   show('hud',false);show('controls',false)
+  }else if(this.prefs.hud)this.hud.update(g,city,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
   const touchMode=g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode
   if(this.lastMode!==touchMode){this.lastMode=touchMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball,!!g.job?.rescue)}
@@ -522,7 +540,7 @@ class Application{
  }
  private frame=(now:number)=>{
   const dt=clamp((now-this.last)/1000,0,.092);this.last=now
-  this.controls.pollPad(this.state==='play')
+  this.controls.pollPad(this.state==='play',!!this.g.concert)
   if(this.started&&this.state!=='title'&&this.state!=='loading'){
    this.net.update(this.g,now,this.state==='play',()=>{
     this.hud.clearDialogue();this.ui.fromTitle=false;this.modal=undefined;this.switchState('play')
@@ -553,7 +571,7 @@ class Application{
    d.pitch=clamp(d.pitch+dt*(this.controls.get('ArrowDown')-this.controls.get('ArrowUp')),-.31,1.44)
    this.director.draw(this.g,dt)
   }
-  this.audio.update(this.g,this.state!=='play')
+  this.audio.update(this.g,this.state!=='play',this.city?.cam.yaw)
   requestAnimationFrame(this.frame)
  }
 }

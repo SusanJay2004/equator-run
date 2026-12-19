@@ -137,7 +137,7 @@ export class Driver implements Pose{
    const ground=water(this.x,this.z)?max(w.ground(this),3):w.ground(this)
    this.y=max(this.y,ground)
    this.x=clamp(this.x,-1540,1540);this.z=clamp(this.z,-1420,1420)
-   for(const b of w.near(this))if(abs(b.x-this.x)<b.w*.5+2&&abs(b.z-this.z)<b.d*.5+2&&this.y<b.h+.2){
+   for(const b of w.near(this))if(abs(b.x-this.x)<b.w*.5+2&&abs(b.z-this.z)<b.d*.5+2&&this.y<b.h+.2&&(!b.clearance||this.y+3.6>b.clearance)){
     if(this.y>b.h-1)this.y=b.h+.2
     else{this.x=prev.x;this.z=prev.z;this.hit(this.speed*.55);this.vx*=-.2;this.vz*=-.2}
    }

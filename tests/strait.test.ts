@@ -47,8 +47,8 @@ test('Boat sprint from launch to finish with rudder, throttle and brake, no tele
  assert.ok(trial.perfect>12)
  assert.ok(g.p.durability===100)
  assert.equal(g.result.pay,1950+trial.perfect*46)
- assert.deepEqual(g.profile.awards,[0]) // The first kilometre unlocks during this run.
- assert.equal(g.profile.money,money+g.result.pay+200)
+ assert.deepEqual(g.profile.awards,[0,14]) // First kilometre, then first win at the finish line.
+ assert.equal(g.profile.money,money+g.result.pay+400)
  assert.equal(readProfile(JSON.stringify(g.profile)).seaWins,1)
  for(let i=0;i<100;i++)g.update(neutral(),dt)
  assert.equal(g.profile.seaWins,1)
