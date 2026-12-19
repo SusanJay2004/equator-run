@@ -359,8 +359,8 @@ export class Soundscape{
   this.lastLaunch=show.t
  }
  private railway(game:Game,cameraYaw:number,t:number){
-  const p=game.p,seat=game.rail?.aboard
-  let nearest:Train|undefined=seat?game.rail?.train:undefined
+  const p=game.p,seat=game.rail?.aboard||!!game.relay
+  let nearest:Train|undefined=game.relay?.train??(seat?game.rail?.train:undefined)
   let distance=seat?0:94
   if(!seat&&min(Math.abs(p.z+290),Math.abs(p.z-670))<101)activeTrains(game.railTime,q=>{
    const d=hypot(max(0,Math.abs(q.x-p.x)-26),p.z-q.z,p.y-trackHeight)
@@ -401,9 +401,9 @@ export class Soundscape{
   this.motor.forEach((o,i)=>param(o.frequency,hz*[.504,1,1.019,2.014,3.005][i],t,.033))
   param(this.motorFilter.frequency,172+p.rpm*(p.bike?1250:630)+(p.boosting?418:0),t)
   param(this.hum.gain,on&&!p.bus?(.111+p.rpm*.128)*(p.bike?.78:1):0,t)
-  param(this.rotor.gain,p.mode==='heli'?.54+.48*sin(t*62):0,t,.009)
+  param(this.rotor.gain,(p.mode==='heli'?1:game.relay?smooth(56,69,game.relay.t):0)*(.54+.48*sin(t*62)),t,.009)
   const radius=hypot(dist(p,hall),p.y),atten=smooth(48,69,radius)
-  param(this.hiss.gain,game.rain*.12*(.23+.77*atten)+.004,t)
+  param(this.hiss.gain,game.relay?.focusing?.023:game.relay?.126:game.rain*.12*(.23+.77*atten)+.004,t)
   const pan=(n:StereoPannerNode,q:P)=>param(n.pan,.8*sin(heading(p,q)-cameraYaw),t,.09)
   const bus=game.ride?.bus||game.fleet.buses.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b)
   const aboard=!!game.ride||p.bus

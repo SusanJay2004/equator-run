@@ -5,6 +5,7 @@ import {activeTrains,coachGap,platformHeight,RailTrip,stations,trackHeight,Train
 import {carriage,screenGate} from './carriage'
 import {TrainPanel} from './trainPanel'
 import {Track} from './track'
+import {express,Relay} from './relay'
 import type {ChaseCam} from './actors'
 import type {Batch} from './geometry'
 
@@ -107,7 +108,7 @@ export class Railway{
   lens.fov=(view===0?77:view===1?74:view===2?78:58)+(lens.aspect<1?view===0?Math.min(32,15+(.94-lens.aspect)*31):13:0)
   lens.updateProjectionMatrix();lens.updateMatrixWorld()
  }
- update(time:number,a:RailTrip|null,cam:ChaseCam,photo:boolean){
+ update(time:number,a:RailTrip|null,cam:ChaseCam,photo:boolean,night?:Relay){
   if(a?.aboard&&!photo)this.camera(a,cam,time)
   const front=a?.aboard&&a.view===0&&!photo&&!cam.reverse
   if(front)this.panel??=new TrainPanel(this.d)
@@ -115,9 +116,16 @@ export class Railway{
   this.track.update()
   this.gaps.fill(0);this.used[0]=this.used[1]=0
   activeTrains(time,q=>{
+   if(night&&q.service.line)return
    if(q.stop!==-1)this.gaps[q.stop*2+(q.service.dir===1?0:1)]=q.door
    this.place(q,a?.service===q.service&&a.run===q.run)
   })
+  if(night){
+   for(const b of [false,true]){
+    const q=express(night.t,b)
+    if(q.x>-953)this.place(q,true)
+   }
+  }
   for(let l=0;l<2;l++)for(let i=this.used[l];i<this.units[l].length;i++)this.units[l][i].group.visible=false
   const eye=this.d.camera.position
   for(let i=0;i<2;i++){

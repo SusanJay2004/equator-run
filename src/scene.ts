@@ -23,6 +23,7 @@ import {SparView} from './sparView'
 import {StuntStage} from './stuntStage'
 import {JetStream} from './jetstream'
 import {Railway} from './railway'
+import {RelayView} from './relayView'
 import {LightLetters,bayClock} from './lightletters'
 
 export class City{
@@ -44,6 +45,7 @@ export class City{
  private exhibition?:StuntStage
  private jetstream:JetStream
  private railway:Railway
+ private relay?:RelayView
  private letters?:LightLetters
  effects:Effects
  private vegetation:Greenery
@@ -114,7 +116,11 @@ export class City{
   this.flights.update(light.time)
   this.lights.draw(g?.concert,photo)
   this.transit.update(g,this.cam,photo)
-  this.railway.update(g?.railTime??light.time,p.rail,this.cam,photo)
+  if(g?.relay){
+   this.relay??=new RelayView(this.display)
+   this.relay.update(g.relay,p,g.prefs.shake,photo)
+  }else if(this.relay)this.relay.group.visible=false
+  this.railway.update(g?.railTime??light.time,p.rail,this.cam,photo,g?.relay)
   this.aerial.update(g,this.cam,dt,photo)
   const clock=g?.bay?.t??bayClock(p,light.hour,light.time)
   if(clock>=0){
@@ -132,7 +138,7 @@ export class City{
   this.display.radio=g?.prefs.radio??1
   this.scenery.update(this.display.camera.position)
   const rivals=g?.job?.rivals
-  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard,photo&&!g,!!g?.job?.bike)
+  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike)
   this.people.update(p,t.people,light.time,g?.basketball,light.rain,g)
   this.yard.update(g)
   if(g)this.effects.update(g,photo?0:dt,photo,light.rain)

@@ -30,13 +30,13 @@ export class Controls{
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(evt,()=>this.prevMouse=undefined)
   surface.addEventListener('contextmenu',e=>e.preventDefault())
   surface.addEventListener('wheel',e=>{e.preventDefault();this.zoom(e.deltaY)},{passive:false})
-  for(const container of ['controls','sparBoard'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
-   const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-key],[data-spar]')
+  for(const container of ['controls','sparBoard','relayBoard'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
+   const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-key],[data-spar],[data-relay]')
    if(!b)return
    e.preventDefault()
    b.setPointerCapture(e.pointerId)
    b.classList.add('held')
-   const key=b.dataset.key||b.dataset.spar!
+   const key=b.dataset.key||b.dataset.relay||b.dataset.spar!
    this.touch.set(e.pointerId,key)
    this.down(key)
   })
@@ -99,6 +99,6 @@ export class Controls{
   city.cam.reverse=this.keys.has('KeyC')
   const jump=this.pressJump
   this.pressJump=false
-  return {gas:g.duel?clamp(gas-axis(1),-1,1):gas,steer,lift,strafe,brake:!!space&&g.p.mode!=='heli',boost:shift,jump,view:city.cam.yaw}
+  return {gas:g.duel||g.relay?clamp(gas-axis(1),-1,1):gas,steer,lift,strafe,brake:!!space&&g.p.mode!=='heli',boost:shift,jump,view:city.cam.yaw}
  }
 }

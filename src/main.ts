@@ -20,6 +20,7 @@ import {Scoreboard} from './performance'
 import {inputLane,laneKeys} from './concert'
 import {sparKeys} from './spar'
 import {SparHUD} from './sparHUD'
+import {RelayHUD} from './relayHUD'
 import {BayHUD,still} from './bayHUD'
 import {BayShow,bayKeys,decodeBay} from './bay'
 import {railViews} from './rail'
@@ -47,6 +48,7 @@ class Application{
  hud=new HUD(this.ui.map)
  board=new Scoreboard(i=>this.hotkey('Key'+laneKeys[i]))
  duelHUD=new SparHUD()
+ relayHUD=new RelayHUD()
  letter=decodeBay(location.hash)
  bayHUD=new BayHUD(s=>this.bayAction(s))
  audio=new Soundscape(this.prefs)
@@ -135,7 +137,7 @@ class Application{
  syncTouch(){
   this.touch=this.prefs.touch||matchMedia('(pointer:coarse)').matches
   document.body.classList.toggle('touching',this.touch)
-  show('controls',this.state==='play'&&this.touch&&!this.g.concert&&!this.g.duel&&!this.g.bay)
+  show('controls',this.state==='play'&&this.touch&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay)
  }
  private persist(){
   if(!this.started)return
@@ -166,7 +168,8 @@ class Application{
   this.board.active(next==='play'&&!!this.g.concert)
   this.duelHUD.active(next==='play'&&!!this.g.duel)
   this.bayHUD.active(next==='play'&&!!this.g.bay)
-  const freeHUD=next==='play'&&!this.g.concert&&!this.g.duel&&!this.g.bay
+  this.relayHUD.active(next==='play'&&!!this.g.relay)
+  const freeHUD=next==='play'&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay
   show('loading',next==='loading');show('hud',freeHUD&&this.prefs.hud)
   show('controls',freeHUD&&this.touch);show('menu',next==='menu')
   show('modal',next==='modal');show('garage',next==='garage')
@@ -465,6 +468,19 @@ class Application{
    if(id)this.bayAction(id)
    return
   }
+  if(this.state==='play'&&g.relay){
+   const r=g.relay
+   if(k==='KeyE')r.request()
+   if(k==='KeyJ'&&r.window>=0)g.sound(r.counter()?'pulse':'alert')
+   if(k==='KeyX'||k==='KeyF')r.crouch()
+   if(k==='Space')r.takeoff()
+   if(k==='KeyV')r.view=(r.view+1)%3
+   if(k==='KeyK')this.action('mute')
+   if(k==='KeyP')this.photo()
+   if(k==='KeyR')g.reset()
+   if(k==='Escape'||k==='Tab')this.menu('jobs')
+   return
+  }
   if(this.state==='play'&&g.duel){
    const action=sparKeys[k]
    if(action)g.duel.request(action)
@@ -605,11 +621,20 @@ class Application{
   if(g.concert){light.hour=19.92;light.rain=0;light.wet=.65;light.flash=0}
   if(g.duel){light.hour=18.805;light.rain=0;light.wet=.23;light.flash=0}
   if(g.bay){light.hour=21.33;light.rain=0;light.wet=.87;light.flash=0}
+  if(g.relay){
+   const r=g.relay
+   light.hour=18.832+Math.max(0,r.t)*.0028
+   light.rain=0;light.wet=.69;light.flash=0;light.damage=r.shake
+   light.boost=r.focusing?.19:0
+  }
   if(active){light.filter=2;light.boost=.47}
   this.net.draw(city.display,dt)
   this.ui.map.remote=this.net.remote
   city.draw(p,g.traffic,g.parked,light,dt,this.snap,false,g);this.snap=false
-  if(g.bay){
+  if(g.relay){
+   this.relayHUD.update(g.relay,this.touch)
+   show('hud',false);show('controls',false)
+  }else if(g.bay){
    this.bayHUD.update(g.bay)
    show('hud',false);show('controls',false)
   }else if(g.duel){
