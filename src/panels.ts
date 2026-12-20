@@ -14,6 +14,8 @@ import {Preferences} from './save'
 import {stationsFM} from './audio'
 import {glideRoutes} from './glide'
 import {views} from './postcards'
+import {sites} from './habitats'
+import {counts,nextSite} from './fieldwork'
 import {courts} from './hoops'
 import {stalls,Shift,shiftLength,orderTarget} from './food'
 import {collection} from './wardrobe'
@@ -55,7 +57,8 @@ export const howTo:[string,string[][]][]=[
  ['滨海来信',[['1–4','燃放并记录烟花'],['T','写寄语，预览第四幕'],['C','复制演出链接给朋友'],['← →','前后切幕'],['V','岸边 / 航拍 / 水面'],['Enter','暂停或继续'],['R','重播'],['H','隐藏按钮'],['P','保存无界面照片'],['Esc','返回栈道']]],
  ['双层巴士',[['M','选择「巴士」查看 12 站环线'],['Tab','乌节西上车 / 36 路当班'],['V','前排、侧窗、车外视角'],['E','乘客按铃，再按可取消'],['R','乘客返回上一站'],['E','司机停进黄框后开门'],['S','平稳制动，避免急刹']]],
  ['驾驶与步行',[['W S','油门 / 制动 / 倒车'],['A D','转向 / 左右移动'],['Shift','氮气加速 / 奔跑'],['Space','手刹 / 跳跃'],['F','上车或下车，低于 35 km/h'],['E','设施互动 / 上船 / 靠岸'],['R','道路复位 / 呼叫座驾'],['H','鸣笛'],['Z','短时回溯 · 自由驾驶'],['X','步行时切换潜行'],['W X','摩托起步抬前轮，腾空按 X 做特技'],['J','西港暗线 · 脉冲压制巡逻机']]],
- ['飞行与观察',[['Space','直升机爬升'],['X','直升机下降'],['Q E','直升机横移 / 步行转身'],['A D','直升机转向'],['F','低于 30 米在空地降落'],['拖动','环视 / 调整步行朝向'],['V','切换跟车、远景与驾驶视角'],['C','按住向后看'],['P','进入或退出拍照模式']]],
+ ['飞行与观察',[['Space','直升机爬升'],['X','直升机下降'],['Q E','直升机横移 / 步行转身'],['A D','直升机转向'],['F','低于 30 米在空地降落'],['拖动','环视 / 调整步行朝向'],['V','切换跟车、远景与驾驶视角'],['C','按住向后看'],['P','拍照模式 · F 调光圈']]],
+ ['岛上邻居',[['1 – 6','切换观察点'],['空格','拍照，自动保留高分'],['拖动','构图 · 也可用 WASD'],['Q E','变焦 · 鼠标滚轮'],['T','重置追焦和构图'],['X','定焦或跟焦'],['V','低机位 / 步道'],['F','调光圈'],['C','等到下个动作前'],['Shift','按住慢放'],['J','翻阅手记'],['P','导出照片'],['R','下一处观察点'],['Esc','收起相机，原地步行']]],
  ['城市服务',[['Esc','暂停 / 返回'],['M','地图 · 点击设置导航'],['Tab','任务电台 / 开始挑战'],['G','进入车库'],['N','切换车载电台'],['K','静音 / 恢复'],['B','全屏 / 退出全屏'],['F2','显示性能数据'],['1–5','切换暂停菜单页签']]]
 ]
 export class Panels{
@@ -99,6 +102,7 @@ export class Panels{
  gelam=false
  liner=false
  tide=false
+ wild=-1
  invite=''
  title(hasSave:boolean){
   const options:[string,string,string,Icon][]=[['story',hasSave?'继续故事':'开始故事',hasSave?'CONTINUE':'STORY','play'],['free','自由漫游','FREE ROAM','compass'],['challenges','街头挑战','CHALLENGES','flag']]
@@ -109,6 +113,7 @@ export class Panels{
   if(this.roof>=0)options.unshift(['rooftops',rooftopRoutes[this.roof].title,'ROOFTOPS','flag'])
   if(this.liner)options.unshift(['liner','登上潮汐号','TIDELINE','compass'])
   if(this.tide)options.unshift(['tide','潮汐行动','UNDERTOW','play'])
+  if(this.wild>=0)options.unshift(['wild','岛上邻居','WILD AT 1°N','camera'])
   if(this.gelam)options.unshift(['gelam','逛甘榜格南','KAMPONG GELAM','compass'])
   el('modes').innerHTML=options.map(([a,title,small,symbol],i)=>'<button type="button" class="mode" data-action="'+a+'" data-index="'+i+'">'+icon(symbol)+'<span>'+title+'</span><span class="titleCaption">'+small+'</span><span class="end">'+key('Enter')+icon('next')+'</span></button>').join('')
   this.selectTitle(0)
@@ -141,7 +146,7 @@ export class Panels{
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
   const filters=[['all','全部'],['race','计时赛'],['cab','来客'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场'],['spar','擂台'],['bay','演出'],['shop','洋服']]
-  filters.splice(3,0,['liner','邮轮'],['gelam','老街'],['roofs','屋脊'])
+  filters.splice(3,0,['wild','动物'],['liner','邮轮'],['gelam','老街'],['roofs','屋脊'])
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
@@ -153,6 +158,7 @@ export class Panels{
     (a?.kind==='hoops'?button('hoop-'+a.id,'参加投篮挑战','trophy','secondary',g.inRun):'')+
     (a?.kind==='bus'?'<p>36 路环线　·　12 个站<br>上层前排观景，E 按铃下车。</p>'+button('board-'+a.id,'在此站上车','play','primary',g.inRun):'')+
     (a?.kind==='lift'?'<p>'+(a.id?'步行探索七棵超级树':'在 181 米的高空游泳')+'，按 R 下楼。</p>'+button('lift-'+a.id,'直达观景台','play','primary',g.inRun):'')+
+    (a?.kind==='wild'?'<p>'+sites[a.id].hint+'</p>'+button('watch-'+a.id,'前往拍摄','camera','primary',g.online):'')+
     (a?.kind==='gallery'?button('gallery','去看我的摄影展','camera','primary',g.inRun):'')+
     (a?.kind==='metro'?'<p>'+stations[a.id].code+'　'+railNames[stations[a.id].line]+'<br>'+stations[a.id].english+'</p>'+this.platforms(a.id):'')+
     (g.rail?button('street','地铁出站','back','secondary'):'')+
@@ -193,8 +199,8 @@ export class Panels{
   const g=this.g,a=g.profile
   const c=g.chapter,job=g.job
   const dial=(id:string)=>'<div class="dial" id="dial'+id+'"></div>'
-  const channels=['主线','竞速','委托','来客','滑翔','观光','街球','夜市','屋脊','邮轮']
-  return '<nav id="dispatchBar">'+[0,1,2,9,8,3,4,5,6,7].map(i=>button('dispatch-'+i,channels[i],undefined,'jumpJob')).join('')+'</nav>'+
+  const channels=['主线','竞速','委托','来客','滑翔','观光','街球','夜市','屋脊','邮轮','动物']
+  return '<nav id="dispatchBar">'+[0,1,2,10,9,8,3,4,5,6,7].map(i=>button('dispatch-'+i,channels[i],undefined,'jumpJob')).join('')+'</nav>'+
    '<div class="jobsLeft">'+dial('0')+section('任务电台','DISPATCH')+
    '<article class="storyCard"><div class="storyHead"><div class="portrait" style="background-position:'+portrait(c?.stages[a.stage]?.voice[0]??2)+'"></div><div><small>'+(c?'CHAPTER '+pad(g.storyIndex)+'　/　08':'EPILOGUE')+'</small><h3>'+(c?.name||finales[a.ending]?.name||'日出之后')+'</h3></div></div>'+
    '<p>'+(c?.summary||'故事已完结。重玩会从第一章开始，并保留车库、收集品和个人纪录。')+'</p>'+
@@ -213,6 +219,10 @@ export class Panels{
     const record=v.id==='relay'&&a.relayBest?'　最佳 '+a.relayBest+' 分':v.id==='bike'&&a.bikeBest?'　最佳 '+a.bikeBest+' 分':v.id==='spar'&&a.sparBest?'　最佳 '+a.sparBest+' 分':v.id==='bus'&&a.busBest?'　★ '+(a.busBest/10).toFixed(1):v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
     return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car','trophy','speed','star','bolt'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
    }).join('')+'</div>'+
+   dial('10')+section('岛上邻居　'+counts(a.fieldbook)+' / 12','WILD AT 1°N')+
+   '<button class="wildMast" data-action="watch-'+nextSite(a.fieldbook)+'"'+(g.online?' disabled':'')+'><span>岛上邻居<small>WILD AT 1°N</small><b>开始拍摄　›</b></span></button>'+
+   '<div class="wildSites">'+sites.map(s=>button('watch-'+s.id,s.name+'　'+(Number(!!a.fieldbook[s.id*2])+Number(!!a.fieldbook[s.id*2+1]))+'/2',undefined,'secondary',g.online)).join('')+'</div>'+
+   '<p class="fine">六个观察点，十二个瞬间。取景框变绿，按空格拍照。按 J 看手记，收齐另得 S$ 1,250。</p>'+
    dial('9')+section('潮汐号','TIDELINE')+
    '<button class="undertow" data-action="undertow"'+(g.online?' disabled':'')+'><i></i><span><small>UNDERTOW　/　午夜行动</small><strong>潮汐行动</strong><em>夺回母盘　·　四个结局　'+a.tideBest.filter(Boolean).length+' / 4</em></span>'+icon('play',34)+'</button>'+
    '<div class="tideCard"><i></i><div><small>南岸码头　/　航次 01</small><h3>玻璃舞厅的六张黑胶</h3>'+
@@ -256,6 +266,8 @@ export class Panels{
   const g=this.g,a=g.profile
   return '<div class="statStrip">'+[[meters(a.distance),'总里程'],[a.top+' km/h','最高车速'],[round(a.jump)+' m','最远飞跃'],[String(a.escapes),'摆脱追捕'],[String(a.drift),'漂移纪录'],[Math.floor(a.time/60)+' min','在线时长']].map(([value,k])=>'<div><small>'+k+'</small><b>'+value+'</b></div>').join('')+'</div>'+
    albumArt(hasMaster(g))+mixerPanel(a.roofCards)+
+   section('岛上邻居　'+counts(a.fieldbook)+' / 12','FIELD JOURNAL')+
+   '<div class="models">'+button('fieldbook','翻阅动物手记','camera','secondary',g.online)+button('fieldprint','导出摄影集','save','secondary',!counts(a.fieldbook))+'</div>'+
    section('城市明信片　'+a.pictures.filter(Boolean).length+' / '+views.length,'POSTCARDS')+
    '<div class="models">'+button('gallery','参观莲花影廊','camera','secondary',g.inRun)+button('poster','导出明信片合集','save','secondary',!a.pictures.some(Boolean))+'</div>'+
    '<div class="album">'+views.map((v,i)=>'<button data-action="view-'+i+'" class="postcard">'+(a.pictures[i]?'<img alt="'+v.name+'" src="'+a.pictures[i]+'">':icon('camera',25))+'<span><b>'+pad(i+1)+'　'+v.name+'</b><small>'+v.subtitle+'</small></span></button>').join('')+'</div>'+

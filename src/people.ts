@@ -303,7 +303,7 @@ export class People{
   const cast=this.cast
   cast.begin(t);this.props.begin()
   const foot=p.mode==='foot',eye=this.d.camera.position,duel=game?.duel
-  const visible=foot&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
+  const visible=foot&&!game?.wild&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
   const kit=game?.fitting?.kit??game?.profile.kit??0
   const greeting=game?.canWave&&!game.fitting?game.t-game.greeting:100
   const cab=game?.cab
@@ -409,6 +409,7 @@ export class People{
   if(this.cases.instanceColor)this.cases.instanceColor.needsUpdate=true
   this.bags.count=0
   const show=(a:Walker)=>{
+   if(game?.wild&&(dist2(a,cam)<dist2(game.wild.site.at,cam)+2.72||dist2(a,game.wild.site.at)<1.423))return
    if(cab?.locked&&dist2(p,a)<6.4**2)return
    if(abs(a.y-cam.y)>range||dist2(a,cam)>range*range||dist2(a,cam)<(a.sit||a.grip?.255:.636)||abs(a.y-p.y)<2&&dist2(a,p)<(foot?.317:3.8)||hidden(a,a.y))return
    const depth=dist2(a,cam)+(a.y-cam.y)**2

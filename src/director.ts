@@ -16,6 +16,7 @@ export const filters=['原色','暖胶片','蓝调','黑白','霓虹']
 export class Director{
  angle=0;pitch=.15;distance=8;lookY=.84;fov=55;filter=0;hour=18.42;weather=0;hidden=false
  viewId=-1;framed=false
+ aperture=0
  private savedUntil=0
  private forward=new T.Vector3()
  private rot=0
@@ -29,7 +30,7 @@ export class Director{
   const cam=this.city.cam
   this.angle=cam.yaw;this.pitch=.18;this.hour=g.hour;this.weather=0;this.filter=0;this.hidden=false
   this.distance=g.p.mode==='foot'?4:g.p.mode==='heli'?17:8.3;this.lookY=g.p.mode==='foot'?1.07:.85;this.fov=52
-  this.viewId=viewNear(g.p);this.savedUntil=0
+  this.viewId=viewNear(g.p);this.savedUntil=0;this.aperture=0
   if(this.viewId>=0&&(g.p.y<25||g.p.deck))this.focus(g)
   this.info()
  }
@@ -48,6 +49,7 @@ export class Director{
    '<div class="photoBar">'+roundBtn('photoBack','back','返回游戏')+button('filter',filters[this.filter],'settings','simple')+
    '<span id="photoTime">'+clock(this.hour)+'</span><input type="range" min="0" max="1439" value="'+Math.floor(this.hour*60)+'" data-setting="photoHour" aria-label="拍摄时间">'+
    button('sky',['当前天气','晴朗','雨后','暴雨'][this.weather],this.weather>1?'rain':'sun','simple')+
+   button('iris',['全景深','ƒ / 5.6','ƒ / 2.8','ƒ / 1.4'][this.aperture]+'　F','camera','simple')+
    roundBtn('near','plus','拉近镜头')+roundBtn('far','minus','拉远镜头')+button('snap','保存照片','camera','primary')+'</div>'
  }
  zoom(delta:number){this.distance=clamp(this.distance*Math.exp(delta*.0012),1.4,164)}
@@ -62,6 +64,11 @@ export class Director{
  draw(g:Game,dt:number){
   this.orient(g.p,this.distance,this.angle,this.pitch,this.lookY,this.fov)
   const s=g.state;s.hour=this.hour;s.filter=this.filter;s.damage=0;s.boost=0
+  if(this.aperture){
+   const pos=this.city.display.camera.position
+   s.focal=Math.hypot(dist(pos,g.p),pos.y-g.p.y-this.lookY)
+   s.aperture=[0,.321,.675,1.159][this.aperture]
+  }
   if(this.weather){s.wet=[g.wet,.06,.91,1][this.weather];s.rain=this.weather===3?.93:0}
   this.city.draw(g.p,g.traffic,g.parked,s,dt,false,true,g)
   if(this.viewId>=0){

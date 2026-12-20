@@ -695,6 +695,16 @@ void main(){
   float stripe=.57+.37*cos(13.*r.y+3.*r.x)+.076*sin(73.*r.y);
   float gilt=.72*ref+.55*stripe+.284+.32*fres+night*.18;
   rgb=c*(gilt+light*.242)+vec3(1.,.811,.419)*(.16*pow(stripe,7.)+2.37*spec);
+ }else if(id==91){
+  vec2 q=vWorld.xz+vec2(.82,.59)*vWorld.y;
+  vec3 grit=texture2D(uNoise,q*.862).rgb;
+  float crust=texture2D(uNoise,q*.143+grit.bb*.011).g;
+  float growth=smoothstep(.543,.773,crust*.76+grit.g*.24);
+  float band=1.-smoothstep(-1.711,-1.41,h);
+  vec3 stone=c*(.81+(grit.b-.5)*.38+crust*.44);
+  stone=mix(stone,vec3(.277,.318,.129)*(grit.g+.4),growth*.84);
+  rgb=stone*(light*.808+.137)*(1.-.36*band);
+  rgb+=env(r)*(.024+.083*band+.085*fres)+vec3(.175,.153,.124)*spec;
  }else if(id==90){
   float edge=.5+.5*cos((vWorld.x+vWorld.z)*51.);
   float groove=mix(.62+.38*edge,.85,smoothstep(7.,33.,dist));
@@ -799,6 +809,13 @@ uniform float threshold;
 varying vec2 vUv;
 vec3 get(vec2 v){vec3 c=texture2D(source,v).rgb;return c*smoothstep(threshold-.16,threshold+.21,max(max(c.r,c.g),c.b));}
 void main(){
+ if(threshold< -2.){
+  vec2 diagonal=vec2(-stride.x,stride.y);
+  vec3 avg=texture2D(source,vUv).rgb+texture2D(source,vUv+stride).rgb+texture2D(source,vUv-stride).rgb;
+  avg+=texture2D(source,vUv+diagonal).rgb+texture2D(source,vUv-diagonal).rgb;
+  gl_FragColor=vec4(.2*avg,1.);
+  return;
+ }
  vec3 a=get(vUv)*.22;
  a+=(get(vUv+stride*1.38)+get(vUv-stride*1.38))*.25;
  a+=(get(vUv+stride*3.23)+get(vUv-stride*3.23))*.11;
@@ -806,7 +823,8 @@ void main(){
  gl_FragColor=vec4(a,1.);
 }`
 export const postFragment=`
-uniform sampler2D source,bloom,zMap;
+uniform sampler2D source,bloom,zMap,wide;
+uniform vec2 optics;
 uniform vec4 lens;
 uniform float quality,aoAmount;
 uniform vec2 resolution;
@@ -868,10 +886,43 @@ vec3 aa(vec2 uv){
  if(val<lo||val>hi||abs(val-a)>.58*diff)smoothColor=soft;
  return mix(mix(c,smoothColor,.897),mean,.465*blend);
 }
+// Photographic defocus, in image-height units. A disc integrates radiance
+// only from surfaces whose own circle of confusion can reach this pixel.
+float defocus(float invZ){
+ float coc=abs(1.-optics.x*invZ);
+ return min(.021,.022*optics.y*max(0.,coc-.076));
+}
+vec3 aperture(vec2 pt,vec3 center){
+ float invZ=mix(lens.z,lens.w,textureLod(zMap,pt,0.).r);
+ float rad=defocus(invZ);
+ if(rad*resolution.y<.48)return center;
+ float phase=random(floor(gl_FragCoord.xy))*.583;
+ vec2 dir=vec2(cos(phase),sin(phase));
+ vec2 size=vec2(rad*resolution.y/resolution.x,rad);
+ bool diffuse=rad*resolution.y>6.;
+ int count=quality>1.5?36:(quality>.5?24:12);
+ vec3 sum=center;
+ float taps=1.;
+ for(int i=0;i<36;i++){
+  if(i>=count)break;
+  float k=sqrt((float(i)+.612)/float(count));
+  vec2 addr=pt+dir*size*k;
+  float z=mix(lens.z,lens.w,textureLod(zMap,addr,0.).r);
+  float blur=defocus(z);
+  float accept=smoothstep(.62,1.085,blur/max(.000001,k*rad));
+  vec3 col=diffuse?textureLod(wide,addr,0.).rgb:textureLod(source,addr,0.).rgb;
+  // Weight small bright highlights as light rather than painted colour.
+  float f=accept*(.82+1.14*smoothstep(.62,1.17,luma(col)));
+  sum+=col*f;taps+=f;
+  dir=vec2(-.73737*dir.x-.67549*dir.y,.67549*dir.x-.73737*dir.y);
+ }
+ return mix(center,sum/taps,smoothstep(.48,1.97,rad*resolution.y));
+}
 void main(){
  vec2 q=vUv-.5;float r=dot(q,q);
  vec3 c=aa(vUv);
  if(aoAmount>.001)c*=1.-aoAmount*contact(vUv);
+ if(optics.x>0.&&optics.y>0.)c=aperture(vUv,c);
  if(speed>.03){
   vec2 a=q*speed*r*.036;
   c=mix(c,(texture2D(source,vUv-a).rgb+texture2D(source,vUv-a*2.).rgb+texture2D(source,vUv-a*3.).rgb)/3.,min(.57,r*speed*1.9));

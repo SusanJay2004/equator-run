@@ -76,7 +76,7 @@ export class Controls{
   this.keys.clear();this.touch.clear();this.pressJump=false;this.prevMouse=undefined;this.steering=0
   document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))
  }
- pollPad(playing:boolean,concert=false,duel=false,tide?:Phase){
+ pollPad(playing:boolean,concert=false,duel=false,tide?:Phase,wild=false){
   try{this.pad=Array.from(navigator.getGamepads?.()||[]).find((g):g is Gamepad=>!!g)}catch{return}
   const pad=this.pad
   if(!pad)return
@@ -85,6 +85,9 @@ export class Controls{
     if(!playing){
      const k:Record<number,string>={0:'Enter',1:'Escape',9:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}
      if(k[i])this.hotkey(k[i])
+    }else if(wild){
+     const key:Record<number,string>={0:'Space',1:'Escape',2:'KeyJ',4:'KeyV',5:'KeyR',8:'KeyF',9:'Tab',10:'KeyT',11:'KeyX',12:'KeyC',13:'KeyP',14:'ArrowLeft',15:'ArrowRight'}
+     if(key[i])this.hotkey(key[i])
     }else if(tide){
      const key=tideButton(tide,i)
      if(key==='Space'&&tide!=='fight'&&tide!=='chase')this.pressJump=true
@@ -115,6 +118,7 @@ export class Controls{
   const touchE=Array.from(this.touch.values()).includes('KeyE')
   const lift=space-max(ctrl,touchE&&g.p.mode==='heli'?1:0)
   const strafe=(touchE||g.stealth?.copying?0:this.get('KeyE'))-this.get('KeyQ')
+  if(g.wild)return {...neutral(),steer,gas:clamp(this.get('KeyW')-this.get('KeyS')-axis(1),-1,1),strafe:clamp(strafe+button(7)-button(6),-1,1),boost:shift}
   if(g.p.mode==='foot'&&(g.tide?!g.tide.locksCamera&&g.tide.phase!=='fight'&&strafe<0:!g.roofs||strafe<0))city.cam.yaw+=strafe*dt*2.52
   if(abs(axis(2))>.05||abs(axis(3))>.05)city.cam.orbit(axis(2)*680*dt,axis(3)*470*dt)
   city.cam.reverse=this.keys.has('KeyC')

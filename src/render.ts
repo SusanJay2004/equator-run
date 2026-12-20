@@ -15,7 +15,7 @@ import {decodeFinish,pinstripe} from './finish'
 
 export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5,DETAIL=6,FINE=7,REFLECT=8,SHADE=9,PASSERS=10,COACH=11
 export const SUN_ONLY=12
-export type Lighting={time:number;hour:number;rain:number;wet:number;flash:number;damage:number;alert:number;boost:number;braking:number;filter:number}
+export type Lighting={time:number;hour:number;rain:number;wet:number;flash:number;damage:number;alert:number;boost:number;braking:number;filter:number;focal?:number;aperture?:number}
 export type Quality=0|1|2
 const v3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 const tint=(c:number|string)=>new T.Vector3(...color(c))
@@ -99,8 +99,8 @@ export class Display{
   this.enamel=new Enamel(this)
   this.sky=new T.Mesh(new T.SphereGeometry(8,28,16),new T.ShaderMaterial({vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,depthTest:true,uniforms:u}))
   this.sky.frustumCulled=false;this.sky.renderOrder=100;this.sky.layers.set(SKY);this.scene.add(this.sky)
-  this.output=full(postFragment,{source:{value:this.color.texture},bloom:{value:this.glow.texture},resolution:{value:this.screenSize},
-   zMap:{value:this.color.depthTexture},lens:{value:new T.Vector4()},aoAmount:{value:0},quality:{value:1},
+  this.output=full(postFragment,{source:{value:this.color.texture},bloom:{value:this.glow.texture},wide:{value:this.blur.texture},resolution:{value:this.screenSize},
+   zMap:{value:this.color.depthTexture},lens:{value:new T.Vector4()},aoAmount:{value:0},quality:{value:1},optics:{value:new T.Vector2()},
    time:u.uTime,rain:u.uRain,strength:{value:.28},damage:{value:0},speed:{value:0},grade:{value:0}})
   this.bloomPass=full(bloomFragment,{source:{value:null},stride:{value:new T.Vector2()},threshold:{value:.9}})
   this.plane.frustumCulled=false
@@ -203,9 +203,10 @@ export class Display{
   const out=this.output.uniforms
   const cam=this.camera,m=cam.projectionMatrix.elements
   out.lens.value.set(2/m[0],2/m[5],1/cam.near,1/cam.far)
+  out.optics.value.set(state.focal||0,state.aperture||0)
   out.quality.value=this.quality
   out.aoAmount.value=this.quality===2&&!this.inCar?.91:0
-  out.speed.value=state.boost+.35*clamp((p.kmh-120)/140);out.grade.value=state.filter
+  out.speed.value=state.focal?0:state.boost+.35*clamp((p.kmh-120)/140);out.grade.value=state.filter
   out.damage.value=state.damage;out.strength.value=this.quality?(.32+.28*(1-day))*(this.hdr?1:.88):0
  }
  private shadows(p:Driver){
@@ -295,6 +296,14 @@ export class Display{
    r.setRenderTarget(this.blur);r.render(this.plane,this.ortho)
    b.source.value=this.blur.texture;b.threshold.value=-.4;b.stride.value.set(0,1/this.glow.height)
    r.setRenderTarget(this.glow);r.render(this.plane,this.ortho)
+  }
+  if(state.focal&&state.aperture){
+   // Reuse the now-idle horizontal bloom target as the wide-aperture mip.
+   const b=this.bloomPass.uniforms
+   this.plane.material=this.bloomPass
+   b.source.value=this.color.texture;b.threshold.value=-3
+   b.stride.value.set(.283/this.blur.width,.283/this.blur.height)
+   r.setRenderTarget(this.blur);r.render(this.plane,this.ortho)
   }
   const {width:w,height:h,canvas}=this
   // Prime the scaled presentation path during the loading screen. Some

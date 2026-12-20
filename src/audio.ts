@@ -12,6 +12,7 @@ import {berth,decks,onLiner} from './liner'
 import {sleeves} from './vinyl'
 import {Turntable,frequency} from './midnight'
 import type {RaidCue} from './tide'
+import {nearestSite,period} from './habitats'
 
 export const stationsFM=[
  {name:'电台关闭',freq:'OFF',tag:'仅保留环境音',bpm:0,track:''},
@@ -227,6 +228,13 @@ export class Soundscape{
   if(s==='bump'){this.burst(t,.5,.54,489);this.note(141,t,.54,.57,'triangle',undefined,23);this.burst(t+.056,.27,.19,4034)}
   if(s==='pass'){this.burst(t,.35,.18,520);this.note(260,t,.38,.1,'sine',undefined,76)}
   if(s==='horn')for(const h of [383,478])this.note(h,t,.46,.142,'sawtooth',undefined,h*.95,.018,false,1380)
+  if(s==='myna'){
+   for(let i=0;i<8;i++)this.burst(t+i*.076,.108,.039,860+i*183)
+   for(const [a,h,l] of [[.054,1534,2111],[.177,2281,1361],[.341,1713,2514],[.517,2051,1542]]){
+    this.note(h,t+a,.112,.019,'sine',undefined,l,.016)
+    this.note(h*1.973,t+a+.016,.078,.0047,'sine',undefined,l*2,.013)
+   }
+  }
   if(s==='boost'){this.burst(t,.9,.18,2856);this.note(84,t,.79,.3,'triangle',undefined,441,.09)}
   if(s==='jump'||s==='land'){this.burst(t,.17,.3,248);this.note(107,t,.23,.24,'sine',undefined,37)}
   if(s==='enter'||s==='exit'){this.burst(t,.116,.48,465);this.note(129,t+.088,.25,.42,'triangle',undefined,48)}
@@ -559,11 +567,58 @@ export class Soundscape{
    }
   }
  }
+ private heard=-1
+ private heardAt=-4
+ private naturalist(game:Game,clock:number,paused:boolean){
+  const w=game.wild,p=game.p
+  const site=w?.site||(!game.inRun&&p.mode==='foot'&&nearestSite(p,17))
+  if(!site||paused||w?.frozen||w?.logbook){this.heard=-1;return}
+  const t=(w?.time??game.t)%period
+  const prev=this.heardAt,switched=this.heard!==site.id
+  this.heardAt=t;this.heard=site.id
+  if(switched||t-prev>.213)return
+  const hit=(at:number)=>prev<=at&&t>at
+  const vol=w?.89:clamp(1-dist(p,site.at)/18)*.685
+  const trill=(base:number,end:number,duration:number,volume:number,delay=0,rough=false)=>{
+   for(let i=1;i<=(rough?4:2);i++){
+    this.note(base*i,clock+delay,duration,vol*volume/i**(rough?1.224:2.34),rough?'triangle':'sine',
+     this.fx,end*i,.017,!!w&&i===1,rough?2600:5700)
+   }
+   this.burst(clock+delay,duration*.51,volume*.46*vol,base*1.264)
+  }
+  const rustle=(n:number,pitch:number,strength:number)=>{
+   for(let i=0;i<n;i++){
+    const q=clock+i*.065
+    this.burst(q,.164,vol*strength*(.8+.16*sin(i)),pitch*(.831+.237*sin(i*1.953)))
+   }
+  }
+  if(site.id===0){
+   if(hit(2.26)||hit(4.12)){trill(1911,2924,.145,.024);trill(2374,1312,.208,.018,.122)}
+   if(hit(6.65)||hit(12.27)){rustle(8,1348,.077);rustle(11,3002,.031)}
+   if(hit(9.62))for(let i=0;i<6;i++)trill(336+i*131,931+i*63,.091,.021,i*.087)
+  }else if(site.id===1){
+   if(hit(1.76)||hit(13.79)){trill(613,884,.177,.047,0,true);trill(859,412,.459,.047,.13,true)}
+   if(hit(8.94)||hit(9.983))rustle(3,411,.079)
+  }else if(site.id===2){
+   if(hit(5.91))for(let i=0;i<3;i++)trill(711+i*34,488,.199,.049,i*.227,true)
+   if(t>7.412&&t<13.87&&Math.floor(t*1.82)!==Math.floor(prev*1.82))rustle(4,649,.054)
+  }else if(site.id===3){
+   if(hit(1.685)||hit(4.174)){
+    trill(507,641,.197,.047,0,true);trill(652,811,.184,.061,.148,true)
+    trill(666,619,.258,.049,.346,true);trill(785,536,.717,.061,.514,true)
+   }
+   if(hit(6.67)||hit(8.12)||hit(10.74)||hit(11.85)||hit(13.23))for(let i=0;i<3;i++)trill(2927-i*177,2283,.099,.012,i*.117)
+  }else if(site.id===4){
+   if(hit(.629)||hit(11.131))for(let i=0;i<4;i++)trill(2933-i*114,1765,.113,.023,i*.136)
+   if(hit(5.391)||hit(7.012)){rustle(7,931,.097);rustle(8,3247,.05)}
+  }else if(hit(7.317)||hit(8.751)||hit(14.612))rustle(7,3212,.034)
+ }
  update(game:Game,paused:boolean,cameraYaw=game.p.yaw){
   const c=this.ctx
   if(!c)return
   const p=game.p,t=c.currentTime,vinyl=this.prefs.radio===frequency
-  const fm=vinyl||game.tide||game.pausedFor==='result'&&game.result.take?0:this.prefs.radio
+  const fm=vinyl||game.wild||game.tide||game.pausedFor==='result'&&game.result.take?0:this.prefs.radio
+  this.naturalist(game,t,paused)
   if(game.roofs?.free)void this.deck?.prepare()
   this.deck?.update()
   param(this.main.gain,this.muted?0:this.prefs.volume,t)
@@ -571,7 +626,7 @@ export class Soundscape{
   const show=game.concert,bay=game.bay
   this.operation(game,t,paused)
   const blend=smooth(.01,.33,this.reception(game,t,paused))
-  this.turntable?.update(game,vinyl&&!this.deck?.playing&&!bay&&!show,paused,blend)
+  this.turntable?.update(game,vinyl&&!game.wild&&!this.deck?.playing&&!bay&&!show,paused,blend)
   param(this.music.gain,fm&&!show&&!bay&&!this.deck?.playing?this.prefs.songs*(paused?.32:.67)*(1-blend):0,t,.12)
   param(this.live.gain,show&&!paused?.35+this.prefs.songs*.38:bay?.playing&&!paused?.51:0,t,.046)
   param(this.orchestra.gain,bay?.playing&&!paused?this.prefs.songs*1.03:0,t,.072)
@@ -586,7 +641,7 @@ export class Soundscape{
   param(this.hum.gain,on&&!p.bus?(.111+p.rpm*.128)*(p.bike?.78:1):0,t)
   param(this.rotor.gain,(p.mode==='heli'?1:game.relay?smooth(56,69,game.relay.t):0)*(.54+.48*sin(t*62)),t,.009)
   const radius=hypot(dist(p,hall),p.y),atten=smooth(48,69,radius)
-  param(this.hiss.gain,game.relay?.focusing?.023:game.relay?.126:game.rain*.12*(.23+.77*atten)+.004,t)
+  param(this.hiss.gain,game.wild?.016:game.relay?.focusing?.023:game.relay?.126:game.rain*.12*(.23+.77*atten)+.004,t)
   const pan=(n:StereoPannerNode,q:P)=>param(n.pan,.8*sin(heading(p,q)-cameraYaw),t,.09)
   const bus=game.ride?.bus||(game.fleet.buses.length?game.fleet.buses.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b):null)
   const aboard=!!game.ride||p.bus

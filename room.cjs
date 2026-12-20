@@ -5029,6 +5029,144 @@ function shipVolumes(add) {
   for (const u of [-4.28, -2.583, -0.86, 0.86, 2.583, 4.28]) add(berth2.x + u, gang.start - 2.38, 0.24, 0.24, 0.93);
 }
 
+// src/habitats.ts
+function site(id, kind, name, en, place, hint, x2, y, z, yaw, distance, floor2, eye, span, hour, call, tasks) {
+  const at2 = { x: x2, y, z, yaw }, visitor = { ...offset(at2, yaw, -distance), y: floor2, yaw };
+  return { id, kind, name, en, place, hint, at: at2, visitor, eye, span, hour, call, tasks };
+}
+var shore = -1.73;
+var pi2 = Math.PI;
+var sites = [
+  site(
+    0,
+    "otter",
+    "滑毛水獭",
+    "SMOOTH-COATED OTTER",
+    "浮尔顿 · 石滩",
+    "鱼尾狮北边的弧形栏杆，等一圈涟漪。",
+    -136.38,
+    -1.389,
+    -31,
+    pi2 / 2,
+    6.22,
+    0.17,
+    1.734,
+    1.204,
+    18.31,
+    ["暮哨", "浪花里的银鱼"],
+    ["拍下岩石上站起放哨的水獭", "等它游回来，拍到嘴里的鱼"]
+  ),
+  site(
+    1,
+    "cat",
+    "三花猫",
+    "CALICO CAT",
+    "牛车水 · 美食街",
+    "收起的空筐上，有一位巡街的老熟客。",
+    -499.53,
+    0.223,
+    -28.81,
+    pi2 + 0.314,
+    4.414,
+    0.223,
+    0.784,
+    1.056,
+    17.76,
+    ["伸个懒腰", "扑蝶"],
+    ["前爪贴下时按快门", "等前爪伸向蝴蝶，抓住腾空的一刻"]
+  ),
+  site(
+    2,
+    "hornbill",
+    "冠斑犀鸟",
+    "ORIENTAL PIED HORNBILL",
+    "东海岸 · 榕树下",
+    "沿着野餐道，在榕树的横枝上找一抹亮黄。",
+    926.89,
+    0.202,
+    370,
+    pi2,
+    6.82,
+    0.14,
+    1.31,
+    1.501,
+    16.46,
+    ["衔果", "穿林"],
+    ["让红果和鸟喙一起入镜", "拍到双翼展开、从枝头跃出的时刻"]
+  ),
+  site(
+    3,
+    "rooster",
+    "红原鸡",
+    "RED JUNGLEFOWL",
+    "大巴窑 · 晒场",
+    "组屋外的清晨，灌木下有一队毛团。",
+    -300.74,
+    0.166,
+    -657,
+    0,
+    5.65,
+    0.14,
+    0.688,
+    1.271,
+    7.56,
+    ["叫早", "散步课"],
+    ["等公鸡仰起头来啼鸣", "拍到小鸡们紧跟成一队"]
+  ),
+  site(
+    4,
+    "kingfisher",
+    "白胸翡翠",
+    "WHITE-THROATED KINGFISHER",
+    "莲花展馆 · 北岸",
+    "找一根旧木桩，蓝色闪电会从上面飞出去。",
+    111,
+    shore,
+    -77.826,
+    pi2,
+    6.136,
+    0.14,
+    1.417,
+    0.896,
+    9.13,
+    ["俯冲", "出水"],
+    ["在双翅收拢前拍下俯冲", "带着小鱼离开水面时按快门"]
+  ),
+  site(
+    5,
+    "monitor",
+    "圆鼻巨蜥",
+    "WATER MONITOR",
+    "滨海花园 · 蕨谷",
+    "让镜头贴近地面，等尾巴划过落叶。",
+    916,
+    0.171,
+    -24,
+    0,
+    6.52,
+    0.14,
+    0.706,
+    1.893,
+    16.87,
+    ["吐信", "晒背"],
+    ["等分叉的舌尖探出来", "拍到它爬上倒木、抬头晒太阳"]
+  )
+];
+function localSpot(h2, right, y, ahead, angle = 0) {
+  return { ...offset(h2.at, h2.at.yaw, ahead, right), y: h2.at.y + y, yaw: h2.at.yaw + angle };
+}
+function wildVolumes(add) {
+  const place = (id, right, forward, width, depth, high) => {
+    const p = localSpot(sites[id], right, 0, forward);
+    add(p.x, p.z, width, depth, p.y + high);
+  };
+  place(1, 0.14, 0.536, 1.438, 1.376, 0.69);
+  place(1, 0.939, 0.486, 0.47, 0.473, 0.36);
+  place(2, -2.51, 0.71, 0.799, 0.783, 4.677);
+  place(5, 0.28, 0.372, 0.716, 0.483, 0.23);
+  place(5, 0.891, -0.097, 0.804, 0.658, 0.246);
+}
+
 // src/world.ts
 var X = [-900, -705, -520, -350, -175, 0, 200, 400, 610, 825, 1020];
 var Z = [-820, -635, -465, -290, -110, 90, 275, 465, 670, 855];
@@ -5315,6 +5453,7 @@ var World = class {
     gelamVolumes(this.fixture.bind(this));
     roofVolumes(this.fixture.bind(this));
     shipVolumes(this.fixture.bind(this));
+    wildVolumes(this.fixture.bind(this));
   }
   near(p) {
     return this.grid.get(cell(p.x, p.z)) || [];

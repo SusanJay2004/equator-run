@@ -9,6 +9,7 @@ import {Driver,CarPose} from './vehicles'
 import {Traffic} from './traffic'
 import {World} from './world'
 import {People} from './people'
+import {Reserve} from './reserve'
 import {Effects} from './effects'
 import {Game} from './game'
 import {CourtFX} from './court'
@@ -39,6 +40,7 @@ export class City{
  scenery:Scenery
  actors:Actors
  people:People
+ reserve:Reserve
  sport:CourtFX
  spar:SparView
  yard:YardFX
@@ -109,6 +111,7 @@ export class City{
   this.dockside=new Dockside(this.scenery)
   this.actors=new Actors(this.display,world)
   this.people=new People(this.display,world,this.scenery.benches)
+  this.reserve=new Reserve(this.display,world)
   this.effects=new Effects(this.display,world)
   this.yard=new YardFX(this.display)
   this.sport=new CourtFX(this.display)
@@ -169,9 +172,10 @@ export class City{
   }else this.tide?.hide()
   const rivals=g?.job?.rivals
   this.actors.kit=g?.profile.kit||0
-  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
+  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.wild||!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
   this.cabs.cabin(g,this.actors.body,photo)
   this.people.update(p,t.people,light.time,g?.basketball,light.rain,g,head?this.cam.yaw:undefined)
+  this.reserve.update(light.time,g)
   if(g?.tide)this.tide?.weapon(g)
   this.yard.update(g)
   if(g)this.effects.update(g,photo&&!run?0:dt,photo,light.rain)

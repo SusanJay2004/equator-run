@@ -16,6 +16,7 @@ import {serviceVolumes} from './serviceLots'
 import {gelamVolumes} from './gelam'
 import {roofVolumes} from './roofs'
 import {shipVolumes} from './liner'
+import {wildVolumes} from './habitats'
 export {garages} from './serviceLots'
 export {stations} from './rail'
 export {supertrees} from './decks'
@@ -293,6 +294,7 @@ export class World{
   gelamVolumes(this.fixture.bind(this))
   roofVolumes(this.fixture.bind(this))
   shipVolumes(this.fixture.bind(this))
+  wildVolumes(this.fixture.bind(this))
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}
  inside(p:P,r=1,y=0){return this.near(p).some(b=>b.h>y&&(!b.clearance||y+1.94>b.clearance)&&abs(b.x-p.x)<b.w*.5+r&&abs(b.z-p.z)<b.d*.5+r)}

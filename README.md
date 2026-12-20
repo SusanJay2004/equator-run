@@ -8,6 +8,12 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[岛上邻居 · 跟着水獭过傍晚](https://susanjay2004.github.io/equator-run/#wild)**　等它叼鱼游回来，取景框变绿时按空格。按 J 翻阅你的摄影手记。
+
+| [浮尔顿 · 水獭一家](https://susanjay2004.github.io/equator-run/#wild=1) | [牛车水 · 扑蝶](https://susanjay2004.github.io/equator-run/#wild=2) |
+|:---:|:---:|
+| ![水獭向镜头看过来](docs/screens/otters.webp) | ![新加坡美食街的三花](docs/screens/pounce.webp) |
+
 **[潮汐行动 · 今夜 23:47](https://susanjay2004.github.io/equator-run/#tide)**　按 Enter 登船。零点拍卖会之前，你得从九架护航机眼皮底下取回一张黑胶。舞池和航海图室里各有一条路。
 
 ![午夜舞会开场，游戏实时画面](docs/screens/midnight.webp)
@@ -91,6 +97,36 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 岛上邻居 · 六处城市观察点
+
+按 Tab，点「动物」，或在地图里筛选「动物」。步行经过六处观察点，按 E 举起相机。站在店屋外听一听，街边的八哥会在车靠近时飞起来，等车开走再落回路沿。拍完按 Esc，继续在当前街区漫游。
+
+![甘榜格南街边的八哥](docs/screens/mynas.webp)
+
+| 观察点 | 第一张 | 第二张 |
+|---|---|---|
+| [浮尔顿 · 滑毛水獭](https://susanjay2004.github.io/equator-run/#wild=1) | 岩石上站起放哨 | 叼鱼离开水面 |
+| [牛车水 · 三花猫](https://susanjay2004.github.io/equator-run/#wild=2) | 伸懒腰 | 跃起扑蝶 |
+| [东海岸 · 冠斑犀鸟](https://susanjay2004.github.io/equator-run/#wild=3) | 衔果 | 迎风展翼 |
+| [大巴窑 · 红原鸡](https://susanjay2004.github.io/equator-run/#wild=4) | 啼鸣 | 小鸡排队 |
+| [莲花展馆 · 白胸翡翠](https://susanjay2004.github.io/equator-run/#wild=5) | 向水面俯冲 | 带鱼飞起 |
+| [滨海花园 · 圆鼻巨蜥](https://susanjay2004.github.io/equator-run/#wild=6) | 吐信 | 在倒木上晒背 |
+
+![滑毛水獭的黄昏，在游戏内打开取景器](docs/screens/viewfinder.webp)
+
+- **抓住时机**　绿框亮起按空格。按住 Shift 或按 Z 切到慢放，Enter 定格，C 等到下个动作前。按 1 到 6 换场，R 前往下一处未拍完的地点。
+- **调整构图**　拖动或 WASD 移动镜头，滚轮或 Q / E 变焦，V 换机位，F 换光圈，N 换色调，G 显示网格，X 切换定焦与追焦，T 恢复自动构图。退出手记后也可以在普通 P 拍照模式里用 F 拍浅景深照片。
+- **留住底片**　P 下载刚拍下的 1800 × 1200 无界面 PNG。手记按时机、大小、焦点和构图评分，每一项保存最高分缩略图。首次收录得 S$ 175，每新增一颗星得 S$ 54，集齐十二张另得 S$ 1,250。
+- **制作摄影集**　J 打开手记，L 导出 1980 × 2880 作品集。选一张，按 P 导出单页，按空格可以重拍。手记缩略图会进入存档，原尺寸照片请及时另存。
+
+查看[一份从游戏导出的完整手记](docs/screens/fieldbook.webp)。
+
+| 东海岸的榕树 | 大巴窑的清晨 |
+|:---:|:---:|
+| ![犀鸟衔果](docs/screens/hornbill.webp) | ![组屋下的小鸡](docs/screens/chicks.webp) |
+| **展馆北岸的一抹蓝** | **超级树下的倒木** |
+| ![白胸翡翠叼鱼](docs/screens/fisher.webp) | ![圆鼻巨蜥晒背](docs/screens/sunbathe.webp) |
 
 ## 潮汐行动 · 凌晨一分
 
@@ -301,11 +337,14 @@ npm run test:invite
 npm run test:roofs
 npm run test:liner
 npm run test:tide
+npm run test:wild
 npm run test:room
 npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+`npm run test:wild` 使用 Chrome 从标题页进入六个观察点，实拍十二个动作，下载照片、手记和单页，刷新游戏检查进度。使用 `node tools/check-wild.mjs index.html wild-touch touch` 还可模拟点触，检查不同尺寸下按钮的可达性。
 
 `npm run test:tide` 使用 Chrome 断网运行正式版。从标题界面开始，只读取屏幕提示并发送输入。检查舞步或声纹校准、反弹、诱饵、金牌、WAV 下载和重载后的电台选择。要走遍四种路线，可用 `node tools/check-tide.mjs index.html 11,12,21,22 endings`。末尾加一个 `touch` 参数可以用 Chrome 的多点触控模拟。
 
