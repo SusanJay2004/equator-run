@@ -2,6 +2,11 @@ import * as T from 'three'
 import walls from '../assets/malamis.webp'
 import shops from '../assets/souk.webp'
 
+import tiles from '../assets/majolica.webp'
+import interiors from '../assets/katongrooms.webp'
+import {merchants} from './eastIndex'
+import {eastRoads} from './katong'
+
 // A shared sign atlas. Four variations per trade follow the display order.
 const marks=[
  ['Seri Pagi','KAIN BATIK','1b4243','fed981'],['Nona','CLOTH HOUSE','ead9b7','632626'],['Delima','SILK & BATIK','812137','fff4d2'],['Suria','T E X T I L E S','133d59','f4eab8'],
@@ -41,17 +46,82 @@ function sign(c:CanvasRenderingContext2D,n:number){
  c.fillText(line,192,plate?91:96,287)
  c.restore()
 }
+// Traditional shop boards are printed once at startup. The same lettering
+// is used on projecting signs and recessed doorways.
+function fillEast(c:CanvasRenderingContext2D){
+ c.save()
+ c.fillStyle='#2e2724'
+ c.fillRect(1536,0,1536,3072)
+ c.textAlign='center';c.textBaseline='middle'
+ const cn='"STKaiti","KaiTi","Microsoft YaHei","PingFang SC",serif'
+ const face='"Space Grotesk",Arial,sans-serif'
+ for(const [i,[word,line,,bg,fg]] of merchants.entries()){
+  c.save();c.translate(2368+352*(i%2),1216+116*Math.floor(i/2))
+  c.fillStyle='#'+bg;c.fillRect(0,0,352,116)
+  c.fillStyle=c.strokeStyle='#'+fg
+  c.lineWidth=2.2
+  c.beginPath();c.roundRect(8,8,336,100,i%4===2?19:3);c.stroke()
+  const serif=i%3!==2
+  if(serif)c.strokeRect(12,12,328,92)
+  for(const x of [28,324]){
+   c.save();c.translate(x,56);c.rotate(Math.PI/4)
+   if(i%4<2){
+    c.lineWidth=1.5
+    c.strokeRect(-6,-6,12,12)
+    c.fillRect(-3,-3,6,6)
+   }else{
+    for(let j=0;j<4;j++){
+     c.rotate(Math.PI*.5)
+     c.beginPath();c.ellipse(6,0,5,3,0,0,Math.PI*2);c.fill()
+    }
+   }
+   c.restore()
+  }
+  c.save()
+  c.font='bold '+(serif?'55px '+cn:'50px "Microsoft YaHei",sans-serif')
+  c.shadowOffsetY=2;c.shadowColor='rgba(40,17,11,.32)'
+  c.fillText(word.split('').join(word.length<5?' ':''),176,44,260)
+  c.restore()
+  c.font='bold 19px '+(serif?'Georgia,serif':face)
+  c.fillText(line,176,87,272)
+  c.restore()
+ }
+ for(const [i,[word,line]] of eastRoads.entries()){
+  c.save();c.translate(2752,i*86)
+  c.fillStyle='#00523d';c.fillRect(0,0,320,86)
+  c.strokeStyle=c.fillStyle='#fffee9';c.lineWidth=3
+  c.beginPath();c.roundRect(6,6,308,74,10);c.stroke()
+  c.font='bold 35px Arial,sans-serif';c.fillText(word,160,30,291)
+  c.font='bold 23px "Microsoft YaHei",sans-serif';c.fillText(line,160,63,250)
+  c.restore()
+ }
+ for(let i=0;i<64;i++){
+  c.save();c.translate(1536+i%16*52,2880+Math.floor(i/16)*48)
+  c.fillStyle=['#134575','#21503f','#243146','#612e2d'][i%4];c.fillRect(0,0,52,48)
+  c.strokeStyle=c.fillStyle='#fff9ed';c.lineWidth=1.4
+  c.strokeRect(4,4,44,40)
+  c.font='bold 32px Arial';c.fillText(String(i+1),26,26,39)
+  c.restore()
+ }
+ c.restore()
+}
+
 export function loadGelam(){
  const canvas=document.createElement('canvas')
- canvas.width=1536;canvas.height=3072
+ canvas.width=3072;canvas.height=3072
  const c=canvas.getContext('2d')!
  c.fillStyle='#432919';c.fillRect(0,0,1536,2048)
  for(let i=0;i<marks.length;i++)sign(c,i)
+ fillEast(c)
  const t=new T.CanvasTexture(canvas)
  t.anisotropy=4
- const images=[walls,shops].map((src,i)=>{
+ const locations=[
+  [walls,0,0,1536,1024],[shops,0,1024,1536,1024],
+  [tiles,1536,0,1216,1216],[interiors,1536,1216,832,1664]
+ ] as const
+ const images=locations.map(([src,x,y,w,h])=>{
   const img=new Image();img.src=src
-  return img.decode().then(()=>c.drawImage(img,0,i*1024,1536,1024))
+  return img.decode().then(()=>c.drawImage(img,x,y,w,h))
  })
  Promise.allSettled(images).then(()=>{t.needsUpdate=true})
  return t

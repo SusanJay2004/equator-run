@@ -73,7 +73,7 @@ void main(){
  vec3 col=vCol;
  float ndv=max(0.,dot(v,n)),upper=.5+.5*n.y;
  float sheen=pow(max(0.,1.-ndv),3.);
- vec3 street=texture2D(uStreet,(vPos.xz+1152.)/vec2(2304.,3456.)).rgb*(.48+.56*uDusk-.41*uDay)*(1.-smoothstep(3.,12.,vPos.y));
+ vec3 street=texture2D(uStreet,(vPos.xz+1152.)/vec2(3744.,3456.)).rgb*(.48+.56*uDusk-.41*uDay)*(1.-smoothstep(3.,12.,vPos.y));
  float key=max(0.,dot(n,vec3(-.5,.68,-.529)));
  float bounce=max(0.,dot(n,vec3(.355,.24,.898)));
  float sun=max(0.,dot(n,uSun))*(.38*uDay+.3*uDusk)*(1.-uRain*.6);

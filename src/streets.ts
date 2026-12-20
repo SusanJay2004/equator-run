@@ -1,3 +1,4 @@
+import {eastStreet} from './katong'
 import {abs} from './math'
 import type {Building,Edge} from './world'
 import type {P} from './math'
@@ -18,6 +19,7 @@ export const roads=[
 ]
 export const plate=(id:number)=>id<16?20+id:92+id-16
 export function streetIndex({x,z}:P,horizontal:boolean){
+ if(x>=1495)return -1
  if(z>=1206){
   if(horizontal)return z<=1585?24:25
   return x===-215?26:x===15?27:x===280?28:x===610?29:30
@@ -41,6 +43,8 @@ export function streetIndex({x,z}:P,horizontal:boolean){
  return -1
 }
 export function streetOf(e:Edge){
+ const east=eastStreet(e)
+ if(east)return east
  if(e.kind===4)return roads[31]
  if(e.kind===5)return roads[30]
  if(e.kind)return null

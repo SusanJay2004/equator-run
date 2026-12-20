@@ -1,0 +1,55 @@
+import {dist2,heading,P,Pose} from './math'
+import {eastX,inEast,koonSeng} from './katong'
+import {fairEntry,marketRows,onShift} from './nightOut'
+import {plates} from './nightMenu'
+import {garageEast,lineAt,pasar,peonyInlay,publicLobby,rivoli,screenings,stageEast} from './townPlan'
+
+function visit(name:string,area:string,tip:string,at:Pose,hour:number,slug:string){
+ return {...at,name,area,tip,hour,slug}
+}
+export const eastVisits=[
+ visit('坤成路','KOON SENG RD','到彩色店屋里找一找，六家店敞开了门。',{...koonSeng,y:.14},16.661,'katong'),
+ visit('狮城夜市','PASAR MALAM','沿着灯笼往里走，靠近摊头按 E 点菜或帮厨。',{...fairEntry,...lineAt(pasar,.367,-37.851)},19.742,'hawker'),
+ visit('丽华戏院','RIVOLI','走到检票厅的电影海报前。',{...publicLobby,...lineAt(rivoli,0,-28.419)},19.465,'rivoli'),
+ visit('南屏雅苑','PEONY HALL','看看大厅里等人修复的花砖。',{...peonyInlay},10.21,'peony'),
+ visit('东岸车房','EAST SIDECARS','从车房出发，去如切逛街。',{...lineAt(garageEast,0,-20.543),yaw:garageEast.yaw+Math.PI,y:.14},16.8,'sidecar'),
+ visit('珍珠戏台','PEARL STAGE','在露天广场听一场演出。',{...lineAt(stageEast,0,-26.78),yaw:stageEast.yaw+Math.PI,y:.14},20.184,'pearl')
+]
+export function katongEntry(hash:string){return eastVisits.findIndex(q=>'#'+q.slug===hash)}
+export const across=(p:P)=>inEast(p.x,p.z)
+export function counterAt(p:P,r=2.863){
+ if(p.x<eastX||dist2(p,pasar)>45**2)return
+ // Leave room at the serving window, without offering service through the back wall.
+ let best=undefined as typeof marketRows[number]|undefined
+ for(const a of marketRows){
+  if(dist2(p,a.receipt)>=r*r||dist2(p,a.mid)<2.26**2)continue
+  r=Math.sqrt(dist2(p,a.receipt));best=a
+ }
+ return best
+}
+export function findDish(p:P,hour:number,dish:number){
+ let best=undefined as typeof marketRows[number]|undefined,r=Infinity
+ for(const q of marketRows){
+  if(q.dish!==dish||!onShift(q.i,hour))continue
+  const d=dist2(p,q.receipt)
+  if(d>=r)continue
+  r=d;best=q
+ }
+ return best
+}
+export const ticket=(i:number)=>'#'+String(i+1).padStart(2,'0')
+export const walkToDish=(p:P,q:typeof marketRows[number])=>({
+ ...q.receipt,text:ticket(q.i)+'　'+plates[q.dish][0]+' · '+(dist2(p,q.receipt)<3.2**2?'按 E 点菜':'找到取餐口'),
+ name:'狮城夜市',kind:'pin',radius:2.048
+})
+export const outsideFair=(p:P)=>dist2(p,pasar)>57**2
+export function eastDoor(p:Pose,hour:number){
+ if(p.x<eastX||p.y>1.26||!across(p))return
+ const row=counterAt(p)
+ if(row)return {key:'meal',i:row.i,text:onShift(row.i,hour)?ticket(row.i)+' '+plates[row.dish][0]+' · 点单 / 帮厨':'休档 · 查看值夜摊位',yaw:heading(p,row.mid)}
+ for(const f of screenings)if(dist2(f,p)<3.75**2)return {key:'film',i:f.id,text:'丽华戏院 · '+f.title,yaw:f.yaw}
+ if(dist2(peonyInlay,p)<3.76**2)return {key:'inlay',i:0,text:'南屏雅苑 · 花砖工坊',yaw:peonyInlay.yaw}
+ if(dist2(eastVisits[1],p)<10**2||dist2(fairEntry,p)<6.36**2)return {key:'menu',i:0,text:'狮城夜市 · 认摊找菜',yaw:fairEntry.yaw}
+ const n=eastVisits.findIndex((q,i)=>dist2(q,p)<(i===0?6.31:5.615)**2)
+ if(n>=0)return {key:'guide',i:n,text:'加东 · 翻看东岸手册',yaw:p.yaw}
+}

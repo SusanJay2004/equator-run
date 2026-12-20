@@ -1,3 +1,4 @@
+import {eastWater} from './seaWall'
 import {Batch,S,unit,V} from './geometry'
 import {abs,at,clamp,cos,floor,hypot,lerp,max,min,sin,smooth,TAU} from './math'
 import {DETAIL,GROUND} from './render'
@@ -9,8 +10,8 @@ const minZ=1140,sea=-1.73,deep=0x175074
 function seaFloor(b:Batch){
  // Never z-fight between a translucent surf overlay and the open sea.
  // The open water, shallows, and sea under the land are a single patch.
- const far=3300
- b.tile(0,sea,(minZ-far)*.5,far*2,far+minZ,deep,S.sea)
+ const far=4350
+ eastWater(b,-far,minZ,far)
  for(const [a,c] of [[-far,first],[last,far]])b.tile((a+c)/2,sea,(minZ+far)/2,c-a,far-minZ,deep,S.sea)
  for(let i=1;i<contourX.length;i++){
   const a=contourX[i-1],c=contourX[i]

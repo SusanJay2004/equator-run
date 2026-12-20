@@ -1,4 +1,5 @@
 import {bakeBlock,BlockData} from './blockData'
+import {packetCount} from './katong'
 import {unpack} from './geometry'
 import type {Greenery} from './greenery'
 import type {Scenery} from './roads'
@@ -21,7 +22,7 @@ export class BlockLoader{
  workers=0
  completedInWorkers=0
  constructor(private world:World,private progress:Progress){
-  this.packets=new Array(world.blocks.length)
+  this.packets=new Array(packetCount(world))
   this.background=this.run()
  }
  private async run(){
@@ -30,7 +31,7 @@ export class BlockLoader{
   const ram=(navigator as Navigator & {deviceMemory?:number}).deviceMemory||4
   this.workers=Math.min(ram<=2?1:ram<=4?2:4,Math.max(1,Math.floor(cores/2)))
   const groups:number[][]=Array.from({length:this.workers},()=>[])
-  this.world.blocks.forEach((_,i)=>groups[i%this.workers].push(i))
+  for(let i=0;i<this.packets.length;i++)groups[i%this.workers].push(i)
   try{
    this.url=URL.createObjectURL(new Blob([__STREET_WORKER__],{type:'text/javascript'}))
    await Promise.all(groups.map(ids=>this.lane(ids)))

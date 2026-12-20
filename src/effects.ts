@@ -9,6 +9,7 @@ import {Game} from './game'
 import {tapes} from './content'
 import {stalls} from './food'
 import {kitchens,dining} from './streetLife'
+import {awnings} from './eastLots'
 import {nearBoutique} from './atelier'
 import {Display,FX} from './render'
 import {place} from './actors'
@@ -149,13 +150,24 @@ export class Effects{
    base.setXYZ(i*2,x,y,z);base.setXYZ(i*2+1,x,y,z)
   }
   g.setAttribute('position',base)
-  this.rain=new T.LineSegments(g,new T.ShaderMaterial({uniforms:{time:{value:0},weight:{value:0}},
-   vertexShader:`uniform float time,weight; varying float a;void main(){
+  this.rain=new T.LineSegments(g,new T.ShaderMaterial({uniforms:{time:{value:0},weight:{value:0},numRoofs:{value:0},roofs:{value:new Float32Array(32*4)}},
+   vertexShader:`uniform float time,weight;
+   uniform int numRoofs;
+   uniform vec4 roofs[32];
+   varying float a;void main(){
    vec3 p=position+vec3(time*3.2,-time*28.,time*2.1);
    p=mod(p-cameraPosition+vec3(29.,14.,29.),vec3(58.,28.,58.))-vec3(29.,14.,29.);
    p+=float(gl_VertexID%2)*vec3(.097,-.86,.061);
    a=weight*(1.-smoothstep(14.,29.,length(p)))*.42;
-   gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+p,1.);}`,
+   vec3 q=cameraPosition+p;
+   if(q.y<4.16){
+    for(int i=0;i<32;i++){
+     if(i>=numRoofs)break;
+     vec4 roof=roofs[i];
+     if(all(greaterThan(q.xz,roof.xy))&&all(lessThan(q.xz,roof.zw))){a=0.;break;}
+    }
+   }
+   gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}`,
    fragmentShader:`varying float a;void main(){gl_FragColor=vec4(.64,.82,1.,a);}`,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
   this.rain.frustumCulled=false;this.rain.layers.set(FX);d.scene.add(this.rain)
   const tracks=new T.BufferGeometry()
@@ -188,6 +200,15 @@ export class Effects{
   this.rain.visible=rain>.06&&!shelter
   const shader=this.rain.material as T.ShaderMaterial
   shader.uniforms.time.value=t;shader.uniforms.weight.value=rain
+  // Suppress individual drops under the arcades. From a shop doorway the
+  // storm should still be visible on the other side of the kerb.
+  let nearby=0
+  if(this.rain.visible&&camera.x>1460&&camera.y<19)for(const a of awnings){
+   if(camera.x<a[0]-31||camera.x>a[2]+31||camera.z<a[1]-31||camera.z>a[3]+31)continue
+   shader.uniforms.roofs.value.set(a,4*nearby++)
+   if(nearby===32)break
+  }
+  shader.uniforms.numRoofs.value=nearby
   this.rain.geometry.setDrawRange(0,2*floor(2700*rain))
   this.ghost.visible=!!g.ghost
   if(g.ghost){
@@ -251,7 +272,7 @@ export class Effects{
   if(car&&!p.air){
    const curr:P[]=[]
    for(const side of [-1,1]){
-    const q=offset(p,p.yaw,p.bike?-.727:-1.48,side*(p.bike?.037:.87))
+    const q=p.sidecar?offset(p,p.yaw,side<0?-.218:-.641,side<0?-.859:.431):offset(p,p.yaw,p.bike?-.727:-1.48,side*(p.bike?.037:.87))
     curr.push(q)
     if(sand){
      if((!p.bike||side>0)&&dt&&p.kmh>9&&this.rng.chance(.786*factor)){
@@ -270,6 +291,15 @@ export class Effects{
       this.tyreData.needsUpdate=true
      }
     }else if(g.wet>.48&&p.kmh>70&&dt&&this.rng.chance(.47*factor))this.puff(q,p.y+.12,.43,0xb0cede,.25,false)
+    if(p.sidecar){
+     const right=side>0,tail=offset(p,p.yaw,-.95,right?.431:-.377)
+     this.flames.put(tail.x,p.y+(right?.561:.49),tail.z,.523,0xe93b0a,.32+.6*g.braking,2)
+     if(right&&p.boosting)for(let i=0;i<4;i++){
+      const a=offset(p,p.yaw,-1-.123*i,.602)
+      this.flames.put(a.x,p.y+.227,a.z,.366-.053*i,i<2?0xecfaef:0x53e6ce,.82-.123*i,0)
+     }
+     continue
+    }
     const tail=offset(p,p.yaw,p.bus?-6.09:p.bike?-.932-.84*p.wheelie:-2.43,(p.bus?.991:p.bike?.063:.648)*side-(p.bike?.86*sin(p.roll):0))
     if(!p.bike||side>0)this.flames.put(tail.x,p.y+(p.bike?.938*cos(p.roll)-.117*p.wheelie:.883),tail.z,p.bike?.92:1.67,0xff1f0a,.38+.61*g.braking,2)
     if(p.bike&&side<0)continue

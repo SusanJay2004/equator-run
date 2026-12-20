@@ -97,7 +97,7 @@ export class Display{
    uGalleria:{value:loadGalleria()},uPaving:{value:loadPaving()},uWay:{value:wayfinding()},uFestival:{value:loadFestival()},
    uGelam:{value:loadGelam()},
    uShadows:{value:0},uShadowTex:{value:null},uShadowVP:{value:this.shadowVP},
-   uMirrorVP:{value:this.mirrorVP},uMirror:{value:null},uMirrorOn:{value:0},uMirrorPass:{value:0}
+   uMirrorVP:{value:this.mirrorVP},uMirror:{value:null},uMirrorOn:{value:0},uMirrorY:{value:0},uMirrorPass:{value:0}
   }
   this.mat=new T.ShaderMaterial({vertexShader:cityVertex,fragmentShader:cityFragment,side:T.DoubleSide,uniforms:u})
   this.prop=new T.ShaderMaterial({defines:{ER_PROP:1},vertexShader:cityVertex,fragmentShader:cityFragment,side:T.DoubleSide,uniforms:u})
@@ -197,7 +197,7 @@ export class Display{
   u.uFog.value=this.quality===0?1.36:1
   u.uCar.value.set(p.x+(p.bus?3.68*sin(p.yaw):0),p.mode==='foot'?p.y+40:p.y,p.z-(p.bus?3.68*cos(p.yaw):0))
   u.uDownwash.value=p.mode==='heli'?1-smooth(11,45,p.y):0
-  u.uBike.value=p.bike?1:0
+  u.uBike.value=p.sidecar?.63:p.bike?1:0
   u.uHeading.value.set(sin(p.yaw),0,-cos(p.yaw))
   u.uBrake.value=state.braking;u.uBoost.value=state.boost;u.uAlert.value=state.alert
   u.uPaint.value.set(...color(paint[p.color]||paint[0]))
@@ -242,6 +242,7 @@ export class Display{
  private mirror(p:Driver){
   const r=this.renderer,cam=this.camera,mirror=this.mirrorCam,u=this.uniforms
   const h=p.mode==='boat'||p.y>1.6&&p.mode!=='foot'?-1.7:0
+  u.uMirrorY.value=h
   u.uMirrorOn.value=this.quality>0&&cam.position.y>h+.05&&!(p.rail?.aboard&&p.rail.view<3&&Math.abs(cam.position.z-p.rail.train.z)<1.6)?1:0
   if(u.uMirrorOn.value===0)return
   // Reuse the previous projected image for slow movement. The exact view
@@ -268,12 +269,12 @@ export class Display{
  // Player geometry and reflective surfaces are excluded from this pass.
  private rearPass(p:Driver,t:number){
   if(abs(t-this.lastRear)<(this.quality===0?.141:.068))return
-  const a=offset(p,p.yaw,p.bike?-.68:-2.46,p.bike?0:.19),b=offset(p,p.yaw,-95,.19)
+  const a=offset(p,p.yaw,p.sidecar?-.87:p.bike?-.68:-2.46,p.sidecar?.253:p.bike?0:.19),b=offset(p,p.yaw,-95,.19)
   const lens=this.rear,u=this.uniforms
   lens.layers.set(0)
   for(const z of [GROUND,SKY,SMALL,GROVE,PASSERS])lens.layers.enable(z)
   if(this.quality===2)lens.layers.enable(DETAIL)
-  lens.position.set(a.x,p.y+(p.bike?1.23:1.37),a.z)
+  lens.position.set(a.x,p.y+(p.bike||p.sidecar?1.23:1.37),a.z)
   lens.lookAt(b.x,p.y-1.65,b.z)
   if(p.bike)lens.rotateZ(-p.roll*.41)
   lens.updateMatrixWorld()

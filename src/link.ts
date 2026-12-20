@@ -15,7 +15,7 @@ export type ClientMessage={type:'pose';state:NetPose}|{type:'host';track:number}
 export const label=(id:number)=>calls[id]+' '+(id+1).toString().padStart(2,'0')
 export function packet(p:NetPose,kit=p.kit??0,dance=p.dance??0):NetPose{
  const state:NetPose={x:p.x,y:p.y,z:p.z,yaw:wrap(p.yaw),mode:p.mode,model:p.model,color:p.color,speed:p.speed}
- if(p.mode==='car'&&p.model===9){state.roll=p.roll||0;state.pitch=p.pitch||0;state.wheelie=p.wheelie||0}
+ if(p.mode==='car'&&(p.model===9||p.model===10)){state.roll=p.roll||0;state.pitch=p.pitch||0;state.wheelie=p.wheelie||0}
  if(p.mode==='car'&&p.model<8){
   if(p.finish)state.finish=p.finish
   if(p.dents?.some(x=>x>0))state.dents=p.dents.map(v=>Math.round(v*63)/63) as Dent
@@ -29,7 +29,7 @@ export function packet(p:NetPose,kit=p.kit??0,dance=p.dance??0):NetPose{
  return state
 }
 export function validState(v:any):v is NetPose{
- return v&&carTypes.includes(v.mode)&&Number.isInteger(v.model)&&v.model>=0&&v.model<10&&Number.isInteger(v.color)&&v.color>=0&&v.color<12&&
+ return v&&carTypes.includes(v.mode)&&Number.isInteger(v.model)&&v.model>=0&&v.model<11&&Number.isInteger(v.color)&&v.color>=0&&v.color<12&&
    [v.roll,v.pitch,v.wheelie].every(n=>n===undefined||typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=1)&&
    (v.kit===undefined||Number.isInteger(v.kit)&&v.kit>=0&&v.kit<8)&&(v.air===undefined||typeof v.air==='boolean')&&
    (v.step===undefined||Number.isFinite(v.step)&&Math.abs(v.step)<=3.142)&&
@@ -38,7 +38,7 @@ export function validState(v:any):v is NetPose{
    (v.dents===undefined||Array.isArray(v.dents)&&v.dents.length===4&&[0,1,2,3].every(i=>Number.isFinite(v.dents[i])&&v.dents[i]>=0&&v.dents[i]<=1))&&
    [v.swim,v.duck].every(n=>n===undefined||Number.isFinite(n)&&n>=0&&n<=1)&&
    [v.x,v.y,v.z,v.yaw,v.speed].every(n=>typeof n==='number'&&Number.isFinite(n))&&
-   Math.abs(v.x)<1600&&v.z> -1500&&v.z<2460&&v.y>=-3&&v.y<=400&&Math.abs(v.speed)<150
+   v.x> -1600&&v.x<2760&&v.z> -1500&&v.z<2460&&v.y>=-3&&v.y<=400&&Math.abs(v.speed)<150
 }
 export function blend(a:Member,b:Member,f:number){
  const k=dist(a,b)>62||a.mode!==b.mode||a.model!==b.model?1:clamp(f)

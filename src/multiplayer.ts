@@ -4,7 +4,8 @@ import {coachModel} from './line'
 import {Game} from './game'
 import {badges,blend,ClientMessage,GroupRace,label,Member,packet,Snapshot,version,Welcome} from './link'
 import {balance,streetBike} from './motorcycle'
-import {bikeModel} from './vehicles'
+import {remoteChair} from './outingCrew'
+import {bikeModel,sidecarModel} from './vehicles'
 import {abs,clamp,dist,fmtTime,max,meters,min,offset,Pose,round,sin} from './math'
 import {el,html,show} from './hud'
 import {button} from './panels'
@@ -155,7 +156,7 @@ export class Multiplayer{
     const key=m.mode+' '+m.model+' '+m.color
     let geometry=this.geometry.get(key)
     if(!geometry){
-     const b=m.mode==='car'?m.model===coachModel?decker(true):m.model===bikeModel?streetBike(paint[m.color],true):carShell(m.model,paint[m.color],false):
+     const b=m.mode==='car'?m.model===coachModel?decker(true):m.model===sidecarModel?remoteChair(m.color):m.model===bikeModel?streetBike(paint[m.color],true):carShell(m.model,paint[m.color],false):
       m.mode==='boat'?boat():helicopter()
      geometry=b.geometry();this.geometry.set(key,geometry)
     }

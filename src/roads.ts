@@ -3,9 +3,13 @@ import {Batch,S,V,Ink,add,between,signUV,color} from './geometry'
 import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,sin,smooth,TAU} from './math'
 import {BAY,Edge,Node,X,Z,World,bayShoulder,docks,garages,height,helipads,island,ramps,roadPose,stations,trapSites,water,wheel} from './world'
 import {Display,GROUND,SMALL,DETAIL,FINE,REFLECT,SHADE,SUN_ONLY} from './render'
+import {eastCrossing,foreshore} from './seaWall'
 import {starCoast} from './littoral'
 import {murals} from './postcards'
 import {plate,streetIndex} from './streets'
+import {koonLane} from './eastLots'
+import {easternName} from './katong'
+import {plaqueUV} from './eastIndex'
 import {wordmarkUV} from './wayfinding'
 import {atPlatform} from './line'
 import {stationHalls} from './stations'
@@ -28,28 +32,28 @@ export class Scenery{
  benches:Seat[]=[]
  // Project the spill from many static lamps into one low-cost ground map.
  // One texel covers 2.25 m. Night, wetness and height are applied in GLSL.
- private pixels=new Uint8Array(1024*1536*4)
+ private pixels=new Uint8Array(1664*1536*4)
  constructor(public display:Display){
-  const t=new T.DataTexture(this.pixels,1024,1536,T.RGBAFormat)
+  const t=new T.DataTexture(this.pixels,1664,1536,T.RGBAFormat)
   t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true
   display.uniforms.uStreet={value:t}
  }
  glow(p:P,r:number,ink:Ink,strength:number){
   const x=511.5+p.x/2.25,z=511.5+p.z/2.25,s=r/2.25,c=color(ink)
   for(let j=max(0,floor(z-s));j<=min(1535,z+s);j++)
-   for(let i=max(0,floor(x-s));i<=min(1023,x+s);i++){
+   for(let i=max(0,floor(x-s));i<=min(1663,x+s);i++){
     const f=max(0,1-((x-i)**2+(z-j)**2)/(s*s))
     if(!f)continue
-    const a=strength*255*f*f*f,k=(j*1024+i)*4
+    const a=strength*255*f*f*f,k=(j*1664+i)*4
     for(let h=0;h<3;h++)this.pixels[k+h]=min(255,this.pixels[k+h]+a*c[h]+.5)
    }
  }
  // Alpha stores contact shade independently of the coloured light spill.
  shade(p:P,w:number,d:number,opacity:number){
   const rx=w/4.5,rz=d/4.5,x=p.x/2.25+511.5,z=p.z/2.25+511.5
-  for(let i=max(0,floor(x-rx));i<=min(1023,x+rx);i++)for(let j=max(0,floor(z-rz));j<=min(1535,z+rz);j++){
+  for(let i=max(0,floor(x-rx));i<=min(1663,x+rx);i++)for(let j=max(0,floor(z-rz));j<=min(1535,z+rz);j++){
    const v=clamp(1-((i-x)/rx)**2-((j-z)/rz)**2)
-   const k=(j*1024+i)*4+3
+   const k=(j*1664+i)*4+3
    this.pixels[k]=max(this.pixels[k],floor(opacity*v*255))
   }
  }
@@ -105,6 +109,8 @@ export class Scenery{
 export function buildRoads(world:World,sc:Scenery){
  const ground=new Batch(),coast=new Batch()
  starCoast(ground,sc)
+ foreshore(sc)
+ for(const z of [-110,275])eastCrossing(sc,z)
  const slab=(x:number,z:number,w:number,d:number)=>{
   ground.tile(x+w/2,-.038,z+d/2,w,d,0x9da5a4,S.concrete)
   coast.box(x+w/2,-1.66,z+d/2,w,3.17,d,0x7b7971,S.wall,0,false)
@@ -215,7 +221,7 @@ export function buildRoads(world:World,sc:Scenery){
      p=point((target-e.a.z)/(e.b.z-e.a.z),s*11.5)
     }
     if(e.kind===4&&p[2]>981&&p[2]<1028)continue
-    if(!e.kind&&atPlatform(at(p[0],p[2]),.95))continue
+    if(!e.kind&&(atPlatform(at(p[0],p[2]),.95)||koonLane(at(p[0],p[2]),.43)))continue
     if(!e.kind&&garages.some(q=>abs(q.x-p[0])<6.83&&abs(q.z-p[2])<5))continue
     lamp(small,p,dir,s,e.kind?1:0)
     sc.glow(offset({x:p[0],z:p[2]},dir,0,-s*2.5),16,e.kind?0xdfffff:0xffcf8f,.49)
@@ -245,7 +251,7 @@ export function buildRoads(world:World,sc:Scenery){
    props.beam(b,add(b,[0,41,0]),1.2,0xdedada,0,1.74)
    for(let k=-4;k<=4;k++)if(k)props.beam(add(b,[0,40-abs(k),0]),point(.5+k*10/len,9,.9),.107,0xfba665,S.strip)
   }
-  if(e.a.z<1206&&e.kind===0&&len>155&&Math.abs(e.a.x+e.b.z+63)%5<1.8){
+  if(e.a.x<=1020&&e.a.z<1206&&e.kind===0&&len>155&&Math.abs(e.a.x+e.b.z+63)%5<1.8){
    const p=point(.53,0)
    small.place(...p,dir,()=>gantry(small,[48+abs(floor(e.a.x/10))%8,48+abs(floor(e.b.z/13))%8]))
   }
@@ -316,9 +322,15 @@ function streetSurface(e:Edge,b:Batch){
  b.place(e.a.x,0,e.a.z,e.yaw,()=>{
   const len=e.length
   for(const s of [-1,1]){
-   b.box(10.141*s,.083,-len*.5,.354,.156,len-30.4,0xb1aea3,S.curb)
-   b.tile(10.141*s,.169,-len*.5,.354,len-30.4,0xb7b7af,S.curb)
-   b.tile(9.899*s,.027,-len*.5,.139,len-30.5,0x23272d,S.curb)
+   const v=b.pos([10.141*s,0,-len*.5])
+   const cut=koonLane(at(v[0],v[2]))?(e.a.x===e.b.x?4.76:3.668):0
+   const kerb=(z:number,d:number)=>{
+    b.box(10.141*s,.083,z,.354,.156,d,0xb1aea3,S.curb)
+    b.tile(10.141*s,.169,z,.354,d,0xb7b7af,S.curb)
+    b.tile(9.899*s,.027,z,.139,d-.1,0x23272d,S.curb)
+   }
+   if(!cut)kerb(-len*.5,len-30.4)
+   else for(const j of [-1,1])kerb(-len*.5+j*(len*.5-15.2+cut)*.5,len*.5-15.2-cut)
    for(const z of [12.29,len-12.29]){
     b.tile(10.76*s,.157,-z,.671,3.13,0xe2ae4f,S.tactile)
     b.tile(10.026*s,.16,-z,.372,3.87,0xbdbab1,S.curb)
@@ -362,12 +374,12 @@ function signalPost(b:Batch,n:Node,ns:boolean){
  b.box(x,2.16,-10.78,.14,4.32,.14,steel)
  b.box(x,4.25,-10.78,.67,1.94,.42,black)
  const offset=Math.round((n.x+1200)*12+(n.z+960)*7)
- const id=streetIndex(n,ns)
- if(id>=0){
+ const id=streetIndex(n,ns),east=easternName(n,ns)
+ if(id>=0||east>=0){
   const xx=x+1.747,zz=-10.78
   b.box(xx,3.477,zz,3.55,.894,.114,0x56655a)
   b.box(xx,3.89,zz,3.62,.066,.22,steel)
-  for(const s of [-1,1])b.panel(xx,3.471,zz+.061*s,3.51,.866,s===-1?0:Math.PI,0xffffff,S.way,wordmarkUV(plate(id)))
+  for(const s of [-1,1])b.panel(xx,3.471,zz+.061*s,3.51,.866,s===-1?0:Math.PI,east>=0?0x630000:0xffffff,east>=0?S.streetSign:S.way,east>=0?plaqueUV(east):wordmarkUV(plate(id)))
  }
  for(let i=0;i<3;i++){
   const y=3.68+.56*i

@@ -227,6 +227,20 @@ export class Soundscape{
   const t=this.ctx.currentTime+.006
   const arp=(notes:number[],d:number,v:number,type:Timbre='sine')=>notes.forEach((n,i)=>this.note(hz(n),t+i*d,.31,v,type))
   if(s==='click'){this.note(790,t,.075,.094,'sine',undefined,480)}
+  if(s==='wok'||s==='chop'||s==='burn'){
+   const wok=s==='wok',fail=s==='burn'
+   this.burst(t,fail?.238:.055,fail?.161:.272,fail?657:2448)
+   this.note(fail?162:wok?745:431,t,fail?.161:.086,.185,'sine',this.fx,fail?82:347)
+   if(wok)for(const [i,p] of [1265,2134,3620].entries()){
+    this.note(p,t+.016,.177,.055-i*.013,'sine',this.fx)
+   }
+  }
+  if(s==='plate'){
+   this.burst(t,.155,.151,4143)
+   this.note(2101,t,.434,.094,'sine',this.fx)
+   this.note(2730,t,.351,.071,'sine',this.fx)
+   arp([74,78,81],.036,.108,'sine')
+  }
   if(s==='stone'||s==='captureStone'||s==='checkStone'){
    const pitch=this.rand.range(.951,1.053)
    for(const j of s==='captureStone'?[0,.066]:[0]){
@@ -858,9 +872,9 @@ export class Soundscape{
   if(show&&!paused&&c.state==='running')this.soundtrack(show,t)
   if(!show)this.performing=undefined
   const on=p.mode!=='foot'&&!paused,v=clamp(p.kmh/195)
-  const hz=p.mode==='heli'?39+p.rpm*18:p.ski?49+p.rpm*117+(p.air?17:0):p.mode==='boat'?54+p.rpm*69:p.bike?47+p.rpm*196:31+p.rpm*94
+  const hz=p.mode==='heli'?39+p.rpm*18:p.ski?49+p.rpm*117+(p.air?17:0):p.mode==='boat'?54+p.rpm*69:p.sidecar?34+p.rpm*131:p.bike?47+p.rpm*196:31+p.rpm*94
   this.motor.forEach((o,i)=>param(o.frequency,hz*(p.ski?[.667,1,1.339,2.006,3.003]:[.504,1,1.019,2.014,3.005])[i],t,.033))
-  param(this.motorFilter.frequency,172+p.rpm*(p.bike?1250:p.ski?978:630)+(p.boosting?418:0),t)
+  param(this.motorFilter.frequency,172+p.rpm*(p.sidecar?980:p.bike?1250:p.ski?978:630)+(p.boosting?418:0),t)
   param(this.hum.gain,on&&!p.bus?(.111+p.rpm*.128)*(p.bike?.78:p.ski?.871:1):0,t)
   param(this.rotor.gain,(p.mode==='heli'?1:game.relay?smooth(56,69,game.relay.t):0)*(.54+.48*sin(t*62)),t,.009)
   const radius=hypot(dist(p,hall),p.y),atten=smooth(48,69,radius)

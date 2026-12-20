@@ -3,7 +3,9 @@ import {Batch,S,color} from './geometry'
 import {abs,at,clamp,cos,decay,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,Pose,RNG,sin,smooth,TAU,turn,wrap} from './math'
 import {World,docks,helipads,wheel,water} from './world'
 import {deckY} from './decks'
-import {Driver,CarPose,paint,Input,bikeModel} from './vehicles'
+import {Driver,CarPose,paint,Input,bikeModel,sidecarModel} from './vehicles'
+import {SidecarView} from './sidecarView'
+import {parkedChair} from './rattan'
 import {Motorcycle,streetBike} from './motorcycle'
 import {Traffic} from './traffic'
 import {TrafficDetail} from './trafficDetail'
@@ -43,6 +45,7 @@ export class Actors{
  private idleShadow:T.Mesh
  private idle=new Driver({x:0,y:0,z:0,yaw:0})
  private roadside:TrafficDetail
+ private pandan?:SidecarView
  private bike?:Motorcycle
  private brakes:T.Mesh[]=[]
  private rim=-1
@@ -95,7 +98,7 @@ export class Actors{
   const key=id+'-'+paintIndex+'-'+detail
   let g=this.cache.get(key)
   if(!g){
-   const b=id===bikeModel?streetBike(paint[paintIndex],false):carShell(id,paintIndex===-1?undefined:paint[paintIndex],detail)
+   const b=id===sidecarModel?parkedChair(paintIndex):id===bikeModel?streetBike(paint[paintIndex],false):carShell(id,paintIndex===-1?undefined:paint[paintIndex],detail)
    g=b.geometry(paintIndex!==-1);this.cache.set(key,g)
   }
   return g
@@ -131,7 +134,7 @@ export class Actors{
   if(p.mode==='foot'&&!closed&&!riding){
    let limit=44*44
    for(const a of parked){
-    if(a.finish===undefined||a.model===bikeModel||abs(a.y-p.y)>8)continue
+    if(a.finish===undefined||a.model===sidecarModel||a.model===bikeModel||abs(a.y-p.y)>8)continue
     const q=dist2(a,p)
     if(q<limit){idle=a;limit=q}
    }
@@ -143,10 +146,10 @@ export class Actors{
   }
   this.display.parkedDriver=idle?this.idle:null
   const car=idle?this.idle:p,rim=decodeFinish(car.finish).rim
-  if((car.model!==this.prevModel||rim!==this.rim)&&car.model!==bikeModel&&car.mode==='car'&&!car.bus)this.switchCar(car.model,rim)
+  if((car.model!==this.prevModel||rim!==this.rim)&&car.model!==sidecarModel&&car.model!==bikeModel&&car.mode==='car'&&!car.bus)this.switchCar(car.model,rim)
   if(!this.body)this.switchCar(0)
   this.cabDoor?.move(door)
-  this.car.visible=car.mode==='car'&&(!hide||!!idle)&&!car.bus&&!car.bike;this.boat.visible=p.mode==='boat'&&!p.ski&&!hide;this.heli.visible=p.mode==='heli'&&!hide
+  this.car.visible=car.mode==='car'&&(!hide||!!idle)&&!car.bus&&!car.bike&&!car.sidecar;this.boat.visible=p.mode==='boat'&&!p.ski&&!hide;this.heli.visible=p.mode==='heli'&&!hide
   this.rider.visible=this.car.visible&&!garage&&!idle
   if(this.rider.visible){
    const who=seatKit(this.kit)
@@ -163,6 +166,8 @@ export class Actors{
    this.idleShadow.position.set(car.x,car.y+.066,car.z)
    this.idleShadow.rotation.set(-Math.PI/2+this.car.rotation.x,-car.yaw,0,'YXZ')
   }
+  if(p.sidecar&&!this.pandan){this.pandan=new SidecarView(this.display.mat,this.display.rearView.texture);this.display.scene.add(this.pandan.root)}
+  this.pandan?.update(p,this.car.rotation.x,t,this.display.helmet,hide)
   if(p.bike&&!this.bike){this.bike=new Motorcycle(this.display.mat,this.display.rearView.texture);this.display.scene.add(this.bike.root)}
   this.bike?.update(p,this.car.rotation.x,t,this.display.helmet,garage)
   if(this.bike&&p.bike&&hide&&!this.display.helmet)this.bike.root.visible=false
@@ -184,6 +189,7 @@ export class Actors{
    this.shadow.visible=!walk||Math.abs(p.y-base)<1.25
    if(walk)this.shadow.scale.set(.321,.175,1)
    else if(p.bus)this.shadow.scale.set(1.28,2.427,1)
+   else if(p.sidecar)this.shadow.scale.set(.893,.516,1)
    else if(p.bike)this.shadow.scale.set(.397,.523,1)
    else this.shadow.scale.setScalar(p.mode==='heli'?1.4:1)
   }
@@ -198,11 +204,11 @@ export class Actors{
   const put=(a:CarPose,moving=true)=>{
    if(dist2(a,p)>range*range)return
    const eye=this.display.camera.position
-   if(dist2(eye,a)<(a.model===bikeModel?1.45:8)&&abs(a.y+1-eye.y)<3.25)return
+   if(dist2(eye,a)<(a.model===bikeModel||a.model===sidecarModel?1.45:8)&&abs(a.y+1-eye.y)<3.25)return
    if(this.display.sight?.object(a.x,a.z,a.y+2.54,2.831))return
    let o=this.pool[count]
    const slope=inTower(a)?camSlope(a,a.y,a.yaw,1):a.y>.21?clamp((this.w.ground(offset(a,a.yaw,1),a.y)-this.w.ground(offset(a,a.yaw,-1),a.y))*.5,-.13,.13):0
-   const hi=a.model!==bikeModel&&this.roadside.add(a,t,dist(eye,a),slope,moving)
+   const hi=a.model!==sidecarModel&&a.model!==bikeModel&&this.roadside.add(a,t,dist(eye,a),slope,moving)
    const g=this.shape(a.model,a.color,hi)
    if(!o){o=new T.Mesh(g,this.display.mat);o.layers.set(SMALL);this.pool.push(o);this.display.scene.add(o)}
    o.visible=true;o.geometry=g;place(o,a);o.rotation.order='YXZ';o.rotation.x=slope;count++
@@ -247,7 +253,7 @@ export class ChaseCam{
    this.yaw=turn(this.yaw,p.yaw,air?5.7:abs(p.speed)>2?6:2.6,dt)
    this.pitch=decay(this.pitch,air?.228:this.view===1?.26:.156,5,dt)
   }
-  const a=(dash?p.yaw:this.yaw)+(this.reverse?Math.PI:0)
+  const a=(dash&&(!p.sidecar||!this.lookTime)?p.yaw:this.yaw)+(this.reverse?Math.PI:0)
   const v=clamp(abs(p.speed)/64)
   if(head){
    const stride=bob&&!p.air?clamp(p.speed/6):0
@@ -283,8 +289,8 @@ export class ChaseCam{
    cam.updateProjectionMatrix();cam.updateMatrixWorld()
    return false
   }
-  const length=walk?(this.walkView===1?6:3.64):air?16.5:boat?12:p.bus?(this.view===1?21.4:15.47):p.bike?(this.view===1?8.46:4.69+v*.86):this.view===1?11.97:7.65+v*.88
-  const h=walk?1.35-.25*p.duck-.62*p.swim:air?2.5:boat?2.21:p.bus?3.87:p.bike?1.48:1.41
+  const length=walk?(this.walkView===1?6:3.64):air?16.5:boat?12:p.bus?(this.view===1?21.4:15.47):p.sidecar?(this.view===1?7.873:4.214+v*1.16):p.bike?(this.view===1?8.46:4.69+v*.86):this.view===1?11.97:7.65+v*.88
+  const h=walk?1.35-.25*p.duck-.62*p.swim:air?2.5:boat?2.21:p.bus?3.87:p.sidecar?1.227:p.bike?1.48:1.41
   const baseY=p.y+h
   const f=air?8:walk?2:boat?6:p.bus?12:4.65+v*1.7
   let pos=offset(p,a,-length*cos(this.pitch),walk?.47:0),alt=baseY+sin(this.pitch)*length+.29
@@ -308,6 +314,14 @@ export class ChaseCam{
    }
    const slope=boat?0:inTower(p)?camSlope(p,p.y,a,2.267):clamp((this.w.ground(offset(p,a,3),p.y)-this.w.ground(offset(p,a,-3),p.y))/6,-.09,.09)
    lookY=alt-.04+f*(p.air?p.pitch*.31:slope)
+   if(p.sidecar){
+    const mate=p.chairView,r=mate?-.377:.431,eye=mate?1.12:1.478
+    pos=offset(p,p.yaw,mate?.037:.077,r*cos(p.roll)-eye*sin(p.roll))
+    alt=p.y+eye*cos(p.roll)+(p.roll<0?r-.431:r+.859)*sin(p.roll)
+    const look=offset(pos,a,f)
+    target.x=look.x;target.z=look.z
+    lookY=alt+f*(slope-Math.tan(clamp(this.pitch+(mate?-.094:.068),-.64,.77)))
+   }
    if(p.bike){
     const roll=p.roll,lift=p.wheelie,head=1.466
     // Mount the lens in the rolled frame. The head stabilizes the horizon
@@ -353,12 +367,13 @@ export class ChaseCam{
    alt=max(alt,this.w.ground(pos,p.y)+.39)
   }
   this.shake=decay(this.shake,0,6,dt)
-  const jitter=(this.shake+(p.boosting?.045:0))*(dash&&p.bike?.218:1)
+  const jitter=(this.shake+(p.boosting?.045:0))*(dash&&(p.bike||p.sidecar)?.218:1)
   this.position.set(pos.x+jitter*sin(72*t),max(-.88,alt+jitter*sin(95*t)),pos.z)
   this.subject.set(target.x,lookY,target.z)
   cam.position.copy(this.position);cam.lookAt(this.subject)
+  if(p.sidecar&&!this.reverse)cam.rotateZ(p.roll*(dash?.32:.125))
   if(p.bike&&!this.reverse)cam.rotateZ(p.roll*(dash?.406:.068))
-  const fov=(walk?60:air?66:dash?p.bike?76:73:61)+v*7+(p.boosting?7:0)+(cam.aspect<1?11:0)
+  const fov=(walk?60:air?66:dash?p.sidecar?79:p.bike?76:73:61)+v*7+(p.boosting?7:0)+(cam.aspect<1?11:0)
   cam.fov=snap?fov:decay(cam.fov,fov,5,dt);cam.updateProjectionMatrix();cam.updateMatrixWorld()
   return dash
  }

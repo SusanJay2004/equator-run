@@ -3,6 +3,7 @@ import type {Display} from './render'
 import {building105 as base,fixtures,high} from './apartment'
 import {type UV,type V} from './geometry'
 import {type Profile} from './save'
+import tilemasters from '../assets/tilemasters.webp'
 import {favourite} from './address'
 import {views} from './postcards'
 import {RNG,TAU} from './math'
@@ -285,7 +286,50 @@ export class HomeMaterial{
   this.mat.uniforms.uTint.value.set(...tint)
   this.mat.uniforms.uTrim.value.set(...trim)
  }
+ private porcelain=-1
+ private mountPanels(a:Profile){
+  const mask=a.ceramics.reduce((mask,t,i)=>t.solved?mask|(1<<i):mask,0)
+  if(mask===this.porcelain)return
+  this.porcelain=mask
+  const g=this.image.getContext('2d')!
+  paint(g,11);this.tex.needsUpdate=true
+  if(!mask)return
+  const atlas=new Image()
+  atlas.onload=()=>{
+   if(mask!==this.porcelain)return
+   const ids=[0,1,2].filter(i=>mask&(1<<i))
+   const n=ids.length,side=n===3?154:222,size=atlas.width/3
+   print(g,11,()=>{
+    g.fillStyle='#23443f';g.fillRect(0,0,512,256)
+    for(const inset of [5,10]){
+     g.strokeStyle=inset===5?'#e8b35c':'#9e7654'
+     g.lineWidth=inset===5?2:1
+     g.strokeRect(inset,inset,512-inset*2,256-inset*2)
+    }
+    for(const x of [19,493]){
+     g.beginPath()
+     for(let y=20;y<237;y+=12){g.moveTo(x-4,y);g.lineTo(x,y+4);g.lineTo(x+4,y)}
+     g.stroke()
+    }
+    if(n===1)for(const x of [82,430]){
+     for(const d of [34,25,13,9]){
+      g.save();g.lineWidth=d===34?2:1;g.strokeStyle='#d6a350'
+      g.translate(x,128);g.rotate(Math.PI/4);g.strokeRect(-d,-d,d*2,d*2)
+      g.restore()
+     }
+    }
+    ids.forEach((id,i)=>{
+     const x=256+(i-(n-1)/2)*(side+8)-side/2,y=(256-side)/2
+     g.fillStyle='#e5b071';g.fillRect(x-2,y-2,side+4,side+4)
+     g.drawImage(atlas,size*id,0,size,atlas.height,x,y,side,side)
+    })
+   })
+   this.tex.needsUpdate=true
+  }
+  atlas.src=tilemasters
+ }
  gallery(a:Profile){
+  this.mountPanels(a)
   const i=favourite(a),src=a.pictures[i]||''
   if(src===this.src)return
   this.src=src

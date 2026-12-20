@@ -2,8 +2,9 @@ import {abs,clamp,cos,dist,dist2,hypot,max,min,P,Pose,RNG,sin,wrap} from './math
 import {Block,Edge,Node,other,World} from './world'
 import {Nightwatch} from './nightwatch'
 export type {Cop} from './intercept'
+import {eastX} from './katong'
 import {lanes} from './star'
-import {bikeModel,CarPose,Driver,modelRadius} from './vehicles'
+import {sidecarModel,bikeModel,CarPose,Driver,modelRadius} from './vehicles'
 import {bodyOffsets,coachModel} from './line'
 import {Junctions,Path,updatePose,direction,driveKey,pathFor,place,turnAngle} from './junction'
 export {carPosition,direction} from './junction'
@@ -36,7 +37,7 @@ export class Traffic{
  constructor(public world:World){
   this.watch=new Nightwatch(world)
   const cut=world.road.edges.findIndex(e=>e.kind===4)
-  const mainland=world.road.edges.slice(0,cut),isle=world.road.edges.slice(cut+1).filter(e=>e.kind===0&&e.length>120)
+  const mainland=world.road.edges.slice(0,cut),isle=world.road.edges.slice(cut+1).filter(e=>e.a.z>1206&&e.kind===0&&e.length>120)
   for(let i=0;i<284;i++)this.add(i,mainland)
   const walk:Block[]=lanes.slice(1).map((x,i)=>({zone:'star',x:(x+lanes[i])*.5,z:1585,w:x-lanes[i]-27,d:263,seed:1428+i,park:false}))
   for(const b of [...world.blocks,...walk]){
@@ -47,6 +48,8 @@ export class Traffic{
    }
   }
   for(let i=284;i<316;i++)this.add(i,isle)
+  const east=world.road.edges.filter(e=>e.a.x>=eastX&&!e.kind)
+  for(let i=316;i<382;i++)this.add(i,east)
  }
  choose(e:Edge,n:Node,lane:number){
   let paths=n.links.filter(v=>v!==e)
@@ -126,7 +129,7 @@ export class Traffic{
 export function resolveVehicle(p:Driver,a:CarPose,speed:number){
  const radius=p.radius+modelRadius(a.model)
  let deepest=0,nx=0,nz=0,axle=0
- for(const i of (a.model===coachModel?bodyOffsets:a.model===bikeModel?[-.603,.603]:[-1,1]))for(const j of (p.bus?bodyOffsets:p.mode==='foot'?[0]:p.bike?[-.603,.603]:[-1,1])){
+ for(const i of (a.model===coachModel?bodyOffsets:a.model===sidecarModel?[-.25,.25]:a.model===bikeModel?[-.603,.603]:[-1,1]))for(const j of (p.bus?bodyOffsets:p.mode==='foot'?[0]:p.sidecar?[-.25,.25]:p.bike?[-.603,.603]:[-1,1])){
   const dx=a.x+sin(a.yaw)*i-p.x-sin(p.yaw)*j,dz=a.z-cos(a.yaw)*i-p.z+cos(p.yaw)*j
   const d=hypot(dx,dz)||.001
   if(radius-d>deepest){deepest=radius-d;nx=dx/d;nz=dz/d;axle=j}

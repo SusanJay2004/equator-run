@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Worker} from 'node:worker_threads'
 import {build} from 'esbuild'
 import {Batch,S,unpack} from '../src/geometry'
+import {packetCount} from '../src/katong'
 import type {BlockData} from '../src/blockData'
 import {World} from '../src/world'
 
@@ -29,7 +30,7 @@ test('All street packets survive a real worker transfer with finite vertices, va
  const declarations="const {parentPort}=require('node:worker_threads');global.self={postMessage:(m,o)=>parentPort.postMessage(m,o.transfer)};"
  const boot=";parentPort.on('message',data=>self.onmessage({data}));"
  const worker=new Worker(declarations+code.outputFiles[0].text+boot,{eval:true})
- const world=new World(),ids=world.blocks.map((_,i)=>i)
+ const world=new World(),ids=Array.from({length:packetCount(world)},(_,i)=>i)
  const valid=new Set<number>(Object.values(S))
  let total=0,seen=0,count=0
  try{

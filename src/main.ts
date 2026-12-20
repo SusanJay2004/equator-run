@@ -49,6 +49,9 @@ import {wildID} from './habitats'
 import {contactSheet,liveView} from './wildPrint'
 
 import {readLine,tideInvite} from './raceTrace'
+import {eastVisits,katongEntry} from './eastTravel'
+import {inlayKeys} from './inlayPrint'
+import {heatMeters} from './eastPrint'
 import {sendTrace} from './wakeDesk'
 import {waters} from './regatta'
 import {islandEntry,mailboxes} from './isle'
@@ -214,6 +217,7 @@ class Application{
  private sleep(){
   this.controls.clear()
   if(this.state==='strip'&&this.strip)this.strip.race.paused=true
+  if(this.state==='modal'&&this.modal==='east'&&this.g.east.service?.running){this.g.east.service.toggle();this.ui.modal('east')}
   this.persist()
   if(this.state==='play'){
    if(this.g.chess)return
@@ -305,7 +309,9 @@ class Application{
    this.ui.g=this.g
    this.rewind.clear();this.hud.reset(this.g);this.started=true
    this.net.connect()
-   if(kind==='rooftops'&&this.ui.roof>=0){
+   if(kind==='katong'){
+    this.g.visitEast(Math.max(0,this.ui.eastern),true)
+   }else if(kind==='rooftops'&&this.ui.roof>=0){
     this.g.startJob('roofs',this.ui.roof)
    }else if(kind==='island'||kind==='beach'||kind==='cable'){
     const target=kind==='cable'?0:kind==='beach'?4:this.ui.island<0?3:this.ui.island
@@ -360,6 +366,7 @@ class Application{
   else if(this.state==='play'||this.state==='garage'||this.state==='photo')this.ui.fromTitle=false
   if(this.ui.fromTitle&&!['guide','options'].includes(tab))tab='options'
   this.switchState('menu');this.ui.drawTab(tab)
+  if(tab==='jobs'&&!this.g.inRun&&this.g.inEast)this.ui.jumpTo('15')
   if(tab==='jobs'&&(this.g.chess||this.g.dragon||this.g.home))this.ui.jumpTo('12')
   if(tab==='jobs'&&this.g.roofs)this.ui.jumpTo('8')
   if(tab==='jobs'&&this.g.tide)this.ui.jumpTo('9')
@@ -440,6 +447,77 @@ class Application{
    this.rewind.clear();this.resume();this.process();this.pauseGuard=performance.now()+900
   }
  }
+ private eastAction(s:string){
+  const g=this.g,e=g.east
+  if(g.inRun||g.online)return
+  if(s==='guide'||s==='menu'){
+   e.show(g,s);this.process();return
+  }
+  if(s.startsWith('to')||s.startsWith('pin')||s.startsWith('find')){
+   const id=Number(s.replace(/^(?:to|pin|find)/,''))
+   if(s.startsWith('find')){
+    if(!e.locate(g,id))return
+   }else if(s.startsWith('pin')){
+    const q=eastVisits[id]
+    if(!q)return
+    g.routeTo(q)
+   }else if(!g.visitEast(id))return
+   this.hud.clearDialogue();this.resume();this.process();return
+  }
+  if(this.modal!=='east')return
+  if(e.page==='inlay'&&s!=='back'){
+   if(e.tile(g,s)==='home'){
+    this.hud.clearDialogue();this.snap=true;this.resume()
+   }else this.ui.modal('east')
+   this.process();return
+  }
+  const a=e.service
+  if(s==='back'||s==='leave'){
+   if(s==='back'&&a&&!a.finished){
+    a.toggle();this.ui.modal('east');return
+   }
+   e.service=undefined
+   this.resume();this.process();return
+  }
+  if(s.startsWith('hit')&&a){
+   e.hit(g,Number(s.slice(3)));heatMeters(a);this.process();return
+  }
+  if(s==='eat')e.order(g)
+  if(s==='begin')e.cook(g)
+  if(s==='pause')a?.toggle()
+  this.ui.modal('east');this.process()
+ }
+ private eastKey(k:string){
+  const e=this.g.east,a=e.service
+  if(e.page==='inlay'&&e.inlay){
+   const action=inlayKeys(e.inlay,k)
+   if(action)this.eastAction(action)
+   return
+  }
+  if(k==='Escape'){this.eastAction('back');return}
+  if(a&&a.running){
+   if(k==='Space'||k==='Enter'){this.eastAction('pause');return}
+   const n=['ArrowLeft','ArrowDown','ArrowRight'].indexOf(k)
+   const i=n>=0?n:/^(Digit|Numpad)[1-3]$/.test(k)?Number(k.at(-1))-1:['KeyJ','KeyK','KeyL'].indexOf(k)
+   if(i>=0)this.eastAction('hit'+i)
+   return
+  }
+  const b=Array.from(document.querySelectorAll<HTMLButtonElement>(a&&!a.finished?'.eePause button':'.eeDialog button:not(:disabled)'))
+  const i=b.findIndex(q=>q===document.activeElement)
+  if(k.startsWith('Arrow')&&b.length){
+   const prev=k==='ArrowUp'||k==='ArrowLeft',shift=e.page==='menu'&&['ArrowUp','ArrowDown'].includes(k)&&i>0&&i<7?3:1
+   const next=i<0?b.findIndex(q=>!q.classList.contains('eeClose')):(i+(prev?-shift:shift)+b.length)%b.length
+   b[Math.max(0,next)].focus()
+   this.audio.cue('click')
+  }
+  if(k==='Enter'||k==='Space'){
+   if(i>=0)b[i].click()
+   else if(a&&!a.finished)this.eastAction('pause')
+   else if(e.page==='meal'||a?.finished)this.eastAction('begin')
+   else if(e.page==='guide')this.eastAction('back')
+   else b.find(q=>!q.classList.contains('eeClose'))?.click()
+  }
+ }
  private action(a:string){
   if(this.state==='loading')return
   const [id,raw]=a.split('-'),n=Number(raw)
@@ -461,7 +539,8 @@ class Application{
    if(this.park.control(raw,g)==='leave'){g.stopJob();this.snap=true;this.resume()}
    this.process();return
   }
-  if(a==='island'){this.start(a);return}
+  if(id==='ee'){this.eastAction(raw);return}
+  if(a==='katong'||a==='island'){this.start(a);return}
   if(id==='sendtrace'){void sendTrace(raw);return}
   if(id==='personal'||id==='rematch'){
    const p=g.profile.wakes[n%4]
@@ -728,7 +807,7 @@ class Application{
   if(a==='zoomIn'||a==='zoomOut'){ui.map.zoomBy(a==='zoomIn'?1.3:1/1.3);return}
   if(a==='center'){ui.map.focus(g.p);return}
   if(a==='fit'){ui.map.reset(g);ui.mapInfo();return}
-  if(id==='filter'){ui.map.filter=raw;if(raw==='star')ui.map.islandOverview();else if(raw==='all')ui.map.reset(g);ui.mapInfo();return}
+  if(id==='filter'){ui.map.filter=raw;if(raw==='katong')ui.map.katongOverview();else if(raw==='star')ui.map.islandOverview();else if(raw==='all')ui.map.reset(g);ui.mapInfo();return}
   if(a==='unpin'){g.routeTo(null);ui.map.selection=null;ui.mapInfo();return}
   if(a==='warp'&&g.waypoint){if(g.arrive(g.waypoint))this.resume();return}
   if(id==='travel'){if(g.travel(n))this.resume();return}
@@ -831,6 +910,7 @@ class Application{
   if(this.state==='cinema')this.theatre.drag(dx,dy)
  }
  private readChessLink(){
+  this.ui.eastern=katongEntry(location.hash)
   this.ui.studio=location.hash==='#home'
   this.ui.rider=tideInvite(location.hash)
   const water=this.ui.rider?.track??waters(location.hash)
@@ -954,6 +1034,7 @@ class Application{
    return
   }
   if(this.state==='modal'){
+   if(this.modal==='east'){this.eastKey(k);return}
    if(this.modal==='wake'||this.modal==='island'||this.modal==='spiral'||this.modal==='result'&&g.result.job==='spiral'){
     const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>('.spCard button:not(:disabled),.ssBook button:not(:disabled)'))
     const i=buttons.findIndex(b=>b===document.activeElement)
@@ -1076,6 +1157,14 @@ class Application{
     if(c.cam.walkView===2)c.cam.pitch=.018
     else c.cam.pitch=clamp(c.cam.pitch,-.361,.652)
     g.notice(['肩后视角','远景视角','第一人称'][c.cam.walkView],c.cam.walkView===2?(this.touch?'滑动环视':'拖动环视 · Y 锁定鼠标'):'')
+    return
+   }
+   if(g.p.sidecar){
+    const passenger=c.cam.view===2&&!g.p.chairView
+    c.cam.view=passenger?2:(c.cam.view+1)%3
+    g.p.chairView=passenger
+    c.cam.lookTime=0;c.cam.yaw=g.p.yaw;c.cam.pitch=.149
+    g.notice(passenger?'边斗视角 · 拖动环视':['跟随视角','远景视角','车把视角 · 拖动环视'][c.cam.view])
     return
    }
    if(g.cab&&c.cam.view===2){
@@ -1265,6 +1354,12 @@ class Application{
   }
   if(this.state==='play'){
    this.play(dt);this.frameCounter++;this.stats(now)
+  }else if(this.state==='modal'&&this.modal==='east'&&this.g.east.service?.running){
+   if(document.hidden){
+    this.g.east.service.toggle();this.ui.modal('east')
+   }else if(this.g.east.update(this.g,dt))this.ui.modal('east')
+   else heatMeters(this.g.east.service)
+   this.process()
   }else if(this.state==='modal'&&this.modal==='stall'&&this.g.kitchen?.phase==='cooking'&&!document.hidden){
    if(this.g.runShift(dt)){this.ui.modal('stall');this.process()}
    else this.ui.order(this.g.kitchen)

@@ -6,7 +6,7 @@ import {cityVertex} from './shaders'
 // which always write a colour in the main view. Animated trees and windows
 // with separate materials are rejected by the caller.
 const cutout=new Uint8Array(256)
-for(const k of [S.utility,S.festival,S.porcelain,S.way,S.lit,S.print,S.signLight,S.frond])cutout[k]=1
+for(const k of [S.utility,S.festival,S.porcelain,S.way,S.lit,S.print,S.signLight,S.frond,S.fanlight,S.grille])cutout[k]=1
 
 export function depthMaterial(){
  // Use exactly the city vertex transform. Building a model-view matrix

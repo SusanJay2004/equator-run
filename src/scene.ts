@@ -39,6 +39,7 @@ import {Dockside} from './dockside'
 import {Canopy} from './canopy'
 import {Aerial} from './aerial'
 import {Greenery} from './greenery'
+import {packetCount} from './katong'
 import {BlockLoader} from './blockLoader'
 import {SparView} from './sparView'
 import {StuntStage} from './stuntStage'
@@ -130,7 +131,7 @@ export class City{
    display.prepareStreet(city.people.cast.mat)
    if(__DEV__)performance.mark('city.models')
    landmarks=true
-   blocks(installed,world.blocks.length)
+   blocks(installed,packetCount(world))
    await loader.install(city.scenery,city.vegetation,city.people.cast)
    if(__DEV__)performance.mark('city.blocks')
    city.blocks={workers:loader.workers,built:loader.completedInWorkers}
@@ -237,8 +238,8 @@ export class City{
   this.gallery.update(g?.profile)
   this.dockside.update(light.time)
   this.sport.update(g?.basketball)
-  this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse&&!p.bus&&!p.bike
-  this.display.helmet=hide&&p.bike&&!this.cam.reverse
+  this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse&&!p.bus&&!p.bike&&!p.sidecar
+  this.display.helmet=hide&&(p.bike||p.sidecar)&&!this.cam.reverse
   this.display.radio=g?.prefs.radio??1
   this.fountain.draw(light.time)
   this.bell.update(g,light.time,this.display)

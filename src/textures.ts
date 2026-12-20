@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {RNG,lerp,clamp} from './math'
+import films from '../assets/rivoli.webp'
 import posters from '../assets/posters.webp'
 import cloudSky from '../assets/sky.webp'
 import interiors from '../assets/interiors.webp'
@@ -12,6 +13,8 @@ import fanlights from '../assets/fanlights.webp'
 import murals from '../assets/murals.webp'
 import {kitchens} from './tasting'
 import food from '../assets/food.webp'
+import malam from '../assets/pasarmalam.webp'
+import {plates} from './nightMenu'
 import {businesses} from './retail'
 
 export const signText=[
@@ -90,7 +93,16 @@ export function noiseTexture(){
  return t
 }
 export function loadPosters(){
- const t=new T.TextureLoader().load(posters);t.anisotropy=4;return t
+ const c=document.createElement('canvas')
+ c.width=1536;c.height=1792
+ const t=new T.CanvasTexture(c);t.anisotropy=4
+ const g=c.getContext('2d')!
+ for(const [src,y,h] of [[posters,0,1024],[films,1024,768]] as const){
+  const img=new Image()
+  img.onload=()=>{g.drawImage(img,0,y,1536,h);t.needsUpdate=true}
+  img.src=src
+ }
+ return t
 }
 export function loadSky(){return new T.TextureLoader().load(cloudSky)}
 export function loadInteriors(){
@@ -131,13 +143,29 @@ export function loadMurals(){
 export function loadFood(){
  document.documentElement.style.setProperty('--dishes','url("'+food+'")')
  const c=document.createElement('canvas')
- c.width=1536;c.height=1408
+ c.width=1536;c.height=2816
  const g=c.getContext('2d')!
  const t=new T.CanvasTexture(c);t.anisotropy=4
  const img=new Image()
  img.onload=()=>{g.drawImage(img,0,0,1536,1024);t.needsUpdate=true}
  img.src=food
+ document.documentElement.style.setProperty('--malam','url("'+malam+'")')
+ const fair=new Image()
+ fair.onload=()=>{g.drawImage(fair,0,1408,1536,1024);t.needsUpdate=true}
+ fair.src=malam
  g.textAlign='center';g.textBaseline='middle'
+ for(const [i,[name,english,price,color]] of plates.entries()){
+  const x=i%3*512,y=2432+Math.floor(i/3)*192
+  const tint='#'+color.toString(16).padStart(6,'0')
+  g.fillStyle=tint;g.fillRect(x,y,512,192)
+  g.fillStyle=g.strokeStyle='#ffe39a';g.lineWidth=3
+  g.strokeRect(x+9,y+9,494,174)
+  g.fillRect(x+377,y+17,118,158)
+  g.font='bold 71px "KaiTi","Microsoft YaHei",serif';g.fillText(name,x+191,y+77,343)
+  g.font='bold 34px Arial';g.fillText(english,x+191,y+143,331)
+  g.fillStyle=tint;g.font='bold 34px Arial';g.fillText('S$',x+436,y+51)
+  g.font='bold 93px "Barlow Condensed",Arial';g.fillText(String(price),x+436,y+122,94)
+ }
  for(const {meal,i} of kitchens){
   const x=i%3*512,y=1024+Math.floor(i/3)*128
   g.fillStyle='#ffdda2';g.fillRect(x,y,512,128)

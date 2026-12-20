@@ -1,5 +1,7 @@
 import {abs,atan2,cos,floor,max,min,sin,sqrt,TAU} from './math'
 import {axis,inset,lots,masjid,shopNav} from './gelam'
+import {townFootprints} from './townPlan'
+import {terraces} from './eastLots'
 import type {World} from './world'
 
 type Point={x:number,y:number,z:number}
@@ -59,6 +61,11 @@ export class Sight {
    const p=shopNav(b,(b.d+inset)*.5)
    extend('g'+b.row,true,p.x,p.z,b.d-inset-.297,b.w,b.h)
   }
+  for(const a of terraces){
+   const z0=a.open?7.891:.252
+   extend('k'+a.row,false,a.x,a.z+a.s*(a.d+z0)*.5,a.w,a.d-z0-.112,7.88)
+  }
+  townFootprints(add,true)
   for(const row of runs.values())join(row)
   add(axis,masjid.z,51.7,42.15,18.65)
  }

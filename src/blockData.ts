@@ -1,3 +1,5 @@
+import {buildEasternQuarter} from './eastDistrict'
+import {precincts} from './katong'
 import {buildBlock} from './architecture'
 import type {BatchData} from './geometry'
 import type {LightingMap,StreetBuilder,StreetRole,Seat} from './roads'
@@ -23,6 +25,7 @@ export function bakeBlock(world:World,id:number):BlockData{
   glow(p,r,c,s){out.lights.push([{x:p.x,z:p.z},r,c,s])},
   shade(p,w,d,s){out.shades.push([{x:p.x,z:p.z},w,d,s])}
  }
- buildBlock(world,world.blocks[id],build)
+ if(id<world.blocks.length)buildBlock(world,world.blocks[id],build)
+ else buildEasternQuarter(world,precincts[id-world.blocks.length],build)
  return out
 }

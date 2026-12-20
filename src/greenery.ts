@@ -46,7 +46,7 @@ void main(){
  if(d<near)discard;
  if(d<near+1.66&&fract(dot(gl_FragCoord.xy,vec2(.7548777,.5698403)))>smoothstep(near,near+1.66,d))discard;
  if(leaf.a<.419-.17*smoothstep(41.,148.,d))discard;
- vec3 street=texture2D(uStreet,(loc.xz+1152.)/vec2(2304.,3456.)).rgb;
+ vec3 street=texture2D(uStreet,(loc.xz+1152.)/vec2(3744.,3456.)).rgb;
  vec3 c=leaf.rgb*(color+uFlash*.66+street*(1.-uDay)*.75);
  float fog=1.-exp(-max(0.,d-23.)*(.00091+uRain*.00155)*uFog);
  gl_FragColor=vec4(mix(c,uHorizon*.9,fog*.93),1.);

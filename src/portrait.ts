@@ -33,7 +33,7 @@ function eyes(b:Batch,q:Variant){
   }
  }
 }
-function face(b:Batch,q:Variant){
+export function face(b:Batch,q:Variant){
  const {femme,level,player}=q,n=level===0?6:level===1?10:player?24:16
  const jaw=femme?.046:.058
  if(level<2){

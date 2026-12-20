@@ -160,10 +160,10 @@ export function buildDistricts(world:World,sc:Scenery,vegetation:Greenery){
   [763,2772,1.122,2,.819],[1124,2631,1.37,2,1.28],[1256,2252,.67,1,1.174]
  ])ship(fleet,x,z,a,c,k)
  sc.attach(fleet,0,2380,75,2580)
- ship(port,1627,18,.35);ship(port,-1637,-320,-2.8)
- ship(port,1664,860,1.13);ship(port,-1648,1247,.44)
+ ship(port,2812,18,.35);ship(port,-1637,-320,-2.8)
+ ship(port,2814,951,1.13);ship(port,-1648,1247,.44)
  airport(sc)
- sc.attach(port,0,2010,60,150)
+ sc.attach(port,0,2530,541,150)
  shoreline(world,sc)
  buildLiner(sc,palm)
  const walls=new Batch()

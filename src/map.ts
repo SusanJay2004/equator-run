@@ -3,6 +3,8 @@ import {World,water,island,BAY,hotelX,supertrees,wheel} from './world'
 import {Game,PointOfInterest} from './game'
 import {terminal,tip,slip,headWidth,dockWidth} from './jetty'
 import {followLine} from './raceTrace'
+import {streetFootprints} from './eastLots'
+import {eastX,koonZ,precincts,sunrise} from './katong'
 import {skiPort,stuntLoop} from './regatta'
 import {hotSpots,runways} from './wingRoutes'
 import {plunge,reef,lantern} from './terraces'
@@ -13,6 +15,7 @@ import {court,resortAxis,shacks,islets,shopfronts,stands,plaza} from './isleLots
 import {mailboxes,stampBit} from './isle'
 import {cableMap} from './cable'
 import {bySpiral} from './club'
+import {marketZoom,floorGuide,doorSigns} from './eastRadar'
 import {garageRadar} from './garageRadar'
 import {watchRadar} from './watchHud'
 import {badges,Member} from './link'
@@ -23,7 +26,7 @@ import {berth,gang,hull,flightPad,skyPool,skiff} from './liner'
 const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
- star:['岛','#ffcb75'],
+ katong:['东','#71e4cf'],star:['岛','#ffcb75'],
  bus:['B','#c5f053'],
  spiral:['P','#74ffe1'],home:['家','#95ebca'],dragon:['龙','#ff8d4d'],chess:['棋','#ffce91'],wild:['影','#bde779'],
  cab:['T','#ffc447'],
@@ -33,12 +36,13 @@ const pois:Record<string,[string,string]>={
  garage:['G','#ff8660'],heli:['H','#e5e6ff'],tape:['♫','#ffcd68'],metro:['M','#f77287'],race:['⚑','#ff785a'],dock:['⚓','#73d8ff'],trap:['»','#ad93fa'],view:['◎','#a8dae3'],food:['食','#f7b06c'],hoops:['球','#ff9145']
 }
 const labels:[number,number,string,string][]=[
+ [1729,21,'如切','JOO CHIAT'],[2025,397,'加东','KATONG'],
  [109,1575,'星沙岛','STAR SAND ISLAND'],
  [717,-409,'甘榜格南','KAMPONG GELAM'],
  [-465,20,'牛车水','CHINATOWN'],[-571,-474,'乌节路','ORCHARD'],[97,214,'滨海湾','MARINA BAY'],[842,-205,'滨海湾花园','GARDENS'],[-748,556,'丹戎港区','TANJONG PORT'],
  [-208,619,'莱佛士坊','RAFFLES PLACE'],[831,546,'东海岸','EAST COAST'],[288,-439,'小印度','LITTLE INDIA'],[824,-678,'樟宜空港','CHANGI'],[-159,-726,'大巴窑','TOA PAYOH']
 ]
-const X0=1370,Z0=1210,WIDTH=2740,HEIGHT=Z0+starSeaLimit+40
+const X0=1370,Z0=1210,WIDTH=4090,HEIGHT=Z0+starSeaLimit+40
 function line(ctx:Ctx,a:P,b:P,c:string,w:number){
  ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a.x,a.z);ctx.lineTo(b.x,b.z);ctx.stroke()
 }
@@ -144,6 +148,16 @@ export class Navigator{
    for(const v of q)ctx.lineTo(v.x,v.z)
    ctx.closePath();ctx.fillStyle=ink;ctx.fill()
   }
+  const returns=[...sunrise].reverse()
+  loop([...sunrise.map(a=>at(a[0],a[1])),...returns.map(a=>at(a[0],a[2]))],'#214737')
+  loop([...sunrise.map(a=>at(a[0],a[2])),...returns.map(a=>at(a[0],a[3]))],'#917457')
+  for(const p of precincts){
+   ctx.fillStyle='#314955';ctx.fillRect(p.l,p.t,p.w,p.d)
+  }
+  ctx.fillStyle='#607485'
+  streetFootprints((x,z,w,h)=>ctx.fillRect(x-w/2,z-h/2,w-.27,h-.27))
+  line(ctx,at(1740,koonZ),at(1934,koonZ),'#a6b6af',8)
+  line(ctx,at(1837,78),at(1837,275),'#83949d',5.9)
   loop([...contours.map(a=>at(a[0],a[1])),...contours.map(a=>at(a[0],a[2])).reverse()],'#28463f')
   const beach=contourX.filter(x=>x>=-507&&x<=850)
   loop([...beach.map(x=>at(x,beachLine(x))),...beach.map(x=>at(x,south(x))).reverse()],'#876d50')
@@ -189,14 +203,19 @@ export class Navigator{
   }
   for(let i=-12;i<=20;i++){
    line(ctx,at(i*125,-Z0),at(i*125,HEIGHT-Z0),'rgba(169,217,223,.075)',1)
-   line(ctx,at(-X0,i*125),at(X0,i*125),'rgba(169,217,223,.075)',1)
+   line(ctx,at(-X0,i*125),at(WIDTH-X0,i*125),'rgba(169,217,223,.075)',1)
   }
  }
  private filtered(){return this.icons.filter(a=>this.filter==='all'||this.filter===a.kind)}
  reset(g:Game){
-  this.center=g.p.z>1110?at(120,1546):at(20,-4);this.zoom=g.p.z>1110?2.89:1.48;this.selection=null;this.filter='all';this.refresh(g)
+  this.center=g.p.x>1170&&g.p.z<1064?at(1840,148):g.p.z>1110?at(120,1546):at(20,-4);this.zoom=g.p.x>=eastX&&g.p.z<1064?2.96:g.p.z>1110?2.89:1.48;this.selection=null;this.filter='all';this.refresh(g)
  }
  refresh(g:Game){this.cachedGame=g;this.icons=g.poi;this.found=g.profile.found.length}
+ katongOverview(){
+  const w=this.large.clientWidth||this.width,h=this.large.clientHeight||this.height
+  this.selection=null;this.center=at(1909,185)
+  this.zoom=clamp(min(w/1004,h/1021)/min(w/WIDTH,h/HEIGHT),.81,5)
+ }
  islandOverview(){
   const w=this.large.clientWidth||this.width,h=this.large.clientHeight||this.height
   this.selection=null;this.center=at(158,1445)
@@ -204,7 +223,7 @@ export class Navigator{
  }
  focus(p:P){this.center=at(p.x,p.z);this.zoom=max(this.zoom,3.16)}
  zoomBy(k:number){this.zoom=clamp(this.zoom*k,.81,9)}
- private limit(){this.center.x=clamp(this.center.x,-X0,X0);this.center.z=clamp(this.center.z,-Z0,HEIGHT-Z0)}
+ private limit(){this.center.x=clamp(this.center.x,-X0,WIDTH-X0);this.center.z=clamp(this.center.z,-Z0,HEIGHT-Z0)}
  draw(g:Game,full:boolean,yaw:number){
   if(this.cachedGame!==g||this.found!==g.profile.found.length)this.refresh(g)
   const canvas=full?this.large:this.small,ctx=full?this.bg:this.radar
@@ -215,12 +234,15 @@ export class Navigator{
   ctx.setTransform(dpi,0,0,dpi,0,0);ctx.clearRect(0,0,w,h)
   if(!full&&bySpiral(g.p)&&(g.lab||!g.inRun&&!g.waypoint&&!g.online))return garageRadar(g,ctx,w,h,yaw)
   const p=g.p,center=full?this.center:p,angle=full?0:yaw
-  const factor=g.wake?192:g.soar?218:g.heat?(p.mode==='foot'?74:121+clamp(p.kmh/180)*124):g.stealth?66:p.mode==='foot'?100:g.job?.rescue?clamp(dist(p,g.job.rescue.target)*1.54,66,440):p.mode==='heli'?440:196+clamp(p.kmh/180)*120
+  const walking=!full&&p.mode==='foot'&&!p.deck&&p.y<2&&!g.inRun&&p.x>1480
+  const east=walking?marketZoom(p):100
+  const factor=g.wake?192:g.soar?218:g.heat?(p.mode==='foot'?74:121+clamp(p.kmh/180)*124):g.stealth?66:p.mode==='foot'?east:g.job?.rescue?clamp(dist(p,g.job.rescue.target)*1.54,66,440):p.mode==='heli'?440:196+clamp(p.kmh/180)*120
   const scale=full?min(w/WIDTH,h/HEIGHT)*this.zoom:w/(factor*2)
   if(full){this.scale=scale;this.width=w;this.height=h}
   ctx.fillStyle=waterColor;ctx.fillRect(0,0,w,h)
   ctx.save();ctx.translate(w/2,h/2);ctx.rotate(-angle);ctx.scale(scale,scale);ctx.translate(-center.x,-center.z)
   ctx.drawImage(this.texture,-X0,-Z0)
+  if(walking)floorGuide(g,ctx)
   ctx.lineCap='round';ctx.lineJoin='round'
   if(full){
    for(const [x,z,cn,en] of labels){
@@ -351,10 +373,12 @@ export class Navigator{
    const x=(q.x-center.x)*scale,y=(q.z-center.z)*scale
    return at(x*cos(angle)+y*sin(angle)+w/2,y*cos(angle)-x*sin(angle)+h/2)
   }
+  if(east<56)doorSigns(g,ctx,to,w,h)
   for(const q of full?this.filtered():g.heat?[]:this.icons){
    const a=to(q)
    if(!full&&dist(a,at(w/2,h/2))>w*.449||a.x<0||a.z<0||a.x>w||a.z>h)continue
-   const [label,c]=pois[q.kind]
+   if(east<56&&q.kind==='katong')continue
+   const [l,c]=pois[q.kind],label=q.kind==='katong'?'巷食映画车台球泳滩'[q.id]||l:l
    const size=full?10.7:7.4
    if(q===this.selection&&full)disc(ctx,a.x,a.z,size+4.5,'#f8fafb')
    disc(ctx,a.x,a.z,size+1.5,'#0a1923');disc(ctx,a.x,a.z,size,c)

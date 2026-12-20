@@ -27,7 +27,8 @@ test('Five minutes of traffic. Both lanes feed the grid without crossing through
  const buses=new BusFleet(w)
  const progress=t.vehicles.map(()=>0)
  let crossings=0,stops=0,wait=0
- assert.equal(t.vehicles.filter(a=>a.z<1206).length,284)
+ assert.equal(t.vehicles.filter(a=>a.z<1206&&a.x<1502).length,284)
+ assert.equal(t.vehicles.filter(a=>a.x>=1502&&a.z<1206).length,66)
  assert.equal(t.vehicles.filter(a=>a.z>=1206).length,32)
  for(let i=1;i<=300/dt;i++){
   const time=i*dt
@@ -72,6 +73,28 @@ test('Five minutes of traffic. Both lanes feed the grid without crossing through
  assert.ok(wait<48)
  assert.ok(Math.min(...progress)>1440)
 })
+test('The two diagonal bridgeheads reserve a driveable arc through every turning lane',()=>{
+ const bridge=w.road.bridge
+ let hairpins=0
+ for(const n of [bridge.a,bridge.b])for(const e of n.links)for(const next of n.links)if(next!==e){
+  for(const lane of [0,1]){
+   const path=pathFor(e,n,next,lane)
+   if(lane?path.bank>.48:path.bank<-.48)continue
+   if(abs(path.bank)>2)hairpins++
+   assert.ok(path.stop>path.run+5)
+   let p=path.sample(0)
+   for(let i=1;i<=160;i++){
+    const q=path.sample(i/160),turn=Math.acos(Math.min(1,cos(q.yaw-p.yaw)))
+    // A bend tighter than 4 m previously folded back through the queue.
+    assert.ok(Math.sqrt(dist2(p,q))>=4*turn)
+    assert.ok(!w.inside(q,1.25))
+    p=q
+   }
+  }
+ }
+ assert.ok(hairpins>=4)
+})
+
 test('A coach that starts after a cross car has already entered the junction gets its full length protected',()=>{
  const car={x:397.6,z:-455.7,yaw:0,speed:8.4}
  const bus={x:383.1,z:-472.4,yaw:Math.PI/2,vx:5.7,vz:0}

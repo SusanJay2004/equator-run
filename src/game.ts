@@ -11,6 +11,9 @@ import {Slide,bySteps,tail,landingPad} from './playground'
 import {TableGame,tableNear,regulars,doorCount,boardName,tableSites} from './teaHouse'
 import {Chase,loaners,loanRadius,serviceBox,nightFiles} from './chase'
 import {footRoute} from './searchPaths'
+import {EastDesk} from './eastDesk'
+import {walkToDish,eastVisits,counterAt,findDish,eastDoor,across} from './eastTravel'
+import {onShift} from './nightOut'
 import {Opponent} from './pilot'
 import {approachPath,coachModel,onLine,stops,stopNear} from './line'
 import {guild,atRing,dojoName} from './guild'
@@ -19,6 +22,7 @@ import {BusFleet,BusShift,Ride,serviceStops,serviceTime,startBus} from './bus'
 import {Concert,concertPose,showLength,TapSound,venue} from './concert'
 import {Airlift,launchPose,rafts,Regatta,rescueLimit,rescueRadius,rescueRoute,seaPar,seaWidth,sortie,straitCourse} from './strait'
 import {views} from './postcards'
+import {overnight,lanePoint} from './eastLots'
 import {motorPool} from './terraces'
 import {liftNear,lifts,closestLift,onLaunch} from './decks'
 import {Wings,glideRoutes,launchPose as baseJump,endGlide} from './glide'
@@ -56,7 +60,7 @@ import {sites} from './habitats'
 import {summary as raidSummary,type Take} from './undertow'
 
 export type JobId='race'|'taxi'|'courier'|'drift'|'heat'|'yard'|'hoops'|'sea'|'rescue'|'concert'|'bus'|'flight'|'spar'|'bike'|'bay'|'relay'|'cab'|'roofs'|'tide'|'wild'|'chess'|'dragon'|'home'|'spiral'
-export type Sound='click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab'|'horn'|'enter'|'exit'|'boost'|'pass'|'thunder'|'snap'|'stamp'|'pulse'|'rainBell'|'bell'|'busDoor'|'busNext'|'railOpen'|'railApproach'|'railClose'|'myna'|'stone'|'captureStone'|'checkStone'|PlaySound|TapSound|SparSound
+export type Sound='chop'|'wok'|'plate'|'burn'|'click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab'|'horn'|'enter'|'exit'|'boost'|'pass'|'thunder'|'snap'|'stamp'|'pulse'|'rainBell'|'bell'|'busDoor'|'busNext'|'railOpen'|'railApproach'|'railClose'|'myna'|'stone'|'captureStone'|'checkStone'|PlaySound|TapSound|SparSound
 type Trial=Omit<RecordLine,'ghost'|'elapsed'|'track'>&{target?:Lap;delta?:number}
 export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[];lap?:Trial;yard?:Infiltration;hoops?:CourtSession;sea?:Regatta;rescue?:Airlift;concert?:Concert;bus?:BusShift;flight?:Wings;spar?:Sparring;bike?:StuntRun;bay?:BayShow;relay?:Relay;cab?:CabTrip;roofs?:Rooftops;tide?:TideRaid;wild?:Fieldwork;chase?:Chase;chess?:TableGame;dragon?:Slide;home?:Flat;spiral?:DriveLab}
 import {launchIndex,runways} from './wingRoutes'
@@ -69,7 +73,7 @@ import {chime,nearChime,scopeAt} from './paths'
 import {CableRide,cabins,cableDoor,stationNear} from './cable'
 import {kitchens,tasted,underAwning} from './tasting'
 import {bookSize,fullBook,mailboxes,nearbyBox,onHoliday,stampBit,visits} from './isle'
-export type Panel='wake'|'island'|'spiral'|'choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'|'outfit'
+export type Panel='east'|'wake'|'island'|'spiral'|'choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'|'outfit'
 export type Event={sound?:Sound;scope?:number;raid?:RaidCue;sample?:number;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
 export type PointOfInterest=P&{name:string;kind:string;id:number}
 export type Objective=P&{text:string;name:string;kind:string;radius:number;alt?:number}
@@ -108,6 +112,23 @@ export class Game{
  }
  online=false
  greeting=-10
+ east=new EastDesk()
+ get inEast(){return across(this.p)}
+ get easternDoor(){
+  if(this.inRun||this.online||this.p.mode!=='foot'||this.p.deck||this.p.air)return
+  return eastDoor(this.p,this.hour)
+ }
+ visitEast(id:number,sunset=false){
+  const q=eastVisits[id]
+  if(this.inRun||this.online||!q||!Number.isInteger(id))return false
+  this.profile.story=false;this.waypoint=null;this.pausedFor=null
+  this.applyCar();this.warp(q,'foot')
+  if(sunset){this.hour=q.hour;this.wet=id===1||id===2?.61:.213}
+  this.east.visit=id
+  this.navigate();this.sound('enter');this.save()
+  this.notice(q.area+'　·　'+q.name,q.tip)
+  return true
+ }
  kitchen:Shift|null=null
  picture=0
  nourished=0
@@ -388,7 +409,10 @@ export class Game{
    const q=offset(a,a.yaw,0,16.28)
    if(w.canStand(q,1.36))Object.assign(a,q,{yaw:a.yaw+Math.PI})
   }
+  this.parked=this.parked.filter(c=>!(c.x>1728&&c.x<1946&&c.z>66&&c.z<287&&
+    (abs(c.z-176.5)<8.4||abs(c.x-1837)<7.91)))
   for(const p of motorPool)if(p.model>=0)this.parked.push({...p})
+  for(const p of overnight)this.parked.push({...p})
   if(profile.story&&(profile.chapter||profile.stage))this.restoreStage()
   this.navigate()
  }
@@ -515,6 +539,10 @@ export class Game{
   if(j?.bus&&j.bus.target)return {...j.bus.target,text:j.bus.instruction,name:j.title,kind:'bus',radius:5.12}
   if(this.waypoint){
    const target=this.waypoint,stall=stalls[stallNear(target,.3)]
+   const order=counterAt(target,.065)
+   if(order)return walkToDish(this.p,order)
+   const tag=eastVisits.find(q=>dist2(q,target)<.003)
+   if(tag)return {...target,text:'前往 '+tag.name,name:tag.area,kind:'pin',radius:4.31}
    const redBox=mailboxes.find(a=>dist2(a,target)<.08)
    if(redBox)return {...target,text:(this.p.mode==='car'?'按 F 下车 · ':'')+redBox.name+' · 走近红邮筒按 E',name:'寻找邮戳',kind:'pin',radius:3.2}
    const text=stall?(dist2(this.p,stall)<45**2?(this.p.mode==='car'?'按 F 下车 · ':'走近按 E · '):'前往 ')+stall.dish:'前往自定标记'
@@ -560,6 +588,7 @@ export class Game{
  get poi():PointOfInterest[]{
   const add=(p:P,name:string,kind:string,id:number)=>({x:p.x,z:p.z,name,kind,id})
   return [
+   ...eastVisits.map((p,i)=>add(p,p.name,'katong',i)),
    ...visits.map((p,i)=>add(p,p.name,'star',i)),
    ...garages.map((p,i)=>add(p,'港湾车行','garage',i)),
    ...fares.map((a,i)=>add(a.pick,'夜班来客 · '+a.name,'cab',i)),
@@ -870,6 +899,8 @@ export class Game{
  }
  get interact(){
   const p=this.p
+  const east=this.easternDoor
+  if(east)return east.text
   if(this.waterClub)return '破浪俱乐部 · 水上摩托'
   if(this.wake)return this.wake.finished?'查看成绩':''
   if(this.soar)return this.soar.finished?'查看飞行记录':''
@@ -1010,6 +1041,8 @@ export class Game{
   this.sound('stamp');this.emit({snap:true});this.navigate()
  }
  use(){
+  const east=this.easternDoor
+  if(east){this.east.turn(this,east);return}
   if(this.waterClub){this.open('wake');return}
   if(this.wake){
    const a=this.wake
@@ -1210,7 +1243,7 @@ export class Game{
  private leaveCar(){
   this.parked.unshift({...this.p.car(),durability:this.p.durability,boost:this.p.boost,loan:this.chase?.borrowed})
   if(this.chase)this.chase.borrowed=false
-  if(this.parked.length>86)this.parked.pop()
+  if(this.parked.length>113)this.parked.pop()
  }
  private useKey(){
   const c=this.chase
@@ -1352,11 +1385,17 @@ export class Game{
   this.notice(q?'已设置导航':'已清除标记',q?meters(this.remaining):'')
  }
  navigate(){
+  const order=this.waypoint&&counterAt(this.waypoint,.065)
+  if(order&&!onShift(order.i,this.hour)){
+   this.waypoint=findDish(this.p,this.hour,order.dish)?.receipt||null
+   this.notice('上一家收档了','已改去值夜摊位')
+  }
   const p=this.p,o=this.current
   this.turn=this.remaining=this.turnDistance=0
   if(!o){this.gps=[];return}
   let path:P[]
-  if(this.chase?.onFoot){
+  const stroll=!!this.waypoint&&p.mode==='foot'&&p.x>1480&&o.x>1480&&dist2(p,o)<124**2
+  if(this.chase?.onFoot||stroll){
    const cars=this.parked.filter(a=>dist2(a,o)>4)
    const steps=footRoute(this.w,p.pose(),o,cars,282)
    path=[p.pose(),...steps]
@@ -1365,6 +1404,7 @@ export class Game{
   else if(this.wake||this.soar||this.flight||this.job?.bike)path=[p.pose(),o]
   else if(this.job?.bus)path=approachPath(p,this.job.bus.target)||this.w.road.route(p.pose(),o)
   else if(this.stealth)path=this.stealth.route(p,o)
+  else if(!p.deck&&(p.mode==='foot'||p.mode==='car')&&dist(p,o)>14&&(lanePoint(p)||lanePoint(o)))path=this.w.road.route(p.pose(),o)
   else if(p.deck||p.mode==='boat'||p.mode==='heli'||dist(p,o)<26||p.mode==='foot'&&dist(p,o)<70)path=[p.pose(),o]
   else path=this.w.road.route(p.pose(),o)
   this.gps=path;this.remaining=polyLength(path)
@@ -2294,7 +2334,7 @@ export class Game{
   if(!p.durability&&!this.tide){this.recover('车辆受损');return}
   this.updateHeat(dt)
   if(this.pausedFor)return
-  if(this.waypoint&&dist2(p,this.waypoint)<(this.current?.radius??14)**2&&((this.current?.radius??14)>3.2||!!this.box)){this.waypoint=null;this.sound('gate');this.notice('到达标记点');this.navigate()}
+  if(this.waypoint&&dist2(p,this.waypoint)<(this.current?.radius??14)**2&&((this.current?.radius??14)>3.2||!!this.box||!!this.easternDoor&&!!counterAt(this.waypoint,.065))){this.waypoint=null;this.sound('gate');this.notice('到达标记点');this.navigate()}
   if(this.job)this.activity(dt,k);else this.story(dt)
   if(this.pausedFor)return
   if(!this.wake&&!this.soar&&!this.cable&&!this.lab&&!this.ride&&!this.rail&&!p.bus&&!p.deck&&!this.flight&&!this.duel&&!this.job?.bike&&!this.bay&&!this.relay&&!this.roofs&&!this.dragon&&!this.chess&&!this.home&&!this.wild&&!this.tide&&!this.cab?.locked)this.extras(dt)

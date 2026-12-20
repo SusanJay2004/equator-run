@@ -182,7 +182,7 @@ export class HomeUI{
      option('print16','精选照片',a.frame<0,'自动')+
      images.map(i=>option('print'+i,'<img draggable="false" alt="" src="'+profile.pictures[i]+'">'+views[i].name,i===a.frame,i===first?'已挂上':'')).join(''):
      note('在城里寻找明信片取景点。拍出第一张明信片后，就能把它挂在客厅里了。')+pill('原画','新加坡 · 夕照'),
-     pill('明信片',images.length+' / 16'))
+     pill('明信片',images.length+' / 16')+pill('南屏花砖',profile.ceramics.filter(a=>a.solved).length+' / 3')+note('加东雅苑修好的花砖，会自动装裱到餐区和卧室。'))
   }
   if(page==='cabinet'){
    const t=trophies(profile)

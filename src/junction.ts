@@ -49,11 +49,16 @@ export class Path {
  constructor(public e:Edge,public n:Node,public next:Edge,public lane:number){
   const from=other(e,n)
   this.link=n.links.length===2&&n.links[0].kind===2&&n.links[1].kind===2
-  this.stop=e.kind===2?min(16,e.length-3.2):18.45
+  // Roads radiating from the diagonal bridge share asphalt well beyond
+  // the usual stop line. The two outer lanes intersect ~15 m from the
+  // node. Reserve the flared apron for the entire 135° turn or a follower
+  // can pass straight through a car already handed to the bridge.
+  const apron=n.links.some(arm=>arm.kind===1)
+  this.stop=apron?34.15:e.kind===2?min(16,e.length-3.2):18.45
   this.bank=turnAngle(e,n,next)
   this.corner=busBends.some(q=>dist2(q,n)<13**2)
   this.transit=this.corner||onLine(n,9)
-  this.run=min(radius,e.length*.418,next.length*.418)
+  this.run=min(apron?27.85:radius,e.length*.418,next.length*.418)
   // At short off-ramps hand the car to the last segment early enough to
   // wait behind both through lanes, including the front overhang.
   if(next.kind===2&&other(next,n).links.length>2)this.run=min(this.run,max(1.7,next.length-18.05))
@@ -79,7 +84,7 @@ export class Path {
   }
   this.length=0
   let prior:P=this.a
-  const steps=24
+  const steps=apron?64:24
   for(let j=0;j<=steps;j++){
    const q=this.sample(j/steps)
    this.length+=dist(q,prior)
@@ -271,7 +276,7 @@ export class Junctions {
     }
    }
    if(this.lanes.get(a.key)!.some(b=>b.s>a.s&&!b.granted))continue
-   if(this.lanes.get(a.exit)?.some(b=>b.s<22.69&&b.speed<5))continue
+   if(this.lanes.get(a.exit)?.some(b=>b.s<max(22.69,path.run+10.89)&&b.speed<5))continue
    if(this.used.get(path.n)?.some(b=>path.crosses(b.path)))continue
    this.enter(a)
   }
@@ -328,7 +333,7 @@ export class Junctions {
   const continuous=path.link
   const turnSpeed=bank<0?(a.lane?5.85:7.8):9.1
   let limit=e.kind===2?(a.lane?23:27):a.maxSpeed,clearance=Infinity
-  if(bend)limit=min(limit,sqrt(turnSpeed**2+9.1*max(0,d-12.4)))
+  if(bend)limit=min(limit,sqrt(turnSpeed**2+9.1*max(0,d-path.run-.6)))
   const waiting=!continuous&&!a.granted&&d<=scope
   if(e.kind===2){
    // The last express segment can be shorter than the stopping distance.

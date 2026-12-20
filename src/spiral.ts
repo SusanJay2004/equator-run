@@ -154,7 +154,7 @@ export function protect(v:Driver,from:P){
  const r=v.radius
  if(v.x>left+6||abs(v.z-center.z)>outer+6)return
  const was=dist2(from,center)<outer**2||openSide(from)
- for(const offsetZ of v.bus?[-4.983,-2.53,0,2.53,4.983]:v.bike?[-.603,.603]:v.mode==='car'?[-1.12,1.12]:[0]){
+ for(const offsetZ of v.bus?[-4.983,-2.53,0,2.53,4.983]:v.sidecar?[-.25,.25]:v.bike?[-.603,.603]:v.mode==='car'?[-1.12,1.12]:[0]){
   const p=offset(v,v.yaw,offsetZ)
   if(p.x>=left)continue
   const d=dist(p,center)

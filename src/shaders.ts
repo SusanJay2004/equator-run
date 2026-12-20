@@ -125,7 +125,7 @@ export const cityFragment=skyCommon+watchLights+`
 uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals,uFood,uPrint;
 uniform sampler2D uGalleria,uPaving,uWay,uFestival,uGelam;
 uniform mat4 uMirrorVP;
-uniform float uMirrorOn,uMirrorPass,uShadows,uBrake,uBoost,uFog,uAlert;
+uniform float uMirrorOn,uMirrorY,uMirrorPass,uShadows,uBrake,uBoost,uFog,uAlert;
 uniform vec3 uCar,uHeading,uPaint,uUnderglow;
 uniform float uDownwash,uBike;
 uniform vec4 uSwell;
@@ -145,7 +145,11 @@ float shadow(){
 }
 vec3 mirrored(vec3 sky,vec2 shift){
  if(uMirrorOn<.5||uMirrorPass>.5)return sky;
- vec4 clip=uMirrorVP*vec4(vWorld,1.);
+ // Reflect the ray about its own water level even if this frame's
+ // mirror is centred on a wet pavement or a bridge.
+ vec3 lookup=vWorld;
+ if(abs(vSurf-6.)<.5||abs(vSurf-95.)<.5)lookup.y=2.*uMirrorY+1.73;
+ vec4 clip=uMirrorVP*vec4(lookup,1.);
  vec2 uv=clip.xy/clip.w*.5+.5+shift;
  float fade=smoothstep(.5,.42,max(abs(uv.x-.5),abs(uv.y-.5)));
  return mix(sky,texture2D(uMirror,clamp(uv,.002,.998)).rgb,fade);
@@ -179,7 +183,7 @@ void main(){
  vec3 direct=(.58*uDay+.19*uDusk)*max(0.,sun)*uLight*sh*(1.-uRain*.66);
  vec3 street=vec3(0.);float ao=0.;
  if(vWorld.y<14.&&vWorld.y>-.5){
-  vec4 mapLight=texture2D(uStreet,(vWorld.xz+1152.)/vec2(2304.,3456.));
+  vec4 mapLight=texture2D(uStreet,(vWorld.xz+1152.)/vec2(3744.,3456.));
   street=mapLight.rgb;ao=mapLight.a;
   street*=(1.-smoothstep(4.,14.,vWorld.y))*(.1+.73*night+.24*uDusk);
  }
@@ -303,6 +307,35 @@ void main(){
   rgb=mix(mix(vec3(.012,.085,.137),vec3(.055,.317,.36),uDay),ref,.38+.46*fres);
   rgb+=uLight*(sunTrail*.64+spec*.3)*smoothstep(.03,.31,uDay);
   rgb+=.03*(a.g+b.g-1.);
+  if(id==6||id==95){
+   // Resolve short wind ripples in world units, including at the
+   // bottom of the screen where a planar reflection cannot reach.
+   float fade=1.-smoothstep(57.,239.,dist);
+   vec2 w=vec2(.956,.293),crosswind=vec2(-w.y,w.x);
+   vec3 chop=texture2D(uNoise,p*vec2(.063,.172)+vec2(-.019,.057)*uTime+.163*b.gb).rgb;
+   float u=dot(p,w),m=dot(p,crosswind);
+   float freq=sin(2.14*u+.273*m-1.95*uTime+3.9*a.g);
+   float crest=.38*sin(5.63*m+.117*u+uTime*3.8+b.b*5.7);
+   vec2 tilt=(vec2(a.g-.46,b.g-.52)*.286+(chop.gb-.5)*.193+.039*(freq*w+crest*crosswind));
+   tilt*=(.7+.87*uRain)*fade;
+   vec3 norm=normalize(vec3(tilt.x,1.,tilt.y));
+   float look=max(.0,dot(norm,v));
+   float graze=pow(1.-look,4.);
+   vec3 dir=reflect(-v,norm);
+   float sparkle=pow(saturate(dot(dir,uSun)),487.);
+   float shimmer=sin(3.4*m-2.14*uTime+1.7*freq+chop.g*7.1);
+   float crestLight=saturate(.31+.27*shimmer+.37*freq+.12*crest);
+   float white=smoothstep(.546,.91,chop.b*.77+.243*b.b)*crestLight;
+   vec3 tint=mix(vec3(.009,.051,.098),vec3(.015,.248,.321),uDay);
+   tint+=vec3(.019,.091,.087)*crestLight*(.25+.755*uDay);
+   vec3 skyInk=skyColor(dir)*mix(.64,1.13,graze);
+   vec3 shineCol=ref+mix(vec3(.0),skyInk-skyColor(r),.51*fade);
+   vec3 ocean=mix(tint,shineCol,.336+.515*graze);
+   ocean+=uLight*min(3.41,3.47*sparkle+.071*sunTrail)*(.13+.87*uDay)*(1.-uRain*.83);
+   ocean+=vec3(.71,.93,.94)*white*(.09+.124*uDay);
+   ocean*=.891+.109*sh;
+   rgb=mix(rgb,ocean,fade);
+  }
   if(id==95||id==94||id==99){
    // Signed metres to the strand are interpolated within individual
    // coast sections. The same phase reaches the wet sand in pass 94.
@@ -416,7 +449,7 @@ void main(){
   rgb=c*glow;
  #ifndef ER_PROP
  }else if(id==19||id==20||id==21||id==30){
-  vec3 tex=id==19?texture2D(uAds,uv).rgb:texture2D(uSigns,uv).rgb;
+  vec3 tex=id==19?texture2D(uAds,vec2(uv.x,(3.+4.*uv.y)/7.)).rgb:texture2D(uSigns,uv).rgb;
   rgb=tex*(id==30?.77+.25*uDay:id==21?.6+.37*uDay:1.02+.16*night);
  }else if(id==55){
   vec2 f=fract(uv*13.5)-.5;
@@ -622,7 +655,7 @@ void main(){
   vec2 cell=vec2(mod(tile,3.),1.-floor(tile/3.));
   float shrink=.934+.043*cos(fract(time)*3.14159);
   vec2 sampleCoord=(cell+.5+(uv-.5)*shrink)/vec2(3.,2.);
-  rgb=texture2D(uAds,sampleCoord).rgb;
+  rgb=texture2D(uAds,vec2(sampleCoord.x,(3.+4.*sampleCoord.y)/7.)).rgb;
   float sweep=1.-smoothstep(.0,.116,abs(fract(time)*1.29-uv.y-.135));
   float scan=.88+.129*cos(uv.y*490.)*(1.-smoothstep(21.,79.,dist));
   rgb*=scan*(1.07+.38*night);
@@ -650,7 +683,7 @@ void main(){
   }
   rgb+=uWet*.092*fres+spec*.3;
  }else if(id==47){
-  rgb=texture2D(uFood,uv).rgb*(.9+.19*night);
+  rgb=texture2D(uFood,vec2(uv.x,uv.y*.5+.5)).rgb*(.9+.19*night);
  }else if(id==46){
   rgb=texture2D(uMurals,uv).rgb*(.34+light*.55+lamps*.36);
  }else if(id==40){
@@ -712,7 +745,7 @@ void main(){
   rgb+=vec3(1.,.8,.36)*pow(shine,28.)*.88*uDay+uLight*spec*2.1;
   rgb*=1.-sheet*edge;
  }else if(id==80||id==81||id==82||id==79){
-  vec3 tex=texture2D(uGelam,uv).rgb;
+  vec3 tex=texture2D(uGelam,vec2(uv.x*.5,uv.y)).rgb;
   if(id==80){
    float lit=smoothstep(.23,.82,length(tex)*.702);
    rgb=tex*(.689+light*.389+night*.13+c.r*.141*lit);
@@ -729,6 +762,83 @@ void main(){
    rgb=c*tex*(light+.179+lamps*.47);
    rgb*=.787+.213*smoothstep(.13,.88,h);
   }
+ }else if(id==100){
+  // A floral tile index lives in the red byte. Use derivatives from the
+  // unwrapped coordinate so filtering doesn't dissolve every little joint.
+  float key=floor(c.r*255.+.5);
+  vec2 cell=vec2(1536.+304.*mod(key,4.),2768.-304.*floor(key*.25));
+  vec2 f=fract(uv);
+  float relief=1.-smoothstep(.038,.69,max(fwidth(uv.x),fwidth(uv.y)));
+  vec2 g=min(f,1.-f);
+  float seam=relief*(1.-smoothstep(.002,.029,min(g.x,g.y)));
+  vec2 ua=(cell+vec2(5.)+294.*f)/3072.;
+  vec3 tile=textureGrad(uGelam,ua,dFdx(uv)*.095703125,dFdy(uv)*.095703125).rgb;
+  float grain=hash(floor(uv));
+  tile*=.958+.088*grain;
+  tile=mix(tile,vec3(.546,.498,.412),seam);
+  vec3 glaze=env(r)*(.041+.135*fres)+vec3(.497,.476,.413)*spec*uDay;
+  rgb=tile*(.825*light+.241+lamps*.583)+glaze*(1.-seam);
+  rgb*=1.-.54*ao;
+ }else if(id==101){
+  // A few centimetres of recess behind plate glass. Keep the view within
+  // this room even when seen from the end of the five-foot way.
+  float key=floor(c.r*255.+.5);
+  vec2 cell=vec2(1536.+416.*mod(key,2.),1440.-416.*floor(key*.5));
+  vec2 shift=vec2(dot(v.xz,vec2(n.z,-n.x)),v.y);
+  vec2 q=clamp((uv-.5)*.819+.5-.081*shift,.009,.991);
+  vec3 room=texture2D(uGelam,(cell+q*416.)/3072.).rgb;
+  vec2 border=min(uv,1.-uv);
+  float lit=1.-smoothstep(.57,.863,c.g);
+  float windowAO=.76+.24*smoothstep(.002,.092,min(border.x,border.y));
+  vec3 lamp=vec3(.198,.107,.017)*night*lit*room.r;
+  vec3 glass=env(r)*(.021+.176*fres)+spec*uDay*.13;
+  rgb=room*(.46+light*.328+.31*lit+.142*night*lit)*windowAO+glass+lamp+.179*lamps;
+ }else if(id==102){
+  vec2 q=uv;
+  float louvre=fract(q.y);
+  float amount=1.-smoothstep(.13,.891,fwidth(q.y));
+  float edge=smoothstep(.8,.91,louvre);
+  float slat=.45+.701*smoothstep(.079,.91,louvre)+.22*edge;
+  float stripe=texture2D(uNoise,vec2(q.x*.791,q.y*.652)).r;
+  float varnish=mix(.812,slat-.418*step(.96,louvre),amount);
+  rgb=c*(light+.134+.392*lamps)*varnish*(.917+.16*stripe);
+  rgb+=.063*edge*amount*env(r);
+ }else if(id==103){
+  // Cast balusters. The lozenges remain hollow when viewed at a slant.
+  vec2 gap=abs(fract(uv)-.5);
+  float a=abs(gap.x-.4);
+  float b=abs(length(vec2(gap.x,gap.y-.24))-.15);
+  float d=abs(dot(gap,vec2(1.,.745))-.39);
+  float bar=min(a,min(b,d));
+  if(bar>.031+min(.043,.56*fwidth(bar)))discard;
+  rgb=c*(light+.179+.65*lamps)*(.716+.31*smoothstep(.031,0.,bar))+env(r)*.129;
+ }else if(id==104){
+  vec2 face=vec2(uv.x*2.-1.,uv.y);
+  float radius=length(face);
+  if(radius>1.)discard;
+  float spoke=abs(fract(atan(face.y,face.x)*2.865)-.5)*radius;
+  float rib=1.-smoothstep(.026,.048,min(spoke,abs(radius-.637)));
+  vec3 lead=vec3(.12,.077,.044)*light+.107*env(r);
+  vec3 pane=c*(light*.546+.34+night*.48)+.115*env(r);
+  rgb=mix(pane,lead,rib);
+ }else if(id==106){
+  // A warm paper diffuser with close bamboo ribs and a dark brass crown.
+  float core=.48+.52*sqrt(max(0.,1.-n.y*n.y));
+  float sliver=abs(sin(13.*atan(n.x,n.z)));
+  float rib=pow(max(0.,cos(h*55.4)),7.)*.157+.09*(1.-smoothstep(.0,.178,sliver));
+  float tint=.951+.058*texture2D(uNoise,vec2(h,vWorld.x+vWorld.z)*.554).b;
+  float fade=1.-smoothstep(16.,60.,dist);
+  float brightness=core*(.291+.596*uDusk+.814*night)+.21;
+  rgb=c*(.471*light+brightness)*(1.-rib*fade)*tint;
+  rgb+=vec3(.096,.056,.008)*core*night;
+ }else if(id==105){
+  vec2 q=vec2(vWorld.x+vWorld.z,h);
+  vec3 patina=texture2D(uNoise,q*vec2(.41,.214)).rgb;
+  float grit=texture2D(uNoise,q*1.85).g;
+  float wear=.79+patina.r*.172+grit*.214;
+  float wash=1.-.115*smoothstep(.55,.8,patina.g)*smoothstep(2.4,.23,h);
+  rgb=c*(.841*light+vec3(.201,.189,.174)+lamps*.64)*wear*wash;
+  rgb*=1.-.415*ao*(1.-smoothstep(.17,1.6,h));
  }else if(id==83){
   vec2 tile=vWorld.xz*vec2(2.48,4.96);
   tile.x+=.5*mod(floor(tile.y),2.);

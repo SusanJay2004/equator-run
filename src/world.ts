@@ -1,4 +1,6 @@
 import {abs,at,clamp,cos,dist,dist2,floor,heading,hypot,lerp,max,min,mix,offset,P,project,RNG,sin,smooth,TAU} from './math'
+import {eastVolumes,eastFloor,throughLane} from './eastLots'
+import {eastSpan,eastStreets,eastSurface,eastX,inEast} from './katong'
 import {bendPoint,capePad,drives,islandDocks,lanes,onStar,overlap,spanY,starLand,starGate} from './star'
 import {berth,pierLevel} from './jetty'
 import {porchHeight,resortVolumes} from './isleLots'
@@ -54,13 +56,15 @@ export const ramps=[
  {x:-355,z:38,yaw:0},{x:30,z:-815,yaw:Math.PI/2},{x:-784,z:666,yaw:-Math.PI/2}
 ]
 export const trapSites=[at(-705,382),at(200,-576),at(944,465),at(-110,-290),at(610,164),at(-520,790)]
-export type District='bay'|'chinatown'|'cbd'|'airport'|'port'|'orchard'|'estate'|'gardens'|'coast'|'ocean'|'causeway'|'india'|'gelam'|'star'
+export type District='bay'|'chinatown'|'cbd'|'airport'|'port'|'orchard'|'estate'|'gardens'|'coast'|'ocean'|'causeway'|'india'|'gelam'|'star'|'katong'|'joo'
 export const districtNames:Record<District,[string,string]>={
+ katong:['加东','KATONG'],joo:['如切','JOO CHIAT'],
  star:['星沙岛','STAR SAND ISLAND'],
  gelam:['甘榜格南','KAMPONG GELAM'],
  bay:['滨海湾','MARINA BAY'],chinatown:['牛车水','CHINATOWN'],cbd:['莱佛士坊','RAFFLES PLACE'],airport:['樟宜空港','CHANGI AIRFIELD'],port:['丹戎港区','TANJONG PORT'],orchard:['乌节路','ORCHARD ROAD'],estate:['大巴窑','TOA PAYOH'],gardens:['滨海湾花园','BAY GARDENS'],coast:['东海岸','EAST COAST'],ocean:['新加坡海峡','SINGAPORE STRAIT'],causeway:['环岛高架','ISLAND EXPRESSWAY'],india:['小印度','LITTLE INDIA']
 }
 export function district(x:number,z:number):District{
+ if(x>=eastX&&inEast(x,z))return z<269&&x<2003?'joo':'katong'
  if(z>=1206&&onStar(x,z))return 'star'
  if(x<island.left||x>island.right||z<island.top||z>island.bottom)return 'causeway'
  if(z< -465&&x>=610)return 'airport'
@@ -76,21 +80,25 @@ export function district(x:number,z:number):District{
  return 'bay'
 }
 export function water(x:number,z:number){
+ if(x>=eastX&&inEast(x,z))return false
  if(z>=1206)return !onStar(x,z)
  return x<island.left||x>island.right||z<island.top||z>island.bottom||
    x>BAY.left&&x<BAY.right&&z>BAY.top&&z<BAY.bottom&&!galleryLand(x,z)&&(x>=-123||x>quayEdge(z))||
    x>=BAY.right&&z>122&&z<245
 }
 export type Node=P & {id:number,links:Edge[],signal:boolean}
-export type Edge={a:Node,b:Node,length:number,yaw:number,kind:0|1|2|3|4|5, // street / bay / express / strait / island bridge / coastal drive
+export type Edge={a:Node,b:Node,length:number,yaw:number,kind:0|1|2|3|4|5|6|7, // street, bay, express, strait, island, coastal, east high and low
   from:number,to:number}
 export function other(e:Edge,n:Node){return e.a===n?e.b:e.a}
 export function height(e:Edge,t:number){
  const u=lerp(e.from,e.to,t)
  if(e.kind===1)return 10.8*sin(Math.PI*u)**2
  if(e.kind===2)return 13*smooth(0,.12,min(u,1-u))+3*sin(TAU*u)**2
+ if(e.kind===6||e.kind===7)return eastSpan(t,e.kind===6)
  if(e.kind===4)return spanY(lerp(e.a.z,e.b.z,t))
- if(e.kind===3)return 5.4*sin(Math.PI*u)**2
+ // The cross street owns the first and last ten metres of the deck.
+ // Keep the ramp tangent to it throughout the junction.
+ if(e.kind===3)return 5.4*sin(Math.PI*u)**2*smooth(10,24,e.length*min(u,1-u))
  return 0
 }
 export function signal(x:number,z:number,t:number){return (t+(x+1200)*.012+(z+960)*.007)%22}
@@ -143,6 +151,7 @@ export class RoadNetwork {
   for(const z of [starGate.z,1730])for(let i=1;i<drives.length;i++)this.edge(at(drives[i-1],z),at(drives[i],z))
   for(const x of lanes)this.edge(at(x,starGate.z),at(x,1730))
   for(const s of [-1,1])for(let j=0;j<14;j++)this.edge(bendPoint(s,j/14),bendPoint(s,(j+1)/14),5,j/14,(j+1)/14)
+  eastStreets((a,b,k)=>this.edge(a,b,k))
   for(const n of this.nodes)n.signal=n.links.length>=3&&!n.links.some(e=>e.kind===1||e.kind===2)
   const m=this.nodes.length
   for(let i=0;i<m;i++){this.costs[i]=new Array(m).fill(Infinity);this.next[i]=new Array(m).fill(-1);this.costs[i][i]=0}
@@ -180,6 +189,13 @@ export class RoadNetwork {
   return {e,t,p:mix(e.a,e.b,t),d:Math.sqrt(d),y:height(e,t)}
  }
  route(p:P,q:P){
+  if(p.x>=eastX||q.x>=eastX){
+   const side=throughLane(p,q,(v,u)=>this.trunkRoute(v,u))
+   if(side)return side
+  }
+  return this.trunkRoute(p,q)
+ }
+ private trunkRoute(p:P,q:P){
   const a=this.nearest(p),b=this.nearest(q)
   const ps:P[]=[p,a.p]
   if(a.e!==b.e){
@@ -331,6 +347,7 @@ export class World{
   shipVolumes(this.fixture.bind(this))
   wildVolumes(this.fixture.bind(this))
   neighbourhoodVolumes(this.blocks,this.buildings,this.fixture.bind(this))
+  eastVolumes(this.fixture.bind(this))
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}
  inside(p:P,r=1,y=0){return towerHit(p,r,y)||this.near(p).some(b=>b.h>y&&(!b.clearance||y+1.94>b.clearance)&&abs(b.x-p.x)<b.w*.5+r&&abs(b.z-p.z)<b.d*.5+r)}
@@ -344,6 +361,7 @@ export class World{
   if(p.x> -164.8&&p.x< -148&&(abs(p.z)<75||abs(p.z-160)<56))return .173
   const a=this.road.nearest(y!==undefined&&overlap(p.x,p.z)?{x:p.x,z:p.z,y}:p,true)
   if(a.d<ROAD+1&&a.e.kind)return a.y
+  if(p.x>=eastX&&inEast(p.x,p.z))return a.d<ROAD?0:eastFloor(p)??eastSurface(p)
   if(p.z>1800&&berth(p.x,p.z))return pierLevel(p.z)
   if(p.z>=1206&&a.d>ROAD&&onStar(p.x,p.z))return pathSurface(p)?starLand(p.x,p.z)+.054:porchHeight(p,starLand(p.x,p.z))
   return a.d>ROAD&&!water(p.x,p.z)?.14:0
