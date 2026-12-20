@@ -50,7 +50,7 @@ export class OtherCar{
  private key=-1
  private rotation=0
  private lastSpeed=0
- constructor(private d:Display){
+ constructor(private d:Display,private empty=false){
   this.style=d.enamel.other()
   d.scene.add(this.root)
  }
@@ -60,9 +60,11 @@ export class OtherCar{
   const window=new T.Mesh(body.glass,trim.glass)
   window.renderOrder=4
   this.shape.add(new T.Mesh(body.shell,trim.body),window,new T.Mesh(body.cabin,this.d.mat))
-  const [head,clothes]=seatKit(kit),pilot=new T.Group()
-  pilot.position.set(...pilotSeat(body.spec))
-  pilot.add(new T.Mesh(head,this.d.mat),new T.Mesh(clothes,this.d.mat));this.shape.add(pilot)
+  if(!this.empty){
+   const [head,clothes]=seatKit(kit),pilot=new T.Group()
+   pilot.position.set(...pilotSeat(body.spec))
+   pilot.add(new T.Mesh(head,this.d.mat),new T.Mesh(clothes,this.d.mat));this.shape.add(pilot)
+  }
   this.root.add(this.shape)
   const wheels=wheelSpecs(id)
   for(const side of [-1,1])for(const axle of [-1,1]){

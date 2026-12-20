@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {camSlope} from './spiral'
 import {abs,along,at,clamp,cos,decay,dist,dist2,floor,heading,lerp,max,min,mix,mod,offset,P,Pose,RNG,sin,smooth,TAU,turn,wrap} from './math'
 import {Batch,S,V,Ink,color} from './geometry'
 import {docks,garages,helipads,ramps,stations,water,World} from './world'
@@ -191,6 +192,7 @@ export class Effects{
     this.ghost.geometry=(this.ghostId===bikeModel?streetBike(0x2ffcef,true):carShell(this.ghostId,0x2ffcef,false)).geometry()
    }
    place(this.ghost,g.ghost)
+   this.ghost.rotation.order='YXZ';this.ghost.rotation.x=g.lab?camSlope(g.ghost,g.ghost.y,g.ghost.yaw,1):0
    const u=this.ghost.material.uniforms
    u.phase.value=t
    u.opacity.value=smooth(.6,4.2,dist(p,g.ghost))

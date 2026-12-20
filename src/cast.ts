@@ -79,6 +79,13 @@ void main(){
  float sun=max(0.,dot(n,uSun))*(.38*uDay+.3*uDusk)*(1.-uRain*.6);
  vec3 light=vec3(.23,.216,.223)+upper*vec3(.219,.293,.373)+uDay*.136+uFlash*.33;
  light+=sun*uLight+key*vec3(.353,.284,.258)+bounce*vec3(.16,.187,.206)+street*.438;
+ if(abs(vPos.x-326.)<44.79&&abs(vPos.z-567.5)<61.443&&vPos.y<26.){
+  if(vPos.y<4.25&&vPos.z<535.)light+=vec3(.436,.244,.089)*(.6+upper);
+  if(vPos.y>19.9){
+   vec3 colour=mix(vec3(.187,.874,.97),vec3(.958,.145,.236),.5+.5*sin(uTime*3.+vPos.x*.617+vPos.z*.72));
+   light+=colour*(.213+.522*sheen+.166*key);
+  }else light+=vec3(.092,.181,.22)*upper;
+ }
  vec3 diff=col*light;
  float fill=1.-smoothstep(.74,2.2,d);
  diff+=fill*col*(vec3(.177,.122,.083)*(.25+.75*ndv)+vec3(.106,.188,.236)*sheen);

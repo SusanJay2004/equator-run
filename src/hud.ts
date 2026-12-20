@@ -2,6 +2,8 @@ import * as T from 'three'
 import {abs,clamp,clock,cos,decay,dist,floor,fmtTime,heading,lerp,max,meters,min,mod,pad,round,sin,TAU,wrap} from './math'
 import {attempts} from './hoops'
 import {copyTime} from './harbor'
+import {telematics} from './clubUI'
+import {label as parkLabel,bySpiral} from './club'
 import {watchStatus} from './watchHud'
 import {Game,Event} from './game'
 import {Navigator} from './map'
@@ -66,7 +68,7 @@ export class HUD{
  clearDialogue(){this.voices=[];this.newsUntil=this.lineUntil=this.titleUntil=0}
  update(g:Game,c:City,touch:boolean){
   const p=g.p,j=g.job,o=g.current,s=g.stage,t=g.t
-  const loc=g.touring||aboard(p)?['潮汐号 · '+(p.z<884?'南岸码头':roomName(p)),'TIDELINE  /  SOUTH PIER']:districtNames[g.location]
+  const loc=bySpiral(p)?[parkLabel(p),'SOUTH SPIRAL']:g.touring||aboard(p)?['潮汐号 · '+(p.z<884?'南岸码头':roomName(p)),'TIDELINE  /  SOUTH PIER']:districtNames[g.location]
   if(t>=this.mapAt||!this.prevZone){
    const a=g.w.road.nearest(p,true),st=onBlock(p)?['Kampong Gelam',laneTitle(p)]:a.d<18&&p.y<4?streetOf(a.e):null
    const zone=p.deck==='roof'?'云舟 · '+(p.swim>.5?'天际泳池':'空中花园'):p.deck?'滨海花园 · 树冠步道':st&&st[1]!==loc[0]?loc[0]+'  ·  '+st[1]:loc[0]
@@ -77,9 +79,9 @@ export class HUD{
   if(t>=this.mapAt){
    this.map.draw(g,false,c.cam.yaw+(c.cam.reverse?Math.PI:0));this.mapAt=t+.051
   }
-  const mission=g.waypoint?'自定导航':j?j.title+(j.lap?.target?'　对 '+j.lap.target.name+'　'+g.position+'/2':j.rivals.length||j.sea?'　排名 '+g.position+' / 3':''):s?'第 '+pad(g.storyIndex)+' 章　'+g.chapter.name:'自由漫游'
+  const mission=g.atClub&&!g.waypoint?'南湾环楼':g.waypoint?'自定导航':j?j.title+(j.lap?.target?'　对 '+j.lap.target.name+'　'+g.position+'/2':j.rivals.length||j.sea?'　排名 '+g.position+' / 3':''):s?'第 '+pad(g.storyIndex)+' 章　'+g.chapter.name:'自由漫游'
   const h=g.basketball
-  const desc=h?'第 '+(h.turns+1)+' / '+attempts+' 球　·　'+h.spot.points+' 分球':o?o.text:j?.chase?.cue?j.chase.cue:j?.kind==='heat'?(g.patrol.air?.lock?'甩开搜索灯，绕到建筑后方':g.sight>0?'拉开距离，躲开巡逻队':'保持隐蔽，等待搜索结束'):j?.kind==='drift'?round(j.score)+' / 1,500 分':s?.trigger==='escape'?s.text:'打开地图，选择目的地'
+  const desc=g.lab?g.lab.task:g.atClub?(p.mode==='car'?(g.prefs.assist?'直行进环道 · 方向键接管':'青色上楼 · 黄色下楼'):'逛一逛，按 E 查看活动'):h?'第 '+(h.turns+1)+' / '+attempts+' 球　·　'+h.spot.points+' 分球':o?o.text:j?.chase?.cue?j.chase.cue:j?.kind==='heat'?(g.patrol.air?.lock?'甩开搜索灯，绕到建筑后方':g.sight>0?'拉开距离，躲开巡逻队':'保持隐蔽，等待搜索结束'):j?.kind==='drift'?round(j.score)+' / 1,500 分':s?.trigger==='escape'?s.text:'打开地图，选择目的地'
   const badge:Icon=g.waypoint?'pin':j?'flag':s?'wave':'compass'
   if(g.rail){
    const a=g.rail,q=a.train,s=metroStations[!a.aboard?a.id:q.stop>=0?q.stop:q.next]||a.station
@@ -107,10 +109,10 @@ export class HUD{
    if(j?.flight)html('missionline',Array.from({length:7},(_,i)=>'<i style="background:'+(['#ed6d57','#ffca57','#3de6c6'][j.flight!.marks[i]]||(i===j.index?'#f5f0dc':'#ffffff33'))+'"></i>').join(''))
    show('missionline',total>0&&!g.waypoint);show('mission',!!o||!!s||!!j||t<this.hintUntil)
   }
-  const station=stationsFM[g.prefs.radio]
+  const station=bySpiral(p)&&p.y>19.81&&p.z<557.586&&!g.inRun?{name:'NIGHT SHIFT',freq:'103.6',track:'Last Ramp'}:stationsFM[g.prefs.radio]
   html('worldInfo',icon(g.rain>.2?'rain':'sun',15)+g.weather+'<i></i>'+clock(g.hour))
   html('wallet',cash(g.profile.money))
-  html('radio',(g.prefs.radio?icon('wave',16)+' '+station.name+' '+station.freq:icon('mute',15)+' OFF')+(t<this.radioUntil?'<small>'+station.track+'</small>':''))
+  html('radio',(g.prefs.radio||station.freq==='103.6'?icon('wave',16)+' '+station.name+' '+station.freq:icon('mute',15)+' OFF')+(t<this.radioUntil?'<small>'+station.track+'</small>':''))
   if(t>=this.lineUntil&&this.voices.length){
    const [who,words]=this.voices.shift()!,box=el('talk')
    box.querySelector<HTMLElement>('.portrait')!.style.backgroundPosition=portrait(who)
@@ -150,8 +152,9 @@ export class HUD{
    show('target',d>(o.radius+3)&&t>this.bannerTime+1.3&&(!g.flight||!g.jobWaiting))
   }
   const yard=g.stealth,r=j?.rescue
-  show('pursuit',g.heat>0||!!j?.bike||!!yard||!!r||!!j?.bus||!!g.flight)
-  if(g.flight){
+  show('pursuit',!!g.lab||g.heat>0||!!j?.bike||!!yard||!!r||!!j?.bus||!!g.flight)
+  if(g.lab){html('pursuit',telematics(g,touch))}
+  else if(g.flight){
    const f=g.flight,low=f.opened&&p.y<4.37&&!f.used
    const color=low?'#ffb45d':f.ready?'#fbde71':'#58eed8'
    html('pursuit','<strong style="color:'+color+'">'+p.y.toFixed(p.y<10?1:0)+' m　·　'+p.kmh+' km/h</strong>'+
@@ -191,7 +194,7 @@ export class HUD{
   const call=g.flight?(g.flight.ready?(touch?'点开伞':key('空格')+' 开伞'):g.flight.opened&&p.y<4.37&&!g.flight.used?(touch?'点拉平':key('空格')+' 拉平'):''):r?.canLock(p)?(touch?'点悬停':key('F'))+(r.home?'降落交接':'放下吊篮'):air&&prompt?key('F')+prompt:j?.sea?'':tip
   html('interact',call);show('interact',!!call)
   el('hud').classList.toggle('railCab',!!g.rail?.aboard&&g.rail.view===0)
-  const timedRace=j?.kind==='race'||!!j?.sea
+  const timedRace=j?.kind==='race'||!!j?.sea||!!g.lab
   const count=(timedRace||!!j?.flight||!!j?.bike)&&!!j&&j.elapsed<.88
   show('countdown',!!count)
   if(count&&j)html('countdown',j.elapsed<0?String(Math.ceil(-j.elapsed)):'GO!')
@@ -209,9 +212,10 @@ export class HUD{
    html('timer',a.picking?'TAXI<small>减速 · 按 E</small>':'★ '+(a.rating/10).toFixed(1)+'<small>'+fmtTime(a.seconds)+'</small>')
   }else if(j||g.stageTimer>0){
    const value=j?j.limit&&!timedRace?max(0,j.limit-max(0,j.elapsed)):max(0,j.elapsed):g.stageTimer
-   html('timer',icon('clock',18)+' '+fmtTime(value)+(timedRace&&j?'<small>目标 '+fmtTime(j.limit)+'</small>':''))
+   html('timer',icon('clock',18)+' '+fmtTime(value)+(timedRace&&j&&!g.lab?'<small>目标 '+fmtTime(j.limit)+'</small>':''))
   }
-  const hint=g.flight?key('A D')+' 转弯　'+key('W S')+(g.flight.opened?' 前进 / 刹车　':' 俯冲 / 抬头　')+key('空格')+(g.flight.opened?' 拉平　':' 开伞　')+key('V')+' 视角　'+key('R')+' 重来':
+  const hint=g.lab?key('E')+' 辅助切换重开　'+(g.lab.race?key('W')+' 加速　'+key('A D')+' 接管　'+key('V')+' 切换视角　'+key('R')+' 重赛':key('W S')+' 前进 / 倒车　'+key('空格')+' 刹停　'+key('V')+' 视角　'+key('R')+' 重练'):
+   g.flight?key('A D')+' 转弯　'+key('W S')+(g.flight.opened?' 前进 / 刹车　':' 俯冲 / 抬头　')+key('空格')+(g.flight.opened?' 拉平　':' 开伞　')+key('V')+' 视角　'+key('R')+' 重来':
    g.rail?(g.rail.aboard?key('V')+' 换座　'+key('E')+' 下车　':key('X')+' 快进上车　'+key('F')+' 换方向　')+key('R')+' 出站':
    g.ride?key('V')+' 换座　'+key('E')+' 按铃 / 下车　'+key('R')+' 返回上一站':
    p.deck?key('W A S D')+(p.swim>.4?' 游泳':' 移动')+'　'+key('Shift')+' 加速　'+key('P')+' 拍照　'+key('R')+' 下楼':
@@ -228,6 +232,6 @@ export class HUD{
    j?.bike?key('W X')+' 抬前轮　'+key('X')+' 空中特技　'+key('空格')+' 后刹　'+key('R')+' 回正':
    p.bike?key('W X')+' 抬前轮　'+key('空格')+' 后刹　'+key('Shift')+' 氮气　'+key('V')+' 视角':
    (t-this.introStart<11?key('W S')+' 油门 / 刹车　'+key('A D')+' 转向　'+key('Shift')+' 氮气　'+key('空格')+' 手刹':key('F')+' 下车　'+key('V')+' 视角　'+key('N')+' 电台　'+key('M')+' 地图　'+key('Esc')+' 暂停')
-  html('hint',hint);show('hint',!touch&&!h&&(!!g.rail||!!g.flight||!!g.ride||!!p.deck||!!yard||!!j?.bike||!!g.heat||t<this.hintUntil))
+  html('hint',hint);show('hint',!touch&&!h&&(!!g.lab||!!g.rail||!!g.flight||!!g.ride||!!p.deck||!!yard||!!j?.bike||!!g.heat||t<this.hintUntil))
  }
 }

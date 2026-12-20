@@ -50,6 +50,20 @@ export class Controls{
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(evt,()=>this.prevMouse=undefined)
   surface.addEventListener('contextmenu',e=>e.preventDefault())
   surface.addEventListener('wheel',e=>{e.preventDefault();this.zoom(e.deltaY)},{passive:false})
+  // A HUD press can replace the element under a finger before the browser
+  // sends its compatibility click. Keep the pointer identity across clear()
+  // and consume only the click belonging to that press.
+  const handled=new Set<number>()
+  window.addEventListener('pointerdown',e=>handled.delete(e.pointerId),true)
+  window.addEventListener('pointercancel',e=>handled.delete(e.pointerId),true)
+  window.addEventListener('pointerup',e=>{
+   if(handled.has(e.pointerId))setTimeout(()=>handled.delete(e.pointerId),850)
+  },true)
+  window.addEventListener('click',e=>{
+   if(e.detail>0&&handled.delete((e as PointerEvent).pointerId)){
+    e.preventDefault();e.stopImmediatePropagation()
+   }
+  },true)
   for(const container of ['controls','sparBoard','relayBoard','roofBoard','raid','home'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
    const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-key],[data-spar],[data-relay]')
    if(!b)return
@@ -57,6 +71,7 @@ export class Controls{
    b.setPointerCapture(e.pointerId)
    b.classList.add('held')
    const key=b.dataset.key||b.dataset.relay||b.dataset.spar!
+   handled.add(e.pointerId)
    this.touch.set(e.pointerId,key)
    this.down(key)
   })

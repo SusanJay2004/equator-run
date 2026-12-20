@@ -10,6 +10,7 @@ import {hall} from './airfield'
 import {World} from './world'
 import {promenade,Walker,Activity} from './promenade'
 import {where} from './apartment'
+import {apron,bayPark,deckCars,floorY,market,marketRows,showroom,stage} from './spiral'
 import {tableSites} from './teaHouse'
 import {occupation,streetLife,shoppingGroups} from './streetLife'
 import {StreetProps} from './gestures'
@@ -378,7 +379,7 @@ export class People{
    cast.player(kit,0,p.y,p.speed,head!==undefined)
    const a=game?.tide,weapon=a?.phase==='fight'?a.fight:undefined,platter=a?.phase==='needle'?clamp((a.age-2.007)*.823):0
    const body=weapon||head===undefined?p.yaw:head+.433*sin(p.yaw-head)*clamp(p.speed/3)
-   pose(cast,p.x,p.y,p.z,body,1,p.step,p.speed,p.air,t,weapon||platter?this.followHand:null,p.duck,sport,0,false,false,p.swim,0,false,game?.roofs||game?.relay,game?.fitting?.pose,this.props,greeting<2.12?'wave':undefined,0,0,0,game?.dance,weapon,platter,game?.dragon?.pos)
+   pose(cast,p.x,p.y,p.z,body,1,p.step,p.speed,p.air,game?.dance&&p.y>19.9?t*109/60:t,weapon||platter?this.followHand:null,p.duck,sport,0,false,false,p.swim,0,false,game?.roofs||game?.relay,game?.fitting?.pose,this.props,greeting<2.12?'wave':undefined,0,0,0,game?.dance,weapon,platter,game?.dragon?.pos)
   }
   if(game?.heat)for(const unit of game.patrol.units){
    const q=unit.agent
@@ -440,6 +441,54 @@ export class People{
    if(dist2(p,cam)<2.02**2)return false
    this.sphere.center.set(p.x,h+.86,p.z)
    return !this.view.intersectsSphere(this.sphere)||this.d.sight?.object(p.x,p.z,h+2.71,1.484)
+  }
+  if(dist2(bayPark,cam)<(range+85)**2){
+   const patron=(i:number,x:number,z:number,y:number,yaw:number,kind?:Activity,sitting=0,dance=0,pace=0)=>{
+    const q={x,z},d=dist2(q,cam)+(cam.y-y)**2
+    if(d>range*range||d<.41||hidden(q,y))return
+    const under=cam.x>282.1&&cam.x<371.15&&abs(cam.z-567.5)<61.35&&cam.y<20.68
+    if(under&&abs(cam.y-y)>6.246||!sitting&&abs(p.y-y)<1.6&&dist2(q,p)<(foot?.62:6.15))return
+    const staff=kind==='cook'
+    if(!cast.citizen(4119+713*i,(i*7+1)%outfits.length,d,y,pace,staff))return
+    if(!staff)this.props.shadow(x,y+.016,z)
+    const size=staff?1.063:.957+i%5*.025
+    pose(cast,x,y,z,yaw,size,pace?2.97*t+i:i,pace,false,dance?t*109/60+i*.293:t+i,null,0,undefined,0,false,false,0,sitting,false,undefined,-1,this.props,kind,0,sitting?1:0,0,dance)
+   }
+   for(let i=0;i<market.length;i++){
+    const a=market[i]
+    patron(i,a.x+.681*sin(t*1.068+i*4.142),a.z+1.939,apron+.071,Math.PI+.194*cos(t*1.068+i*4.142),'cook')
+    patron(108+i,a.x+.388,a.z+4.119,apron+.019,.045,i%2?'text':'wave')
+    for(let j=0;j<4;j++){
+     const x=a.x+(j%2?2.73:-2.73),z=marketRows[j>>1],k=i*4+j
+     for(let r=0;r<2;r++){
+      if((k*3+r*5)%9<3)continue
+      const yaw=(r+(k%2)*.5)*Math.PI
+      const pos=offset({x,z},yaw,-1.046)
+      patron(11+k*2+r,pos.x,pos.z,apron+.015,yaw,(k+r)%3===0?'text':undefined,.491)
+     }
+    }
+   }
+   const roof=floorY(3)
+   patron(43,stage.x,stage.z+2.91,roof+1.322,Math.PI,undefined,0,1)
+   for(let i=0;i<33;i++){
+    const x=stage.x+(i%11-5)*2.117+.54*sin(i*9.536)
+    const z=stage.z+8.123+Math.floor(i/11)*3.983+.742*sin(i*6.761)
+    patron(45+i,x,z,roof+.024,heading({x,z},stage)+.342*sin(i*4.412),undefined,0,i%3+1)
+   }
+   for(let i=0;i<deckCars.length;i++){
+    const s=deckCars[i]
+    for(const k of [-1,1]){
+     const q=offset(s,i<3?Math.PI:0,5.261,k*1.979)
+     patron(78+i*2+(k+1)/2,q.x,q.z,roof+.011,heading(q,s),i%2?'text':undefined)
+    }
+   }
+   for(let i=0;i<showroom.length;i++){
+    const s=showroom[i],u=.235*t+i*1.48
+    const q=offset(s,i<4?Math.PI:0,5.476,3.79*sin(u))
+    const v=cos(u)
+    const yaw=heading(q,s)+1.202*v
+    patron(94+i,q.x,q.z,s.y+.024,yaw,abs(v)<.224?'text':undefined,0,0,.86*abs(v))
+   }
   }
   this.cases.count=0
   if(dist2(hall,cam)<(range+118)**2)for(let i=0;i<passengerCount;i++){

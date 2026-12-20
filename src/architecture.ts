@@ -23,6 +23,7 @@ import {skypark} from './skypark'
 import {financial} from './cbd'
 import {LotusGallery} from './gallery'
 import {flowerStreet,shopDisplay} from './serangoon'
+import {spiralBlock} from './spiral'
 import {guildBlock} from './guild'
 import {buildGuild} from './guildScene'
 import {nearStation} from './rail'
@@ -42,7 +43,7 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
   const base=new Batch(),near=new Batch(),mid=new Batch(),ground=new Batch()
   const crowns=new Batch(),branches=new Batch(),flowers=new Batch(),seeds=new RNG(block.seed+812)
   ground.box(x,.047,z,w+12,.188,d+12,0xc4bca9,S.concrete,0,false)
-  const green=park&&!guildBlock(block)&&zone!=='airport'&&!helipads.some(p=>dist(p,block)<55)&&!(z===-200&&x<600)
+  const green=park&&!spiralBlock(block)&&!guildBlock(block)&&zone!=='airport'&&!helipads.some(p=>dist(p,block)<55)&&!(z===-200&&x<600)
   if(green){
    ground.tile(x,.17,z,w-1,d-1,0x61864a,S.grass)
    for(let j=-1;j<=1;j++)ground.tile(x+j*w*.34,.193,z,3.7,d,0xc6b79c,S.concrete)
@@ -55,6 +56,7 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
    const yaw=side*Math.PI/2,span=side%2?d:w,depth=side%2?w:d
    for(let i=-span/2+5;i<span*.5;i+=r.range(23,37)){
     const p=offset(block,yaw,depth*.5+2.4,i)
+    if(spiralBlock(block)&&((side===1&&abs(p.z-567.5)<17)||(side%2===0&&abs(p.x-(side===0?352.212:325.7))<17)))continue
     if(nearStation(p,11)>=0||stallNear(p,9)>=0||atPlatform(p,3.48))continue
     if(zone==='airport'||zone==='port')continue
     const ch=zone==='chinatown'||zone==='india'||zone==='gelam'

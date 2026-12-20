@@ -159,6 +159,19 @@ void main(){
  vec3 street=texture2D(uStreet,.5+wPt.xz/2304.).rgb*(.11+night)*smoothstep(16.,2.,wPt.y);
  vec3 lit=ambient+uLight*sh*max(sun,0.)*(.77*uDay+.36*uDusk)*(1.-.67*uRain)+street;
  lit+=uFlash*.62;
+  if(abs(wPt.x-300.)<71.2&&abs(wPt.z-567.5)<61.238&&wPt.y<24.){
+   float deck=1.-smoothstep(20.11,20.66,wPt.y);
+   float accent=.5+.5*sin(wPt.z*.12+wPt.x*.158);
+   vec3 teal=vec3(.106,.956,.896),sunset=vec3(1.,.342,.166);
+   vec3 local=mix(teal,sunset,accent);
+   if(deck<.3)local=mix(vec3(.986,.13,.467),vec3(.098,.817,1.),.5+.5*sin(uTime*1.762+wPt.z*.21));
+   float indoor=smoothstep(.33,2.69,min(71.32-abs(wPt.x-300.),61.28-abs(wPt.z-567.5)));
+   lit=mix(lit,vec3(.29,.326,.384)+vec3(.671,.76,.85)*up*up,indoor*deck*.941);
+   lit+=local*(.151+.301*rim)*(.687+night*.339);
+   vec2 bars=mod(wPt.xz+r.xz*4.75/max(.117,r.y)+vec2(3.213,4.28),vec2(7.642,8.694))-vec2(3.821,4.347);
+   vec2 cone=max(abs(bars)-vec2(1.496,.097),vec2(0.));
+   sky+=.112*local+step(.032,r.y)*deck*vec3(.786,.861,1.)/(1.+67.*dot(cone,cone));
+  }
  if(uShowroom>.5&&wPt.z< -1490.){
   vec3 warm=vec3(.712,.236,.073)*max(0.,dot(n,vec3(-.857,.153,.491)));
   vec3 cold=vec3(.122,.419,.513)*max(0.,dot(n,vec3(.892,.322,-.324)));

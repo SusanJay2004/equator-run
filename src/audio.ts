@@ -1,4 +1,5 @@
 import {clamp,dist,floor,heading,hypot,lerp,max,min,P,RNG,sin,smooth} from './math'
+import {stage} from './spiral'
 import {airlinerAt,hall} from './airfield'
 import {beat,Concert,leadIn} from './concert'
 import {BayShow} from './bay'
@@ -67,6 +68,7 @@ export class Soundscape{
  private revision=-1
  private lastLaunch=-1
  private orchestra!:GainNode
+ private roofMusic!:GainNode
  private ballroom!:GainNode
  private doorway!:BiquadFilterNode
  private dancerStep=-1
@@ -109,6 +111,7 @@ export class Soundscape{
    this.orchestra=this.gain(this.main)
    this.doorway=this.filter(this.main,9900,'lowpass',.72)
    this.ballroom=this.gain(this.doorway)
+   this.roofMusic=this.gain(this.main)
    this.pickup=this.gain(this.main)
    this.delay=c.createDelay(1);this.delay.delayTime.value=.39;this.echo=this.gain(this.music,.16);this.delay.connect(this.echo)
    const feedback=this.gain(this.delay,.3)
@@ -713,6 +716,61 @@ export class Soundscape{
    this.note(975,t,.084,.059,'sine',this.fx,1300);this.arrestAt=t+max(.116,.586-game.arrest*.108)
   }
  }
+ // "Last Ramp" runs at 109 BPM. The visible dancers and the stage LED
+ // clock share the game timeline, so pausing does not advance the beat.
+ private roofSequence=-1
+ private nightShift(g:Game,t:number,paused:boolean){
+  const p=g.p,d=dist(p,stage)
+  const close=1-smooth(8,75,d),above=smooth(12.4,20.41,p.y)*(1-smooth(25,40,p.y))
+  if(!close||!above||g.lab||g.home||g.tide||g.concert||g.bay||g.online&&g.inRun){
+   if(this.roofSequence!==-1){param(this.roofMusic.gain,0,t,.115);this.roofSequence=-1}
+   return 0
+  }
+  const amount=close*above
+  param(this.roofMusic.gain,this.prefs.songs*amount*(paused?.093:.657),t,.13)
+  if(paused||this.ctx!.state!=='running'||!this.prefs.songs){this.roofSequence=-2;return amount}
+  const m=this.roofMusic,step=15/109,now=g.t/step
+  if(this.roofSequence<now-.69||this.roofSequence>now+3.1)this.roofSequence=Math.ceil(now)
+  while(this.roofSequence<now+1.582){
+   const n=this.roofSequence++,k=n%16,bar=floor(n/16)%32
+   const at=t+.012+Math.max(0,(n-now)*step)+(k%2?.013:0)
+   const chords=[[39,58,62,65,67],[36,55,58,62,63],[34,53,58,60,62],[38,57,60,65,69],
+     [39,55,58,63,65],[41,56,60,63,67],[36,55,58,62,67],[34,53,60,62,65]]
+   const chord=chords[bar%8],root=chord[0],drop=bar>=8&&bar<12
+   if((!drop&&k%4===0)||(drop&&k===0)||k===11&&bar%2){
+    this.note(167,at,.357,.732,'sine',m,39,.003)
+    this.note(814,at,.041,.121,'triangle',m,124,.002)
+    this.burst(at,.053,.117,2876,'bandpass',m)
+   }
+   if(k===4||k===12){
+    this.burst(at,.122,.174,2302,'highpass',m)
+    this.burst(at+.018,.183,.172,1158,'bandpass',m)
+    this.note(187,at+.004,.174,.11,'sine',m,126,.002)
+   }
+   if(k%2===0||(!drop&&k%4===3))this.burst(at,k%4===2?.144:.047,k%4===2?.123:.048,7216,'highpass',m)
+   if(!drop&&[0,3,5,7,10,12,15].includes(k)){
+    const bass=hz(root+(k===7?7:k===5||k===15?12:0))
+    this.note(bass,at,.362,.357,'triangle',m,undefined,.009)
+    this.note(2*bass,at,.176,.181,'sawtooth',m,undefined,.012,false,382)
+   }
+   if(drop?k%8===0:[1,6,9,14].includes(k)){
+    for(let i=1;i<5;i++){
+     const f=hz(chord[i]),end=drop?2.352:.381
+     this.note(f,at+i*.006,end,.115,'sine',m,f*.995,drop?.087:.011)
+     this.note(f*2.011,at+i*.006,end*.382,.033,'triangle',m)
+    }
+   }
+   const hit=[0,3,6,8,11,13,14].indexOf(k)
+   if(hit!==-1&&(bar%16<12||bar%2===0)){
+    const pick=[[3,4,2,1,3,2,1],[1,2,3,4,3,4,3],[4,3,1,1,2,4,2],[4,3,3,2,1,2,1]][bar%4][hit]
+    const f=hz(chord[pick]+(bar%16>3&&k>=8?12:0))
+    this.note(f,at,k===6?.707:.563,.152,'triangle',m,f*1.002,.021)
+    this.note(f*1.997,at,.159,.057,'sine',m)
+    this.note(f,at+.414,.36,.052,'sine',m)
+   }
+  }
+  return amount
+ }
  update(game:Game,paused:boolean,cameraYaw=game.p.yaw){
   const c=this.ctx
   if(!c)return
@@ -725,7 +783,7 @@ export class Soundscape{
   param(this.fx.gain,paused?.06:game.bay?.171:.74,t)
   const show=game.concert,bay=game.bay
   this.operation(game,t,paused)
-  const blend=Math.max(smooth(.01,.33,this.reception(game,t,paused)),game.home&&game.sleeve>=0?1-smooth(7.927,8.297,game.t-game.playAt):0)
+  const blend=Math.max(smooth(.01,.33,this.reception(game,t,paused)),smooth(.032,.413,this.nightShift(game,t,paused)),game.home&&game.sleeve>=0?1-smooth(7.927,8.297,game.t-game.playAt):0)
   this.turntable?.update(game,vinyl&&!game.wild&&!this.deck?.playing&&!bay&&!show,paused,blend)
   param(this.music.gain,fm&&!show&&!bay&&!this.deck?.playing?this.prefs.songs*(paused?.32:.67)*(1-blend):0,t,.12)
   param(this.live.gain,show&&!paused?.35+this.prefs.songs*.38:bay?.playing&&!paused?.51:0,t,.046)

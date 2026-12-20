@@ -8,6 +8,12 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[南湾环楼 · 螺旋夜会](https://susanjay2004.github.io/equator-run/#spiral)**　按 Enter 到东门，按 E 选「环道计时」→「绕星上行」。按住 W，穿过 24 道光门，按两次 V 切到驾驶席。
+
+| 三圈螺旋车道 | 天台夜会 · Last Ramp |
+|:---:|:---:|
+| ![环楼与晚霞](docs/screens/helix.webp) | ![舞台上的灯已经亮起](docs/screens/sky-meet.webp) |
+
 **[灯还亮着 · 回 105 座](https://susanjay2004.github.io/equator-run/#home)**　按 Enter 搭电梯上楼。按 F 选「橘猫 · 柑仔」，再点「去西侧菜园玩逗猫棒」。
 
 | 南窗工作室 · 大巴窑 | 柑仔 · 住在 19 楼 |
@@ -117,6 +123,31 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 南湾环楼 · 螺旋夜会
+
+从南岸码头向东，过了棕榈树，楼板上一道青光正好扫过挡风玻璃。把车开上去。第一层闻到炭火，第二层排着几辆新车，第三层有一辆双层巴士正在转弯入库。等到天台，鼓声比引擎声还响。
+
+![从东海岸路望向南湾环楼，游戏实景](docs/screens/spiral.webp)
+
+- **找路**　点[环楼直达](https://susanjay2004.github.io/equator-run/#spiral)，按 Enter。城里按 Tab → 环楼，或按 M 筛选「环楼」设导航。东、南、北三面都能驶入。东门按住 W，默认辅助会带你进环道。青色上行，黄色下行，转方向或拉手刹接管。转完最后一弯，进入平台后记得减速。
+- **下车**　低于 35 km/h 按 F。电梯在主楼西南角，走到门前按 E 选层，车留在原楼层。漫游按 R 呼叫自己的车到当前楼层。按 E 也能调出活动表。键盘、屏幕触控和手柄可操控车辆。
+- **环道计时**　上行和下行各过 24 道门。将车开回平台，越过黑白线。无碰撞金牌目标是辅助 27.80 秒、独立 29.90 秒。V 切远景与驾驶舱。每次刷新纪录会保存一台影车，再次起跑时对照它的走线。两种模式分开记录。
+- **泊车学校**　W 前进，S 倒车，按空格制动。紫色虚线提示路线，地面两条实线预测车身边缘，箭头标注车头朝向。整辆车进入绿框、角度合格并停稳 0.83 秒才算过关。越接近中心越好，碰撞和超出参考用时扣分。独立操控额外得 S$105，同一模式完成全部八课再得 S$890。E 切辅助并从头练，R 按原模式重来。
+
+| 三圈向上 · 跟车 | 切到驾驶席看看后视镜 |
+|:---:|:---:|
+| ![环道光门](docs/screens/turn24.webp) | ![绕行](docs/screens/apex.webp) |
+| 倒车右转，注意两侧边界 | 第八课 · 双层收班 |
+| ![倒车入库](docs/screens/reverse.webp) | ![双层巴士入位](docs/screens/decker-bay.webp) |
+| 南岸食阁 · 四个摊位 | 私人车展 · 八款车型 |
+| ![灯串下的食阁](docs/screens/hawker-hall.webp) | ![近看兰影](docs/screens/orchid-motors.webp) |
+| P2 · 在哪儿转弯 | P4 · 天台舞池 |
+| ![青色上行黄色下行](docs/screens/motor-club.webp) | ![Night Shift](docs/screens/night-shift.webp) |
+
+- **一楼夜宵**　靠近摊位按 E。点餐可在漫游时加快氮气回充 195 秒，第一次尝遍四家得 S$410。
+- **二楼展车**　走近按 E 看车。展台会显示已保存的颜色，靠近能看清外观改装。进入车行可改装、购买或参加 402 米试驾，交车地点在本层主通道。
+- **四楼车聚**　从东门活动表选 P4，或按 Tab → 环楼 → 天台夜会，在晚八点入场。走进舞池按 E，三套舞步随 109 BPM 原创曲《Last Ramp》切换。P 取景，拍一张和车队的合影。多人可以直接把车开上来。环楼的活动菜单、泊车课和环道计时在单人城市开放。
 
 ## 灯还亮着 · 南窗工作室
 
@@ -435,6 +466,8 @@ npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+`npm run test:spiral` 从东门出发，只用玩家界面测试泊车、环道计时、换视角、舞池、摩托交付、点餐与再次进城时的个人纪录。模拟触控用 `node tools/check-spiral.mjs index.html spiral-touch touch`。
 
 `npm run test:home` 从全新存档进入工作室，实测购买和取消、换衣、睡眠、浇水、逗猫、下载照片、再次进门及重载后的进度。模拟触屏用 `node tools/check-home.mjs index.html home-touch touch`。
 

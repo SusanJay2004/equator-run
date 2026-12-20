@@ -7,6 +7,7 @@ import {atQuay,shoreStop} from './quay'
 import {Dent,deform,factory} from './finish'
 import {platformBounds,platformHeight,RailTrip} from './rail'
 import {deckStep,shipHit} from './liner'
+import {inGrounds,onHelix,camSlope,protect,inTower,levelSurface} from './spiral'
 import {offLimits} from './habitats'
 
 export const paint=['#ff621e','#1be2cf','#d8ed43','#f3eee3','#e83254','#697aff','#25273a','#f297cb','#a6b8c2','#e0ac41','#2557bc','#48a4f2']
@@ -220,9 +221,10 @@ export class Driver implements Pose{
    return
   }
   const road=w.road.nearest(this,true)
-  if(this.bus)this.coach(dt,k,wet,road.d>ROAD)
-  else if(this.bike)this.ride(dt,k,wet,road.d>ROAD)
-  else if(mode==='car')this.drive(dt,k,wet,road.d>ROAD)
+  const offroad=road.d>ROAD&&!inGrounds(this)
+  if(this.bus)this.coach(dt,k,wet,offroad)
+  else if(this.bike)this.ride(dt,k,wet,offroad)
+  else if(mode==='car')this.drive(dt,k,wet,offroad)
   else if(mode==='foot')this.walk(dt,k)
   else if(mode==='boat')this.sail(dt,k)
   else this.fly(dt,k)
@@ -256,7 +258,12 @@ export class Driver implements Pose{
     this.z=lotus.z+(this.z-lotus.z)*26.32/d
    }else this.x=clamp(this.x,36.33,49.67)
   }
+  const spiral=inGrounds(this)
+  if(spiral)protect(this,prev)
   let ground=w.ground(this)
+  // A collar outside a raised edge keeps the vertical interval intact
+  // for collision response on high-speed contacts.
+  if(spiral&&this.y>3.02&&ground<.3&&inTower(prev))ground=w.ground(prev,this.y)
   const r=this.radius,edge=nearest.e
   if(edge.kind&&nearest.d>ROAD-r&&nearest.d<ROAD+4&&nearest.t>.005&&nearest.t<.995&&water(this.x,this.z)&&!this.air){
    const nx=(this.x-nearest.p.x)/nearest.d,nz=(this.z-nearest.p.z)/nearest.d
@@ -292,6 +299,7 @@ export class Driver implements Pose{
     this.air=false;this.vy=0;this.y=ground;this.landed=this.jumpDistance;this.jumpDistance=0
    }
   }else this.y=ground
+  if(spiral&&mode==='car'&&onHelix(this)&&!this.air)this.pitch=decay(this.pitch,camSlope(this,this.y,this.yaw,1.23),31,dt)
   if(this.bike){
    const extend=this.air&&k.lift<-.43&&this.vy>-10&&this.y-ground>1.43
    this.trick=decay(this.trick,extend?1:0,extend?7.7:14,dt)
@@ -303,7 +311,26 @@ export class Driver implements Pose{
     this.safe=roadPose(nearest.e,dir?nearest.t:1-nearest.t,dir)
    }
   }
-  this.obstacles(w)
+  if(spiral&&!this.air)this.parkingStep(w,prev)
+  else this.obstacles(w)
+ }
+ // The motorcycle can move farther than its own radius each tick. Split
+ // the swept path before a rail can be reached from its far side.
+ private parkingStep(w:World,prev:P){
+  const dx=this.x-prev.x,dz=this.z-prev.z
+  const steps=max(1,Math.ceil(hypot(dx,dz)/.276))
+  this.x=prev.x;this.z=prev.z
+  for(let i=0;i<steps;i++){
+   const from={x:this.x,z:this.z}
+   this.x+=dx/steps;this.z+=dz/steps
+   protect(this,from);this.obstacles(w)
+   if(this.y>2.79&&inTower(from)&&!inTower(this)){
+    this.x=from.x;this.z=from.z
+    this.vx=this.vz=this.speed=this.side=0
+    break
+   }
+  }
+  this.y=w.ground(this)
  }
  obstacles(w:World){
   const r=this.radius
@@ -330,6 +357,11 @@ export class Driver implements Pose{
 export function landingPose(w:World,p:P,yaw:number):Pose|undefined{
  for(const s of [1,-1])for(const d of [2.1,3,4,5,6,8])for(const f of [0,-1,1]){
   const q=offset(p,yaw,f,s*d)
+  if(inGrounds(p)){
+   const h=(p as Partial<Pose>).y??w.ground(p),y=w.ground(q,h)
+   if(abs(y-h)>.681||w.inside(q,.481,y))continue
+   return {...q,yaw,y}
+  }
   if(w.canStand(q,.48)&&(!water(q.x,q.z)||w.road.nearest(q,true).d<8.9))return {...q,yaw,y:w.ground(q)}
  }
  return undefined

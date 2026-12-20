@@ -1,6 +1,8 @@
 import {abs,at,clamp,cos,dist,dist2,heading,max,min,mix,offset,P,sin,TAU} from './math'
 import {World,water,island,BAY,hotelX,supertrees,wheel} from './world'
 import {Game,PointOfInterest} from './game'
+import {bySpiral} from './club'
+import {garageRadar} from './garageRadar'
 import {watchRadar} from './watchHud'
 import {badges,Member} from './link'
 import {linePoints} from './line'
@@ -11,7 +13,7 @@ const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
  bus:['B','#c5f053'],
- home:['家','#95ebca'],dragon:['龙','#ff8d4d'],chess:['棋','#ffce91'],wild:['影','#bde779'],
+ spiral:['P','#74ffe1'],home:['家','#95ebca'],dragon:['龙','#ff8d4d'],chess:['棋','#ffce91'],wild:['影','#bde779'],
  cab:['T','#ffc447'],
  liner:['船','#ffdb96'],gelam:['巷','#ff986d'],roofs:['⇧','#5fffd2'],
  lift:['↑','#e3abff'],
@@ -152,6 +154,7 @@ export class Navigator{
   const dpi=min(2,devicePixelRatio||1)
   if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi)}
   ctx.setTransform(dpi,0,0,dpi,0,0);ctx.clearRect(0,0,w,h)
+  if(!full&&bySpiral(g.p)&&(g.lab||!g.inRun&&!g.waypoint&&!g.online))return garageRadar(g,ctx,w,h,yaw)
   const p=g.p,center=full?this.center:p,angle=full?0:yaw
   const factor=g.heat?(p.mode==='foot'?74:121+clamp(p.kmh/180)*124):g.stealth?66:p.mode==='foot'?100:g.job?.rescue?clamp(dist(p,g.job.rescue.target)*1.54,66,440):p.mode==='heli'?440:196+clamp(p.kmh/180)*120
   const scale=full?min(w/WIDTH,h/HEIGHT)*this.zoom:w/(factor*2)

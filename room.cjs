@@ -3902,7 +3902,7 @@ var mix = (a, b, t) => at(lerp(a.x, b.x, t), lerp(a.z, b.z, t));
 var dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 var dist = (a, b) => hypot(a.x - b.x, a.z - b.z);
 var heading = (a, b) => atan2(b.x - a.x, a.z - b.z);
-var offset = (p, yaw, front = 0, right = 0) => at(p.x + sin(yaw) * front + cos(yaw) * right, p.z - cos(yaw) * front + sin(yaw) * right);
+var offset = (p, yaw, front = 0, right2 = 0) => at(p.x + sin(yaw) * front + cos(yaw) * right2, p.z - cos(yaw) * front + sin(yaw) * right2);
 function project(p, a, b) {
   const x2 = b.x - a.x, z = b.z - a.z;
   return clamp(((p.x - a.x) * x2 + (p.z - a.z) * z) / (x2 * x2 + z * z || 1));
@@ -4172,7 +4172,7 @@ var bays = [-24, -16, -8, 8, 16, 24];
 var galleryLine = [-28, -21, -14, -7, 7, 14, 21, 28];
 function guildSolids() {
   const result = [];
-  const put = (...box) => result.push(box);
+  const put = (...box2) => result.push(box2);
   put(0, -44, 63, 39, 14, 7.35);
   put(0, -44, 53, 32, 22, 13);
   put(0, -44, 42, 26, 29.4, 21.7);
@@ -4471,8 +4471,8 @@ function profileOf(h2, seed) {
 // src/lotus.ts
 var lotus = at(43, -48);
 var collectionWall = Array.from({ length: 16 }, (_, i) => {
-  const angle = (i + 1) / 17 * TAU;
-  return { ...offset(lotus, angle, 14.438), yaw: angle };
+  const angle2 = (i + 1) / 17 * TAU;
+  return { ...offset(lotus, angle2, 14.438), yaw: angle2 };
 });
 function galleryLand(x2, z) {
   return (x2 - lotus.x) ** 2 + (z - lotus.z) ** 2 < 26.42 ** 2 || abs(x2 - lotus.x) < 6.76 && z >= -83 && z < -65;
@@ -4676,8 +4676,8 @@ function gelamVolumes(put) {
   for (const b of lots) {
     const back = shopNav(b, (b.d + inset) * 0.5);
     put(back.x, back.z, b.d - inset, b.w, b.h + 0.32);
-    const center = shopNav(b, inset * 0.5);
-    put(center.x, center.z, inset + 0.2, b.w, b.h + 0.32, shopLevel);
+    const center2 = shopNav(b, inset * 0.5);
+    put(center2.x, center2.z, inset + 0.2, b.w, b.h + 0.32, shopLevel);
     for (const s2 of [-1, 1]) {
       const strip = shopNav(b, inset * 0.5, (b.w / 2 - 0.69) * s2);
       put(strip.x, strip.z, inset, 1.38, shopLevel);
@@ -4699,6 +4699,189 @@ function gelamVolumes(put) {
     put(axis + dx * 17, -393.37, 10.15, 5.35, 14.76);
     for (const dz of [-1, 1]) put(axis + dx * 24.86, masjid.z + dz * 20, 6.47, 6.47, 37.26);
   }
+}
+
+// src/training.ts
+var bay = (x2, z, yaw = 0) => ({ x: x2, z, yaw });
+var turn = Math.PI / 2;
+var lessons = [
+  { title: "晨班第一辆", task: "直行入库", car: 0, reverse: false, end: bay(323.21, 519.686), parts: [[23.72, 0]], width: 4.26, length: 7.872, par: 11 },
+  { title: "后视镜", task: "直线倒车", car: 5, reverse: true, end: bay(355.302, 616.113), parts: [[21.32, 0]], width: 4.077, length: 7.56, par: 12 },
+  { title: "斜角来客", task: "左转 45°", car: 2, reverse: false, end: bay(298.182, 519.118, -turn * 0.5), parts: [[9.87, 0], [5.856, -turn * 0.5], [6.77, 0]], width: 3.873, length: 7.082, par: 14 },
+  { title: "最后的车位", task: "倒车右转", car: 4, reverse: true, end: bay(325.271, 615.381), parts: [[5.71, 0], [9.995, -turn], [7.41, 0]], width: 3.912, length: 7.44, par: 15 },
+  { title: "回头路", task: "掉头入库", car: 3, reverse: false, end: bay(345.74, 544.876, Math.PI), parts: [[7.575, 0], [19.351, -Math.PI], [7.71, 0]], width: 4.032, length: 7.573, par: 19 },
+  { title: "双折线", task: "倒车侧方停", car: 0, reverse: true, end: bay(303.259, 608.167), parts: [[4.931, 0], [5.321, -1.14], [5.321, 1.14], [0.121, 0]], width: 3.833, length: 7.115, par: 16 },
+  { title: "倒库交货", task: "倒车左转", car: 7, reverse: true, end: bay(300.772, 568.021, turn), parts: [[6.567, 0], [11.391, turn], [8.042, 0]], width: 4.041, length: 7.604, par: 18 },
+  { title: "双层收班", task: "长轴距入位", car: 8, reverse: false, end: bay(351.467, 569.32, turn), parts: [[6.3, 0], [19.635, turn], [13.421, 0]], width: 4.877, length: 16.457, par: 24 }
+];
+function plan2(lesson) {
+  const points = [];
+  const sign = lesson.reverse ? -1 : 1;
+  const total = lesson.parts.reduce((q, a) => q + a[0], 0);
+  let p = { ...lesson.end, curvature: 0, s: total };
+  points.push(p);
+  for (let i = lesson.parts.length - 1; i >= 0; i--) {
+    const [length, rotation] = lesson.parts[i], n2 = Math.ceil(length / 0.122);
+    const da = rotation / n2, ds = length / n2;
+    for (let j = 0; j < n2; j++) {
+      const yaw = p.yaw - da;
+      p = { ...offset(p, yaw + da * 0.5, -sign * ds), yaw: wrap(yaw), s: max(0, p.s - ds), curvature: sign * rotation / length };
+      points.push(p);
+    }
+  }
+  return points.reverse();
+}
+var lines = lessons.map(plan2);
+var boundaries = lessons.flatMap((a, i) => {
+  if (i === 7 || i === 6) return [];
+  const p = a.end;
+  const models = [4, 5, 2, 1, 7, 0];
+  const d = i === 5 ? 8.648 : 4.552;
+  return [-1, 1].map((q) => ({
+    ...offset(p, p.yaw, i === 5 ? d * q : 0, i === 5 ? 0 : d * q),
+    yaw: p.yaw,
+    model: models[(2 * i + (q + 1) / 2) % models.length],
+    lesson: i
+  }));
+});
+
+// src/spiral.ts
+var bayPark = at(300, 567.5);
+var center = at(256, bayPark.z);
+var inner = 14.21;
+var outer = 29.83;
+var left = 282.45;
+var right = 370.86;
+var north = 506.5;
+var south2 = 628.5;
+var apron = 0.188;
+var storey = 6.8;
+var levels = 4;
+var slab = 0.47;
+var centreX = (left + right) * 0.5;
+var halfGap = Math.sqrt(outer ** 2 - (left - center.x) ** 2);
+var decks = [0, 1, 2, 3];
+var floorY = (level) => apron + level * storey;
+var levelOf = (y) => clamp(Math.round((y - apron) / storey), 0, levels - 1);
+var openSide = (p) => p.x > left && p.x < right && p.z > north && p.z < south2;
+var angle = (p) => mod(atan2(center.z - p.z, p.x - center.x), TAU);
+var inGrounds = (p) => abs(p.x - 300) < 79.956 && abs(p.z - bayPark.z) < 80.195;
+var onHelix = (p) => p.x < left && abs(p.x - center.x) < outer && abs(p.z - center.z) < outer && dist2(p, center) < outer * outer && dist2(p, center) > inner ** 2;
+var localPose = (x2, z, yaw, level = 0) => ({ x: x2, y: floorY(level), z, yaw });
+var entrance = localPose(385.5, bayPark.z, -Math.PI / 2);
+var entranceFoot = localPose(378.914, 558.832, -1.52);
+var booth = at(368.88, 554.069);
+var porters = at(348.23, 608.32);
+var lift = at(295.17, 611.31);
+var joinAngle = 0.552;
+var ease = 0.227;
+function arcHeight(a) {
+  const q = mod(a, TAU), s2 = q > Math.PI ? TAU - q : q;
+  const k = max(0, s2 - joinAngle), blend = k < ease ? k * k / (2 * ease) : k - 0.5 * ease;
+  const t = blend / (TAU - joinAngle * 2 - ease);
+  return q > Math.PI ? 1 - t : t;
+}
+function rise(p, prior) {
+  const t = arcHeight(angle(p)), n2 = Math.round((prior - apron) / storey - t);
+  return floorY(clamp(n2 + t, 0, 3));
+}
+function levelSurface(p, y = 0) {
+  if (!inGrounds(p)) return;
+  if (openSide(p)) return floorY(levelOf(y));
+  if (onHelix(p)) return rise(p, y);
+  return apron;
+}
+var fittings = [];
+var box = (kind, x2, z, w3, d, h2, y = apron) => fittings.push({ kind, x: x2, z, w: w3, d, h: h2, y });
+var market = [
+  { x: 297.76, z: 512.668, name: "老港沙爹", color: 11282206 },
+  { x: 309.13, z: 512.668, name: "南岸冰室", color: 2715753 },
+  { x: 320.51, z: 512.668, name: "潮州鱼丸", color: 13392167 },
+  { x: 331.92, z: 512.668, name: "美玲果汁", color: 2512776 }
+];
+var marketRows = [521.773, 528.325];
+var clubs = [295.41, 313.42, 332.37, 350.47];
+var pillarsX = [288.052, 309.842, 340.723, 363.731];
+var pillarsZ = [510.912, 536.427, 553.776, 581.224, 598.57, 624.087];
+var curb = 0.328;
+var wallHeight = 1.28;
+var gapX = 325.7;
+var northX = 352.212;
+var gapWidth = 10.9;
+var entranceWidth = 11.768;
+var entryX = (side) => side < 0 ? northX : gapX;
+var border = (value, a, b, x2, y) => {
+  const u = (a + b) * 0.5, d = b - a;
+  if (d > 0) box("rail", x2 ? value : u, x2 ? u : value, x2 ? curb : d, x2 ? d : curb, wallHeight, y);
+};
+for (const n2 of decks) {
+  const y = floorY(n2);
+  if (n2 === 0) {
+    for (const z of [north, south2]) {
+      const x2 = entryX(z - bayPark.z);
+      border(z, left, x2 - gapWidth, false, y);
+      border(z, x2 + gapWidth, right, false, y);
+    }
+    border(right, north, bayPark.z - entranceWidth, true, y);
+    border(right, bayPark.z + entranceWidth, south2, true, y);
+  } else {
+    for (const z of [north, south2]) border(z, left, right, false, y);
+    border(right, north, south2, true, y);
+  }
+  border(left, north, bayPark.z - halfGap, true, y);
+  border(left, bayPark.z + halfGap, south2, true, y);
+}
+for (const n2 of [0, 3]) {
+  const z = bayPark.z + (n2 === 0 ? 1 : -1) * 12.497;
+  border(z, center.x + 6.52, left + 0.056, false, floorY(n2));
+}
+var shaft = floorY(3) + 4.17;
+box("lift", lift.x, lift.z, 7.67, 8.029, shaft - apron);
+for (const x2 of pillarsX) for (const z of pillarsZ) {
+  box("column", x2, z, 1.01, 1.024, floorY(3) - apron);
+}
+box("office", booth.x, booth.z, 5.672, 6.481, 3.329);
+for (const { x: x2, z } of market) {
+  box("stall", x2, z, 9.08, 6.034, 3.35);
+  for (const z2 of marketRows) for (const s2 of [-1, 1]) box("planter", x2 + s2 * 2.73, z2, 2.534, 2.332, 1.127);
+}
+box("room", 348.23, 615.781, 17.96, 8.42, 3.712);
+for (const z of [532.17, 604.59]) box("planter", 379.273, z, 3.879, 35.439, 1.19);
+for (const x2 of [244.861, 258.76, 272.54]) {
+  for (const z of [512.69, 622.31]) box("planter", x2, z, 10.842, 8.937, 1.11);
+}
+var salonModels = [0, 9, 2, 1, 4, 3, 5, 7];
+var showroom = salonModels.map((model, i) => ({
+  ...localPose(clubs[i % 4], i < 4 ? 543.859 : 591.183, (i < 4 ? Math.PI : 0) + (i % 2 ? 0.233 : -0.233), 1),
+  model
+}));
+var stage = at(326.254, 514.407);
+var deckCars = [0, 3, 4, 2, 1, 9].map((model, i) => ({
+  ...localPose(296.288 + i % 3 * 24.242, i < 3 ? 545.147 : 589.467, (i < 3 ? Math.PI : 0) + 0.632, 3),
+  model
+}));
+for (const p of showroom) box("block", p.x, p.z, 3.673, 5.756, 2.049, p.y);
+for (const p of deckCars) box("block", p.x, p.z, 4.402, 5.421, 1.884, p.y);
+box("block", stage.x, stage.z, 30.463, 10.172, 2.678, floorY(3));
+for (const p of boundaries) {
+  const h2 = p.model === 7 || p.model === 1 ? 2.53 : p.model === 2 ? 2.041 : 2.31;
+  for (const a of [-1, 0, 1]) {
+    const q = offset(p, p.yaw, (h2 - 0.957) * a);
+    box("block", q.x, q.z, 1.961, 1.914, 1.598, floorY(2));
+  }
+}
+function spiralVolumes(add2) {
+  for (const a of fittings) add2(a.x, a.z, a.w, a.d, a.h + a.y, a.y < 0.5 ? void 0 : a.y);
+  for (let n2 = 1; n2 < 4; n2++) add2(centreX, bayPark.z, right - left, south2 - north, floorY(n2) - 0.045, floorY(n2) - slab);
+  add2(center.x, center.z, 17.245, 17.245, 23.761);
+}
+function towerHit(p, r2, y) {
+  if (!inGrounds(p)) return false;
+  const d = dist(p, center);
+  if (y < floorY(3) + 3 && d < inner + r2) return true;
+  if (p.x < left && abs(d - outer) < r2 + 0.137 && y < 23) return true;
+  if (p.x < left && d < outer && y < rise(p, y) - 1.554) return true;
+  return false;
 }
 
 // src/apartment.ts
@@ -5023,18 +5206,18 @@ var rooftopRoutes = [
 
 // src/liner.ts
 var berth2 = at(-175, 947);
-var decks = [6.34, 12.34, 18.34];
+var decks2 = [6.34, 12.34, 18.34];
 var landing = { x: berth2.x, z: 876, y: 0.14, yaw: Math.PI };
 var shipPoint = (u, v) => at(berth2.x + u, berth2.z + v);
-var position = (u, v, floor2 = 0, yaw = 0) => ({ ...shipPoint(u, v), y: decks[floor2], yaw });
+var position = (u, v, floor2 = 0, yaw = 0) => ({ ...shipPoint(u, v), y: decks2[floor2], yaw });
 var aftBoat = position(-85.22, 14.84, 0, 2.81);
 var skiff = { ...shipPoint(-86.52, 27.18), y: -1.65, yaw: -Math.PI * 0.518 };
 var flightPad = position(-71.11, 0, 1, Math.PI * 0.5);
 var flightDoor = position(-68.33, 2.56, 1, Math.PI * 0.25);
 var skyPool = position(69.63, 0, 1);
-var fittings = [];
+var fittings2 = [];
 function fit(style, x2, z, floor2, w3, d, h2) {
-  fittings.push({ style, x: x2, z, floor: floor2, w: w3, d, h: h2 });
+  fittings2.push({ style, x: x2, z, floor: floor2, w: w3, d, h: h2 });
 }
 for (const s2 of [-1, 1]) {
   for (const x2 of [81.821, 88.891]) fit("winch", x2, 6.335 * s2, 0, 3.12, 3.219, 1.547);
@@ -5069,7 +5252,7 @@ var terminal = [-1, 1].flatMap((s2) => [
   { u: s2 * 21.32, z: 882.469, w: 0.636, d: 0.632, h: 9.13, kind: "banner" },
   { u: s2 * 32.244, z: 882.469, w: 0.636, d: 0.632, h: 9.13, kind: "banner" }
 ]);
-var gangHeight = (z) => lerp(0.14, decks[0], clamp((z - gang.start) / (gang.end - gang.start)));
+var gangHeight = (z) => lerp(0.14, decks2[0], clamp((z - gang.start) / (gang.end - gang.start)));
 var hull = [
   [-94.6, 10.94],
   [-93.74, 14.33],
@@ -5119,13 +5302,13 @@ for (const [k, breaks] of [
 ].entries()) {
   for (let i = 1; i < breaks.length; i++) {
     const a = breaks[i - 1], b = breaks[i], u = abs(a + b) * 0.5;
-    let inner = k === 1 && u < opening.w ? opening.d : 0;
+    let inner2 = k === 1 && u < opening.w ? opening.d : 0;
     if (k === 2 && u > stairB.from && u < stairB.to) {
       const p = stairB.z - stairB.width * 0.5;
-      plates.push({ k, a, b, inner, m: p, n: p });
-      inner = p + stairB.width;
+      plates.push({ k, a, b, inner: inner2, m: p, n: p });
+      inner2 = p + stairB.width;
     }
-    plates.push({ k, a, b, inner, m: deckWidth(a, k), n: deckWidth(b, k) });
+    plates.push({ k, a, b, inner: inner2, m: deckWidth(a, k), n: deckWidth(b, k) });
   }
 }
 var partitions = [];
@@ -5137,33 +5320,33 @@ function wall(floor2, x2, z, w3, d, finish, h2 = 5.66) {
   return part;
 }
 var doors = [];
-function entrance(floor2, x2, z, length, turn, width, finish) {
+function entrance2(floor2, x2, z, length, turn3, width, finish) {
   const d = (length - width) / 2, u = (length + width) / 4;
   for (const s2 of [-1, 1]) {
-    if (turn) wall(floor2, x2, z + s2 * u, 0.23, d, finish);
+    if (turn3) wall(floor2, x2, z + s2 * u, 0.23, d, finish);
     else wall(floor2, x2 + s2 * u, z, d, 0.23, finish);
   }
-  doors.push({ x: x2, z, turn, width, floor: floor2, height: floor2 === 0 && length > 30 ? 4.77 : 3.72 });
+  doors.push({ x: x2, z, turn: turn3, width, floor: floor2, height: floor2 === 0 && length > 30 ? 4.77 : 3.72 });
 }
 for (const s2 of [-1, 1]) {
-  entrance(0, 0, s2 * 12.65, 49.92, false, 8.62, "window");
+  entrance2(0, 0, s2 * 12.65, 49.92, false, 8.62, "window");
   for (const u of [-51.47, -33.79, 33.79, 51.47]) {
     const a = abs(u) < 40;
-    entrance(0, u, 3.81 * s2, 17.68, false, 4.16, a ? "teak" : "cabin");
-    if (a) entrance(0, u, 12.65 * s2, 17.68, false, 4.47, "window");
+    entrance2(0, u, 3.81 * s2, 17.68, false, 4.16, a ? "teak" : "cabin");
+    if (a) entrance2(0, u, 12.65 * s2, 17.68, false, 4.47, "window");
     else wall(0, u, 12.65 * s2, 17.68, 0.24, "cabin");
   }
   for (const u of [-60.31, -42.63, -24.95, 24.95, 42.63, 60.31]) wall(0, u, 8.23 * s2, 0.23, 8.84, "teak");
-  for (const u of [-49, -32.76, 32.76, 49]) entrance(1, u, 6.79 * s2, 16.24, false, 4.31, "window");
-  entrance(1, 0, 12.65 * s2, 49.36, false, 6.23, "window");
-  entrance(2, 0, s2 * 8.71, 27.33, false, 7.85, "window");
-  entrance(2, 53.04, s2 * 8.813, 15.38, false, 3.76, "window");
+  for (const u of [-49, -32.76, 32.76, 49]) entrance2(1, u, 6.79 * s2, 16.24, false, 4.31, "window");
+  entrance2(1, 0, 12.65 * s2, 49.36, false, 6.23, "window");
+  entrance2(2, 0, s2 * 8.71, 27.33, false, 7.85, "window");
+  entrance2(2, 53.04, s2 * 8.813, 15.38, false, 3.76, "window");
 }
 for (const side of [-1, 1]) {
-  for (const u of [24.64, 40.88, 57.12]) entrance(1, side * u, 0, 13.58, true, 5.13, "teak");
-  entrance(2, side * 13.665, 0, 17.42, true, 5.97, "window");
+  for (const u of [24.64, 40.88, 57.12]) entrance2(1, side * u, 0, 13.58, true, 5.13, "teak");
+  entrance2(2, side * 13.665, 0, 17.42, true, 5.97, "window");
 }
-entrance(2, 45.35, 0, 17.63, true, 5.32, "panel");
+entrance2(2, 45.35, 0, 17.63, true, 5.32, "panel");
 wall(2, 60.73, 0, 0.36, 17.63, "window");
 var stacks = [-40.32, -23.73];
 for (const x2 of stacks) wall(2, x2, 0, 8.04, 8.31, "lacquer", 2.24);
@@ -5186,26 +5369,26 @@ for (const side of [-1, 1]) {
 }
 function shipVolumes(add2) {
   for (const p of terminal) add2(berth2.x + p.u, p.z, p.w, p.d, p.h);
-  for (const p of fittings) add2(berth2.x + p.x, berth2.z + p.z, p.w, p.d, p.h + decks[p.floor], decks[p.floor] - 0.08);
+  for (const p of fittings2) add2(berth2.x + p.x, berth2.z + p.z, p.w, p.d, p.h + decks2[p.floor], decks2[p.floor] - 0.08);
   add2(berth2.x, 882.19, 13.26, 1.51, 7.231, 5.024);
-  add2(aftBoat.x, berth2.z + 22.149, 2.023, 0.27, decks[0] + 0.14);
+  add2(aftBoat.x, berth2.z + 22.149, 2.023, 0.27, decks2[0] + 0.14);
   add2(aftBoat.x, berth2.z + 22.621, 6.913, 3.366, -0.41);
   for (let i = 1; i < hull.length; i++) {
     const [a, m] = hull[i - 1], [b, n2] = hull[i];
-    add2(berth2.x + (a + b) * 0.5, berth2.z, b - a + 4e-3, n2 + m, decks[0] - 0.19);
+    add2(berth2.x + (a + b) * 0.5, berth2.z, b - a + 4e-3, n2 + m, decks2[0] - 0.19);
   }
   for (const f of partitions) if (f.h > 0) {
-    const base = decks[f.floor];
+    const base = decks2[f.floor];
     add2(berth2.x + f.x, berth2.z + f.z, f.w, f.d, base + f.h, base - 0.11);
   }
-  for (const u of stacks) add2(berth2.x + u, berth2.z, 8.61, 8.31, decks[2] + 13.2, decks[2] - 0.3);
-  add2(berth2.x + 52.86, berth2.z, 18.76, 23.82, decks[2] + 6.19, decks[2] + 5.54);
-  add2(berth2.x + 49, berth2.z, 1.75, 1.92, decks[2] + 23.4, decks[2] + 5.96);
-  add2(berth2.x, berth2.z, 27.1, 17.74, decks[2] + 12.9, decks[2] + 5.45);
-  for (const { a, b, inner, m, n: n2, k } of plates) if (k) {
+  for (const u of stacks) add2(berth2.x + u, berth2.z, 8.61, 8.31, decks2[2] + 13.2, decks2[2] - 0.3);
+  add2(berth2.x + 52.86, berth2.z, 18.76, 23.82, decks2[2] + 6.19, decks2[2] + 5.54);
+  add2(berth2.x + 49, berth2.z, 1.75, 1.92, decks2[2] + 23.4, decks2[2] + 5.96);
+  add2(berth2.x, berth2.z, 27.1, 17.74, decks2[2] + 12.9, decks2[2] + 5.45);
+  for (const { a, b, inner: inner2, m, n: n2, k } of plates) if (k) {
     const w3 = (m + n2) * 0.5;
-    if (inner === 0) add2(berth2.x + (a + b) * 0.5, berth2.z, b - a, 2 * w3, decks[k], decks[k] - 0.29);
-    else for (const s2 of [-1, 1]) add2(berth2.x + (a + b) * 0.5, berth2.z + s2 * (w3 + inner) * 0.5, b - a, w3 - inner, decks[k], decks[k] - 0.29);
+    if (inner2 === 0) add2(berth2.x + (a + b) * 0.5, berth2.z, b - a, 2 * w3, decks2[k], decks2[k] - 0.29);
+    else for (const s2 of [-1, 1]) add2(berth2.x + (a + b) * 0.5, berth2.z + s2 * (w3 + inner2) * 0.5, b - a, w3 - inner2, decks2[k], decks2[k] - 0.29);
   }
   for (let i = 0; i < 10; i++) {
     const f = gang.start + (i + 0.5) * (gang.end - gang.start) / 10;
@@ -5216,8 +5399,8 @@ function shipVolumes(add2) {
 
 // src/habitats.ts
 function site(id, kind, name, en, place, hint, x2, y, z, yaw, distance, floor2, eye, span, hour, call, tasks) {
-  const at2 = { x: x2, y, z, yaw }, visitor = { ...offset(at2, yaw, -distance), y: floor2, yaw };
-  return { id, kind, name, en, place, hint, at: at2, visitor, eye, span, hour, call, tasks };
+  const at3 = { x: x2, y, z, yaw }, visitor = { ...offset(at3, yaw, -distance), y: floor2, yaw };
+  return { id, kind, name, en, place, hint, at: at3, visitor, eye, span, hour, call, tasks };
 }
 var shore = -1.73;
 var pi2 = Math.PI;
@@ -5337,12 +5520,12 @@ var sites = [
     ["等分叉的舌尖探出来", "拍到它爬上倒木、抬头晒太阳"]
   )
 ];
-function localSpot(h2, right, y, ahead, angle = 0) {
-  return { ...offset(h2.at, h2.at.yaw, ahead, right), y: h2.at.y + y, yaw: h2.at.yaw + angle };
+function localSpot(h2, right2, y, ahead, angle2 = 0) {
+  return { ...offset(h2.at, h2.at.yaw, ahead, right2), y: h2.at.y + y, yaw: h2.at.yaw + angle2 };
 }
 function wildVolumes(add2) {
-  const place = (id, right, forward, width, depth, high2) => {
-    const p = localSpot(sites[id], right, 0, forward);
+  const place = (id, right2, forward, width, depth, high2) => {
+    const p = localSpot(sites[id], right2, 0, forward);
     add2(p.x, p.z, width, depth, p.y + high2);
   };
   place(1, 0.14, 0.536, 1.438, 1.376, 0.69);
@@ -5583,11 +5766,11 @@ var World = class {
       }
       if (zone === "chinatown" || zone === "india") {
         for (const side of [0, 1, 2, 3]) {
-          const turn = side % 2 === 1, span = turn ? d - 53 : w3 - 6, n2 = Math.floor(span / 13), step = span / n2;
+          const turn3 = side % 2 === 1, span = turn3 ? d - 53 : w3 - 6, n2 = Math.floor(span / 13), step = span / n2;
           for (let k = 0; k < n2; k++) {
             if (k === floor(n2 / 2) && n2 > 5) continue;
-            const p = offset(block, side * Math.PI / 2, (turn ? w3 : d) / 2 - 13, (k + 0.5) * step - span / 2);
-            this.building(p.x, p.z, turn ? 20 : step - 0.15, turn ? step - 0.15 : 20, 10 + 3.6 * rng.int(3), "shophouse", side);
+            const p = offset(block, side * Math.PI / 2, (turn3 ? w3 : d) / 2 - 13, (k + 0.5) * step - span / 2);
+            this.building(p.x, p.z, turn3 ? 20 : step - 0.15, turn3 ? step - 0.15 : 20, 10 + 3.6 * rng.int(3), "shophouse", side);
           }
         }
         this.building(x2, z, w3 * 0.37, d * 0.34, rng.range(10, 30), "mall");
@@ -5636,6 +5819,7 @@ var World = class {
     for (const q of dining) if (!q.quay) this.fixture(q.x, q.z, 2.084, 2.084, 1.192);
     serviceVolumes(this.fixture.bind(this));
     gelamVolumes(this.fixture.bind(this));
+    spiralVolumes(this.fixture.bind(this));
     studioVolumes(this.fixture.bind(this));
     roofVolumes(this.fixture.bind(this));
     shipVolumes(this.fixture.bind(this));
@@ -5646,12 +5830,14 @@ var World = class {
     return this.grid.get(cell(p.x, p.z)) || [];
   }
   inside(p, r2 = 1, y = 0) {
-    return this.near(p).some((b) => b.h > y && (!b.clearance || y + 1.94 > b.clearance) && abs(b.x - p.x) < b.w * 0.5 + r2 && abs(b.z - p.z) < b.d * 0.5 + r2);
+    return towerHit(p, r2, y) || this.near(p).some((b) => b.h > y && (!b.clearance || y + 1.94 > b.clearance) && abs(b.x - p.x) < b.w * 0.5 + r2 && abs(b.z - p.z) < b.d * 0.5 + r2);
   }
   canStand(p, r2 = 0.6) {
     return (!water(p.x, p.z) || this.road.nearest(p, true).d < ROAD - r2) && !this.inside(p, r2);
   }
-  ground(p) {
+  ground(p, y) {
+    const deck2 = levelSurface(p, y ?? p.y);
+    if (deck2 !== void 0) return deck2;
     if (p.x > 626 && p.x < 809 && p.z > -449 && p.z < -306) return 0.19;
     if (nearBoutique(p)) return 0.183;
     if (abs(p.x + 499) < 10 && abs(p.z + 10) < 39.5) return 0.223;

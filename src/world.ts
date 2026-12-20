@@ -14,6 +14,7 @@ import {quayEdge,quayVolumes} from './quay'
 import {railFixtures} from './rail'
 import {serviceVolumes} from './serviceLots'
 import {gelamVolumes} from './gelam'
+import {spiralVolumes,levelSurface,towerHit} from './spiral'
 import {studioVolumes} from './apartment'
 import {roofVolumes} from './roofs'
 import {shipVolumes} from './liner'
@@ -294,6 +295,7 @@ export class World{
   for(const q of dining)if(!q.quay)this.fixture(q.x,q.z,2.084,2.084,1.192)
   serviceVolumes(this.fixture.bind(this))
   gelamVolumes(this.fixture.bind(this))
+  spiralVolumes(this.fixture.bind(this))
   studioVolumes(this.fixture.bind(this))
   roofVolumes(this.fixture.bind(this))
   shipVolumes(this.fixture.bind(this))
@@ -301,9 +303,11 @@ export class World{
   neighbourhoodVolumes(this.blocks,this.buildings,this.fixture.bind(this))
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}
- inside(p:P,r=1,y=0){return this.near(p).some(b=>b.h>y&&(!b.clearance||y+1.94>b.clearance)&&abs(b.x-p.x)<b.w*.5+r&&abs(b.z-p.z)<b.d*.5+r)}
+ inside(p:P,r=1,y=0){return towerHit(p,r,y)||this.near(p).some(b=>b.h>y&&(!b.clearance||y+1.94>b.clearance)&&abs(b.x-p.x)<b.w*.5+r&&abs(b.z-p.z)<b.d*.5+r)}
  canStand(p:P,r=.6){return (!water(p.x,p.z)||this.road.nearest(p,true).d<ROAD-r)&&!this.inside(p,r)}
- ground(p:P){
+ ground(p:P,y?:number){
+  const deck=levelSurface(p,y??(p as P & {y?:number}).y)
+  if(deck!==undefined)return deck
   if(p.x>626&&p.x<809&&p.z> -449&&p.z< -306)return .19
   if(nearBoutique(p))return .183
   if(abs(p.x+499)<10&&abs(p.z+10)<39.5)return .223

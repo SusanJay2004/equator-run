@@ -1,5 +1,7 @@
 import {Display,Lighting} from './render'
 import {HomeView,closeToBlock} from './homeView'
+import {coachCam,clubArrival} from './labView'
+import {SpiralView,nearPark} from './parking'
 import {Sight} from './sight'
 import {RooftopView} from './rooftopView'
 import {prepareWorkshop} from './workshop'
@@ -40,6 +42,7 @@ import {TeaView} from './teaView'
 import {ChaseMarkers} from './chaseMarkers'
 
 export class City{
+ parking?:SpiralView
  home?:HomeView
  park?:Playground
  tea?:TeaView
@@ -142,6 +145,11 @@ export class City{
   const head=!photo&&!g?.home&&!g?.dragon&&!g?.chess&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
    !p.rail?.aboard&&!g?.tide?.locksCamera&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball
   let hide=run?run.view===2&&!run.completed:photo?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
+  if(g&&g.clubIntro>0&&!photo){clubArrival(this.display,g);hide=false}
+  if(g?.lab&&!g.lab.race&&!photo&&this.cam.view!==2&&!this.cam.reverse&&this.cam.lookTime<=0){
+   coachCam(this.display,g,this.cam.view===1)
+   hide=false
+  }
   if(g&&(g.home||closeToBlock(this.display))){
    this.home??=new HomeView(this.display)
    if(g.home){
@@ -166,6 +174,10 @@ export class City{
   this.jetstream.update()
   this.flights.update(light.time)
   this.lights.draw(g?.concert,photo)
+  if(nearPark(this.display)){
+   this.parking??=new SpiralView(this.display)
+   this.parking.draw(g,light.time,dt,photo)
+  }else if(this.parking)this.parking.root.visible=false
   this.transit.update(g,this.cam,photo)
   if(g?.relay){
    this.relay??=new RelayView(this.display)

@@ -6,6 +6,7 @@ import {foodRecords} from './food'
 import {courtStats} from './hoops'
 import {glideRecord} from './glide'
 import {owned} from './wardrobe'
+import {readBook,type SpiralBook} from './driveLab'
 import {validFinish} from './finish'
 import {inbox,signature} from './timecard'
 import {restoreHome,type Address} from './address'
@@ -29,6 +30,7 @@ export interface Profile{
  tideBest:number[]
  fieldbook:Journal
  chaseBest:number[]
+ spiral:SpiralBook
  flat:Address
  slide:import('./playground').SlideScore
  chess:ChessLog
@@ -43,7 +45,7 @@ export const defaultOptions=():Preferences=>({quality:3,volume:.62,radio:1,songs
 export function cleanProfile():Profile{
  return {version:1,money:1600,chapter:0,stage:0,ending:-1,time:0,hour:18.42,story:true,model:0,
   unlocked:[0],kit:0,closet:owned(null),colors:cars.map(c=>c.color),tune:cars.map(()=>0),found:[],awards:[],pictures:readPictures(null),
-  finishes:cars.map(()=>0),reels:['','',''],inbox:[],callsign:'林岚',fieldbook:readJournal(),chess:readChess(),slide:readSlide(),flat:restoreHome(),chaseBest:[0,0,0,0,0],
+  finishes:cars.map(()=>0),reels:['','',''],inbox:[],callsign:'林岚',fieldbook:readJournal(),chess:readChess(),slide:readSlide(),flat:restoreHome(),spiral:readBook(),chaseBest:[0,0,0,0,0],
   stripTimes:Array(30).fill(0),stripGold:[],cabs:Array(12).fill(0),roofCards:[],roofBest:[0,0,0],sleeves:[],tideBest:[0,0,0,0],
   servings:foodRecords(),tasted:foodRecords(),vaults:0,quiet:0,yardBest:0,baskets:courtStats(),
   seaBest:0,seaWins:0,rescueBest:0,rescues:0,
@@ -55,6 +57,7 @@ export function readProfile(data:string):Profile{
  const obj=JSON.parse(data)
  if(!obj||obj.version!==1||typeof obj.chapter!=='number'||!Array.isArray(obj.unlocked))throw Error('存档格式不正确')
  const p=cleanProfile()
+ p.spiral=readBook(obj.spiral)
  p.closet=owned(obj.closet);p.kit=p.closet.includes(obj.kit)?obj.kit:0
  for(const k of ['money','time','top','distance','jump','passes','escapes','taxi','orders','drift'] as const)p[k]=number(obj[k],p[k])
  p.hour=mod(number(obj.hour,18.42),24)
