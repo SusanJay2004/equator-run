@@ -14,6 +14,7 @@ import {quayEdge,quayVolumes} from './quay'
 import {railFixtures} from './rail'
 import {serviceVolumes} from './serviceLots'
 import {gelamVolumes} from './gelam'
+import {studioVolumes} from './apartment'
 import {roofVolumes} from './roofs'
 import {shipVolumes} from './liner'
 import {wildVolumes} from './habitats'
@@ -293,6 +294,7 @@ export class World{
   for(const q of dining)if(!q.quay)this.fixture(q.x,q.z,2.084,2.084,1.192)
   serviceVolumes(this.fixture.bind(this))
   gelamVolumes(this.fixture.bind(this))
+  studioVolumes(this.fixture.bind(this))
   roofVolumes(this.fixture.bind(this))
   shipVolumes(this.fixture.bind(this))
   wildVolumes(this.fixture.bind(this))

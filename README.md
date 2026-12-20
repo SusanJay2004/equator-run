@@ -8,6 +8,12 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[灯还亮着 · 回 105 座](https://susanjay2004.github.io/equator-run/#home)**　按 Enter 搭电梯上楼。按 F 选「橘猫 · 柑仔」，再点「去西侧菜园玩逗猫棒」。
+
+| 南窗工作室 · 大巴窑 | 柑仔 · 住在 19 楼 |
+|:---:|:---:|
+| ![屋顶工作室的实机画面](docs/screens/south-window.webp) | ![在游戏中按 P 拍下的柑仔](docs/screens/ginger.webp) |
+
 **[楼下见 · 来盘象棋](https://susanjay2004.github.io/equator-run/#chess)**　·　[接手第 37 手](https://susanjay2004.github.io/equator-run/#xq=1110.4hv1sy68y0324ww0i664g1ed4qn1c44od00i14f19l1m31ov5qt1km4k405m12f0kq1h80fq2bd1wi26h2j93s921k2g82ob3xb1j242305m1tm)　·　[海龙滑梯 · 拍张纪念照](https://susanjay2004.github.io/equator-run/#dragon)
 
 | [105 座 · 阿荣棋社](https://susanjay2004.github.io/equator-run/#chess=1) | [彩环下的五个音](https://susanjay2004.github.io/equator-run/#dragon) |
@@ -111,6 +117,25 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 灯还亮着 · 南窗工作室
+
+棋局散了，楼上的灯还亮着。坐 105 座电梯上 19 楼，咖啡机旁留着一杯加了炼乳的南洋咖啡。阳台的望远镜对着远处的海峡，西边的菜圃里有三块空地。把手放到门把上，先听到的是一声猫叫。
+
+| 阿荣棋社隔壁的电梯 | 试试切到第一人称 |
+|:---:|:---:|
+| ![一楼入口](docs/screens/lift105.webp) | ![入夜后的客厅](docs/screens/flat.webp) |
+| 14 个可以停下来的地方 | 按 P 另存游戏照片 |
+| ![屋顶平面图](docs/screens/roommap.webp) | ![阳台和太阳能阵列](docs/screens/roofgarden.webp) |
+| 等酸柑变黄了再摘 | 逗猫棒 · 36 秒捉 10 条鱼 |
+| ![天台菜圃](docs/screens/grow.webp) | ![小鱼和橘猫](docs/screens/cat-game.webp) |
+
+- **上楼**　点[回家](https://susanjay2004.github.io/equator-run/#home)，或进城后按 Tab → 邻里 → 回家。按 M 筛选「回家」，也可以自己开车去大巴窑，步行到 105 座电梯旁按 E。
+- **走动**　WASD 移动，Shift 快走，拖动视野或 Q / T 转向，V 在第一和第三人称间切换。F 打开屋顶平面图，选中地点自动走过去。按方向键随时接手，E 互动，Esc 返回，R 搭电梯下楼。手机可用屏幕方向键和触控菜单。
+- **留下纪念**　书桌能把在街上收集的明信片挂到客厅，纪念柜记录九项成就。按 P 另存当前游戏画面，想自由调角度或景深，按 M 再选「拍照」。已保存的照片和个人存档留在当前浏览器。
+- **住下来**　家装支持四套配色，预览后确认购买，买过的可以免费换回。衣柜能换上已经拥有的服装。听电台或试听从潮汐号带回的唱片。喝咖啡后自由驾驶额外回充氮气 240 秒。休息时可选日出、午后、黄昏、夜晚。望远镜拖动或 WASD 转向，滚轮或 Q / E 变焦。
+- **照料菜圃**　种香兰、小米椒、酸柑，分别需要 92、167、259 秒。十秒后可以浇一次水，加快生长。收成能赚 S$150、250 和 380。用实际游玩时间计时，出门跑单也算，调表不会加快生长。
+- **柑仔**　按 C 叫它，靠近按 E 摸摸头。选「让它跟着我」，它会跟着你走过房门。逗猫棒需要按住拖动或用 WASD 把红点移到鱼身上，等它跑来扑住。36 秒收齐十条鱼，第一次获得 S$480 和金色爪印，重玩全收齐获得 S$90。
 
 ## 楼下见 · 大巴窑的傍晚
 
@@ -410,6 +435,8 @@ npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+`npm run test:home` 从全新存档进入工作室，实测购买和取消、换衣、睡眠、浇水、逗猫、下载照片、再次进门及重载后的进度。模拟触屏用 `node tools/check-home.mjs index.html home-touch touch`。
 
 `npm run test:chess` 实测残局、双人、悔棋、推演、图片下载、棋友出招和链接复盘。`npm run test:dragon` 实测彩环、导出三连拍和从街头再次登梯。用 `node tools/check-chess.mjs index.html chess-touch touch` 和 `node tools/check-dragon.mjs index.html dragon-touch touch` 模拟触摸操作。
 

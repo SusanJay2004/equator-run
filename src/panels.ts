@@ -107,6 +107,7 @@ export class Panels{
  tide=false
  wild=-1
  chase=-1
+ studio=false
  dragon=false
  chess=-1
  score?:import('./scorebook').Score
@@ -121,6 +122,7 @@ export class Panels{
   if(this.liner)options.unshift(['liner','登上潮汐号','TIDELINE','compass'])
   if(this.tide)options.unshift(['tide','潮汐行动','UNDERTOW','play'])
   if(this.wild>=0)options.unshift(['wild','岛上邻居','WILD AT 1°N','camera'])
+  if(this.studio)options.unshift(['studio','回家 · 南窗工作室','BLK 105','star'])
   if(this.dragon)options.unshift(['dragon','海龙滑梯','RAINBOW','star'])
   if(this.chess>=0)options.unshift(['chess',this.score?'查看好友棋谱':boardName(this.chess),'XIANGQI','trophy'])
   if(this.chase>=0)options.unshift(['chase',nightFiles[this.chase].title,'NIGHTWATCH','star'])
@@ -156,7 +158,7 @@ export class Panels{
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
   const filters=[['all','全部'],['race','计时赛'],['cab','来客'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场'],['spar','擂台'],['bay','演出'],['shop','洋服']]
-  filters.splice(3,0,['wild','动物'],['chess','棋桌'],['dragon','滑梯'],['liner','邮轮'],['gelam','老街'],['roofs','屋脊'])
+  filters.splice(3,0,['wild','动物'],['chess','棋桌'],['dragon','滑梯'],['home','回家'],['liner','邮轮'],['gelam','老街'],['roofs','屋脊'])
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
@@ -168,6 +170,7 @@ export class Panels{
     (a?.kind==='hoops'?button('hoop-'+a.id,'参加投篮挑战','trophy','secondary',g.inRun):'')+
     (a?.kind==='bus'?'<p>36 路环线　·　12 个站<br>上层前排观景，E 按铃下车。</p>'+button('board-'+a.id,'在此站上车','play','primary',g.inRun):'')+
     (a?.kind==='lift'?'<p>'+(a.id?'步行探索七棵超级树':'在 181 米的高空游泳')+'，按 R 下楼。</p>'+button('lift-'+a.id,'直达观景台','play','primary',g.inRun):'')+
+    (a?.kind==='home'?button('job-home','南窗工作室 · 搭电梯回家','star','primary',g.online):'')+
     (a?.kind==='dragon'?button('job-dragon','登上海龙滑梯','star','primary',g.online):'')+
     (a?.kind==='chess'?'<p>第 '+(105+a.id)+' 座　·　'+regulars[a.id].title+'　·　'+regulars[a.id].grade+'</p>'+button('table-'+(a.id+1),'坐下对弈','trophy','primary',g.online):'')+
     (a?.kind==='wild'?'<p>'+sites[a.id].hint+'</p>'+button('watch-'+a.id,'前往拍摄','camera','primary',g.online):'')+
@@ -236,6 +239,7 @@ export class Panels{
    '<div class="fileGrid">'+regulars.map((r,i)=>button('table-'+(i+1),r.name+' · '+(a.chess.rounds[i].length?'接着下':r.grade+'　'+a.chess.wins[i]+' 胜'),undefined,'secondary',g.online)).join('')+button('table-4','同桌双人',undefined,'secondary',g.online)+'</div>'+
    '<p class="fine">有空来一盘。找三位街坊，或和朋友在同一台设备上轮流走。残局里每手都要将军。</p>'+
    '<button class="checkIn checkSlide" data-action="job-dragon"'+(g.online?' disabled':'')+'><div><small>RAINBOW　 /　 02</small><h3>海龙滑梯</h3><strong>'+(a.slide.visits?'最高 '+a.slide.best+' 分　·　'+a.slide.visits+' 趟':'踩准五道彩环　·　留张三连拍')+'</strong></div><span>龙</span></button>'+
+   '<button class="checkIn checkHouse" data-action="job-home"'+(g.online?' disabled':'')+'><div><small>SOUTH WINDOW　 /　 03</small><h3>回家 · 南窗工作室</h3><strong>'+(a.flat.visits?'柑仔　·　亲密度 '+a.flat.pet+'　·　回家 '+a.flat.visits+' 次':'去 105 座顶楼　·　照料菜圃，认识柑仔')+'</strong></div><span>家</span></button>'+
    dial('11')+section('蓝频追缉　'+a.chaseBest.filter(Boolean).length+' / 5','NIGHTWATCH')+
    '<div class="watchArt"><div><small>ON CALL　/　24H</small><strong>蓝频追缉</strong><em>NIGHTWATCH</em></div></div>'+
    '<div class="fileGrid">'+[1,2,3,0].map(n=>{

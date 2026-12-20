@@ -50,7 +50,7 @@ export class Controls{
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(evt,()=>this.prevMouse=undefined)
   surface.addEventListener('contextmenu',e=>e.preventDefault())
   surface.addEventListener('wheel',e=>{e.preventDefault();this.zoom(e.deltaY)},{passive:false})
-  for(const container of ['controls','sparBoard','relayBoard','roofBoard','raid'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
+  for(const container of ['controls','sparBoard','relayBoard','roofBoard','raid','home'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
    const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-key],[data-spar],[data-relay]')
    if(!b)return
    e.preventDefault()
@@ -127,6 +127,14 @@ export class Controls{
   const touchE=Array.from(this.touch.values()).includes('KeyE')
   const lift=space-max(ctrl,touchE&&g.p.mode==='heli'?1:0)
   const strafe=(touchE||g.stealth?.copying||this.usingObject?0:this.get('KeyE'))-this.get('KeyQ')
+  if(g.home){
+   if(g.home.walking||g.home.seated){
+    const yaw=(this.get('KeyT')-this.get('KeyQ'))*dt*2.36
+    g.home.roomYaw+=yaw
+    if(abs(axis(2))>.05||abs(axis(3))>.05)this.drag(axis(2)*596*dt,axis(3)*470*dt)
+   }
+   return {...neutral(),steer,gas:clamp(gas-axis(1),-1,1),boost:!!(this.get('ShiftLeft')||this.get('ShiftRight')||button(3)),view:g.home.roomYaw}
+  }
   if(g.wild)return {...neutral(),steer,gas:clamp(this.get('KeyW')-this.get('KeyS')-axis(1),-1,1),strafe:clamp(strafe+button(7)-button(6),-1,1),boost:shift}
   if(g.p.mode==='foot'&&(g.tide?!g.tide.locksCamera&&g.tide.phase!=='fight'&&strafe<0:!g.roofs||strafe<0))city.cam.yaw+=strafe*dt*2.52
   if(abs(axis(2))>.05||abs(axis(3))>.05)city.cam.orbit(axis(2)*680*dt,axis(3)*470*dt)

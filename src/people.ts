@@ -9,6 +9,7 @@ import {luggage,passengerCount,visitor} from './passengers'
 import {hall} from './airfield'
 import {World} from './world'
 import {promenade,Walker,Activity} from './promenade'
+import {where} from './apartment'
 import {tableSites} from './teaHouse'
 import {occupation,streetLife,shoppingGroups} from './streetLife'
 import {StreetProps} from './gestures'
@@ -324,8 +325,8 @@ export class People{
   const cast=this.cast
   cast.begin(t);this.props.begin()
   const foot=p.mode==='foot',eye=this.d.camera.position,duel=game?.duel
-  const visible=foot&&!game?.wild&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
-  const kit=game?.fitting?.kit??game?.profile.kit??0
+  const visible=foot&&(!game?.home||game.home.showBody)&&!game?.wild&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
+  const kit=game?.home?.displayKit??game?.fitting?.kit??game?.profile.kit??0
   const greeting=game?.canWave&&!game.fitting?game.t-game.greeting:100
   const cab=game?.cab
   if(cab){
@@ -345,7 +346,18 @@ export class People{
    }
   }
   const table=game?.chess&&tableSites(this.world)[game.chess.place]
-  if(table&&game?.chess){
+  const house=game?.home
+  if(house&&house.showBody&&(house.seated||house.page==='wardrobe')){
+   cast.player(kit,0,p.y,0)
+   if(house.page==='wardrobe'){
+    const d=where({x:-7.494,z:-.204})
+    pose(cast,d.x,p.y,d.z,-Math.PI*.5+.21*Math.sin(house.poseTime*.783),1,0,0,false,t,null,0,undefined,0,false,false,0,0,false,undefined,1,this.props)
+   }else{
+    const bench=house.page==='bench'
+    const d=where(bench?{x:14.41,z:11.172}:{x:-5.484,z:5.571})
+    pose(cast,d.x,p.y,d.z,bench?Math.PI:-Math.PI*.5,1,0,0,false,t,null,0,undefined,0,false,false,0,.565,false,undefined,-1,this.props)
+   }
+  }else if(table&&game?.chess){
    const a=game.chess
    const host=offset(table,table.yaw,.971)
    const player=offset(table,table.yaw,-.971)

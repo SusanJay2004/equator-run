@@ -230,6 +230,13 @@ export function marks(){
   label('DRAGON   PLAYGROUND',128,78,19,224)
   label('TOA   PAYOH   •   1° N',128,104,14,212,'#ffdb79')
  })
+ small(5,()=>{
+  box('#f9deab');box('#143931',5,5,246,118)
+  label('南窗工作室',128,41,38,215,'#fff4cf','KaiTi')
+  box('#e9b455',17,66,222,2)
+  label('19 ↑    SOUTH WINDOW',128,88,19,224,'#ffd26d')
+  label('ROOF   GARDEN     •    105',128,109,12,215,'#b6d9b3')
+ })
  const m=new T.CanvasTexture(c);m.anisotropy=4
  return m
 }

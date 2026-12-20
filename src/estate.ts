@@ -1,6 +1,6 @@
 import {Batch,S,Ink,V,tone} from './geometry'
 import {shrub} from './greenery'
-import {markUV,numberUV} from './marks'
+import {markUV,numberUV,clubUV} from './marks'
 import {liftCenter,pillars,Building,Block} from './world'
 import {LightingMap} from './roads'
 import {voidDeck} from './voidDeck'
@@ -53,7 +53,12 @@ function lobby(b:Batch,m:Batch,n:Batch,p:Building,sc:LightingMap,accent:number){
    m.box(1.252,1.61,-.145,.172,.439,.108,ink)
    m.box(1.252,1.71,-.214,.076,.082,.015,peach,S.lamp)
    m.box(-2.26,1.54,-.047,2.175,1.47,.17,concrete)
-   m.panel(-2.26,1.54,-.145,2.133,1.415,0,cream,S.print,markUV(53))
+   m.panel(-2.26,1.54,-.145,2.133,unit===4?1.167:1.415,0,cream,S.print,unit===4?clubUV(5):markUV(53))
+   if(unit===4){
+    m.box(-2.26,2.18,-.15,2.217,.096,.173,ink)
+    m.box(-2.26,2.128,-.168,2.093,.047,.118,0xffd073,S.lamp)
+    m.box(0,2.864,-.156,1.951,.089,.072,0x62f4c3,S.lamp)
+   }
    m.panel(2.505,2.096,-.067,1.54,.953,0,cream,S.print,numberUV(unit))
   })
   const g=offset(p,a,.51*p.d)
@@ -79,8 +84,8 @@ export function housing(base:Batch,mid:Batch,near:Batch,beds:Batch,p:Building,sc
  base.box(x,4.067,z,w+.658,.488,d+.632,accent)
  base.box(x,h,z,w+.89,.84,d+.912,band)
  base.box(x,h+.712,z,w,.632,d,trim)
- base.box(x+w*.237,h+2,z,7.74,3.6,8.1,ivory)
- base.box(x+w*.237,h+3.815,z,8.13,.434,8.5,accent)
+ base.box(x+w*(unit===4?.234:.237),h+2,z,7.74,3.6,8.1,ivory)
+ base.box(x+w*(unit===4?.234:.237),h+3.815,z,8.13,.434,8.5,accent)
  if(unit%3!==1){
   mid.cyl(x-w*.254,h+2.02,z,2.4,3.52,0xb0a190,S.grate,10)
   mid.cyl(x-w*.254,h+3.86,z,2.56,.117,metal,0,10)

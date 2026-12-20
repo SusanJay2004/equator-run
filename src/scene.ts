@@ -1,4 +1,5 @@
 import {Display,Lighting} from './render'
+import {HomeView,closeToBlock} from './homeView'
 import {Sight} from './sight'
 import {RooftopView} from './rooftopView'
 import {prepareWorkshop} from './workshop'
@@ -39,6 +40,7 @@ import {TeaView} from './teaView'
 import {ChaseMarkers} from './chaseMarkers'
 
 export class City{
+ home?:HomeView
  park?:Playground
  tea?:TeaView
  display:Display
@@ -135,11 +137,19 @@ export class City{
   this.service=new ServiceStations(this.display,this.scenery)
   this.cabs=new CabView(this.display)
  }
- draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
+ draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game,manualLens=false){
   const run=g?.quarter
-  const head=!photo&&!g?.dragon&&!g?.chess&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
+  const head=!photo&&!g?.home&&!g?.dragon&&!g?.chess&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
    !p.rail?.aboard&&!g?.tide?.locksCamera&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball
   let hide=run?run.view===2&&!run.completed:photo?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
+  if(g&&(g.home||closeToBlock(this.display))){
+   this.home??=new HomeView(this.display)
+   if(g.home){
+    if(manualLens)g.home.showBody=true
+    else this.home.camera(g.home,dt)
+   }
+   this.home.update(g,dt)
+  }else if(this.home)this.home.root.visible=false
   if(g?.chess){
    this.tea??=new TeaView(this.display,g.w)
    this.tea.draw(g.chess,g.t,dt,g.hour<6.9||g.hour>19.1?1:0)

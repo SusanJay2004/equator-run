@@ -174,7 +174,7 @@ var require_buffer_util = __commonJS({
           if (buffer.length < 32) _unmask(buffer, mask);
           else bufferUtil.unmask(buffer, mask);
         };
-      } catch (e) {
+      } catch (e2) {
       }
     }
   }
@@ -813,7 +813,7 @@ var require_validation = __commonJS({
         module2.exports.isValidUTF8 = function(buf) {
           return buf.length < 32 ? _isValidUTF8(buf) : isValidUTF8(buf);
         };
-      } catch (e) {
+      } catch (e2) {
       }
     }
   }
@@ -927,53 +927,53 @@ var require_receiver = __commonJS({
        * @return {Buffer} The consumed bytes
        * @private
        */
-      consume(n) {
-        this._bufferedBytes -= n;
+      consume(n2) {
+        this._bufferedBytes -= n2;
         const head = this._buffers[this._headIndex];
-        if (n === head.length) {
+        if (n2 === head.length) {
           this._headIndex++;
           if (!this._fin && !this._compressed && this._state === GET_DATA && head.length !== head.buffer.byteLength) {
-            const dst2 = Buffer.allocUnsafeSlow(n);
+            const dst2 = Buffer.allocUnsafeSlow(n2);
             dst2.set(head);
             return dst2;
           }
           return head;
         }
-        if (n < head.length) {
+        if (n2 < head.length) {
           this._buffers[this._headIndex] = new FastBuffer(
             head.buffer,
-            head.byteOffset + n,
-            head.length - n
+            head.byteOffset + n2,
+            head.length - n2
           );
           if (!this._fin && !this._compressed && this._state === GET_DATA) {
-            const dst2 = Buffer.allocUnsafeSlow(n);
-            dst2.set(new Uint8Array(head.buffer, head.byteOffset, n));
+            const dst2 = Buffer.allocUnsafeSlow(n2);
+            dst2.set(new Uint8Array(head.buffer, head.byteOffset, n2));
             return dst2;
           }
-          return new FastBuffer(head.buffer, head.byteOffset, n);
+          return new FastBuffer(head.buffer, head.byteOffset, n2);
         }
         let dst;
         if (!this._fin && !this._compressed && this._state === GET_DATA) {
-          dst = Buffer.allocUnsafeSlow(n);
+          dst = Buffer.allocUnsafeSlow(n2);
         } else {
-          dst = Buffer.allocUnsafe(n);
+          dst = Buffer.allocUnsafe(n2);
         }
         do {
           const buf = this._buffers[this._headIndex];
-          const offset2 = dst.length - n;
-          if (n >= buf.length) {
+          const offset2 = dst.length - n2;
+          if (n2 >= buf.length) {
             dst.set(buf, offset2);
             this._headIndex++;
           } else {
-            dst.set(new Uint8Array(buf.buffer, buf.byteOffset, n), offset2);
+            dst.set(new Uint8Array(buf.buffer, buf.byteOffset, n2), offset2);
             this._buffers[this._headIndex] = new FastBuffer(
               buf.buffer,
-              buf.byteOffset + n,
-              buf.length - n
+              buf.byteOffset + n2,
+              buf.length - n2
             );
           }
-          n -= buf.length;
-        } while (n > 0);
+          n2 -= buf.length;
+        } while (n2 > 0);
         return dst;
       }
       /**
@@ -3059,7 +3059,7 @@ var require_websocket = __commonJS({
           let addr;
           try {
             addr = new URL(location, address);
-          } catch (e) {
+          } catch (e2) {
             const err = new SyntaxError(`Invalid URL: ${location}`);
             emitErrorAndClose(websocket, err);
             return;
@@ -3889,14 +3889,14 @@ var import_websocket_server = __toESM(require_websocket_server(), 1);
 // src/math.ts
 var TAU = Math.PI * 2;
 var { sin, cos, abs, min, max, hypot, atan2, sqrt, floor, round } = Math;
-var clamp = (n, a = 0, b = 1) => min(b, max(a, n));
+var clamp = (n2, a = 0, b = 1) => min(b, max(a, n2));
 var lerp = (a, b, f) => a + (b - a) * f;
-var smooth = (a, b, n) => {
-  const u = clamp((n - a) / (b - a));
+var smooth = (a, b, n2) => {
+  const u = clamp((n2 - a) / (b - a));
   return u * u * (3 - 2 * u);
 };
-var wrap = (n) => n - Math.floor((n + Math.PI) / TAU) * TAU;
-var mod = (n, d) => (n % d + d) % d;
+var wrap = (n2) => n2 - Math.floor((n2 + Math.PI) / TAU) * TAU;
+var mod = (n2, d) => (n2 % d + d) % d;
 var at = (x2, z) => ({ x: x2, z });
 var mix = (a, b, t) => at(lerp(a.x, b.x, t), lerp(a.z, b.z, t));
 var dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
@@ -3912,11 +3912,11 @@ function polyLength(ps) {
   for (let i = 1; i < ps.length; i++) d += dist(ps[i - 1], ps[i]);
   return d;
 }
-function along(ps, s) {
+function along(ps, s2) {
   for (let i = 1; i < ps.length; i++) {
     const d = dist(ps[i - 1], ps[i]);
-    if (s <= d) return mix(ps[i - 1], ps[i], s / (d || 1));
-    s -= d;
+    if (s2 <= d) return mix(ps[i - 1], ps[i], s2 / (d || 1));
+    s2 -= d;
   }
   return ps[ps.length - 1];
 }
@@ -3935,8 +3935,8 @@ var RNG = class {
   range(a, b) {
     return a + this.next() * (b - a);
   }
-  int(n) {
-    return floor(this.next() * n);
+  int(n2) {
+    return floor(this.next() * n2);
   }
   pick(a) {
     return a[this.int(a.length)];
@@ -3976,7 +3976,7 @@ function packet(p, kit = p.kit ?? 0, dance = p.dance ?? 0) {
   return state;
 }
 function validState(v) {
-  return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 10 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.roll, v.pitch, v.wheelie].every((n) => n === void 0 || typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 1) && (v.kit === void 0 || Number.isInteger(v.kit) && v.kit >= 0 && v.kit < 8) && (v.air === void 0 || typeof v.air === "boolean") && (v.step === void 0 || Number.isFinite(v.step) && Math.abs(v.step) <= 3.142) && (v.dance === void 0 || Number.isInteger(v.dance) && v.dance >= 0 && v.dance <= 3) && (v.finish === void 0 || validFinish(v.finish)) && (v.dents === void 0 || Array.isArray(v.dents) && v.dents.length === 4 && [0, 1, 2, 3].every((i) => Number.isFinite(v.dents[i]) && v.dents[i] >= 0 && v.dents[i] <= 1)) && [v.swim, v.duck].every((n) => n === void 0 || Number.isFinite(n) && n >= 0 && n <= 1) && [v.x, v.y, v.z, v.yaw, v.speed].every((n) => typeof n === "number" && Number.isFinite(n)) && Math.abs(v.x) < 1600 && Math.abs(v.z) < 1500 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
+  return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 10 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.roll, v.pitch, v.wheelie].every((n2) => n2 === void 0 || typeof n2 === "number" && Number.isFinite(n2) && Math.abs(n2) <= 1) && (v.kit === void 0 || Number.isInteger(v.kit) && v.kit >= 0 && v.kit < 8) && (v.air === void 0 || typeof v.air === "boolean") && (v.step === void 0 || Number.isFinite(v.step) && Math.abs(v.step) <= 3.142) && (v.dance === void 0 || Number.isInteger(v.dance) && v.dance >= 0 && v.dance <= 3) && (v.finish === void 0 || validFinish(v.finish)) && (v.dents === void 0 || Array.isArray(v.dents) && v.dents.length === 4 && [0, 1, 2, 3].every((i) => Number.isFinite(v.dents[i]) && v.dents[i] >= 0 && v.dents[i] <= 1)) && [v.swim, v.duck].every((n2) => n2 === void 0 || Number.isFinite(n2) && n2 >= 0 && n2 <= 1) && [v.x, v.y, v.z, v.yaw, v.speed].every((n2) => typeof n2 === "number" && Number.isFinite(n2)) && Math.abs(v.x) < 1600 && Math.abs(v.z) < 1500 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
 }
 
 // src/food.ts
@@ -4148,20 +4148,20 @@ var outside = { x: shop.x, z: shop.z - 13.064, y: 0.156, yaw: Math.PI };
 var mirrorZ = shop.z + 6.681;
 var mirrorX = shop.x + 1.32;
 var nearBoutique = (p) => abs(p.x - shop.x) < 7.77 && abs(p.z - shop.z) < 7.42;
-function shopVolumes(add) {
+function shopVolumes(add2) {
   const { x: x2, z } = shop;
-  add(x2, z, 16.91, 15.715, 7.316, 5.52);
-  add(x2, z + 7.519, 16.78, 0.411, 5.57);
-  add(x2 + 1.32, z + 7.13, 5.11, 0.97, 3.86);
-  add(x2 + 4.763, z + 3.989, 3.53, 1.323, 1.4);
+  add2(x2, z, 16.91, 15.715, 7.316, 5.52);
+  add2(x2, z + 7.519, 16.78, 0.411, 5.57);
+  add2(x2 + 1.32, z + 7.13, 5.11, 0.97, 3.86);
+  add2(x2 + 4.763, z + 3.989, 3.53, 1.323, 1.4);
   for (const k of [-1, 1]) {
-    add(x2 + 8.108 * k, z, 0.453, 15.232, 5.87);
-    add(x2 + 5.007 * k, z - 7.211, 6.511, 0.412, 5.566);
-    add(x2 + 5.555 * k, z - 5.932, 5.18, 2.589, 0.522);
-    add(x2 + 7.526 * k, z, 1.359, 7.797, 2.743);
-    add(x2 + 4.638 * k, z - 0.771, 1.596, 3.96, 1.676);
+    add2(x2 + 8.108 * k, z, 0.453, 15.232, 5.87);
+    add2(x2 + 5.007 * k, z - 7.211, 6.511, 0.412, 5.566);
+    add2(x2 + 5.555 * k, z - 5.932, 5.18, 2.589, 0.522);
+    add2(x2 + 7.526 * k, z, 1.359, 7.797, 2.743);
+    add2(x2 + 4.638 * k, z - 0.771, 1.596, 3.96, 1.676);
   }
-  add(x2 - 5.682, z + 5.918, 4.35, 2.608, 3.73);
+  add2(x2 - 5.682, z + 5.918, 4.35, 2.608, 3.73);
 }
 
 // src/guild.ts
@@ -4200,7 +4200,7 @@ function guildSolids() {
   return result;
 }
 function guildVolumes(put) {
-  for (const [x2, z, w2, d, h2, c] of guildSolids()) put(x2 + guild.x, z + guild.z, w2, d, h2, c);
+  for (const [x2, z, w3, d, h2, c] of guildSolids()) put(x2 + guild.x, z + guild.z, w3, d, h2, c);
   for (const z of gateCorners) {
     for (const k of [-1, 1]) put(-520 + k * 11.542, z, 1.42, 1.42, 9.45);
     put(-520, z, 25.64, 3.44, 11.45, 6.64);
@@ -4224,20 +4224,20 @@ var cafes = Array.from({ length: 6 }, (_, i) => at(-151.83, 177 + i * 6.35));
 var seats = [-60, -46, -31, -10, 15, 33, 57, 122, 154, 176, 202].map((z) => at(-162.48, z));
 function quayEdge(z) {
   if (z <= westEnd || z >= eastEnd) return -148;
-  const crest = (cz, w2, size) => w2 * Math.sqrt(max(0, 1 - ((z - cz) / size) ** 2));
+  const crest = (cz, w3, size2) => w3 * Math.sqrt(max(0, 1 - ((z - cz) / size2) ** 2));
   const ledge = 6.16 * smooth(-72, -46, z) * (1 - smooth(62, 73, z));
   return -148 + max(ledge, crest(5, 19.61, 25.31), crest(47, 24.28, 22.09));
 }
-function quayVolumes(add) {
+function quayVolumes(add2) {
   for (let i = -5; i <= 5; i++) {
     const x2 = i * 1.105;
-    add(sentinel.x + x2, sentinel.z, 1.146, Math.sqrt(6.33 ** 2 - x2 * x2) * 2, i >= -3 && i <= 4 ? 11.904 : 2);
+    add2(sentinel.x + x2, sentinel.z, 1.146, Math.sqrt(6.33 ** 2 - x2 * x2) * 2, i >= -3 && i <= 4 ? 11.904 : 2);
   }
-  add(marquee.x, marquee.z, 0.98, 3.65, 3.119);
-  for (const a of kiosks) add(a.x, a.z, 3.2, 6.98, 3.763);
-  for (const a of trees) add(a.x, a.z, 1.33, 1.33, 8.3);
-  for (const a of seats) add(a.x, a.z, 0.82, 2.6, 0.877);
-  for (const a of cafes) add(a.x, a.z, 2.886, 2.834, 2.798);
+  add2(marquee.x, marquee.z, 0.98, 3.65, 3.119);
+  for (const a of kiosks) add2(a.x, a.z, 3.2, 6.98, 3.763);
+  for (const a of trees) add2(a.x, a.z, 1.33, 1.33, 8.3);
+  for (const a of seats) add2(a.x, a.z, 0.82, 2.6, 0.877);
+  for (const a of cafes) add2(a.x, a.z, 2.886, 2.834, 2.798);
 }
 
 // src/residents.ts
@@ -4267,66 +4267,66 @@ function commonCourt(b) {
   const west2 = b.x - b.w * 0.28 - 13.13;
   return { link, garden, west: west2, dragonPark };
 }
-function neighbourhoodVolumes(blocks, buildings, add) {
-  add(serviceBox.x, serviceBox.z, 1.115, 0.779, 2.232);
+function neighbourhoodVolumes(blocks, buildings, add2) {
+  add2(serviceBox.x, serviceBox.z, 1.115, 0.779, 2.232);
   for (const b of buildings) {
     if (b.style !== "hdb" || b.z > -635) continue;
     for (const t of neighbourTables(b)) {
-      add(t.x, t.z, 1.09, 1.09, 0.982);
+      add2(t.x, t.z, 1.09, 1.09, 0.982);
       for (let i = 0; i < 4; i++) {
         const q = offset(t, t.yaw + Math.PI * 0.5 * i, 0.978);
-        add(q.x, q.z, 0.396, 0.407, 0.598);
+        add2(q.x, q.z, 0.396, 0.407, 0.598);
       }
     }
     const west2 = b.x - 21.25;
-    add(west2, b.z, 4.18, 0.907, 2.286);
+    add2(west2, b.z, 4.18, 0.907, 2.286);
     for (const side of [-1, 1]) {
-      add(b.x + 3.57, b.z + side * 9.03, 3.34, 0.166, 2.726);
-      for (const s of [-1, 1]) add(b.x + s * b.w * 0.337, b.z + side * 13.692, 6.12, 1.52, 0.925);
+      add2(b.x + 3.57, b.z + side * 9.03, 3.34, 0.166, 2.726);
+      for (const s2 of [-1, 1]) add2(b.x + s2 * b.w * 0.337, b.z + side * 13.692, 6.12, 1.52, 0.925);
     }
   }
   for (const b of blocks) {
     const c = commonCourt(b);
     if (!c) continue;
     const { link, garden, west: west2, dragonPark } = c;
-    add(link, b.z, 4.764, linkSpan, 3.73, 3.117);
+    add2(link, b.z, 4.764, linkSpan, 3.73, 3.117);
     for (const i of linkColumns) {
-      for (const dx of [-1.78, 1.78]) add(link + dx, b.z + i, 0.19, 0.19, 3.4);
+      for (const dx of [-1.78, 1.78]) add2(link + dx, b.z + i, 0.19, 0.19, 3.4);
     }
     for (const x2 of [garden, west2]) {
       const zs = dragonPark && x2 === west2 ? [16.8] : [-15.7, 15.7];
       for (const dz of zs) {
-        add(x2, b.z + dz, 9.12, 8.12, 0.618);
-        add(x2, b.z + dz, 0.77, 0.757, 6.855);
+        add2(x2, b.z + dz, 9.12, 8.12, 0.618);
+        add2(x2, b.z + dz, 0.77, 0.757, 6.855);
       }
     }
-    for (const s of [-1, 1]) add(b.x - 18.81, b.z + s * 14.271, 4.174, 1.148, 1.932);
+    for (const s2 of [-1, 1]) add2(b.x - 18.81, b.z + s2 * 14.271, 4.174, 1.148, 1.932);
   }
-  add(dragon.x + 10.03, dragon.z + 2.078, 1.404, 0.123, 1.797);
-  add(dragonHead.x, dragonHead.z, 3.392, 2.346, 4.875);
-  add(dragonHead.x - 0.26, dragonHead.z - 3.464, 1.873, 4.847, 1.96);
-  add(dragonHead.x - 0.26, dragonHead.z - 6.671, 1.723, 1.721, 0.887);
-  add(dragon.x + 0.833, dragon.z, 11.74, 1.738, 4.353);
-  add(dragon.x + 8.021, dragon.z, 3.761, 1.56, 2.694);
-  add(dragon.x - 4.771, dragon.z - 1.981, 0.343, 0.343, 2.603);
+  add2(dragon.x + 10.03, dragon.z + 2.078, 1.404, 0.123, 1.797);
+  add2(dragonHead.x, dragonHead.z, 3.392, 2.346, 4.875);
+  add2(dragonHead.x - 0.26, dragonHead.z - 3.464, 1.873, 4.847, 1.96);
+  add2(dragonHead.x - 0.26, dragonHead.z - 6.671, 1.723, 1.721, 0.887);
+  add2(dragon.x + 0.833, dragon.z, 11.74, 1.738, 4.353);
+  add2(dragon.x + 8.021, dragon.z, 3.761, 1.56, 2.694);
+  add2(dragon.x - 4.771, dragon.z - 1.981, 0.343, 0.343, 2.603);
   for (const q of underTrees) {
-    add(q.x, q.z, 0.684, 0.689, 5.4);
-    add(q.x, q.z, 5.511, 2.287, 0.64);
+    add2(q.x, q.z, 0.684, 0.689, 5.4);
+    add2(q.x, q.z, 5.511, 2.287, 0.64);
   }
 }
 
 // src/streetLife.ts
 var kitchens = [];
 var dining = [];
-for (const [i, s] of stalls.entries()) {
-  const q = counter(s), yaw = s.yaw;
+for (const [i, s2] of stalls.entries()) {
+  const q = counter(s2), yaw = s2.yaw;
   kitchens.push({ ...q, yaw, id: i, seed: 35421 + i * 673 });
   if (!i) {
     for (const k of [-3, -2, -1, 1, 2, 3]) {
       const dz = k * stallPitch;
       kitchens.push({ ...q, z: q.z + dz, yaw, id: (k + 6) % 6, seed: 34241 + 433 * k });
-      dining.push({ x: s.x - 1.9, z: s.z + dz, yaw: 0, seed: 72161 + k * 331, cover: true });
-      dining.push({ x: s.x - 1.9, z: s.z + dz + 3.96 * Math.sign(k), yaw: 0, seed: 77513 + k * 331, cover: false });
+      dining.push({ x: s2.x - 1.9, z: s2.z + dz, yaw: 0, seed: 72161 + k * 331, cover: true });
+      dining.push({ x: s2.x - 1.9, z: s2.z + dz + 3.96 * Math.sign(k), yaw: 0, seed: 77513 + k * 331, cover: false });
     }
   } else if (i !== 1) for (const j of [-1, 1]) {
     dining.push({ ...offset(q, yaw, 5.3, j * 3.17), yaw, seed: 12933 + i * 1037 + j * 132, cover: true });
@@ -4350,7 +4350,7 @@ var east = w + bend;
 var south = east + h + bend;
 var west = south + w + bend;
 var lapLength = west + h + bend;
-var leg = (s, length, x2, z, yaw, curve = false) => ({ s, length, x: x2, z, y: 0, yaw, curve });
+var leg = (s2, length, x2, z, yaw, curve = false) => ({ s: s2, length, x: x2, z, y: 0, yaw, curve });
 var pieces = [
   leg(0, w, x0 + r, z0, half),
   leg(w, bend, x1 - r, z0, half, true),
@@ -4361,8 +4361,8 @@ var pieces = [
   leg(west, h, x0, z1 - r, 0),
   leg(west + h, bend, x0, z0 + r, 0, true)
 ];
-function linePose(s) {
-  const d = mod(s, lapLength), p = pieces.find((a) => a.s + a.length > d) || pieces[0];
+function linePose(s2) {
+  const d = mod(s2, lapLength), p = pieces.find((a) => a.s + a.length > d) || pieces[0];
   const u = d - p.s;
   if (!p.curve) return { ...offset(p, p.yaw, u), yaw: p.yaw, y: 0 };
   const yaw = p.yaw + u / r;
@@ -4373,9 +4373,9 @@ var toProgress = (p, i) => {
   return a.s + clamp(sin(a.yaw) * dx - cos(a.yaw) * dz, 0, a.length);
 };
 function stop(leg2, x2, z, name, label, plate) {
-  const s = toProgress(at(x2, z), leg2), q = linePose(s);
+  const s2 = toProgress(at(x2, z), leg2), q = linePose(s2);
   const platform = offset(q, q.yaw, 0, -5.653), wait = offset(q, q.yaw, 4.16, -4.312);
-  return { ...q, s, name, label, plate, platform, wait };
+  return { ...q, s: s2, name, label, plate, platform, wait };
 }
 var stops = [
   stop(0, -838, 0, "乌节西", "ORCHARD WEST", 0),
@@ -4401,9 +4401,9 @@ function atPlatform(p, margin = 0) {
 function platformVolumes(put) {
   for (const stop2 of stops) {
     const { platform: q, yaw } = stop2, side = abs(cos(yaw)) < 0.5;
-    const piece = (f, l, w2, d, height2, clearance) => {
+    const piece = (f, l, w3, d, height2, clearance) => {
       const p = offset(q, yaw, f, -l);
-      put(p.x, p.z, side ? w2 : d, side ? d : w2, height2, clearance);
+      put(p.x, p.z, side ? w3 : d, side ? d : w3, height2, clearance);
     };
     piece(0, 0, 12.51, 3.63, 3.79, 3.06);
     piece(0, 1.24, 11.62, 0.13, 3.3);
@@ -4423,8 +4423,8 @@ var crowns = [38, 46, 36, 55, 40, 49, 39];
 var order = [0, 3, 1, 4, 2, 5, 6];
 var bridges = order.slice(1).map((to, i) => {
   const a = supertrees[order[i]], b = supertrees[to], yaw = heading(a, b);
-  const n = Math.ceil(dist(a, b) / 3.36);
-  return Array.from({ length: n + 1 }, (_, j) => offset(mix(a, b, j / n), yaw, 0, [4.4, -2.6, -2.7, -7.9, 8.4, 10.3][i] * sin(j / n * Math.PI)));
+  const n2 = Math.ceil(dist(a, b) / 3.36);
+  return Array.from({ length: n2 + 1 }, (_, j) => offset(mix(a, b, j / n2), yaw, 0, [4.4, -2.6, -2.7, -7.9, 8.4, 10.3][i] * sin(j / n2 * Math.PI)));
 });
 var footways = [
   ...bridges.map((path, i) => ({ path, y: walkY, n: i < 3 ? 3 : i === 3 ? 5 : 7 })),
@@ -4444,28 +4444,28 @@ var palms = [217, 238, 260, 282, 303, 324, 360, 379, 426, 453, 484, 507].map((x2
 var seats2 = Array.from({ length: 10 }, (_, i) => at(239 + 12.45 * i, -188.32));
 var club = at(451, -192);
 var boxes = [...seats2.map((p) => ({ ...p, w: 5.2, d: 3.35 })), { x: 342, z: -204, w: 12, d: 5 }];
-function deckVolumes(add) {
-  add(342, -151.8, 12, 5, 5.62);
+function deckVolumes(add2) {
+  add2(342, -151.8, 12, 5, 5.62);
   for (let i = 0; i < 32; i++) {
     const x2 = (i + 0.5) / 16 - 1;
-    add(roof.x + x2 * roof.w, roof.z, roof.w / 16, roof.d * 2 * Math.sqrt(1 - x2 * x2), roofY, 169);
+    add2(roof.x + x2 * roof.w, roof.z, roof.w / 16, roof.d * 2 * Math.sqrt(1 - x2 * x2), roofY, 169);
   }
-  add(342, -204, 12, 5, roofY + 5.62, roofY - 0.1);
-  add(club.x, club.z, 31, 31, roofY + 6, roofY - 0.1);
-  for (const q of supertrees) add(q.x, q.z, 15, 15, walkY + 0.06, walkY - 1.06);
+  add2(342, -204, 12, 5, roofY + 5.62, roofY - 0.1);
+  add2(club.x, club.z, 31, 31, roofY + 6, roofY - 0.1);
+  for (const q of supertrees) add2(q.x, q.z, 15, 15, walkY + 0.06, walkY - 1.06);
   for (const { a, b } of ribs) {
     const p = mix(a, b, 0.5);
-    add(p.x, p.z, abs(b.x - a.x) + 3.5, abs(b.z - a.z) + 3.5, walkY + 0.06, walkY - 0.69);
+    add2(p.x, p.z, abs(b.x - a.x) + 3.5, abs(b.z - a.z) + 3.5, walkY + 0.06, walkY - 0.69);
   }
 }
 
 // src/crown.ts
 function profileOf(h2, seed) {
   const kind = seed % 7;
-  const high = h2 > 136;
+  const high2 = h2 > 136;
   const shell = h2 * [0.233, 0.28, 0.138, 0.067, 0.16, 0.206, 0.088][kind];
-  const mast = high && kind === 0 ? 29 : high && kind === 6 ? 13 : 0;
-  return { kind, high, shell, mast, top: h2 + shell + mast };
+  const mast = high2 && kind === 0 ? 29 : high2 && kind === 6 ? 13 : 0;
+  return { kind, high: high2, shell, mast, top: h2 + shell + mast };
 }
 
 // src/lotus.ts
@@ -4477,19 +4477,19 @@ var collectionWall = Array.from({ length: 16 }, (_, i) => {
 function galleryLand(x2, z) {
   return (x2 - lotus.x) ** 2 + (z - lotus.z) ** 2 < 26.42 ** 2 || abs(x2 - lotus.x) < 6.76 && z >= -83 && z < -65;
 }
-function galleryVolumes(add) {
-  for (let i = -14; i <= 14; i++) add(43 + i, -48, 1.12, Math.sqrt(14.822 ** 2 - i * i) * 2, 19);
-  for (let i = -8; i <= 8; i++) add(43 + i * 3.3, -48, 3.39, 2 * Math.sqrt(27.42 ** 2 - (i * 3.3) ** 2), 29, 10.7);
+function galleryVolumes(add2) {
+  for (let i = -14; i <= 14; i++) add2(43 + i, -48, 1.12, Math.sqrt(14.822 ** 2 - i * i) * 2, 19);
+  for (let i = -8; i <= 8; i++) add2(43 + i * 3.3, -48, 3.39, 2 * Math.sqrt(27.42 ** 2 - (i * 3.3) ** 2), 29, 10.7);
 }
 var craneRows = [352, 544, 737];
 var berth = { x: -987, z: craneRows[1] + 13.175 * 3 };
-function dockVolumes(add) {
-  add(berth.x, berth.z - 4, 31.529, 188, 18.742);
-  add(berth.x, berth.z - 80, 30.952, 21.084, 23.351);
+function dockVolumes(add2) {
+  add2(berth.x, berth.z - 4, 31.529, 188, 18.742);
+  add2(berth.x, berth.z - 80, 30.952, 21.084, 23.351);
   for (const z of craneRows) {
-    for (const sign of [-1, 1]) for (const s of [-1, 1]) add(-931 + sign * 15, z + s * 12, 3.56, 4.4, 41.5);
-    add(-956, z, 119, 12, 54, 41);
-    add(-922, z, 6.8, 9, 79, 52);
+    for (const sign of [-1, 1]) for (const s2 of [-1, 1]) add2(-931 + sign * 15, z + s2 * 12, 3.56, 4.4, 41.5);
+    add2(-956, z, 119, 12, 54, 41);
+    add2(-922, z, 6.8, 9, 79, 52);
   }
 }
 
@@ -4516,8 +4516,8 @@ function displayStand(b) {
 function festiveVolumes(buildings, put) {
   for (const a of arches) {
     const cross = a.yaw !== 0;
-    for (const s of [-1, 1]) {
-      const f = offset(a, a.yaw, 0, s * 12.67);
+    for (const s2 of [-1, 1]) {
+      const f = offset(a, a.yaw, 0, s2 * 12.67);
       put(f.x, f.z, 1.45, 1.45, 11.2);
     }
     put(a.x, a.z, cross ? 1.03 : 25.4, cross ? 25.4 : 1.03, 11.1, 6.38);
@@ -4552,13 +4552,13 @@ var stations = plans.map(([name, english, cx, line], id) => {
   return { name, english, code, cx, cz, line, id, x: cx + 19.38, z: cz + 12.854 };
 });
 var exits = stations.flatMap((p) => [-1, 1].map((side) => ({ side, x: p.cx + 24.13, z: p.cz + side * 13.137, id: p.id })));
-function railFixtures(add) {
-  for (const p of exits) add(p.x, p.z, 4.31, 3.23, 20.87);
+function railFixtures(add2) {
+  for (const p of exits) add2(p.x, p.z, 4.31, 3.23, 20.87);
   for (const { cx, cz } of stations) {
-    add(cx, cz, 72.4, 20.89, 22.411, 11.48);
-    for (const s of [-1, 1]) add(cx + 24.22, cz + s * 11.616, 10, 4.82, 20.231, 13.321);
+    add2(cx, cz, 72.4, 20.89, 22.411, 11.48);
+    for (const s2 of [-1, 1]) add2(cx + 24.22, cz + s2 * 11.616, 10, 4.82, 20.231, 13.321);
   }
-  for (const z of [-290, 670]) add(48, z, 2014, 8.95, 18.86, 13.47);
+  for (const z of [-290, 670]) add2(48, z, 2014, 8.95, 18.86, 13.47);
 }
 function plan(id) {
   const line = id >> 1, dir = id % 2 === 0 ? 1 : -1;
@@ -4593,14 +4593,14 @@ var serviceLots = [
   { x: -312, road: 855, side: 1, name: "南岸" }
 ].map((a, i) => ({ ...a, id: i, z: a.road + a.side * 16.04, yaw: a.side === 1 ? 0 : Math.PI }));
 var garages = serviceLots.map((a) => at(a.x, a.road + a.side * 8.52));
-function serviceVolumes(add) {
+function serviceVolumes(add2) {
   for (const a of serviceLots) {
-    const world = (x2, z, w2, d, h2, clearance) => add(a.x + x2, a.z + z * a.side, w2, d, h2, clearance);
-    for (const s of [-1, 1]) {
-      world(s * 5.48, 5.55, 0.75, 11.21, 5.09);
-      world(s * 5.17, 0.11, 1.31, 0.48, 4.33);
-      world(s * 4.82, 6.07, 0.82, 6.64, 2.96);
-      world(s * 3.65, 5.432, 0.62, 0.59, 4.193);
+    const world = (x2, z, w3, d, h2, clearance) => add2(a.x + x2, a.z + z * a.side, w3, d, h2, clearance);
+    for (const s2 of [-1, 1]) {
+      world(s2 * 5.48, 5.55, 0.75, 11.21, 5.09);
+      world(s2 * 5.17, 0.11, 1.31, 0.48, 4.33);
+      world(s2 * 4.82, 6.07, 0.82, 6.64, 2.96);
+      world(s2 * 3.65, 5.432, 0.62, 0.59, 4.193);
     }
     world(0, 10.24, 11.55, 1.66, 4.61);
     world(0, 5.22, 11.87, 11.96, 6.73, 4.26);
@@ -4615,10 +4615,10 @@ function generate() {
   const lots2 = [];
   const r2 = new RNG(23145);
   for (let side = -1; side <= 1; side += 2) {
-    let row2 = function(id, u, end, from, to, n, base, order2) {
+    let row2 = function(id, u, end, from, to, n2, base, order2) {
       const yaw = (u < end ? -1 : 1) * side * Math.PI / 2;
-      const stride = (to - from) / n;
-      for (let i = 0; i < n; i++) {
+      const stride = (to - from) / n2;
+      for (let i = 0; i < n2; i++) {
         const seed = r2.int(999999), h2 = base + seed % 3 * 0.36;
         const face = at(axis + side * u, from + (i + 0.5) * stride);
         const index = lots2.filter((p) => p.row === id + j).length;
@@ -4627,11 +4627,11 @@ function generate() {
     };
     var row = row2;
     const j = side === 1 ? 1 : 0;
-    for (const [z02, z12, n] of [[-376, -349, 3], [-341, -309, 4]]) {
-      row2(0, 10.65, 25.25, z02, z12, n, j ? 9.87 : 10.02, j ? [4, 1, 3, 4, 0, 1, 2] : [0, 2, 4, 5, 1, 3, 4]);
-      row2(2, 40.78, 25.25, z02, z12, n, 8.85, j ? [0, 3, 1, 2, 0, 1, 2] : [5, 3, 4, 5, 0, 4, 3]);
-      row2(4, 50.22, 69.39, z02, z12, n, 9.56, j ? [1, 2, 0, 4, 3, 1, 0] : [4, 5, 1, 0, 5, 3, 4]);
-      row2(6, 88.31, 69.39, z02, z12, n, 12.65, j ? [0, 5, 0, 2, 3, 4, 1] : [1, 4, 5, 2, 4, 0, 3]);
+    for (const [z02, z12, n2] of [[-376, -349, 3], [-341, -309, 4]]) {
+      row2(0, 10.65, 25.25, z02, z12, n2, j ? 9.87 : 10.02, j ? [4, 1, 3, 4, 0, 1, 2] : [0, 2, 4, 5, 1, 3, 4]);
+      row2(2, 40.78, 25.25, z02, z12, n2, 8.85, j ? [0, 3, 1, 2, 0, 1, 2] : [5, 3, 4, 5, 0, 4, 3]);
+      row2(4, 50.22, 69.39, z02, z12, n2, 9.56, j ? [1, 2, 0, 4, 3, 1, 0] : [4, 5, 1, 0, 5, 3, 4]);
+      row2(6, 88.31, 69.39, z02, z12, n2, 12.65, j ? [0, 5, 0, 2, 3, 4, 1] : [1, 4, 5, 2, 4, 0, 3]);
     }
     row2(8, 50.22, 69.39, -445, -392, 6, 10.1, j ? [4, 0, 3, 1, 2, 4] : [1, 3, 0, 4, 5, 1]);
     row2(10, 88.31, 69.39, -445, -392, 6, 11.96, j ? [2, 4, 0, 1, 5, 0] : [0, 1, 3, 0, 4, 2]);
@@ -4644,14 +4644,14 @@ var shopLevel = 4.18;
 function shopNav(b, d, dx = 0) {
   return offset(b, b.yaw, -d, dx);
 }
-var palmSites = [-1, 1].flatMap((s) => [
-  at(axis + 8.22 * s, -382.68),
-  at(axis + 16.81 * s, -385.05),
-  at(axis + 28.77 * s, -385.84),
-  at(axis + 36.92 * s, -393.22),
-  at(axis + 36.92 * s, -409.38),
-  at(axis + 36.92 * s, -429.45),
-  ...[-316.77, -333.29, -353.24, -368.77].map((z) => at(axis + 6.57 * s, z))
+var palmSites = [-1, 1].flatMap((s2) => [
+  at(axis + 8.22 * s2, -382.68),
+  at(axis + 16.81 * s2, -385.05),
+  at(axis + 28.77 * s2, -385.84),
+  at(axis + 36.92 * s2, -393.22),
+  at(axis + 36.92 * s2, -409.38),
+  at(axis + 36.92 * s2, -429.45),
+  ...[-316.77, -333.29, -353.24, -368.77].map((z) => at(axis + 6.57 * s2, z))
 ]);
 var gelamArt = [
   { x: axis - 33.01, z: -308.95, yaw: Math.PI, piece: 0 },
@@ -4678,8 +4678,8 @@ function gelamVolumes(put) {
     put(back.x, back.z, b.d - inset, b.w, b.h + 0.32);
     const center = shopNav(b, inset * 0.5);
     put(center.x, center.z, inset + 0.2, b.w, b.h + 0.32, shopLevel);
-    for (const s of [-1, 1]) {
-      const strip = shopNav(b, inset * 0.5, (b.w / 2 - 0.69) * s);
+    for (const s2 of [-1, 1]) {
+      const strip = shopNav(b, inset * 0.5, (b.w / 2 - 0.69) * s2);
       put(strip.x, strip.z, inset, 1.38, shopLevel);
     }
     const counter2 = shopNav(b, inset - 0.4, -0.21);
@@ -4699,6 +4699,116 @@ function gelamVolumes(put) {
     put(axis + dx * 17, -393.37, 10.15, 5.35, 14.76);
     for (const dz of [-1, 1]) put(axis + dx * 24.86, masjid.z + dz * 20, 6.47, 6.47, 37.26);
   }
+}
+
+// src/apartment.ts
+var building105 = { x: -655.34, z: -770.34, w: 58.14, d: 24 };
+var high = 61.106;
+var insideHeight = 3.337;
+var liftX = building105.w * 0.234;
+var where = (p) => at(p.x + building105.x, p.z + building105.z);
+var point = (x2, z, yaw = 0) => ({ ...where(at(x2, z)), y: high, yaw });
+var fromLobby = { ...point(liftX, 5.973), y: 0.184 };
+var fromRoof = point(liftX, 6.505, -1.374);
+var walls = [];
+var across = (z, a, b, window = false) => walls.push({ x: (a + b) * 0.5, z, w: b - a, d: 0.166, window });
+var down = (x2, a, b, window = false) => walls.push({ x: x2, z: (a + b) * 0.5, w: 0.166, d: b - a, window });
+var horizontal = (z, ends) => {
+  for (let i = 1; i < ends.length; i++) across(z, ends[i - 1], ends[i], i % 2 === 0);
+};
+var vertical = (x2, ends) => {
+  for (let i = 1; i < ends.length; i++) down(x2, ends[i - 1], ends[i], i % 2 === 0);
+};
+horizontal(-5.75, [-10.74, -8.71, -6.56, -3.36, -1.26, 1.236, 3.74, 5.33]);
+horizontal(9.35, [-10.74, -9.89, -5.463, -3.471]);
+horizontal(9.35, [0.431, 1.54, 4.472, 5.33]);
+vertical(-10.65, [-5.75, -4.955, -2.29, 9.35]);
+vertical(5.25, [-5.75, -2.75, -0.43, 3.142]);
+vertical(5.25, [5.541, 6.242, 8.743, 9.35]);
+down(-4.783, -5.75, 1.37);
+down(0.136, -5.75, -0.193);
+across(1.37, -10.65, -6.87);
+across(1.37, -5.22, -4.78);
+var fixtures = [];
+var add = (tag, x2, z, w3, d, h2) => fixtures.push({ x: x2, z, w: w3, d, h: h2, tag });
+for (const w3 of walls) add("wall", w3.x, w3.z, w3.w, w3.d, insideHeight);
+add("lift", liftX, 0, 7.98, 8.36, 3.02);
+add("bed", -7.591, -3.601, 2.49, 3.311, 1.18);
+for (const s2 of [-1, 1]) add("night", -7.591 + s2 * 1.787, -4.714, 0.82, 0.762, 1.072);
+add("closet", -10.105, -0.447, 0.935, 3.103, 2.462);
+add("dresser", -5.226, -2.399, 0.736, 1.861, 1.244);
+add("desk", -2.359, -4.963, 3.533, 1.234, 0.899);
+add("chair", -2.106, -3.799, 0.784, 0.766, 1.215);
+add("records", -4.337, -2.568, 0.576, 2.922, 2.247);
+add("shelf", -0.221, -1.817, 0.596, 3.094, 2.069);
+add("fridge", 4.336, -4.999, 1.29, 1.146, 2.27);
+add("sink", 2.031, -5.176, 3.36, 0.943, 1.062);
+add("bench", 4.681, -2.147, 0.89, 4.379, 1.058);
+add("island", 1.883, -0.577, 2.406, 1.255, 1.035);
+for (const s2 of [-1, 1]) add("stool", 1.883 + s2 * 0.646, 0.474, 0.478, 0.478, 0.893);
+add("tv", -10.087, 5.367, 0.851, 4.219, 0.846);
+add("vinyl", -8.588, 1.914, 2.715, 0.819, 0.916);
+add("table", -7.657, 5.441, 1.064, 2.215, 0.464);
+add("sofa", -5.259, 5.555, 1.505, 4.237, 1.071);
+add("lamp", -5.416, 8.239, 0.552, 0.516, 1.911);
+add("hifi", -9.683, 8.288, 1.139, 0.917, 1.733);
+add("kitchenTable", 2.617, 6.843, 1.833, 1.587, 0.819);
+for (const s2 of [-1, 1]) add("diner", 2.611 + s2 * 1.11, 6.826, 0.588, 0.632, 1.062);
+add("cushion", -0.741, 8.397, 1.077, 0.786, 0.277);
+add("hall", 4.806, 1.544, 0.653, 2.433, 1.015);
+add("shoeRack", 5.838, 1.667, 0.669, 2.455, 1.184);
+add("scope", -7.823, 11.197, 0.682, 0.669, 1.61);
+add("pot", -10.418, 10.235, 0.729, 0.741, 1.958);
+add("pot", 4.673, 10.254, 0.732, 0.732, 1.881);
+add("pot", 0.176, 6.481, 0.583, 0.598, 1.438);
+add("garden", -15.439, 3.751, 2.021, 6.824, 0.792);
+add("garden", -19.772, 3.751, 2.021, 6.824, 0.792);
+add("herbs", -24.013, 3.75, 2.033, 6.826, 0.777);
+add("shed", -24.966, -7.655, 5.481, 5.556, 2.78);
+add("couch", -18.745, -4.61, 3.779, 0.982, 1.054);
+add("birdbath", -13.13, -6.04, 1.26, 1.26, 1.41);
+for (const x2 of [-9, -2.5, 4]) add("solar", x2, -9.408, 5.801, 3.271, 1.397);
+for (const z of [-6.16, 2.287, 8.68]) add("tree", 26.317, z, 2.447, 2.384, 3.544);
+add("counter", 20.42, -3.167, 1.233, 3.283, 1.174);
+add("outside", 22.572, 4.485, 2.446, 2.596, 1.055);
+add("daybed", 14, 10.976, 4.919, 1.267, 0.861);
+for (const x2 of [18.848, 24.172]) for (const z of [0.451, 8.356]) add("pergola", x2, z, 0.169, 0.174, 3.43);
+for (const x2 of [-26, -20, -14, 7.574, 20.75]) add("box", x2, 11.297, 4.434, 0.789, 1.23);
+for (const z of [-1.62, 8.775]) add("box", -28.429, z, 0.785, 4.453, 1.164);
+var halfW = 92;
+var halfD = 39;
+var n = 2 * halfW + 1;
+var size = n * (halfD * 2 + 1);
+var directions = [1, -1, n, -n];
+var spot = (id, name, x2, z, yaw, reach = 1.694) => ({ id, name, x: x2, z, yaw, reach });
+var w2 = -Math.PI * 0.5;
+var e = -w2;
+var s = Math.PI;
+var places = [
+  spot("lift", "电梯下楼", liftX, 5.434, 0, 1.883),
+  spot("salon", "给家换装", 3.704, 1.74, e),
+  spot("desk", "墙上的照片", -3.293, -3.291, 0.396, 1.359),
+  spot("cabinet", "纪念柜", -1.511, -1.442, e, 1.441),
+  spot("kitchen", "泡杯咖啡", 2.671, -1.978, s),
+  spot("wardrobe", "打开衣柜", -8.431, -0.253, w2, 1.438),
+  spot("bed", "睡到几点", -6.353, -0.868, -0.68, 1.411),
+  spot("vinyl", "唱片机", -8.588, 3.206, 0, 1.286),
+  spot("couch", "坐下来", -6.463, 4.187, 1.729, 1.32),
+  spot("cat", "橘猫 · 柑仔", -1.421, 7.477, 2.624, 1.412),
+  spot("scope", "阳台望远镜", -7.841, 10.271, s, 1.347),
+  spot("garden", "天台菜圃", -17.612, 3.721, e, 2.297),
+  spot("bench", "屋顶晚风", 14.412, 9.55, s, 1.627),
+  spot("toy", "逗猫棒", -14.456, -2.487, w2, 1.945)
+];
+function studioVolumes(add2) {
+  const { x: x2, z, w: w3, d } = building105;
+  add2(x2, z, w3, d, high + 1.16, high - 0.825);
+  add2(x2 - 2.7, z + 1.8, 16.972, 16.242, high + 3.845, high);
+  add2(x2 + liftX, z, 8.18, 8.51, high + 2.91, high);
+  add2(x2 + 21.51, z + 4.41, 6.11, 8.63, high + 3.68, high);
+  add2(x2 + 26.32, z, 2.61, 18.1, high + 3.6, high);
+  add2(x2 - 24.966, z - 7.655, 5.882, 5.938, high + 2.944, high);
+  for (const xOff of [-9, -2.5, 4]) add2(x2 + xOff, z - 9.408, 5.81, 3.28, high + 1.397, high);
 }
 
 // src/roofs.ts
@@ -4726,14 +4836,14 @@ function tiles(x2, z) {
   return top;
 }
 var boards = [];
-var deck = (a, b, y, y1, w2, launch = false) => {
-  boards.push({ ...a, x1: b.x, z1: b.z, w: w2, y, y1, yaw: heading(a, b), length: Math.sqrt(dist2(a, b)), launch });
+var deck = (a, b, y, y1, w3, launch = false) => {
+  boards.push({ ...a, x1: b.x, z1: b.z, w: w3, y, y1, yaw: heading(a, b), length: Math.sqrt(dist2(a, b)), launch });
 };
 var x = ridges;
-function spring(p, end, w2 = 3.42) {
+function spring(p, end, w3 = 3.42) {
   const y = tiles(p.x, p.z);
   if (y < 0) throw Error("Takeoff is not attached to a roof");
-  deck(p, end, y + 0.084, y + 0.903, w2, true);
+  deck(p, end, y + 0.084, y + 0.903, w3, true);
 }
 for (const i of [0, 1, 4, 5, 6, 7]) {
   spring(at(x[i], -337.5), at(x[i], -343.001));
@@ -4745,12 +4855,12 @@ for (const i of [6, 7]) {
   const y = 14.388;
   deck(at(x[i], -388.22), at(x[i], -379.78), y, y, 4.12);
 }
-for (const axis2 of [672, 763]) for (const s of [-1, 1]) {
-  spring(at(axis2 + s * 8.371, -362.51), at(axis2 + s * 2.581, -362.51), 3.65);
+for (const axis2 of [672, 763]) for (const s2 of [-1, 1]) {
+  spring(at(axis2 + s2 * 8.371, -362.51), at(axis2 + s2 * 2.581, -362.51), 3.65);
 }
 for (const z of [-315.32, -363.43, -436.81]) {
-  for (const s of [-1, 1]) {
-    const start = 717.5 + s * 62.51, end = 717.5 + s * 75.94;
+  for (const s2 of [-1, 1]) {
+    const start = 717.5 + s2 * 62.51, end = 717.5 + s2 * 75.94;
     deck(at(start, z), at(end, z), tiles(start, z) + 0.143, tiles(end, z) + 0.38, 3.841);
   }
 }
@@ -4776,11 +4886,11 @@ function surface(x2, z) {
   }
   return y;
 }
-var fixtures = [];
-function prop(x2, z, bar = false, w2 = 4.55, d = 1.19, h2 = 1.034) {
+var fixtures2 = [];
+function prop(x2, z, bar = false, w3 = 4.55, d = 1.19, h2 = 1.034) {
   const y = surface(x2, z);
   if (y < 0) throw Error("Equipment off the roof");
-  fixtures.push({ x: x2, z, y, w: w2, d, h: h2, bar });
+  fixtures2.push({ x: x2, z, y, w: w3, d, h: h2, bar });
 }
 prop(x[0], -326.55);
 prop(x[0], -360.68, true);
@@ -4819,21 +4929,21 @@ var stairs = [
   { x: x[5], z: -306.775, y: 0.19, yaw: 0, landing: anchor2(5, -311.84) },
   { x: x[4], z: -306.775, y: 0.19, yaw: 0, landing: anchor2(4, -311.84) }
 ];
-function roofVolumes(add) {
+function roofVolumes(add2) {
   for (const q of stairs) {
-    add(q.x, q.z - 0.469, 1.054, 0.122, q.landing.y + 1.58);
-    for (const s of [-1, 1]) add(q.x + s * 1.068, q.z - 0.696, 0.189, 0.184, q.landing.y);
-    add(q.x, q.z - 1.731, 2.36, 2.368, q.landing.y, q.landing.y - 0.29);
+    add2(q.x, q.z - 0.469, 1.054, 0.122, q.landing.y + 1.58);
+    for (const s2 of [-1, 1]) add2(q.x + s2 * 1.068, q.z - 0.696, 0.189, 0.184, q.landing.y);
+    add2(q.x, q.z - 1.731, 2.36, 2.368, q.landing.y, q.landing.y - 0.29);
   }
   for (const { a, b } of cables) {
-    for (const q of [a, b]) add(q.x, q.z, 3.94, 1.63, q.y + cableY + 1.27, q.y + 0.025);
+    for (const q of [a, b]) add2(q.x, q.z, 3.94, 1.63, q.y + cableY + 1.27, q.y + 0.025);
     for (let i = 0; i < 9; i++) {
       const q = wire(a, b, (i + 0.5) / 9);
-      add(q.x, q.z, abs(a.x - b.x) / 9 + 0.103, abs(a.z - b.z) / 9 + 0.103, q.y + 0.237, q.y - 0.258);
+      add2(q.x, q.z, abs(a.x - b.x) / 9 + 0.103, abs(a.z - b.z) / 9 + 0.103, q.y + 0.237, q.y - 0.258);
     }
   }
-  for (const q of fixtures) add(q.x, q.z, q.w, q.d, q.y + (q.bar ? 2.353 : q.h), q.y - 0.042);
-  for (const q of boards) if (!q.launch && q.y === q.y1) add(q.x, (q.z + q.z1) * 0.5, q.w, q.length, q.y + 1.33, q.y - 2.36);
+  for (const q of fixtures2) add2(q.x, q.z, q.w, q.d, q.y + (q.bar ? 2.353 : q.h), q.y - 0.042);
+  for (const q of boards) if (!q.launch && q.y === q.y1) add2(q.x, (q.z + q.z1) * 0.5, q.w, q.length, q.y + 1.33, q.y - 2.36);
 }
 var roofCards = [
   { ...anchor2(2, -313.21), title: "蓝染", message: "哈芝巷的第一家染坊，一把伞撑起三代人的雨天。" },
@@ -4923,41 +5033,41 @@ var flightPad = position(-71.11, 0, 1, Math.PI * 0.5);
 var flightDoor = position(-68.33, 2.56, 1, Math.PI * 0.25);
 var skyPool = position(69.63, 0, 1);
 var fittings = [];
-function fit(style, x2, z, floor2, w2, d, h2) {
-  fittings.push({ style, x: x2, z, floor: floor2, w: w2, d, h: h2 });
+function fit(style, x2, z, floor2, w3, d, h2) {
+  fittings.push({ style, x: x2, z, floor: floor2, w: w3, d, h: h2 });
 }
-for (const s of [-1, 1]) {
-  for (const x2 of [81.821, 88.891]) fit("winch", x2, 6.335 * s, 0, 3.12, 3.219, 1.547);
-  for (const x2 of [-86.45, 76.47, 91.431]) fit("bitt", x2, 9.374 * s, 0, 2.523, 1.241, 0.911);
-  for (const x2 of [-77.333, 72.16]) fit("brace", x2, 12.96 * s, 0, 1.036, 1.231, 5.84);
-  for (const x2 of [-54, 54]) fit("brace", x2, 6.54 * s, 1, 1.127, 0.651, 5.81);
+for (const s2 of [-1, 1]) {
+  for (const x2 of [81.821, 88.891]) fit("winch", x2, 6.335 * s2, 0, 3.12, 3.219, 1.547);
+  for (const x2 of [-86.45, 76.47, 91.431]) fit("bitt", x2, 9.374 * s2, 0, 2.523, 1.241, 0.911);
+  for (const x2 of [-77.333, 72.16]) fit("brace", x2, 12.96 * s2, 0, 1.036, 1.231, 5.84);
+  for (const x2 of [-54, 54]) fit("brace", x2, 6.54 * s2, 1, 1.127, 0.651, 5.81);
   for (const x2 of [64.669, 67.748, 72.11, 75.184]) {
-    fit("lazy", x2, 12.164 * s, 1, 1.113, 3.123, 0.827);
+    fit("lazy", x2, 12.164 * s2, 1, 1.113, 3.123, 0.827);
   }
-  for (const x2 of [66.139, 73.643]) fit("parasol", x2, 12.79 * s, 1, 0.551, 0.551, 3.014);
+  for (const x2 of [66.139, 73.643]) fit("parasol", x2, 12.79 * s2, 1, 0.551, 0.551, 3.014);
   for (const k of [-1, 1]) {
-    for (const x2 of [26.382, 41.561, 60.27]) fit("ring", x2 * k, s * 20.97, 0, 1.389, 0.361, 1.819);
-    for (const x2 of [21.564, 54.13]) fit("plant", x2 * k, s * 3.537, 0, 1.269, 1.294, 1.56);
-    for (const x2 of [20.833, 61.269]) fit("plant", x2 * k, s * 7.087, 1, 1.474, 1.496, 1.666);
-    fit("plant", 15.592 * k, 7.15 * s, 2, 1.571, 1.571, 1.7);
-    fit("plant", 10.702 * k, 11.729 * s, 1, 1.186, 1.21, 1.16);
+    for (const x2 of [26.382, 41.561, 60.27]) fit("ring", x2 * k, s2 * 20.97, 0, 1.389, 0.361, 1.819);
+    for (const x2 of [21.564, 54.13]) fit("plant", x2 * k, s2 * 3.537, 0, 1.269, 1.294, 1.56);
+    for (const x2 of [20.833, 61.269]) fit("plant", x2 * k, s2 * 7.087, 1, 1.474, 1.496, 1.666);
+    fit("plant", 15.592 * k, 7.15 * s2, 2, 1.571, 1.571, 1.7);
+    fit("plant", 10.702 * k, 11.729 * s2, 1, 1.186, 1.21, 1.16);
   }
-  for (const x2 of [-79.941, 76.771]) fit("sofa", x2, s * 5.392, 0, 4.681, 1.546, 1.089);
+  for (const x2 of [-79.941, 76.771]) fit("sofa", x2, s2 * 5.392, 0, 4.681, 1.546, 1.089);
 }
 fit("spar", 100.173, 0, 0, 0.601, 0.601, 14.85);
 fit("spar", -92.478, 0, 0, 0.601, 0.601, 13.71);
 var gang = { start: 884, end: 925.49, w: 9.826 };
-var terminal = [-1, 1].flatMap((s) => [
-  { u: s * 5.904, z: 882.19, w: 0.865, d: 1.23, h: 7.23, kind: "arch" },
-  { u: s * 8.92, z: 875.78, w: 4.36, d: 2.85, h: 3.71, kind: "desk" },
-  { u: s * 15.547, z: 875.78, w: 3.84, d: 3.84, h: 1, kind: "tree" },
-  { u: s * 25.832, z: 875.78, w: 3.84, d: 3.84, h: 1, kind: "tree" },
-  { u: s * 34.225, z: 875.78, w: 3.84, d: 3.84, h: 1, kind: "tree" },
-  { u: s * 20.821, z: 875.78, w: 4.67, d: 1.75, h: 1.14, kind: "seat" },
-  { u: s * 29.964, z: 875.78, w: 3.5, d: 1.75, h: 1.14, kind: "seat" },
-  { u: s * 10.281, z: 882.469, w: 0.636, d: 0.632, h: 9.13, kind: "banner" },
-  { u: s * 21.32, z: 882.469, w: 0.636, d: 0.632, h: 9.13, kind: "banner" },
-  { u: s * 32.244, z: 882.469, w: 0.636, d: 0.632, h: 9.13, kind: "banner" }
+var terminal = [-1, 1].flatMap((s2) => [
+  { u: s2 * 5.904, z: 882.19, w: 0.865, d: 1.23, h: 7.23, kind: "arch" },
+  { u: s2 * 8.92, z: 875.78, w: 4.36, d: 2.85, h: 3.71, kind: "desk" },
+  { u: s2 * 15.547, z: 875.78, w: 3.84, d: 3.84, h: 1, kind: "tree" },
+  { u: s2 * 25.832, z: 875.78, w: 3.84, d: 3.84, h: 1, kind: "tree" },
+  { u: s2 * 34.225, z: 875.78, w: 3.84, d: 3.84, h: 1, kind: "tree" },
+  { u: s2 * 20.821, z: 875.78, w: 4.67, d: 1.75, h: 1.14, kind: "seat" },
+  { u: s2 * 29.964, z: 875.78, w: 3.5, d: 1.75, h: 1.14, kind: "seat" },
+  { u: s2 * 10.281, z: 882.469, w: 0.636, d: 0.632, h: 9.13, kind: "banner" },
+  { u: s2 * 21.32, z: 882.469, w: 0.636, d: 0.632, h: 9.13, kind: "banner" },
+  { u: s2 * 32.244, z: 882.469, w: 0.636, d: 0.632, h: 9.13, kind: "banner" }
 ]);
 var gangHeight = (z) => lerp(0.14, decks[0], clamp((z - gang.start) / (gang.end - gang.start)));
 var hull = [
@@ -4982,10 +5092,10 @@ var hull = [
 function beam(u) {
   if (u < hull[0][0]) return -1;
   for (let i = 1; i < hull.length; i++) {
-    const [x2, w2] = hull[i];
+    const [x2, w3] = hull[i];
     if (x2 >= u) {
       const [a, r2] = hull[i - 1];
-      return lerp(r2, w2, (u - a) / (x2 - a));
+      return lerp(r2, w3, (u - a) / (x2 - a));
     }
   }
   return -1;
@@ -4994,9 +5104,9 @@ var opening = { w: 20.56, d: 8.48 };
 var stairA = { from: 7.06, to: opening.w, z: 0, width: 5.44 };
 var stairB = { from: 27.32, to: 40.82, z: 10.69, width: 3.64 };
 var flights = [];
-for (const s of [-1, 1]) {
-  flights.push({ ...stairA, level: 0, sign: s });
-  for (const t of [-1, 1]) flights.push({ ...stairB, z: stairB.z * t, level: 1, sign: s });
+for (const s2 of [-1, 1]) {
+  flights.push({ ...stairA, level: 0, sign: s2 });
+  for (const t of [-1, 1]) flights.push({ ...stairB, z: stairB.z * t, level: 1, sign: s2 });
 }
 var widthB = (u) => abs(u) <= 83 ? min(18.45, beam(u) - 1.112, 18.45 - 0.261 * max(0, abs(u) - 72)) : 0;
 var widthC = (u) => u >= -58.5 && u <= 64.5 ? min(14.31, 14.31 - 0.33 * max(0, u - 58, -u - 52)) : 0;
@@ -5020,8 +5130,8 @@ for (const [k, breaks] of [
 }
 var partitions = [];
 var registry = [[], [], []];
-function wall(floor2, x2, z, w2, d, finish, h2 = 5.66) {
-  const part = { x: x2, z, w: w2, d, floor: floor2, h: h2, finish, id: partitions.length };
+function wall(floor2, x2, z, w3, d, finish, h2 = 5.66) {
+  const part = { x: x2, z, w: w3, d, floor: floor2, h: h2, finish, id: partitions.length };
   partitions.push(part);
   registry[floor2].push(part);
   return part;
@@ -5029,25 +5139,25 @@ function wall(floor2, x2, z, w2, d, finish, h2 = 5.66) {
 var doors = [];
 function entrance(floor2, x2, z, length, turn, width, finish) {
   const d = (length - width) / 2, u = (length + width) / 4;
-  for (const s of [-1, 1]) {
-    if (turn) wall(floor2, x2, z + s * u, 0.23, d, finish);
-    else wall(floor2, x2 + s * u, z, d, 0.23, finish);
+  for (const s2 of [-1, 1]) {
+    if (turn) wall(floor2, x2, z + s2 * u, 0.23, d, finish);
+    else wall(floor2, x2 + s2 * u, z, d, 0.23, finish);
   }
   doors.push({ x: x2, z, turn, width, floor: floor2, height: floor2 === 0 && length > 30 ? 4.77 : 3.72 });
 }
-for (const s of [-1, 1]) {
-  entrance(0, 0, s * 12.65, 49.92, false, 8.62, "window");
+for (const s2 of [-1, 1]) {
+  entrance(0, 0, s2 * 12.65, 49.92, false, 8.62, "window");
   for (const u of [-51.47, -33.79, 33.79, 51.47]) {
     const a = abs(u) < 40;
-    entrance(0, u, 3.81 * s, 17.68, false, 4.16, a ? "teak" : "cabin");
-    if (a) entrance(0, u, 12.65 * s, 17.68, false, 4.47, "window");
-    else wall(0, u, 12.65 * s, 17.68, 0.24, "cabin");
+    entrance(0, u, 3.81 * s2, 17.68, false, 4.16, a ? "teak" : "cabin");
+    if (a) entrance(0, u, 12.65 * s2, 17.68, false, 4.47, "window");
+    else wall(0, u, 12.65 * s2, 17.68, 0.24, "cabin");
   }
-  for (const u of [-60.31, -42.63, -24.95, 24.95, 42.63, 60.31]) wall(0, u, 8.23 * s, 0.23, 8.84, "teak");
-  for (const u of [-49, -32.76, 32.76, 49]) entrance(1, u, 6.79 * s, 16.24, false, 4.31, "window");
-  entrance(1, 0, 12.65 * s, 49.36, false, 6.23, "window");
-  entrance(2, 0, s * 8.71, 27.33, false, 7.85, "window");
-  entrance(2, 53.04, s * 8.813, 15.38, false, 3.76, "window");
+  for (const u of [-60.31, -42.63, -24.95, 24.95, 42.63, 60.31]) wall(0, u, 8.23 * s2, 0.23, 8.84, "teak");
+  for (const u of [-49, -32.76, 32.76, 49]) entrance(1, u, 6.79 * s2, 16.24, false, 4.31, "window");
+  entrance(1, 0, 12.65 * s2, 49.36, false, 6.23, "window");
+  entrance(2, 0, s2 * 8.71, 27.33, false, 7.85, "window");
+  entrance(2, 53.04, s2 * 8.813, 15.38, false, 3.76, "window");
 }
 for (const side of [-1, 1]) {
   for (const u of [24.64, 40.88, 57.12]) entrance(1, side * u, 0, 13.58, true, 5.13, "teak");
@@ -5059,7 +5169,7 @@ var stacks = [-40.32, -23.73];
 for (const x2 of stacks) wall(2, x2, 0, 8.04, 8.31, "lacquer", 2.24);
 var pilasters = [-1, 1].flatMap((sign) => [-20.54, -5, 5, 20.54].map((x2) => ({ x: x2, z: 8.46 * sign })));
 for (const p of pilasters) wall(0, p.x, p.z, 0.631, 0.631, "brass", 11.71);
-var booths = [-1, 1].flatMap((s) => [0.5, 1.5, 2.5, 3.5].map((i) => ({ x: (i - 2) * 9.18, z: 10.75 * s })));
+var booths = [-1, 1].flatMap((s2) => [0.5, 1.5, 2.5, 3.5].map((i) => ({ x: (i - 2) * 9.18, z: 10.75 * s2 })));
 for (const b of booths) wall(0, b.x, b.z, 5.87, 1.954, "velvet", 1.264);
 for (const side of [-1, 1]) {
   wall(0, 64.41, 5.73 * side, 2.395, 5.451, "suede", 1.25);
@@ -5071,37 +5181,37 @@ for (const side of [-1, 1]) {
   for (const u of [-49, -32.76, 32.76, 49]) for (const dir of [-1, 1]) {
     wall(1, u + dir * 4.93, side * 4.81, 4.44, 2.08, "velvet", 1.12);
   }
-  for (const s of [-1, 1]) wall(2, s * 8.12, side * 5.97, 6.71, 1.83, "velvet", 1.36);
+  for (const s2 of [-1, 1]) wall(2, s2 * 8.12, side * 5.97, 6.71, 1.83, "velvet", 1.36);
   wall(2, 58.32, side * 4.81, 1.34, 4.39, "screen", 1.281);
 }
-function shipVolumes(add) {
-  for (const p of terminal) add(berth2.x + p.u, p.z, p.w, p.d, p.h);
-  for (const p of fittings) add(berth2.x + p.x, berth2.z + p.z, p.w, p.d, p.h + decks[p.floor], decks[p.floor] - 0.08);
-  add(berth2.x, 882.19, 13.26, 1.51, 7.231, 5.024);
-  add(aftBoat.x, berth2.z + 22.149, 2.023, 0.27, decks[0] + 0.14);
-  add(aftBoat.x, berth2.z + 22.621, 6.913, 3.366, -0.41);
+function shipVolumes(add2) {
+  for (const p of terminal) add2(berth2.x + p.u, p.z, p.w, p.d, p.h);
+  for (const p of fittings) add2(berth2.x + p.x, berth2.z + p.z, p.w, p.d, p.h + decks[p.floor], decks[p.floor] - 0.08);
+  add2(berth2.x, 882.19, 13.26, 1.51, 7.231, 5.024);
+  add2(aftBoat.x, berth2.z + 22.149, 2.023, 0.27, decks[0] + 0.14);
+  add2(aftBoat.x, berth2.z + 22.621, 6.913, 3.366, -0.41);
   for (let i = 1; i < hull.length; i++) {
-    const [a, m] = hull[i - 1], [b, n] = hull[i];
-    add(berth2.x + (a + b) * 0.5, berth2.z, b - a + 4e-3, n + m, decks[0] - 0.19);
+    const [a, m] = hull[i - 1], [b, n2] = hull[i];
+    add2(berth2.x + (a + b) * 0.5, berth2.z, b - a + 4e-3, n2 + m, decks[0] - 0.19);
   }
   for (const f of partitions) if (f.h > 0) {
     const base = decks[f.floor];
-    add(berth2.x + f.x, berth2.z + f.z, f.w, f.d, base + f.h, base - 0.11);
+    add2(berth2.x + f.x, berth2.z + f.z, f.w, f.d, base + f.h, base - 0.11);
   }
-  for (const u of stacks) add(berth2.x + u, berth2.z, 8.61, 8.31, decks[2] + 13.2, decks[2] - 0.3);
-  add(berth2.x + 52.86, berth2.z, 18.76, 23.82, decks[2] + 6.19, decks[2] + 5.54);
-  add(berth2.x + 49, berth2.z, 1.75, 1.92, decks[2] + 23.4, decks[2] + 5.96);
-  add(berth2.x, berth2.z, 27.1, 17.74, decks[2] + 12.9, decks[2] + 5.45);
-  for (const { a, b, inner, m, n, k } of plates) if (k) {
-    const w2 = (m + n) * 0.5;
-    if (inner === 0) add(berth2.x + (a + b) * 0.5, berth2.z, b - a, 2 * w2, decks[k], decks[k] - 0.29);
-    else for (const s of [-1, 1]) add(berth2.x + (a + b) * 0.5, berth2.z + s * (w2 + inner) * 0.5, b - a, w2 - inner, decks[k], decks[k] - 0.29);
+  for (const u of stacks) add2(berth2.x + u, berth2.z, 8.61, 8.31, decks[2] + 13.2, decks[2] - 0.3);
+  add2(berth2.x + 52.86, berth2.z, 18.76, 23.82, decks[2] + 6.19, decks[2] + 5.54);
+  add2(berth2.x + 49, berth2.z, 1.75, 1.92, decks[2] + 23.4, decks[2] + 5.96);
+  add2(berth2.x, berth2.z, 27.1, 17.74, decks[2] + 12.9, decks[2] + 5.45);
+  for (const { a, b, inner, m, n: n2, k } of plates) if (k) {
+    const w3 = (m + n2) * 0.5;
+    if (inner === 0) add2(berth2.x + (a + b) * 0.5, berth2.z, b - a, 2 * w3, decks[k], decks[k] - 0.29);
+    else for (const s2 of [-1, 1]) add2(berth2.x + (a + b) * 0.5, berth2.z + s2 * (w3 + inner) * 0.5, b - a, w3 - inner, decks[k], decks[k] - 0.29);
   }
   for (let i = 0; i < 10; i++) {
     const f = gang.start + (i + 0.5) * (gang.end - gang.start) / 10;
-    add(berth2.x, f, gang.w, (gang.end - gang.start) / 10 + 4e-3, gangHeight(f) + 0.012);
+    add2(berth2.x, f, gang.w, (gang.end - gang.start) / 10 + 4e-3, gangHeight(f) + 0.012);
   }
-  for (const u of [-4.28, -2.583, -0.86, 0.86, 2.583, 4.28]) add(berth2.x + u, gang.start - 2.38, 0.24, 0.24, 0.93);
+  for (const u of [-4.28, -2.583, -0.86, 0.86, 2.583, 4.28]) add2(berth2.x + u, gang.start - 2.38, 0.24, 0.24, 0.93);
 }
 
 // src/habitats.ts
@@ -5230,10 +5340,10 @@ var sites = [
 function localSpot(h2, right, y, ahead, angle = 0) {
   return { ...offset(h2.at, h2.at.yaw, ahead, right), y: h2.at.y + y, yaw: h2.at.yaw + angle };
 }
-function wildVolumes(add) {
-  const place = (id, right, forward, width, depth, high) => {
+function wildVolumes(add2) {
+  const place = (id, right, forward, width, depth, high2) => {
     const p = localSpot(sites[id], right, 0, forward);
-    add(p.x, p.z, width, depth, p.y + high);
+    add2(p.x, p.z, width, depth, p.y + high2);
   };
   place(1, 0.14, 0.536, 1.438, 1.376, 0.69);
   place(1, 0.939, 0.486, 0.47, 0.473, 0.36);
@@ -5286,11 +5396,11 @@ function district(x2, z) {
 function water(x2, z) {
   return x2 < island.left || x2 > island.right || z < island.top || z > island.bottom || x2 > BAY.left && x2 < BAY.right && z > BAY.top && z < BAY.bottom && !galleryLand(x2, z) && (x2 >= -123 || x2 > quayEdge(z)) || x2 >= BAY.right && z > 122 && z < 245;
 }
-function height(e, t) {
-  const u = lerp(e.from, e.to, t);
-  if (e.kind === 1) return 10.8 * sin(Math.PI * u) ** 2;
-  if (e.kind === 2) return 13 * smooth(0, 0.12, min(u, 1 - u)) + 3 * sin(TAU * u) ** 2;
-  if (e.kind === 3) return 5.4 * sin(Math.PI * u) ** 2;
+function height(e2, t) {
+  const u = lerp(e2.from, e2.to, t);
+  if (e2.kind === 1) return 10.8 * sin(Math.PI * u) ** 2;
+  if (e2.kind === 2) return 13 * smooth(0, 0.12, min(u, 1 - u)) + 3 * sin(TAU * u) ** 2;
+  if (e2.kind === 3) return 5.4 * sin(Math.PI * u) ** 2;
   return 0;
 }
 function cubic(a, b, c, d, t) {
@@ -5306,20 +5416,20 @@ var RoadNetwork = class {
   next = [];
   grid = /* @__PURE__ */ new Map();
   node(p) {
-    let n = this.nodes.find((n2) => dist2(p, n2) < 0.01);
-    if (!n) {
-      n = { ...p, id: this.nodes.length, links: [], signal: false };
-      this.nodes.push(n);
+    let n2 = this.nodes.find((n3) => dist2(p, n3) < 0.01);
+    if (!n2) {
+      n2 = { ...p, id: this.nodes.length, links: [], signal: false };
+      this.nodes.push(n2);
     }
-    return n;
+    return n2;
   }
   edge(a, b, kind = 0, from = 0, to = 1) {
-    const e = { a: this.node(a), b: this.node(b), length: dist(a, b), yaw: heading(a, b), kind, from, to };
-    this.edges.push(e);
-    e.a.links.push(e);
-    e.b.links.push(e);
-    fillGrid(this.grid, min(a.x, b.x) - 20, min(a.z, b.z) - 20, max(a.x, b.x) + 20, max(a.z, b.z) + 20, e);
-    return e;
+    const e2 = { a: this.node(a), b: this.node(b), length: dist(a, b), yaw: heading(a, b), kind, from, to };
+    this.edges.push(e2);
+    e2.a.links.push(e2);
+    e2.b.links.push(e2);
+    fillGrid(this.grid, min(a.x, b.x) - 20, min(a.z, b.z) - 20, max(a.x, b.x) + 20, max(a.z, b.z) + 20, e2);
+    return e2;
   }
   curve(points) {
     const pts = [points[0]];
@@ -5343,16 +5453,16 @@ var RoadNetwork = class {
     this.curve([at(-520, 855), at(-520, 1130), at(-130, 1080), at(205, 1e3), at(576, 910), at(834, 1170), at(1115, 881), at(1259, 732), at(1190, 465), at(1020, 465)]);
     this.curve([at(-900, 465), at(-1200, 465), at(-1070, 108), at(-1110, -225), at(-1150, -560), at(-1180, -1010), at(-726, -1010), at(-425, -1010), at(-350, -956), at(-350, -820)]);
     this.curve([at(200, -820), at(200, -1108), at(588, -915), at(900, -1024), at(1210, -1132), at(1356, -290), at(1020, -290)]);
-    for (const n of this.nodes) n.signal = n.links.length >= 3 && !n.links.some((e) => e.kind === 1 || e.kind === 2);
+    for (const n2 of this.nodes) n2.signal = n2.links.length >= 3 && !n2.links.some((e2) => e2.kind === 1 || e2.kind === 2);
     const m = this.nodes.length;
     for (let i = 0; i < m; i++) {
       this.costs[i] = new Array(m).fill(Infinity);
       this.next[i] = new Array(m).fill(-1);
       this.costs[i][i] = 0;
     }
-    for (const e of this.edges) {
-      const i = e.a.id, j = e.b.id;
-      this.costs[i][j] = this.costs[j][i] = e.length;
+    for (const e2 of this.edges) {
+      const i = e2.a.id, j = e2.b.id;
+      this.costs[i][j] = this.costs[j][i] = e2.length;
       this.next[i][j] = j;
       this.next[j][i] = i;
     }
@@ -5369,7 +5479,7 @@ var RoadNetwork = class {
     return this.grid.get(cell(p.x, p.z)) || [];
   }
   nearest(p, local = false) {
-    let d = Infinity, t = 0, e = this.edges[0];
+    let d = Infinity, t = 0, e2 = this.edges[0];
     const arr = local ? this.near(p) : this.edges;
     for (const a of arr) {
       const u = project(p, a.a, a.b), x2 = lerp(a.a.x, a.b.x, u), z = lerp(a.a.z, a.b.z, u);
@@ -5377,20 +5487,20 @@ var RoadNetwork = class {
       if (dd < d) {
         d = dd;
         t = u;
-        e = a;
+        e2 = a;
       }
     }
-    return { e, t, p: mix(e.a, e.b, t), d: Math.sqrt(d), y: height(e, t) };
+    return { e: e2, t, p: mix(e2.a, e2.b, t), d: Math.sqrt(d), y: height(e2, t) };
   }
   route(p, q) {
     const a = this.nearest(p), b = this.nearest(q);
     const ps = [p, a.p];
     if (a.e !== b.e) {
       let best = Infinity, start = a.e.a, end = b.e.a;
-      for (const s of [a.e.a, a.e.b]) for (const t of [b.e.a, b.e.b]) {
-        const d = dist(a.p, s) + this.costs[s.id][t.id] + dist(t, b.p);
+      for (const s2 of [a.e.a, a.e.b]) for (const t of [b.e.a, b.e.b]) {
+        const d = dist(a.p, s2) + this.costs[s2.id][t.id] + dist(t, b.p);
         if (d < best) {
-          start = s;
+          start = s2;
           end = t;
           best = d;
         }
@@ -5431,8 +5541,8 @@ var World = class {
   grid = /* @__PURE__ */ new Map();
   units = 0;
   seed = new RNG(61683);
-  building(x2, z, w2, d, h2, style, side = 0) {
-    const b = { x: x2, z, w: w2, d, h: h2, style, side, seed: this.seed.int(1e7) + 1 };
+  building(x2, z, w3, d, h2, style, side = 0) {
+    const b = { x: x2, z, w: w3, d, h: h2, style, side, seed: this.seed.int(1e7) + 1 };
     if (style === "hdb") {
       b.clearance = 4.1;
       b.unit = this.units++;
@@ -5440,31 +5550,31 @@ var World = class {
       this.fixture(core.x, core.z, 7.2, 7.5, 5);
       for (const p of pillars(b)) this.fixture(p.x, p.z, 0.79, 0.79, 4.23);
     } else if (style === "glass" || style === "hotel" || style === "mall") {
-      this.fixture(x2, z, w2 + 0.89, d + 0.89, 6.13);
+      this.fixture(x2, z, w3 + 0.89, d + 0.89, 6.13);
       if (h2 > 71 && district(x2, z) === "cbd") {
         const roof2 = profileOf(h2, b.seed);
-        this.fixture(x2, z, w2 * 0.84, d * 0.84, h2 + roof2.shell, h2 - 0.7);
+        this.fixture(x2, z, w3 * 0.84, d * 0.84, h2 + roof2.shell, h2 - 0.7);
         if (roof2.mast) this.fixture(x2, z, 1.528, 1.528, roof2.top, h2 + roof2.shell - 1.02);
       }
-      const s = z < -465 ? 1 : -1;
-      if (orchardFront(b, s === 1 ? 2 : 0)) this.fixture(x2, z + s * d * 0.5, w2 + 0.44, 1.69, 13.2);
+      const s2 = z < -465 ? 1 : -1;
+      if (orchardFront(b, s2 === 1 ? 2 : 0)) this.fixture(x2, z + s2 * d * 0.5, w3 + 0.44, 1.69, 13.2);
     }
     this.buildings.push(b);
-    fillGrid(this.grid, x2 - w2 / 2 - 7, z - d / 2 - 7, x2 + w2 / 2 + 7, z + d / 2 + 7, b);
+    fillGrid(this.grid, x2 - w3 / 2 - 7, z - d / 2 - 7, x2 + w3 / 2 + 7, z + d / 2 + 7, b);
   }
-  fixture(x2, z, w2, d, h2, clearance) {
-    const b = { x: x2, z, w: w2, d, h: h2, style: "landmark", seed: 0, side: 0, clearance };
-    fillGrid(this.grid, x2 - w2 / 2 - 7, z - d / 2 - 7, x2 + w2 / 2 + 7, z + d / 2 + 7, b);
+  fixture(x2, z, w3, d, h2, clearance) {
+    const b = { x: x2, z, w: w3, d, h: h2, style: "landmark", seed: 0, side: 0, clearance };
+    fillGrid(this.grid, x2 - w3 / 2 - 7, z - d / 2 - 7, x2 + w3 / 2 + 7, z + d / 2 + 7, b);
   }
   constructor() {
     const rng = this.seed;
     for (let i = 1; i < X.length; i++) for (let j = 1; j < Z.length; j++) {
-      const x2 = (X[i - 1] + X[i]) / 2, z = (Z[j - 1] + Z[j]) / 2, w2 = X[i] - X[i - 1] - SIDE * 2, d = Z[j] - Z[j - 1] - SIDE * 2;
+      const x2 = (X[i - 1] + X[i]) / 2, z = (Z[j - 1] + Z[j]) / 2, w3 = X[i] - X[i - 1] - SIDE * 2, d = Z[j] - Z[j - 1] - SIDE * 2;
       if (water(x2, z)) continue;
       const zone = district(x2, z);
-      const special = j === 4 && i >= 6 || j === 5 && i === 9 || helipads.some((p) => abs(p.x - x2) < w2 / 2 && abs(p.z - z) < d / 2);
+      const special = j === 4 && i >= 6 || j === 5 && i === 9 || helipads.some((p) => abs(p.x - x2) < w3 / 2 && abs(p.z - z) < d / 2);
       const park = special || zone === "gardens" || zone === "coast" && rng.chance(0.45) || zone === "airport" || rng.chance(0.065);
-      const block = { x: x2, z, w: w2, d, zone, park, seed: rng.int(9e6) + 1 };
+      const block = { x: x2, z, w: w3, d, zone, park, seed: rng.int(9e6) + 1 };
       this.blocks.push(block);
       if (park) continue;
       if (zone === "gelam") {
@@ -5473,14 +5583,14 @@ var World = class {
       }
       if (zone === "chinatown" || zone === "india") {
         for (const side of [0, 1, 2, 3]) {
-          const turn = side % 2 === 1, span = turn ? d - 53 : w2 - 6, n = Math.floor(span / 13), step = span / n;
-          for (let k = 0; k < n; k++) {
-            if (k === floor(n / 2) && n > 5) continue;
-            const p = offset(block, side * Math.PI / 2, (turn ? w2 : d) / 2 - 13, (k + 0.5) * step - span / 2);
+          const turn = side % 2 === 1, span = turn ? d - 53 : w3 - 6, n2 = Math.floor(span / 13), step = span / n2;
+          for (let k = 0; k < n2; k++) {
+            if (k === floor(n2 / 2) && n2 > 5) continue;
+            const p = offset(block, side * Math.PI / 2, (turn ? w3 : d) / 2 - 13, (k + 0.5) * step - span / 2);
             this.building(p.x, p.z, turn ? 20 : step - 0.15, turn ? step - 0.15 : 20, 10 + 3.6 * rng.int(3), "shophouse", side);
           }
         }
-        this.building(x2, z, w2 * 0.37, d * 0.34, rng.range(10, 30), "mall");
+        this.building(x2, z, w3 * 0.37, d * 0.34, rng.range(10, 30), "mall");
       } else if (zone === "port") {
         for (let r2 = -2; r2 <= 2; r2++) for (let c = -2; c <= 2; c++) {
           if (rng.chance(0.18)) continue;
@@ -5488,32 +5598,32 @@ var World = class {
         }
       } else if (zone === "estate" || zone === "coast") {
         for (const dx of [-1, 1]) for (const dz of [-1, 1])
-          this.building(x2 + dx * w2 * 0.28, z + dz * d * 0.28, w2 * 0.38, 24, 31 + rng.int(10) * 3.3, "hdb");
+          this.building(x2 + dx * w3 * 0.28, z + dz * d * 0.28, w3 * 0.38, 24, 31 + rng.int(10) * 3.3, "hdb");
       } else {
         const tall = zone === "cbd", medium = zone === "orchard";
         for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
-          const bw = rng.range(0.27, 0.43) * w2, bd = rng.range(0.26, 0.42) * d;
+          const bw = rng.range(0.27, 0.43) * w3, bd = rng.range(0.26, 0.42) * d;
           let h2 = tall ? rng.range(55, 203) : medium ? rng.range(24, 108) : rng.range(28, 136);
           if (rng.chance(0.24)) h2 = rng.range(13, 29);
           if (i === 5 && j === 7 && dx === 1 && dz === 1) h2 = 244;
-          this.building(x2 + dx * w2 * 0.26, z + dz * d * 0.26, bw, bd, h2, h2 < 31 ? "mall" : rng.chance(0.65) ? "glass" : "hotel");
+          this.building(x2 + dx * w3 * 0.26, z + dz * d * 0.26, bw, bd, h2, h2 < 31 ? "mall" : rng.chance(0.65) ? "glass" : "hotel");
         }
       }
     }
     for (const x2 of hotelX) this.building(x2, -192, 75, 61, 173, "landmark");
     supertrees.forEach((p, i) => this.building(p.x, p.z, 8, 8, crowns[i], "landmark"));
-    deckVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
+    deckVolumes((x2, z, w3, d, h2, clearance) => this.fixture(x2, z, w3, d, h2, clearance));
     this.building(wheel.x, wheel.z, 58, 15, 12, "landmark");
-    galleryVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
-    quayVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
-    railFixtures((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
-    shopVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
-    dockVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
+    galleryVolumes((x2, z, w3, d, h2, clearance) => this.fixture(x2, z, w3, d, h2, clearance));
+    quayVolumes((x2, z, w3, d, h2, clearance) => this.fixture(x2, z, w3, d, h2, clearance));
+    railFixtures((x2, z, w3, d, h2, clearance) => this.fixture(x2, z, w3, d, h2, clearance));
+    shopVolumes((x2, z, w3, d, h2, clearance) => this.fixture(x2, z, w3, d, h2, clearance));
+    dockVolumes((x2, z, w3, d, h2, clearance) => this.fixture(x2, z, w3, d, h2, clearance));
     for (const z of [-689, -760]) this.building(727, z, 96, 49, 18, "shed");
-    airportVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
-    platformVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
-    festiveVolumes(this.buildings, (x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
-    guildVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
+    airportVolumes((x2, z, w3, d, h2, clearance) => this.fixture(x2, z, w3, d, h2, clearance));
+    platformVolumes((x2, z, w3, d, h2, clearance) => this.fixture(x2, z, w3, d, h2, clearance));
+    festiveVolumes(this.buildings, (x2, z, w3, d, h2, clearance) => this.fixture(x2, z, w3, d, h2, clearance));
+    guildVolumes((x2, z, w3, d, h2, clearance) => this.fixture(x2, z, w3, d, h2, clearance));
     for (const x2 of crosswalks) this.fixture(x2, -465, 7.82, 62.5, 14.91, 8.44);
     this.building(875, -538, 20, 20, 64, "landmark");
     for (const stall of stalls) {
@@ -5526,6 +5636,7 @@ var World = class {
     for (const q of dining) if (!q.quay) this.fixture(q.x, q.z, 2.084, 2.084, 1.192);
     serviceVolumes(this.fixture.bind(this));
     gelamVolumes(this.fixture.bind(this));
+    studioVolumes(this.fixture.bind(this));
     roofVolumes(this.fixture.bind(this));
     shipVolumes(this.fixture.bind(this));
     wildVolumes(this.fixture.bind(this));
@@ -5550,12 +5661,12 @@ var World = class {
     return a.d > ROAD && !water(p.x, p.z) ? 0.14 : 0;
   }
 };
-function roadPose(e, t, forward = true, lane = 2.55) {
-  const yaw = forward ? e.yaw : e.yaw + Math.PI;
+function roadPose(e2, t, forward = true, lane = 2.55) {
+  const yaw = forward ? e2.yaw : e2.yaw + Math.PI;
   const u = forward ? t : 1 - t;
-  return { ...offset(mix(e.a, e.b, u), yaw, 0, -lane), yaw, y: height(e, u) };
+  return { ...offset(mix(e2.a, e2.b, u), yaw, 0, -lane), yaw, y: height(e2, u) };
 }
-var spawn = (w2) => roadPose(w2.road.bridge, 0.092, true, 2.58);
+var spawn = (w3) => roadPose(w3.road.bridge, 0.092, true, 2.58);
 
 // src/content.ts
 function goal(x2, z, text, voice, extra = {}) {
@@ -5637,8 +5748,8 @@ var tapes = [
   [16, 95, "水下频道"]
 ].map(([x2, z, name], id) => ({ x: Number(x2), z: Number(z), name: String(name), id, sea: id === 17 }));
 function courses(world) {
-  const curves = world.road.curves.map((path) => [path[0].a, ...path.map((e) => e.b)]);
-  const sample = (points, n) => Array.from({ length: n }, (_, i) => along(points, polyLength(points) * (i + 1) / n));
+  const curves = world.road.curves.map((path) => [path[0].a, ...path.map((e2) => e2.b)]);
+  const sample = (points, n2) => Array.from({ length: n2 }, (_, i) => along(points, polyLength(points) * (i + 1) / n2));
   return [
     {
       name: "金沙冲刺",
@@ -5689,9 +5800,9 @@ var taxiStops = [
 
 // server/room.ts
 var Room = class {
-  constructor(w2 = new World()) {
-    this.w = w2;
-    this.courses = courses(w2);
+  constructor(w3 = new World()) {
+    this.w = w3;
+    this.courses = courses(w3);
   }
   people = /* @__PURE__ */ new Map();
   race = null;
@@ -5803,15 +5914,15 @@ hub.on("connection", (ws) => {
     ws.close(1013);
     return;
   }
-  let start = Date.now(), last = start, n = 0;
+  let start = Date.now(), last = start, n2 = 0;
   ws.send(JSON.stringify({ type: "welcome", version, id, invite: urls[0] + roomPath }));
   ws.on("message", (data) => {
     const now = Date.now();
     if (now - start > 1e3) {
       start = now;
-      n = 0;
+      n2 = 0;
     }
-    if (++n > 70) {
+    if (++n2 > 70) {
       ws.close(1008);
       return;
     }
@@ -5838,8 +5949,8 @@ var tick = setInterval(() => {
   const data = JSON.stringify(room.tick(Date.now()));
   for (const client of hub.clients) if (client.readyState === import_websocket.default.OPEN && client.bufferedAmount < 6e4) client.send(data);
 }, 1e3 / 15);
-server.on("error", (e) => {
-  console.error("无法启动房间。请确认端口 " + port + " 可用。", e.message);
+server.on("error", (e2) => {
+  console.error("无法启动房间。请确认端口 " + port + " 可用。", e2.message);
   clearInterval(tick);
   process.exitCode = 1;
 });

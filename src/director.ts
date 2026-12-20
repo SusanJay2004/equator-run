@@ -30,7 +30,8 @@ export class Director{
   const cam=this.city.cam
   this.angle=cam.yaw;this.pitch=.18;this.hour=g.hour;this.weather=0;this.filter=0;this.hidden=false
   this.distance=g.p.mode==='foot'?4:g.p.mode==='heli'?17:8.3;this.lookY=g.p.mode==='foot'?1.07:.85;this.fov=52
-  this.viewId=viewNear(g.p);this.savedUntil=0;this.aperture=0
+  this.viewId=g.home?-1:viewNear(g.p);this.savedUntil=0;this.aperture=0
+  if(g.home){this.angle=g.home.roomYaw;this.distance=2.331;this.fov=68;this.lookY=1.208}
   if(this.viewId>=0&&(g.p.y<25||g.p.deck))this.focus(g)
   this.info()
  }
@@ -70,7 +71,7 @@ export class Director{
    s.aperture=[0,.321,.675,1.159][this.aperture]
   }
   if(this.weather){s.wet=[g.wet,.06,.91,1][this.weather];s.rain=this.weather===3?.93:0}
-  this.city.draw(g.p,g.traffic,g.parked,s,dt,false,true,g)
+  this.city.draw(g.p,g.traffic,g.parked,s,dt,false,true,g,true)
   if(this.viewId>=0){
    const camera=this.city.display.camera
    this.framed=inFrame(g.w,this.viewId,camera.position,camera.getWorldDirection(this.forward),camera.fov,camera.aspect)

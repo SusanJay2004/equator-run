@@ -174,6 +174,30 @@ export class Soundscape{
   g.gain.setValueAtTime(volume,when);g.gain.exponentialRampToValueAtTime(.0001,when+dur)
   s.start(when,this.rand.range(0,.7));s.stop(when+dur+.02)
  }
+ kitten(kind:number){
+  if(!this.ctx||this.muted)return
+  const t=this.ctx.currentTime+.008
+  if(kind===2){
+   for(let k=0;k<15;k++){
+    const beat=t+k*.084
+    this.note(87,beat,.173,.073,'triangle',this.fx,61,.025)
+    this.burst(beat+.005,.167,.036,341)
+   }
+   return
+  }
+  for(let i=1;i<5;i++){
+   const o=this.gain(this.fx),osc=this.osc(o,'sine',426*i)
+   osc.frequency.setValueAtTime(421*i,t)
+   osc.frequency.exponentialRampToValueAtTime(744*i,t+.098)
+   osc.frequency.exponentialRampToValueAtTime(678*i,t+.247)
+   osc.frequency.exponentialRampToValueAtTime(439*i,t+.527)
+   o.gain.setValueAtTime(.0001,t)
+   o.gain.linearRampToValueAtTime(.073/(i*i),t+.08)
+   o.gain.exponentialRampToValueAtTime(.031/(i*i),t+.317)
+   o.gain.exponentialRampToValueAtTime(.0001,t+.562)
+   osc.start(t);osc.stop(t+.586)
+  }
+ }
  rainbow(index:number){
   if(!this.ctx||this.muted||index<1||index>6)return
   const t=this.ctx.currentTime+.002
@@ -701,7 +725,7 @@ export class Soundscape{
   param(this.fx.gain,paused?.06:game.bay?.171:.74,t)
   const show=game.concert,bay=game.bay
   this.operation(game,t,paused)
-  const blend=smooth(.01,.33,this.reception(game,t,paused))
+  const blend=Math.max(smooth(.01,.33,this.reception(game,t,paused)),game.home&&game.sleeve>=0?1-smooth(7.927,8.297,game.t-game.playAt):0)
   this.turntable?.update(game,vinyl&&!game.wild&&!this.deck?.playing&&!bay&&!show,paused,blend)
   param(this.music.gain,fm&&!show&&!bay&&!this.deck?.playing?this.prefs.songs*(paused?.32:.67)*(1-blend):0,t,.12)
   param(this.live.gain,show&&!paused?.35+this.prefs.songs*.38:bay?.playing&&!paused?.51:0,t,.046)
