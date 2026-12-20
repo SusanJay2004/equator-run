@@ -48,7 +48,7 @@ export class SeaMesh{
   geo.setAttribute('uv',this.uv)
   geo.setAttribute('tint',new T.BufferAttribute(new Uint8Array(total*3),3,true))
   geo.setAttribute('surface',new T.BufferAttribute(new Uint8Array(total).fill(S.swell),1))
-  this.mesh=new T.Mesh(geo,display.mat)
+  this.mesh=new T.Mesh(geo,display.shore)
   this.mesh.frustumCulled=false
   this.mesh.layers.set(GROUND)
   display.scene.add(this.mesh)

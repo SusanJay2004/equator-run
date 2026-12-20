@@ -73,7 +73,7 @@ export class TideView{
    const q=new Aircraft(this.low,fan)
    this.aircraft.push(q);this.group.add(q.body)
   }
-  const mark=buoy().mesh(d.mat)
+  const mark=d.model(buoy())
   for(let i=0;i<6;i++){
    const b=mark.clone()
    this.buoys.push(b);this.group.add(b)

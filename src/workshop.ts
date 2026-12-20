@@ -215,7 +215,7 @@ export class Workshop{
   this.group.add(b.mesh(d.mat,true))
   this.group.add(paintedDoor(9.45,3.93,0,1.993,11.115,0,d))
   floor.tile(0,.003,0,20.63,23.79,0x1f2a34,S.workfloor)
-  const f=floor.mesh(d.mat,true)
+  const f=d.model(floor,true)
   f.layers.set(GROUND);this.group.add(f)
   for(const [i,x,y,z,a,w] of [[0,0,3.783,-10.371,0,8.474],[1,9.532,3.935,-.03,-Math.PI/2,6.8],[2,0,5.025,10.753,Math.PI,4.69],[3,-9.531,3.94,-.03,Math.PI/2,6.75]]){
    const banner=new T.Mesh(new T.PlaneGeometry(w,w*.25),insignia(i))

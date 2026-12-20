@@ -29,10 +29,10 @@ export class PearlTheatre{
   this.root.position.set(stageEast.x,orchestra.y,front)
   const head=this.skull
   this.root.add(head)
-  head.add(moonFace().mesh(d.mat))
+  head.add(d.model(moonFace()))
   this.eyes=moonEyes().mesh(d.mat)
   this.eyes.position.y=.246
-  this.jaw=lowerJaw().mesh(d.mat)
+  this.jaw=d.model(lowerJaw())
   this.jaw.position.set(.048,-.268,0)
   head.add(this.jaw,this.eyes)
   for(const j of [-1,1]){

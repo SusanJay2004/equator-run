@@ -2,7 +2,8 @@ import * as T from 'three'
 import {abs,clamp,cos,lerp,max,min,offset,sin,smooth,TAU} from './math'
 import {loadPosters,loadSky,makeSigns,noiseTexture,loadInteriors,loadMurals,loadFood} from './textures'
 import {bloomFragment,cityFragment,cityVertex,postFragment,quadVertex,skyFragment,skyVertex} from './shaders'
-import {color} from './geometry'
+import {Batch,color} from './geometry'
+import {groupSurfaces,mixedPass} from './surfacePass'
 import {marks} from './marks'
 import {wayfinding} from './wayfinding'
 import {loadGalleria,loadPaving,loadFestival} from './textures'
@@ -29,6 +30,8 @@ export class Display{
  quality:Quality=2;scale=1
  sky:T.Mesh
  mat:T.ShaderMaterial
+ shore:T.ShaderMaterial
+ private finishes:T.ShaderMaterial[]
  private prop:T.ShaderMaterial
  enamel:Enamel
  parkedDriver:Driver|null=null
@@ -100,8 +103,13 @@ export class Display{
    uShadows:{value:0},uShadowTex:{value:null},uShadowVP:{value:this.shadowVP},
    uMirrorVP:{value:this.mirrorVP},uMirror:{value:null},uMirrorOn:{value:0},uMirrorY:{value:0},uMirrorPass:{value:0}
   }
-  this.mat=new T.ShaderMaterial({vertexShader:cityVertex,fragmentShader:cityFragment,side:T.DoubleSide,uniforms:u})
-  this.prop=new T.ShaderMaterial({defines:{ER_PROP:1},vertexShader:cityVertex,fragmentShader:cityFragment,side:T.DoubleSide,uniforms:u})
+  const material=(defines:Record<string,number>)=>new T.ShaderMaterial({
+   defines,vertexShader:cityVertex,fragmentShader:cityFragment,side:T.DoubleSide,uniforms:u
+  })
+  this.mat=material({})
+  this.shore=material({ER_SHORE:1})
+  this.finishes=[this.mat,this.shore,material({ER_DETAIL:1})]
+  this.prop=material({ER_PROP:1})
   this.enamel=new Enamel(this)
   this.sky=new T.Mesh(new T.SphereGeometry(8,28,16),new T.ShaderMaterial({vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,depthTest:true,uniforms:u}))
   this.sky.frustumCulled=false;this.sky.renderOrder=100;this.sky.layers.set(SKY);this.scene.add(this.sky)
@@ -111,6 +119,19 @@ export class Display{
   this.bloomPass=full(bloomFragment,{source:{value:null},stride:{value:new T.Vector2()},threshold:{value:.9}})
   this.plane.frustumCulled=false
   this.resize()
+ }
+ // Ordinary vehicle and actor meshes use mat directly. Static batches
+ // and props with architectural surfaces also use the shore/detail passes.
+ finish(g:T.BufferGeometry){
+  const pass=groupSurfaces(g)
+  return pass===mixedPass?this.finishes:this.finishes[pass]
+ }
+ model(b:Batch,compact=false){
+  const g=b.geometry(compact)
+  return new T.Mesh(g,this.finish(g))
+ }
+ isFinish(m:T.Material|T.Material[]){
+  return m===this.finishes||this.finishes.some(item=>item===m)
  }
  // All small repeated props use one colour-capable instanced program.
  // White defaults let unpainted props share it without changing their tint.
@@ -126,7 +147,8 @@ export class Display{
   // it against the canvas would compile a different output colour variant.
   this.renderer.setRenderTarget(this.frame)
   const sample=new T.Group()
-  sample.add(new T.Mesh(this.sky.geometry,this.mat),this.copies(this.sky.geometry,1))
+  for(const m of this.finishes)sample.add(new T.Mesh(this.sky.geometry,m))
+  sample.add(this.copies(this.sky.geometry,1))
   this.renderer.compile(sample,this.camera,this.scene)
   this.renderer.compile(this.scene,this.camera)
   for(const material of [this.output,this.bloomPass]){

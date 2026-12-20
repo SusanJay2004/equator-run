@@ -63,7 +63,7 @@ export class Scenery{
   return this.addGeometry(b.geometry(true),layer,range,x,z)
  }
  addGeometry(g:T.BufferGeometry,layer:number,range:number,x:number,z:number,animated=false,cut?:DepthCut){
-  const m:T.Mesh=new T.Mesh(g,this.display.mat);m.layers.set(layer);m.matrixAutoUpdate=false
+  const m:T.Mesh=new T.Mesh(g,animated?this.display.mat:this.display.finish(g));m.layers.set(layer);m.matrixAutoUpdate=false
   if(layer===GROUND)m.renderOrder=5
   this.display.scene.add(m)
   if(isFinite(range)){
@@ -97,7 +97,7 @@ export class Scenery{
    if(s.occluder){
     const {mesh,near,far}=s.occluder
     const length=d<221**2?near:d<550**2?far:0
-    mesh.visible=this.prepass&&length>0&&s.mesh.material===this.display.mat
+    mesh.visible=this.prepass&&length>0&&this.display.isFinish(s.mesh.material)
     if(mesh.visible)mesh.geometry.setDrawRange(0,length)
    }
    if(s.layer===DETAIL){

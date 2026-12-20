@@ -208,95 +208,9 @@ void main(){
   if(uBike>1.05)lamps*=.259;
   lamps+=vec3(.04,.43,.85)*uBoost*smoothstep(5.-2.*uBike,.25,length(vec3(side-.6+.44*uBike,nearCar.y,f+2.5-1.4*uBike)));
  }
- #ifndef ER_PROP
- if(id>=1&&id<=4){
-  // Pane IDs are stable across weather, time of day and view angle.
-  vec2 tile=uv/(id==2?vec2(3.9,3.36):id==4?vec2(3.5,3.1):id==3?vec2(1.9,3.45):vec2(2.55,3.69));
-  vec2 cell=floor(tile),f=fract(tile),aa=min(vec2(.16),fwidth(tile)*.6);
-  float seed=hash(cell+floor(vWorld.xz*.023)*72.);
-  float office=id==1?1.:0.;
-  float floorLight=hash(vec2(cell.y+floor(c.b*387.),floor(tile.x*.19)));
-  float group=hash(floor(cell*vec2(.269,1.)));
-  float occupancy=mix(seed,.61*seed+.22*floorLight+.17*group,office);
-  float lit=smoothstep(.727-.15*night,.814-.15*night,occupancy);
-  vec2 border=abs(f-.5);
-  vec2 size=id==4?vec2(.325,.276):id==2?vec2(.407,.334):vec2(.483,.416);
-  vec2 pane=1.-smoothstep(size-aa,size+aa+.001,border);
-  float glass=pane.x*pane.y;
-  vec3 reflection=skyColor(normalize(r+vec3(.0,.08,0.)));
-  vec3 window=mix(c*vec3(.36,.49,.63)*(.34+.66*uDay),reflection,.11+.21*fres+.14*saturate(h*.006));
-  window*=.77+.23*seed;
-  vec3 indoor=mix(vec3(1.,.57,.21),vec3(.67,.87,1.),smoothstep(.805,.836,seed));
-  indoor=mix(indoor,vec3(1.,.865,.53),smoothstep(.93,.95,seed));
-  indoor=mix(indoor,mix(vec3(1.,.793,.537),vec3(.63,.89,1.),smoothstep(.303,.651,floorLight)),office*.814);
-  float blind=.44+.56*smoothstep(.13,.9,f.y);
-  float curtain=mix(.41,1.,step(.21,fract(f.x*1.6+seed)));
-  float blinds=.68+.28*smoothstep(.17,.44,f.y)+.31*smoothstep(.826,.864,f.y);
-  window+=indoor*(lit*blind*curtain)*(.103+.837*night+.29*uDusk)*mix(1.,blinds,office);
-  window+=vec3(.028,.052,.074)*office*night*(.46+floorLight);
-  window+=uLight*spec*.57;
-  vec3 wall=rgb*(id==1?.6:id==3?.51:1.);
-  if(id==2||id==4)wall*=.74+.26*smoothstep(.035,.26,f.y);
-  rgb=mix(wall,window,glass)*(.63+.37*smoothstep(0.,14.,h));
-  rgb+=lamps*.25;
- }else
- #endif
- if(id==5||id==7||id==8||id==22){
-  vec2 p=vWorld.xz;
-  vec3 noise=texture2D(uNoise,p*.051).rgb;
-  float fine=texture2D(uNoise,p*.144).r;
-  vec3 extra=vec3(0.);
-  #ifndef ER_PROP
-  if(id==5||id==22){
-   float stone=texture2D(uPaving,p*.166).g;
-   float close=1.-smoothstep(11.,80.,dist);
-   float grain=(stone-.285)*close;
-   float puddle=smoothstep(.56-uWet*.21,.74-uWet*.27,noise.g+.11*noise.b-.28*grain);
-   float asphalt=.785+noise.r*.13+fine*.097+noise.b*.14+grain*.96;
-   float rut=0.;
-   if(id==5){
-    float lane=abs(uv.x-10.);
-    float wear=abs(fract((lane+.1*(noise.g-.5))*.208333)-.524)*4.8;
-    rut=(1.-smoothstep(.15,.575,abs(wear-.846)))*(.64+.51*noise.g);
-    float seam=1.-smoothstep(.012,.072,abs(lane-4.637+.091*noise.g));
-    float kerb=smoothstep(8.61,10.,lane);
-    asphalt*=(.986-.135*rut-.151*seam-.22*kerb+.059*noise.g);
-   }else{
-    asphalt*=.97-.39*smoothstep(.39,.73,.395*noise.g+.399*stone+.314*noise.b);
-   }
-   vec2 drift=vec2((noise.b-.5)*.013,(noise.r-.5)*.062+(noise.b-.5)*.048+grain*.115);
-   float reflectivity=clamp(.011+(.18+.27*uWet)*fres+uWet*(.096+.41*puddle),0.,.78);
-   vec3 ref=mirrored(skyColor(r),drift*(1.35-.88*puddle));
-   rgb=rgb*asphalt*(1.-uWet*.22)+lamps;
-   float pool=smoothstep(11.,.3,length(vec2(abs(uv.x-10.)-7.8,mod(uv.y+15.,30.)-15.)));
-   if(id==5)rgb+=vec3(.095,.063,.034)*pool*night+street*.29;
-   rgb=mix(rgb,ref*vec3(.75,.81,.88),reflectivity*(id==22?.27:1.)*(1.+.14*rut));
-   rgb+=spec*uLight*(.08+.14*uWet);
-   float blob=length(vec2(dot(nearCar,uHeading)*.43,dot(nearCar,vec3(-uHeading.z,0.,uHeading.x))));
-   rgb*=1.-.47*smoothstep(1.45,.67,blob)*smoothstep(1.9,.23,abs(nearCar.y));
-   if(blob<4.){
-    float u=abs(dot(nearCar,uHeading));
-    float v=abs(dot(nearCar,vec3(-uHeading.z,0.,uHeading.x)));
-    float edge=length(vec2(max(0.,u-1.68),max(0.,v-.789)));
-    float low=smoothstep(.73,.091,abs(nearCar.y));
-    rgb+=uUnderglow*low*exp(-2.97*edge)*(.58+.51*noise.g);
-   }
-  }else
-  #endif
-  if(id==7){
-   vec2 f=abs(fract(p*.72)-.5);
-   float gap=max(f.x,f.y);
-   float grid=(.76+.24*smoothstep(.5,.475,gap));
-   vec2 id2=floor(p*.72);
-   float stain=hash(id2);
-   float grain=texture2D(uPaving,p*.23).g;
-   rgb=rgb*(.647+.197*noise.g+.13*fine+.24*stain+.47*(grain-.282))*grid+lamps;
-   rgb+=vec3(.054,.024,.012)*stain;
-   rgb+=skyColor(r)*uWet*.15*fres;
-  }else rgb=rgb*(.62+noise.g*.5+fine*.27)+lamps*.68;
-  if(h<.81)rgb*=1.-ao*(.76+.24*uDay);
- #ifndef ER_PROP
- }else if(id==6||id==95||id==94||id==99){
+ switch(id){
+ #ifdef ER_SHORE
+ case 6: case 95: case 94: case 99: {
   if((id==6||id==95)&&uSwell.w>.0&&max(abs(vWorld.x-uSwell.x),abs(vWorld.z-uSwell.y))<214.)discard;
   float strand=uv.x*uv.y;
   if(id!=94||strand<10.){
@@ -430,64 +344,9 @@ void main(){
    rgb+=vec3(.546,.617,.612)*(.24+uDay*.73)*foam*shore*smoothstep(.296,.709,grit.g);
    rgb=mix(ocean,rgb,smoothstep(.12,max(1.4,edge+1.173)+.447*grit.r,m));
   }
- #endif
- }else if(id>=9&&id<=12){
-  vec3 echo=env(r);
-  float carAO=.53+.47*up;
-  if(id==9){
-   if(c.g>.995&&c.b>.995&&c.r<.005)c=uPaint;
-   if(dist<24.&&r.y>.035)echo=mix(echo,cloudView(r),smoothstep(.035,.41,r.y)*.77);
-   rgb=c*(.38+.64*light+.51*max(sun,0.)*uDay)*carAO;
-   rgb=mix(rgb,echo,.17+.49*fres)+pow(shine,430.)*uLight*1.6;
-   rgb+=pow(1.-abs(dot(normalize(n),normalize(vec3(.31,.68,.59)))),7.)*vec3(.025,.065,.083);
-   rgb+=vec3(1.,.78,.56)*pow(1.-abs(n.y-.48),16.)*.123;
-  }else if(id==10)rgb=mix(c*.48,echo,.68)+spec*.9;
-  else if(id==11)rgb=mix(vec3(.019,.045,.068),echo,.29+.53*fres)+spec*.63;
-  else rgb*=.57+.46*up;
- }else if(id==13||id==14||id==15||id==16||id==17||id==18||id==27||id==28||id==33||id==37){
-  float glow=id==13?1.56:id==14?.45+1.74*night+.85*uDusk:id==15?1.46:id==16?.88+1.32*night:
-  id==27?1.4+2.4*uBrake:id==28?1.15+.32*sin(uTime*4.):id==33?.8+.47*night:id==37?.53+1.05*night:
-  .26+2.84*step(0.,sin(uTime*17.)*(id==17?1.:-1.));
-  rgb=c*glow;
- #ifndef ER_PROP
- }else if(id==19||id==20||id==21||id==30){
-  vec3 tex=id==19?texture2D(uAds,vec2(uv.x,(6.+4.*uv.y)*.1)).rgb:texture2D(uSigns,uv).rgb;
-  rgb=tex*(id==30?.77+.25*uDay:id==21?.6+.37*uDay:1.02+.16*night);
- }else if(id==55){
-  vec2 f=fract(uv*13.5)-.5;
-  float dots=1.-smoothstep(.19,.34,length(f));
-  float clear=1.-smoothstep(7.,19.,dist);
-  rgb=(rgb+lamps)*(.96+(.26-.83*f.y)*dots*clear-.14*step(.97,fract(uv.x*3.6)));
- }else if(id==50){
-  float joint=abs(fract(uv.y*.93)-.5);
-  float hue=.69+.19*hash(floor(vWorld.xz))+.43*texture2D(uPaving,vWorld.xz*.273).g;
-  rgb=rgb*hue*(.69+.31*smoothstep(.012,.031,joint))+lamps;
- }else if(id==51){
-  vec2 p=uv-.5;
-  float d=length(p);
-  float rough=texture2D(uPaving,vWorld.xz*.27).g;
-  float metal=.31+.54*rough;
-  if(c.r>.8){
-   if(d>.49)discard;
-   float rings=smoothstep(.24,.39,fract(d*29.));
-   vec2 t=fract(vec2(p.x+p.y,p.y-p.x)*10.);
-   float ridges=step(.55,max(t.x,t.y));
-   float zone=smoothstep(.34,.38,d);
-   metal*=mix(.64+.46*ridges,.74+.51*rings,zone);
-   if(abs(d-.423)<.009||abs(d-.161)<.013)metal*=.31;
-   if(abs(abs(p.x)-.286)<.034&&abs(p.y)<.025)metal=.04;
-  }else if(abs(p.x)<.39&&abs(p.y)<.447){
-   float grid=step(.43,fract(uv.y*14.))*step(.047,abs(p.x));
-   metal*=.15+.71*grid;
-  }
-  rgb=(light+vec3(.059,.067,.09))*metal*(c.r>.8?.57:.52)+lamps*.55+spec*.28;
- }else if(id==52){
-  vec2 coords=abs(n.y)>.945?vWorld.xz:uv;
-  vec2 stone=fract(coords*vec2(.72,.38));
-  float grout=step(.018,min(stone.x,stone.y));
-  float grain=texture2D(uPaving,coords*.18).g;
-  rgb*=mix(.59,.82+grain*.52,grout);rgb+=lamps*.58;
- }else if(id==59){
+  break;
+ }
+ case 59: {
   vec2 at=vWorld.xz;
   float rings=length(nearCar.xz);
   float pulse=sin(14.*rings-6.37*uTime)*.5+.5;
@@ -562,28 +421,37 @@ void main(){
     rgb=mix(rgb,vec3(.78,.996,1.)*(.83+.17*uDay),bubbles);
    }
   }
- #endif
- }else if(id==60){
-  vec2 at=vWorld.xz*vec2(.36,4.95);
-  at.x+=floor(at.y)*.371;
-  vec2 f=fract(at);
-  float groove=1.-smoothstep(.003,.011,min(f.x,.084*f.y));
-  float vein=texture2D(uNoise,at*vec2(.085,.21)).g;
-  float shade=.775+.243*hash(floor(at))+.28*vein-.42*groove;
-  rgb*=mix(shade,.946,smoothstep(15.,50.,dist));
-  rgb+=skyColor(r)*fres*(.076+.182*uWet)+lamps*.23;
- #ifndef ER_PROP
- }else if(id==61){
-  vec2 f=vec2(vWorld.x+vWorld.z,vWorld.y);
-  vec3 moss=texture2D(uNoise,f*vec2(.085,.037)).rgb;
-  float detail=texture2D(uNoise,f*vec2(.73,.41)).b;
-  rgb=mix(c,vec3(.48,.67,.127),smoothstep(.32,.74,moss.g))*light*(.53+detail);
-  rgb+=vec3(.53,.076,.278)*smoothstep(.755,.845,moss.b)*detail;
- }else if(id==62){
-  float band=fract(.035*h-.154*uTime+dot(vWorld.xz,vec2(.011,.002)));
-  float pulse=smoothstep(.63,.94,band)*(1.-smoothstep(.94,1.,band));
-  rgb=mix(c*vec3(.526,.51,.57),mix(c,vec3(.99,.79,.41),pulse)*(.99+.85*pulse),.27+night*.73);
- }else if(id==63){
+  break;
+ }
+ case 96: {
+  vec2 q=vWorld.xz;
+  vec3 broad=texture2D(uNoise,q*.00718).rbg;
+  vec2 skew=q+18.*broad.gb;
+  vec3 macro=mix(texture2D(uNoise,skew*.042).rgb,texture2D(uNoise,mat2(.035,.025,-.025,.035)*q).rgb,.443);
+  vec2 grain=texture2D(uNoise,q*vec2(.361,.617)).rg;
+  float rough=texture2D(uPaving,q*.33).r;
+  float grassTone=smoothstep(.427,.736,.2*grain.r+.42*macro.g+.38*broad.r);
+  vec3 ground=mix(c*vec3(.641,.831,.941),c*vec3(1.24,1.11,.86),grassTone);
+  float cliff=(1.-smoothstep(.458,.882,n.y+.41*(macro.b-.52)))*smoothstep(1.,4.,h);
+  vec3 granite=mix(vec3(.252,.311,.255),vec3(.687,.647,.61),smoothstep(.289,.722,broad.b*.571+macro.r*.429));
+  float cracks=texture2D(uPaving,q*vec2(.047,.154)+h*vec2(.054,.018)).b-.48;
+  ground=mix(ground,granite*(.945+cracks*.642),cliff*.91);
+  rgb=ground*(.057+.834*light+.104*lamps)*(.609+.271*macro.g+.3*grain.g+.33*rough)*(1.-ao*.66);
+  break;
+ }
+ case 93: {
+  vec2 q=vWorld.xz;
+  vec3 grains=texture2D(uNoise,q*1.415).rgb;
+  float wet=texture2D(uNoise,q*.099).g;
+  float drift=sin(q.y*22.051+q.x*4.131+7.984*wet);
+  float material=.885+.36*(grains.b-.489)+.19*(grains.r-.53)+.27*(wet-.433);
+  material+=.066*drift*(1.-smoothstep(7.,24.,dist));
+  float dryness=1.-.29*uWet*(.67+wet);
+  rgb=c*(.13+.763*light+.053*lamps)*material*dryness*(1.-.41*ao);
+  break;
+ }
+ #elif defined(ER_DETAIL)
+ case 63: {
   vec4 ornament=texture2D(uFestival,vec2(uv.x,(2.+uv.y)/3.));
   if(ornament.a<.41)discard;
   float powered=step(.5,uv.y);
@@ -593,36 +461,9 @@ void main(){
   vec3 lit=ornament.rgb*(1.04+night*.34+.42*lamp);
   lit+=vec3(.45,.26,.09)*smoothstep(.57,.88,ornament.g)*night*(1.+lamp);
   rgb=mix(base,lit,powered)*c;
- }else if(id==64){
-  vec2 f=abs(fract(uv*vec2(5.,12.))-.5);
-  float g=f.x+f.y;
-  float border=abs(uv.y-.5);
-  float gilt=step(.381,g)*step(g,.46)+step(g,.154);
-  gilt=max(gilt,step(.409,border)*step(.36,fract(uv.y*35.)));
-  vec3 gold=vec3(.991,.763,.347);
-  float fold=.941+.088*cos(uv.x*48.)+.133*sin(uv.x*17.);
-  rgb=mix(c,gold,.72*gilt*(1.-smoothstep(13.,29.,dist)))*fold*(.365+light*.84+lamps*.54);
-  rgb+=gold*(.073*pow(1.+sin(uv.x*21.),2.)+gilt*fres*.16);
- }else if(id==65){
-  vec4 tile=texture2D(uFestival,vec2(uv.x,(1.+uv.y)/3.));
-  if(tile.a<.36)discard;
-  vec3 gilt=vec3(.92,.49,.078)*smoothstep(.75,.98,tile.r)*smoothstep(.48,.77,tile.g);
-  rgb=tile.rgb*c*(.507+.84*light+.35*lamps+night*.284);
-  rgb+=gilt*(.11+fres*.31+spec);
- }else if(id==58){
-  vec2 p=uv;
-  float head=1.-smoothstep(.091,.106,length((p-vec2(.612,.48))*vec2(1.26,1.)));
-  float shoulders=(1.-smoothstep(.17,.205,length((p-vec2(.602,.207))*vec2(1.,.47))))*step(p.y,.379);
-  float seat=(1.-smoothstep(.096,.124,abs(p.x-.747)))*step(p.y,.418);
-  float frame=step(.039,abs(p.x-.077))*step(.023,abs(p.x-.913))*step(p.y,.912);
-  vec3 inside=mix(vec3(.05,.12,.16),vec3(.53,.63,.61),smoothstep(.065,.88,p.y));
-  inside*=.36+.64*night;
-  inside*=1.-.815*max(seat,max(shoulders,head));
-  inside+=vec3(1.,.87,.61)*step(.809,p.y)*(.25+.77*night);
-  vec3 reflection=skyColor(normalize(r+vec3(0.,.129,0.)));
-  rgb=mix(vec3(.044,.083,.104),inside*.6+reflection*(.142+.517*fres)+lamps*.264,frame);
-  rgb+=uLight*spec*.49;
- }else if(id==66){
+  break;
+ }
+ case 66: {
   vec2 q=vWorld.xz*vec2(1.183,2.42);
   q.x+=.5*mod(floor(q.y),2.);
   vec2 edge=min(fract(q),1.-fract(q))/max(fwidth(q),.003);
@@ -633,7 +474,9 @@ void main(){
   rgb=mix(rgb,env(r),min(.32,.06+fres*.28)*uWet);
   rgb+=uLight*pow(shine,38.)*.35*uWet;
   rgb*=1.-ao*.78;
- }else if(id==67||id==68){
+  break;
+ }
+ case 67: case 68: {
   vec2 q=vec2(vWorld.x*.68+vWorld.z*.49,h);
   float grain=texture2D(uNoise,q*.17).g;
   float line=abs(sin(52.*q.y+grain*4.))*.052;
@@ -643,18 +486,9 @@ void main(){
   rgb=c*(fill+line+grain*.071);
   rgb=mix(rgb,env(r),(id==67?.128:.042)+.33*fres);
   rgb+=uLight*(.074+.93*spec)*(.26+fres)+vec3(.096,.11,.125)*pow(1.-abs(dot(n,normalize(vec3(.42,.57,.33)))),7.);
- }else if(id==72){
-  vec2 tread=uv;
-  float across=abs(tread.y-.5);
-  float blocks=fract(tread.x*47.+across*1.65);
-  float grooves=smoothstep(.063,.019,abs(across-.18))+smoothstep(.027,.009,abs(across));
-  float cuts=smoothstep(.37,.497,abs(blocks-.5))*(1.-smoothstep(.014,.046,fwidth(tread.x)));
-  vec3 response=vec3(.54)+light*.62+street*.43;
-  rgb=c*response*(1.-.42*grooves-.36*cuts)+.028*env(r)*(.63+.942*uWet)+.046*fres;
- }else if(id==73){
-  rgb=c*(.61+light*.48)+env(r)*(.22+.51*fres)+spec*1.39;
-  rgb+=vec3(.171,.121,.103)*pow(max(0.,1.-abs(n.y-.432)),12.);
- }else if(id==74){
+  break;
+ }
+ case 74: {
   // The central turntable, enamel safety marks and inset LEDs all share
   // one continuous wet floor. Work in the local coordinates of the pit.
   vec2 q=vWorld.xz-vec2(0.,-1520.);
@@ -682,35 +516,9 @@ void main(){
   rgb=mix(epoxy+lamps*.29,reflection*(.8+grain*.24),.381+.308*fres+.114*disc+.043*rough.g);
   rgb*=1.-contact*.776;
   rgb+=uUnderglow*exp(-occl*2.49)*(.78+.276*rough.g)*(1.-.5*contact);
- }else if(id==75){
-  vec3 q=vWorld-vec3(0.,0.,-1520.);
-  float grain=texture2D(uNoise,vec2(q.x+q.z,q.y)*.329).g;
-  float topLight=exp(-abs(q.y-4.74))+.52*exp(-abs(q.y-.48));
-  vec3 rim=vec3(.016,.323,.343)*smoothstep(-3.,8.,q.x)+vec3(.643,.123,.012)*smoothstep(-1.,-9.,q.x);
-  vec3 studio=vec3(.372,.436,.47)*(.88+up*.56)+vec3(.346,.494,.549)*topLight+rim*(.34+topLight);
-  float strip=pow(max(0.,1.-abs(abs(r.y)-.467)),21.);
-  rgb=c*(studio+grain*.138)+(.039+.121*fres+strip*.139)*(studio+rim);
-  rgb*=.612+.388*smoothstep(.04,.83,h);
- #endif
- }else if(id==69||id==70||id==71){
-  // Diffuse ceiling panels and long fluorescent highlights in covered stations.
-  vec3 base=.38*amb+.38*direct+vec3(.46,.469,.469)*(.84+.164*up);
-  float bar=pow(max(0.,1.-abs(r.z-.36)*3.),9.)+pow(max(0.,1.-abs(r.z+.36)*3.),9.);
-  if(id==69){
-   vec2 grid=vWorld.xz*1.33;
-   vec2 joint=abs(fract(grid+.5)-.5);
-   float seam=1.-smoothstep(.004,.01+max(.001,fwidth(grid.x)+fwidth(grid.y))*.43,min(joint.x,joint.y));
-   float mottled=texture2D(uPaving,vWorld.xz*.278).g;
-   rgb=c*base*(.99+.063*hash(floor(grid+.5))+.095*(mottled-.5)-.34*seam);
-   rgb+=env(r)*(.049+.133*fres)+.072*bar;
-  }else if(id==70)rgb=c*base+.128*c*bar+.08*fres+.061*env(r);
-  else rgb=mix(c*base,env(r),.256+.23*fres)+.315*bar+.49*spec;
- #ifndef ER_PROP
- }else if(id==56||id==57){
-  vec4 sign=texture2D(uWay,uv);
-  if(sign.a<.36)discard;
-  rgb=sign.rgb*c*(id==57?vec3(1.03+.28*night):.27+.83*light+.32*lamps);
- }else if(id==53){
+  break;
+ }
+ case 53: {
   float idx=floor(c.r*255.+.5);
   float time=uTime*.096+idx*.317;
   float tile=mod(idx+floor(time),6.);
@@ -722,79 +530,9 @@ void main(){
   float scan=.88+.129*cos(uv.y*490.)*(1.-smoothstep(21.,79.,dist));
   rgb*=scan*(1.07+.38*night);
   rgb+=vec3(.082,.053,.034)*sweep;
- }else if(id==49||id==54){
-  vec4 decal=texture2D(uPrint,uv);
-  if(decal.a<.31)discard;
-  rgb=decal.rgb*c*(id==54?vec3(1.1+.32*night):.34+.74*light+.19*lamps);
- }else if(id==48){
-  float grain=texture2D(uNoise,vec2(dot(vWorld.xz,vec2(.23)),vWorld.y*.11)).r;
-  float panel=fract(uv.x*3.41);
-  float fade=1.-smoothstep(55.,147.,dist);
-  float relief=smoothstep(.22,.33,panel)-smoothstep(.74,.87,panel);
-  float lip=smoothstep(.73,.81,panel)-smoothstep(.81,.895,panel);
-  float edge=min(uv.y,2.86-uv.y);
-  float shadow=smoothstep(.027,.23,edge)*.34+.66;
-  if(abs(n.y)>.7)shadow=1.;
-  rgb=(c*(light+.084)+lamps*.48)*shadow*(.7+.33*grain);
-  rgb*=mix(1.,.73+.48*relief+.58*lip,fade);
-  rgb+=vec3(.14,.12,.08)*lip*(.39+fres)*fade;
-  if(abs(n.z)>.8){
-   float cut=abs(uv.x-1.435);
-   rgb*=.45+.55*smoothstep(.013,.035,cut);
-   if(edge<.067||cut>1.358)rgb+=vec3(.095);
-  }
-  rgb+=uWet*.092*fres+spec*.3;
- }else if(id==47){
-  rgb=texture2D(uFood,vec2(uv.x,uv.y*.5+.5)).rgb*(.9+.19*night);
- }else if(id==46){
-  rgb=texture2D(uMurals,uv).rgb*(.34+light*.55+lamps*.36);
- }else if(id==40){
-  float tile=floor(c.r*255.+.5);
-  vec2 cell=vec2(mod(tile,2.),3.-floor(mod(tile,8.)*.5));
-  vec2 parallax=vec2(dot(v,vec3(n.z,0.,-n.x)),v.y);
-  vec2 inner=uv*vec2(.83,.91)+vec2(.085,.045)-parallax*vec2(.083,.043);
-  vec2 atlas=(cell+clamp(inner,.015,.985))/vec2(2.,4.);
-  vec3 room=tile<8.?texture2D(uInside,atlas).rgb:texture2D(uGalleria,vec2(atlas.x,atlas.y*.5+(tile<16.?.5:0.))).rgb;
-  vec2 edge=abs(uv-.5)*2.;
-  room*=1.-.32*smoothstep(.84,1.,max(edge.x,edge.y));
-  rgb=mix(room*(.84+.22*night),env(r),.044+.61*fres)+lamps*.28;
-  rgb+=vec3(.04,.055,.06)*step(.92,fract(uv.x*3.1+uv.y*.43));
- }else if(id==41){
-  float stripe=step(.55,fract(uv.x*1.46));
-  rgb=mix(c,vec3(.98,.91,.74),stripe)*(.2+.64*light);
-  rgb*=.89+.11*cos(uv.x*18.35);
- }else if(id==42){
-  vec2 tc=vWorld.xz*2.;
-  vec2 pattern=abs(fract(tc)-.5);
-  float edge=max(pattern.x,pattern.y);
-  float diamonds=1.-smoothstep(.29,.34,pattern.x+pattern.y);
-  vec3 enamel=mix(vec3(.92,.8,.63),c,diamonds+.4*step(.42,edge));
-  enamel*=mix(.88,1.,hash(floor(tc)));
-  enamel=mix(enamel,c*.92,.39*smoothstep(18.,45.,dist));
-  vec3 ref=mirrored(skyColor(r),vec2(0.));
-  rgb=mix(enamel*(light*.74+vec3(.21,.17,.12)),ref,.14+.25*uWet*fres)+.26*lamps;
- }else if(id==43){
-  float slats=fract(uv.y*7.3);
-  float detail=mix(.52,1.,smoothstep(.015,.83,slats));
-  rgb=c*(light+.09)*mix(detail,.79,smoothstep(40.,94.,dist));
- }else if(id==44||id==45){
-  vec2 tc=uv*(id==45?vec2(4.,2.7):vec2(2.4,4.8));
-  tc.x+=mod(floor(tc.y),2.)*.5;
-  vec2 f=fract(tc);
-  float shade=id==45?.79+.2*sin(f.x*6.28):.94;
-  float tile=step(.055,f.x)*step(.07,f.y);
-  shade*=.78+.27*hash(floor(tc));
-  rgb=mix((id==45?rgb*.54:light*.69),rgb*shade,tile);
-  rgb=mix(rgb,c*light*.88,smoothstep(57.,145.,dist));
- }else if(id==23||id==39){
-  if(id==39){
-   float x=abs(uv.x-.5)*2.,t=uv.y;
-   float teeth=fract(29.*(t-x*.096)+.16*sin(87.*t));
-   if(x>.105&&teeth<x*.32&&dist<125.)discard;
-   c*=.72+.28*teeth+.14*(1.-x);
-  }
-  rgb=(amb*1.13+direct*1.15+vec3(.065,.084,.038))*c*(.69+.31*up);
- }else if(id==78){
+  break;
+ }
+ case 78: {
   vec2 q=uv*vec2(68.,32.);
   float join=1.-smoothstep(.009,.041,min(fract(q.x),fract(q.y)));
   float sheet=1.-smoothstep(.21,1.2,max(fwidth(q.x),fwidth(q.y)));
@@ -806,25 +544,9 @@ void main(){
   rgb=c*(light*.49+fill*(.46+.2*night)+mix(vec3(.31,.185,.108),reflected,rim)*.716);
   rgb+=vec3(1.,.8,.36)*pow(shine,28.)*.88*uDay+uLight*spec*2.1;
   rgb*=1.-sheet*edge;
- }else if(id==80||id==81||id==82||id==79){
-  vec3 tex=texture2D(uGelam,vec2(uv.x*.5,uv.y)).rgb;
-  if(id==80){
-   float lit=smoothstep(.23,.82,length(tex)*.702);
-   rgb=tex*(.689+light*.389+night*.13+c.r*.141*lit);
-   rgb+=skyColor(r)*(.034+.19*fres)+.36*lamps;
-   rgb+=vec3(.101,.038,.006)*lit*lit*night;
-  }else if(id==79){
-   vec2 f=vec2(h,(vWorld.x+vWorld.z)*9.);
-   float raised=.78+.19*sin(f.y)+.091*sin(f.y*2.13+f.x);
-   rgb=c*tex*(light+.293+lamps*.39)*raised;
-  }else if(id==82){
-   float lit=smoothstep(.521,.811,max(tex.r,tex.g));
-   rgb=tex*(.394+light*.54+lamps*.41+vec3(.281,.281,.211)*night+lit*c.r*(.337+.267*night));
-  }else{
-   rgb=c*tex*(light+.179+lamps*.47);
-   rgb*=.787+.213*smoothstep(.13,.88,h);
-  }
- }else if(id==100){
+  break;
+ }
+ case 100: {
   // A floral tile index lives in the red byte. Use derivatives from the
   // unwrapped coordinate so filtering doesn't dissolve every little joint.
   float key=floor(c.r*255.+.5);
@@ -841,7 +563,9 @@ void main(){
   vec3 glaze=env(r)*(.041+.135*fres)+vec3(.497,.476,.413)*spec*uDay;
   rgb=tile*(.825*light+.241+lamps*.583)+glaze*(1.-seam);
   rgb*=1.-.54*ao;
- }else if(id==101){
+  break;
+ }
+ case 101: {
   // A few centimetres of recess behind plate glass. Keep the view within
   // this room even when seen from the end of the five-foot way.
   float key=floor(c.r*255.+.5);
@@ -855,7 +579,9 @@ void main(){
   vec3 lamp=vec3(.198,.107,.017)*night*lit*room.r;
   vec3 glass=env(r)*(.021+.176*fres)+spec*uDay*.13;
   rgb=room*(.46+light*.328+.31*lit+.142*night*lit)*windowAO+glass+lamp+.179*lamps;
- }else if(id==102){
+  break;
+ }
+ case 102: {
   vec2 q=uv;
   float louvre=fract(q.y);
   float amount=1.-smoothstep(.13,.891,fwidth(q.y));
@@ -865,7 +591,9 @@ void main(){
   float varnish=mix(.812,slat-.418*step(.96,louvre),amount);
   rgb=c*(light+.134+.392*lamps)*varnish*(.917+.16*stripe);
   rgb+=.063*edge*amount*env(r);
- }else if(id==103){
+  break;
+ }
+ case 103: {
   // Cast balusters. The lozenges remain hollow when viewed at a slant.
   vec2 gap=abs(fract(uv)-.5);
   float a=abs(gap.x-.4);
@@ -874,7 +602,9 @@ void main(){
   float bar=min(a,min(b,d));
   if(bar>.031+min(.043,.56*fwidth(bar)))discard;
   rgb=c*(light+.179+.65*lamps)*(.716+.31*smoothstep(.031,0.,bar))+env(r)*.129;
- }else if(id==104){
+  break;
+ }
+ case 104: {
   vec2 face=vec2(uv.x*2.-1.,uv.y);
   float radius=length(face);
   if(radius>1.)discard;
@@ -883,12 +613,16 @@ void main(){
   vec3 lead=vec3(.12,.077,.044)*light+.107*env(r);
   vec3 pane=c*(light*.546+.34+night*.48)+.115*env(r);
   rgb=mix(pane,lead,rib);
- }else if(id==107){
+  break;
+ }
+ case 107: {
   vec3 art=texture2D(uAds,vec2(uv.x,.3*uv.y)).rgb;
   float fold=sin(uv.x*107.)*.023+cos(uv.x*41.)*.033;
   float rim=.086*sin(uv.x*3.14159);
   rgb=art*(.875+rim+fold+.061*light+.047*lamps);
- }else if(id==106){
+  break;
+ }
+ case 106: {
   // A warm paper diffuser with close bamboo ribs and a dark brass crown.
   float core=.48+.52*sqrt(max(0.,1.-n.y*n.y));
   float sliver=abs(sin(13.*atan(n.x,n.z)));
@@ -898,27 +632,9 @@ void main(){
   float brightness=core*(.291+.596*uDusk+.814*night)+.21;
   rgb=c*(.471*light+brightness)*(1.-rib*fade)*tint;
   rgb+=vec3(.096,.056,.008)*core*night;
- }else if(id==105){
-  vec2 q=vec2(vWorld.x+vWorld.z,h);
-  vec3 patina=texture2D(uNoise,q*vec2(.41,.214)).rgb;
-  float grit=texture2D(uNoise,q*1.85).g;
-  float wear=.79+patina.r*.172+grit*.214;
-  float wash=1.-.115*smoothstep(.55,.8,patina.g)*smoothstep(2.4,.23,h);
-  rgb=c*(.841*light+vec3(.201,.189,.174)+lamps*.64)*wear*wash;
-  rgb*=1.-.415*ao*(1.-smoothstep(.17,1.6,h));
- }else if(id==83){
-  vec2 tile=vWorld.xz*vec2(2.48,4.96);
-  tile.x+=.5*mod(floor(tile.y),2.);
-  vec2 f=abs(fract(tile)-.5);
-  float joint=smoothstep(.43,.498,max(f.x,.99*f.y));
-  float wear=texture2D(uNoise,vWorld.xz*.137).r;
-  float paver=.82+.217*hash(floor(tile))+.173*wear-.42*joint;
-  rgb=(c*light+lamps*.41)*mix(paver,.941,smoothstep(11.,43.,dist));
-  vec3 sheen=mirrored(skyColor(r),vec2(wear-.5,.73*wear-.303)*.009);
-  float wet=uWet*(.465+.535*smoothstep(.14,.624,wear));
-  rgb=mix(rgb,sheen,.036+wet*(.253+.487*fres));
-  rgb*=1.-.59*ao;
- }else if(id==85||id==86){
+  break;
+ }
+ case 85: case 86: {
   vec2 tc=vec2(vWorld.x+vWorld.z,h);
   float weld=line(fract(tc.x*.124-.08*floor(h))-.5,.0016);
   float run=texture2D(uNoise,tc*vec2(.149,.019)).b;
@@ -943,7 +659,9 @@ void main(){
    rgb=mix(rgb,rim,1.-smoothstep(.294-edge,.294+edge,rad));
    rgb=mix(rgb,suite+.24*view,1.-smoothstep(.254-edge,.254+edge,rad));
   }
- }else if(id==87){
+  break;
+ }
+ case 87: {
   vec2 d=vWorld.xz-vec2(-175.,947.);
   vec2 u=vec2(d.x+d.y,d.y-d.x)*.39;
   vec2 q=abs(fract(u)-.5);
@@ -957,7 +675,9 @@ void main(){
   float pool=1.-smoothstep(.13,.63,length(fract(d*vec2(.135,.159))-.5));
   vec3 glow=vec3(.24,.13,.032)*glint+vec3(.17,.11,.035)*pool;
   rgb=base*(light*.74+vec3(.424,.361,.304))+glow+.06*env(r)+fres*vec3(.269,.196,.118);
- }else if(id==88){
+  break;
+ }
+ case 88: {
   vec2 u=(vWorld.xz-vec2(-175.,947.))*1.17;
   vec2 tile=floor(u)+.5;
   float a=length(tile)*.66-uTime*1.85;
@@ -966,106 +686,118 @@ void main(){
   float cut=smoothstep(.448,.504,max(f.x,f.y));
   vec3 band=mix(vec3(.937,.132,.216),vec3(.023,.698,1.),.5+.5*sin(a*.51+tile.x*.18));
   rgb=(.18+.67*value)*band*(1.-cut*.73)+vec3(.081,.063,.115)+env(r)*(.048+.26*fres);
- }else if(id==89){
-  float ref=dot(env(r),vec3(.36,.49,.15));
-  float stripe=.57+.37*cos(13.*r.y+3.*r.x)+.076*sin(73.*r.y);
-  float gilt=.72*ref+.55*stripe+.284+.32*fres+night*.18;
-  rgb=c*(gilt+light*.242)+vec3(1.,.811,.419)*(.16*pow(stripe,7.)+2.37*spec);
- }else if(id==96){
-  vec2 q=vWorld.xz;
-  vec3 broad=texture2D(uNoise,q*.00718).rbg;
-  vec2 skew=q+18.*broad.gb;
-  vec3 macro=mix(texture2D(uNoise,skew*.042).rgb,texture2D(uNoise,mat2(.035,.025,-.025,.035)*q).rgb,.443);
-  vec2 grain=texture2D(uNoise,q*vec2(.361,.617)).rg;
-  float rough=texture2D(uPaving,q*.33).r;
-  float grassTone=smoothstep(.427,.736,.2*grain.r+.42*macro.g+.38*broad.r);
-  vec3 ground=mix(c*vec3(.641,.831,.941),c*vec3(1.24,1.11,.86),grassTone);
-  float cliff=(1.-smoothstep(.458,.882,n.y+.41*(macro.b-.52)))*smoothstep(1.,4.,h);
-  vec3 granite=mix(vec3(.252,.311,.255),vec3(.687,.647,.61),smoothstep(.289,.722,broad.b*.571+macro.r*.429));
-  float cracks=texture2D(uPaving,q*vec2(.047,.154)+h*vec2(.054,.018)).b-.48;
-  ground=mix(ground,granite*(.945+cracks*.642),cliff*.91);
-  rgb=ground*(.057+.834*light+.104*lamps)*(.609+.271*macro.g+.3*grain.g+.33*rough)*(1.-ao*.66);
- }else if(id==93){
-  vec2 q=vWorld.xz;
-  vec3 grains=texture2D(uNoise,q*1.415).rgb;
-  float wet=texture2D(uNoise,q*.099).g;
-  float drift=sin(q.y*22.051+q.x*4.131+7.984*wet);
-  float material=.885+.36*(grains.b-.489)+.19*(grains.r-.53)+.27*(wet-.433);
-  material+=.066*drift*(1.-smoothstep(7.,24.,dist));
-  float dryness=1.-.29*uWet*(.67+wet);
-  rgb=c*(.13+.763*light+.053*lamps)*material*dryness*(1.-.41*ao);
- }else if(id==92){
-  // Glazed tiles with matte grout. Fade the joint at grazing angles.
-  vec3 normal=abs(n);
-  vec2 q=(normal.y>max(normal.x,normal.z)?vWorld.xz:normal.x>normal.z?vWorld.zy:vWorld.xy)*11.75;
-  vec2 f=abs(fract(q)-.5);
-  float grain=hash(floor(q));
-  float amount=1.-smoothstep(.09,.84,max(fwidth(q.x),fwidth(q.y)));
-  float grout=smoothstep(.441,.492,max(f.x,f.y));
-  vec3 tile=c*(.92+grain*.154);
-  tile=mix(mix(c,vec3(.599,.481,.371),.054),mix(tile,vec3(.685,.623,.481),grout),amount);
-  rgb=tile*(.798*light+vec3(.27,.213,.183))+(env(r)*(.039+.13*fres)+spec*.28*uDay)*(1.-grout*amount);
- }else if(id==91){
-  vec2 q=vWorld.xz+vec2(.82,.59)*vWorld.y;
-  vec3 grit=texture2D(uNoise,q*.862).rgb;
-  float crust=texture2D(uNoise,q*.143+grit.bb*.011).g;
-  float growth=smoothstep(.543,.773,crust*.76+grit.g*.24);
-  float band=1.-smoothstep(-1.711,-1.41,h);
-  vec3 stone=c*(.81+(grit.b-.5)*.38+crust*.44);
-  stone=mix(stone,vec3(.277,.318,.129)*(grit.g+.4),growth*.84);
-  rgb=stone*(light*.808+.137)*(1.-.36*band);
-  rgb+=env(r)*(.024+.083*band+.085*fres)+vec3(.175,.153,.124)*spec;
- }else if(id==90){
-  float edge=.5+.5*cos((vWorld.x+vWorld.z)*51.);
-  float groove=mix(.62+.38*edge,.85,smoothstep(7.,33.,dist));
-  float rail=mod(h-.34,6.);
-  float bounce=1.-smoothstep(.13,1.75,min(rail,6.-rail));
-  rgb=c*(.68*light+vec3(.397,.266,.231)+bounce*vec3(.85,.42,.19))*groove;
-  rgb+=env(r)*(.048+.181*fres);
- }else if(id==84){
-  vec2 q=vec2(vWorld.x+vWorld.z,h)*2.95;
-  vec2 f=fract(q)-.5;
-  float lattice=min(abs(f.x)+abs(f.y),max(abs(f.x),abs(f.y))*1.4);
-  float cut=smoothstep(.41,.471,lattice)*(1.-smoothstep(.556,.657,lattice));
-  cut=mix(cut,.51,smoothstep(.11,.74,max(fwidth(q.x),fwidth(q.y))));
-  rgb=mix(vec3(.131,.117,.062)+vec3(.981,.645,.241)*night,c*(light+.18),cut);
- }else if(id==77){
-  vec3 casement=texture2D(uFestival,vec2(uv.x,uv.y/3.)).rgb;
-  vec2 pane=fract(uv*vec2(3.,2.));
-  float inner=(1.-smoothstep(.131,.259,abs(pane.x-.5)))*smoothstep(.04,.25,pane.y)*(1.-smoothstep(.69,.953,pane.y));
-  float warm=smoothstep(.039,.385,casement.g-.433*casement.b)*smoothstep(.032,.413,casement.r-.701*casement.b);
-  float glass=1.-step(.5,uv.y)*step(.34,uv.x)*step(uv.x,.66);
-  float lightOn=step(.642,c.r+.129*night+.09*uDusk);
-  float open=lightOn*glass*inner*(.83*night+.283*uDusk)*(.51+.58*c.g);
-  rgb=casement*(.081+.88*light+lamps*.36);
-  rgb+=vec3(.202,.118,.059)*casement*(night+.558*uDusk)*(c.g+.041);
-  rgb+=vec3(.931,.513,.109)*warm*open;
-  rgb+=skyColor(r)*(.006+inner*.043)*(.23+.737*fres);
- }else if(id==76){
-  float ph=mod(uTime+floor(uv.x)*.001,22.);
-  bool walk=ph<11.;
-  float glyph=walk?13.+floor(mod(ph*4.5,3.)):12.;
-  float left=walk?ceil(11.-ph):0.;
-  bool timer=uv.y<.5;
-  vec2 cell=vec2(timer?left:glyph,0.);
-  vec2 tile=vec2(fract(uv.x),fract(uv.y*2.))*.936+.032;
-  vec3 diode=texture2D(uWay,(cell+tile)/vec2(16.,32.)).rgb;
-  float dim=timer&&!walk?.012:!timer&&walk&&ph>7.?step(.22,fract(ph*1.69))*.81+.19:1.;
-  rgb=diode*(1.31+.51*night)*dim;
- }else if(id==25||id==26){
-  float ph=mod(uTime+floor(uv.x)*.001,22.);
-  if(id==26)ph=mod(ph+11.,22.);
-  float which=ph<9.?0.:ph<11.?1.:2.;
-  vec2 local=fract(uv)*2.-1.;
-  float rr=dot(local,local);
-  float on=1.-step(.4,abs(which-floor(uv.y)));
-  float lens=1.-smoothstep(.73,1.03,rr);
-  float gridFilter=1.-.14*(1.-smoothstep(4.,15.,dist))*sin(local.x*49.)*cos(local.y*47.);
-  rgb=mix(vec3(.016,.022,.033),c*(.127+on*(1.35+.86*night+.48*max(0.,1.-rr)))*gridFilter,lens);
-  rgb+=vec3(.085,.127,.148)*lens*(1.-on)*max(0.,local.y);
- #endif
- }else if(id==29)rgb=c;
- else if(id==31||id==32||id==34){
+  break;
+ }
+ #else
+ case 5: case 7: case 8: case 22: {
+  vec2 p=vWorld.xz;
+  vec3 noise=texture2D(uNoise,p*.051).rgb;
+  float fine=texture2D(uNoise,p*.144).r;
+  vec3 extra=vec3(0.);
+  #ifndef ER_PROP
+  if(id==5||id==22){
+   float stone=texture2D(uPaving,p*.166).g;
+   float close=1.-smoothstep(11.,80.,dist);
+   float grain=(stone-.285)*close;
+   float puddle=smoothstep(.56-uWet*.21,.74-uWet*.27,noise.g+.11*noise.b-.28*grain);
+   float asphalt=.785+noise.r*.13+fine*.097+noise.b*.14+grain*.96;
+   float rut=0.;
+   if(id==5){
+    float lane=abs(uv.x-10.);
+    float wear=abs(fract((lane+.1*(noise.g-.5))*.208333)-.524)*4.8;
+    rut=(1.-smoothstep(.15,.575,abs(wear-.846)))*(.64+.51*noise.g);
+    float seam=1.-smoothstep(.012,.072,abs(lane-4.637+.091*noise.g));
+    float kerb=smoothstep(8.61,10.,lane);
+    asphalt*=(.986-.135*rut-.151*seam-.22*kerb+.059*noise.g);
+   }else{
+    asphalt*=.97-.39*smoothstep(.39,.73,.395*noise.g+.399*stone+.314*noise.b);
+   }
+   vec2 drift=vec2((noise.b-.5)*.013,(noise.r-.5)*.062+(noise.b-.5)*.048+grain*.115);
+   float reflectivity=clamp(.011+(.18+.27*uWet)*fres+uWet*(.096+.41*puddle),0.,.78);
+   vec3 ref=mirrored(skyColor(r),drift*(1.35-.88*puddle));
+   rgb=rgb*asphalt*(1.-uWet*.22)+lamps;
+   float pool=smoothstep(11.,.3,length(vec2(abs(uv.x-10.)-7.8,mod(uv.y+15.,30.)-15.)));
+   if(id==5)rgb+=vec3(.095,.063,.034)*pool*night+street*.29;
+   rgb=mix(rgb,ref*vec3(.75,.81,.88),reflectivity*(id==22?.27:1.)*(1.+.14*rut));
+   rgb+=spec*uLight*(.08+.14*uWet);
+   float blob=length(vec2(dot(nearCar,uHeading)*.43,dot(nearCar,vec3(-uHeading.z,0.,uHeading.x))));
+   rgb*=1.-.47*smoothstep(1.45,.67,blob)*smoothstep(1.9,.23,abs(nearCar.y));
+   if(blob<4.){
+    float u=abs(dot(nearCar,uHeading));
+    float v=abs(dot(nearCar,vec3(-uHeading.z,0.,uHeading.x)));
+    float edge=length(vec2(max(0.,u-1.68),max(0.,v-.789)));
+    float low=smoothstep(.73,.091,abs(nearCar.y));
+    rgb+=uUnderglow*low*exp(-2.97*edge)*(.58+.51*noise.g);
+   }
+  }else
+  #endif
+  if(id==7){
+   vec2 f=abs(fract(p*.72)-.5);
+   float gap=max(f.x,f.y);
+   float grid=(.76+.24*smoothstep(.5,.475,gap));
+   vec2 id2=floor(p*.72);
+   float stain=hash(id2);
+   float grain=texture2D(uPaving,p*.23).g;
+   rgb=rgb*(.647+.197*noise.g+.13*fine+.24*stain+.47*(grain-.282))*grid+lamps;
+   rgb+=vec3(.054,.024,.012)*stain;
+   rgb+=skyColor(r)*uWet*.15*fres;
+  }else rgb=rgb*(.62+noise.g*.5+fine*.27)+lamps*.68;
+  if(h<.81)rgb*=1.-ao*(.76+.24*uDay);
+  break;
+ }
+ case 9: case 10: case 11: case 12: {
+  vec3 echo=env(r);
+  float carAO=.53+.47*up;
+  if(id==9){
+   if(c.g>.995&&c.b>.995&&c.r<.005)c=uPaint;
+   if(dist<24.&&r.y>.035)echo=mix(echo,cloudView(r),smoothstep(.035,.41,r.y)*.77);
+   rgb=c*(.38+.64*light+.51*max(sun,0.)*uDay)*carAO;
+   rgb=mix(rgb,echo,.17+.49*fres)+pow(shine,430.)*uLight*1.6;
+   rgb+=pow(1.-abs(dot(normalize(n),normalize(vec3(.31,.68,.59)))),7.)*vec3(.025,.065,.083);
+   rgb+=vec3(1.,.78,.56)*pow(1.-abs(n.y-.48),16.)*.123;
+  }else if(id==10)rgb=mix(c*.48,echo,.68)+spec*.9;
+  else if(id==11)rgb=mix(vec3(.019,.045,.068),echo,.29+.53*fres)+spec*.63;
+  else rgb*=.57+.46*up;
+  break;
+ }
+ case 13: case 14: case 15: case 16: case 17: case 18: case 27: case 28: case 33: case 37: {
+  float glow=id==13?1.56:id==14?.45+1.74*night+.85*uDusk:id==15?1.46:id==16?.88+1.32*night:
+  id==27?1.4+2.4*uBrake:id==28?1.15+.32*sin(uTime*4.):id==33?.8+.47*night:id==37?.53+1.05*night:
+  .26+2.84*step(0.,sin(uTime*17.)*(id==17?1.:-1.));
+  rgb=c*glow;
+  break;
+ }
+ case 60: {
+  vec2 at=vWorld.xz*vec2(.36,4.95);
+  at.x+=floor(at.y)*.371;
+  vec2 f=fract(at);
+  float groove=1.-smoothstep(.003,.011,min(f.x,.084*f.y));
+  float vein=texture2D(uNoise,at*vec2(.085,.21)).g;
+  float shade=.775+.243*hash(floor(at))+.28*vein-.42*groove;
+  rgb*=mix(shade,.946,smoothstep(15.,50.,dist));
+  rgb+=skyColor(r)*fres*(.076+.182*uWet)+lamps*.23;
+  break;
+ }
+ case 69: case 70: case 71: {
+  // Diffuse ceiling panels and long fluorescent highlights in covered stations.
+  vec3 base=.38*amb+.38*direct+vec3(.46,.469,.469)*(.84+.164*up);
+  float bar=pow(max(0.,1.-abs(r.z-.36)*3.),9.)+pow(max(0.,1.-abs(r.z+.36)*3.),9.);
+  if(id==69){
+   vec2 grid=vWorld.xz*1.33;
+   vec2 joint=abs(fract(grid+.5)-.5);
+   float seam=1.-smoothstep(.004,.01+max(.001,fwidth(grid.x)+fwidth(grid.y))*.43,min(joint.x,joint.y));
+   float mottled=texture2D(uPaving,vWorld.xz*.278).g;
+   rgb=c*base*(.99+.063*hash(floor(grid+.5))+.095*(mottled-.5)-.34*seam);
+   rgb+=env(r)*(.049+.133*fres)+.072*bar;
+  }else if(id==70)rgb=c*base+.128*c*bar+.08*fres+.061*env(r);
+  else rgb=mix(c*base,env(r),.256+.23*fres)+.315*bar+.49*spec;
+  break;
+ }
+ case 29: {
+  rgb=c;
+  break;
+ }
+ case 31: case 32: case 34: {
   // Ground bounce, a cool sky key and the warm rim from shop lights give
   // fabric, skin and hair volume even after the directional sun has set.
   float key=max(0.,dot(n,vec3(-.405,.761,.503)));
@@ -1086,11 +818,21 @@ void main(){
    rgb*=1.+(.039*stitch+.093*crease)*closeUp;
    rgb+=vec3(.074,.078,.095)*pow(key,9.)*closeUp;
   }
+  break;
  }
- else if(id==35)rgb=mix(vec3(.14,.26,.31),vec3(.96,.8,.57),.6+.25*night)*(.57+.43*step(.18,fract(uv.x*.72)));
- else if(id==36)rgb=c*(.65+.7*step(.45,fract(uv.y*.6+abs(uv.x-3.)*.26)));
- else if(id==38)rgb*=.36+.5*step(.4,fract(uv.y*6.));
- else if(id==24){
+ case 35: {
+  rgb=mix(vec3(.14,.26,.31),vec3(.96,.8,.57),.6+.25*night)*(.57+.43*step(.18,fract(uv.x*.72)));
+  break;
+ }
+ case 36: {
+  rgb=c*(.65+.7*step(.45,fract(uv.y*.6+abs(uv.x-3.)*.26)));
+  break;
+ }
+ case 38: {
+  rgb*=.36+.5*step(.4,fract(uv.y*6.));
+  break;
+ }
+ case 24: {
   vec2 wall=vec2(vWorld.x+vWorld.z,h);
   vec3 stucco=texture2D(uNoise,wall*.22).rgb;
   vec3 run=texture2D(uNoise,wall*vec2(.047,.012)).rgb;
@@ -1101,7 +843,399 @@ void main(){
   rgb*=1.+(stucco.b-.5)*.22+.176*(stucco.r-.5)+.114*(stucco.g-.5);
   rgb*=vec3(1.)-vec3(.55,.50,.67)*worn;
   rgb*=.692+.308*smoothstep(0.,6.3,h);
- }else rgb+=lamps*.6;
+  break;
+ }
+ #ifndef ER_PROP
+ case 1: case 2: case 3: case 4: {
+  // Pane IDs are stable across weather, time of day and view angle.
+  vec2 tile=uv/(id==2?vec2(3.9,3.36):id==4?vec2(3.5,3.1):id==3?vec2(1.9,3.45):vec2(2.55,3.69));
+  vec2 cell=floor(tile),f=fract(tile),aa=min(vec2(.16),fwidth(tile)*.6);
+  float seed=hash(cell+floor(vWorld.xz*.023)*72.);
+  float office=id==1?1.:0.;
+  float floorLight=hash(vec2(cell.y+floor(c.b*387.),floor(tile.x*.19)));
+  float group=hash(floor(cell*vec2(.269,1.)));
+  float occupancy=mix(seed,.61*seed+.22*floorLight+.17*group,office);
+  float lit=smoothstep(.727-.15*night,.814-.15*night,occupancy);
+  vec2 border=abs(f-.5);
+  vec2 size=id==4?vec2(.325,.276):id==2?vec2(.407,.334):vec2(.483,.416);
+  vec2 pane=1.-smoothstep(size-aa,size+aa+.001,border);
+  float glass=pane.x*pane.y;
+  vec3 reflection=skyColor(normalize(r+vec3(.0,.08,0.)));
+  vec3 window=mix(c*vec3(.36,.49,.63)*(.34+.66*uDay),reflection,.11+.21*fres+.14*saturate(h*.006));
+  window*=.77+.23*seed;
+  vec3 indoor=mix(vec3(1.,.57,.21),vec3(.67,.87,1.),smoothstep(.805,.836,seed));
+  indoor=mix(indoor,vec3(1.,.865,.53),smoothstep(.93,.95,seed));
+  indoor=mix(indoor,mix(vec3(1.,.793,.537),vec3(.63,.89,1.),smoothstep(.303,.651,floorLight)),office*.814);
+  float blind=.44+.56*smoothstep(.13,.9,f.y);
+  float curtain=mix(.41,1.,step(.21,fract(f.x*1.6+seed)));
+  float blinds=.68+.28*smoothstep(.17,.44,f.y)+.31*smoothstep(.826,.864,f.y);
+  window+=indoor*(lit*blind*curtain)*(.103+.837*night+.29*uDusk)*mix(1.,blinds,office);
+  window+=vec3(.028,.052,.074)*office*night*(.46+floorLight);
+  window+=uLight*spec*.57;
+  vec3 wall=rgb*(id==1?.6:id==3?.51:1.);
+  if(id==2||id==4)wall*=.74+.26*smoothstep(.035,.26,f.y);
+  rgb=mix(wall,window,glass)*(.63+.37*smoothstep(0.,14.,h));
+  rgb+=lamps*.25;
+  break;
+ }
+ case 19: case 20: case 21: case 30: {
+  vec3 tex=id==19?texture2D(uAds,vec2(uv.x,(6.+4.*uv.y)*.1)).rgb:texture2D(uSigns,uv).rgb;
+  rgb=tex*(id==30?.77+.25*uDay:id==21?.6+.37*uDay:1.02+.16*night);
+  break;
+ }
+ case 55: {
+  vec2 f=fract(uv*13.5)-.5;
+  float dots=1.-smoothstep(.19,.34,length(f));
+  float clear=1.-smoothstep(7.,19.,dist);
+  rgb=(rgb+lamps)*(.96+(.26-.83*f.y)*dots*clear-.14*step(.97,fract(uv.x*3.6)));
+  break;
+ }
+ case 50: {
+  float joint=abs(fract(uv.y*.93)-.5);
+  float hue=.69+.19*hash(floor(vWorld.xz))+.43*texture2D(uPaving,vWorld.xz*.273).g;
+  rgb=rgb*hue*(.69+.31*smoothstep(.012,.031,joint))+lamps;
+  break;
+ }
+ case 51: {
+  vec2 p=uv-.5;
+  float d=length(p);
+  float rough=texture2D(uPaving,vWorld.xz*.27).g;
+  float metal=.31+.54*rough;
+  if(c.r>.8){
+   if(d>.49)discard;
+   float rings=smoothstep(.24,.39,fract(d*29.));
+   vec2 t=fract(vec2(p.x+p.y,p.y-p.x)*10.);
+   float ridges=step(.55,max(t.x,t.y));
+   float zone=smoothstep(.34,.38,d);
+   metal*=mix(.64+.46*ridges,.74+.51*rings,zone);
+   if(abs(d-.423)<.009||abs(d-.161)<.013)metal*=.31;
+   if(abs(abs(p.x)-.286)<.034&&abs(p.y)<.025)metal=.04;
+  }else if(abs(p.x)<.39&&abs(p.y)<.447){
+   float grid=step(.43,fract(uv.y*14.))*step(.047,abs(p.x));
+   metal*=.15+.71*grid;
+  }
+  rgb=(light+vec3(.059,.067,.09))*metal*(c.r>.8?.57:.52)+lamps*.55+spec*.28;
+  break;
+ }
+ case 52: {
+  vec2 coords=abs(n.y)>.945?vWorld.xz:uv;
+  vec2 stone=fract(coords*vec2(.72,.38));
+  float grout=step(.018,min(stone.x,stone.y));
+  float grain=texture2D(uPaving,coords*.18).g;
+  rgb*=mix(.59,.82+grain*.52,grout);rgb+=lamps*.58;
+  break;
+ }
+ case 61: {
+  vec2 f=vec2(vWorld.x+vWorld.z,vWorld.y);
+  vec3 moss=texture2D(uNoise,f*vec2(.085,.037)).rgb;
+  float detail=texture2D(uNoise,f*vec2(.73,.41)).b;
+  rgb=mix(c,vec3(.48,.67,.127),smoothstep(.32,.74,moss.g))*light*(.53+detail);
+  rgb+=vec3(.53,.076,.278)*smoothstep(.755,.845,moss.b)*detail;
+  break;
+ }
+ case 62: {
+  float band=fract(.035*h-.154*uTime+dot(vWorld.xz,vec2(.011,.002)));
+  float pulse=smoothstep(.63,.94,band)*(1.-smoothstep(.94,1.,band));
+  rgb=mix(c*vec3(.526,.51,.57),mix(c,vec3(.99,.79,.41),pulse)*(.99+.85*pulse),.27+night*.73);
+  break;
+ }
+ case 64: {
+  vec2 f=abs(fract(uv*vec2(5.,12.))-.5);
+  float g=f.x+f.y;
+  float border=abs(uv.y-.5);
+  float gilt=step(.381,g)*step(g,.46)+step(g,.154);
+  gilt=max(gilt,step(.409,border)*step(.36,fract(uv.y*35.)));
+  vec3 gold=vec3(.991,.763,.347);
+  float fold=.941+.088*cos(uv.x*48.)+.133*sin(uv.x*17.);
+  rgb=mix(c,gold,.72*gilt*(1.-smoothstep(13.,29.,dist)))*fold*(.365+light*.84+lamps*.54);
+  rgb+=gold*(.073*pow(1.+sin(uv.x*21.),2.)+gilt*fres*.16);
+  break;
+ }
+ case 65: {
+  vec4 tile=texture2D(uFestival,vec2(uv.x,(1.+uv.y)/3.));
+  if(tile.a<.36)discard;
+  vec3 gilt=vec3(.92,.49,.078)*smoothstep(.75,.98,tile.r)*smoothstep(.48,.77,tile.g);
+  rgb=tile.rgb*c*(.507+.84*light+.35*lamps+night*.284);
+  rgb+=gilt*(.11+fres*.31+spec);
+  break;
+ }
+ case 58: {
+  vec2 p=uv;
+  float head=1.-smoothstep(.091,.106,length((p-vec2(.612,.48))*vec2(1.26,1.)));
+  float shoulders=(1.-smoothstep(.17,.205,length((p-vec2(.602,.207))*vec2(1.,.47))))*step(p.y,.379);
+  float seat=(1.-smoothstep(.096,.124,abs(p.x-.747)))*step(p.y,.418);
+  float frame=step(.039,abs(p.x-.077))*step(.023,abs(p.x-.913))*step(p.y,.912);
+  vec3 inside=mix(vec3(.05,.12,.16),vec3(.53,.63,.61),smoothstep(.065,.88,p.y));
+  inside*=.36+.64*night;
+  inside*=1.-.815*max(seat,max(shoulders,head));
+  inside+=vec3(1.,.87,.61)*step(.809,p.y)*(.25+.77*night);
+  vec3 reflection=skyColor(normalize(r+vec3(0.,.129,0.)));
+  rgb=mix(vec3(.044,.083,.104),inside*.6+reflection*(.142+.517*fres)+lamps*.264,frame);
+  rgb+=uLight*spec*.49;
+  break;
+ }
+ case 72: {
+  vec2 tread=uv;
+  float across=abs(tread.y-.5);
+  float blocks=fract(tread.x*47.+across*1.65);
+  float grooves=smoothstep(.063,.019,abs(across-.18))+smoothstep(.027,.009,abs(across));
+  float cuts=smoothstep(.37,.497,abs(blocks-.5))*(1.-smoothstep(.014,.046,fwidth(tread.x)));
+  vec3 response=vec3(.54)+light*.62+street*.43;
+  rgb=c*response*(1.-.42*grooves-.36*cuts)+.028*env(r)*(.63+.942*uWet)+.046*fres;
+  break;
+ }
+ case 73: {
+  rgb=c*(.61+light*.48)+env(r)*(.22+.51*fres)+spec*1.39;
+  rgb+=vec3(.171,.121,.103)*pow(max(0.,1.-abs(n.y-.432)),12.);
+  break;
+ }
+ case 75: {
+  vec3 q=vWorld-vec3(0.,0.,-1520.);
+  float grain=texture2D(uNoise,vec2(q.x+q.z,q.y)*.329).g;
+  float topLight=exp(-abs(q.y-4.74))+.52*exp(-abs(q.y-.48));
+  vec3 rim=vec3(.016,.323,.343)*smoothstep(-3.,8.,q.x)+vec3(.643,.123,.012)*smoothstep(-1.,-9.,q.x);
+  vec3 studio=vec3(.372,.436,.47)*(.88+up*.56)+vec3(.346,.494,.549)*topLight+rim*(.34+topLight);
+  float strip=pow(max(0.,1.-abs(abs(r.y)-.467)),21.);
+  rgb=c*(studio+grain*.138)+(.039+.121*fres+strip*.139)*(studio+rim);
+  rgb*=.612+.388*smoothstep(.04,.83,h);
+  break;
+ }
+ case 56: case 57: {
+  vec4 sign=texture2D(uWay,uv);
+  if(sign.a<.36)discard;
+  rgb=sign.rgb*c*(id==57?vec3(1.03+.28*night):.27+.83*light+.32*lamps);
+  break;
+ }
+ case 49: case 54: {
+  vec4 decal=texture2D(uPrint,uv);
+  if(decal.a<.31)discard;
+  rgb=decal.rgb*c*(id==54?vec3(1.1+.32*night):.34+.74*light+.19*lamps);
+  break;
+ }
+ case 48: {
+  float grain=texture2D(uNoise,vec2(dot(vWorld.xz,vec2(.23)),vWorld.y*.11)).r;
+  float panel=fract(uv.x*3.41);
+  float fade=1.-smoothstep(55.,147.,dist);
+  float relief=smoothstep(.22,.33,panel)-smoothstep(.74,.87,panel);
+  float lip=smoothstep(.73,.81,panel)-smoothstep(.81,.895,panel);
+  float edge=min(uv.y,2.86-uv.y);
+  float shadow=smoothstep(.027,.23,edge)*.34+.66;
+  if(abs(n.y)>.7)shadow=1.;
+  rgb=(c*(light+.084)+lamps*.48)*shadow*(.7+.33*grain);
+  rgb*=mix(1.,.73+.48*relief+.58*lip,fade);
+  rgb+=vec3(.14,.12,.08)*lip*(.39+fres)*fade;
+  if(abs(n.z)>.8){
+   float cut=abs(uv.x-1.435);
+   rgb*=.45+.55*smoothstep(.013,.035,cut);
+   if(edge<.067||cut>1.358)rgb+=vec3(.095);
+  }
+  rgb+=uWet*.092*fres+spec*.3;
+  break;
+ }
+ case 47: {
+  rgb=texture2D(uFood,vec2(uv.x,uv.y*.5+.5)).rgb*(.9+.19*night);
+  break;
+ }
+ case 46: {
+  rgb=texture2D(uMurals,uv).rgb*(.34+light*.55+lamps*.36);
+  break;
+ }
+ case 40: {
+  float tile=floor(c.r*255.+.5);
+  vec2 cell=vec2(mod(tile,2.),3.-floor(mod(tile,8.)*.5));
+  vec2 parallax=vec2(dot(v,vec3(n.z,0.,-n.x)),v.y);
+  vec2 inner=uv*vec2(.83,.91)+vec2(.085,.045)-parallax*vec2(.083,.043);
+  vec2 atlas=(cell+clamp(inner,.015,.985))/vec2(2.,4.);
+  vec3 room=tile<8.?texture2D(uInside,atlas).rgb:texture2D(uGalleria,vec2(atlas.x,atlas.y*.5+(tile<16.?.5:0.))).rgb;
+  vec2 edge=abs(uv-.5)*2.;
+  room*=1.-.32*smoothstep(.84,1.,max(edge.x,edge.y));
+  rgb=mix(room*(.84+.22*night),env(r),.044+.61*fres)+lamps*.28;
+  rgb+=vec3(.04,.055,.06)*step(.92,fract(uv.x*3.1+uv.y*.43));
+  break;
+ }
+ case 41: {
+  float stripe=step(.55,fract(uv.x*1.46));
+  rgb=mix(c,vec3(.98,.91,.74),stripe)*(.2+.64*light);
+  rgb*=.89+.11*cos(uv.x*18.35);
+  break;
+ }
+ case 42: {
+  vec2 tc=vWorld.xz*2.;
+  vec2 pattern=abs(fract(tc)-.5);
+  float edge=max(pattern.x,pattern.y);
+  float diamonds=1.-smoothstep(.29,.34,pattern.x+pattern.y);
+  vec3 enamel=mix(vec3(.92,.8,.63),c,diamonds+.4*step(.42,edge));
+  enamel*=mix(.88,1.,hash(floor(tc)));
+  enamel=mix(enamel,c*.92,.39*smoothstep(18.,45.,dist));
+  vec3 ref=mirrored(skyColor(r),vec2(0.));
+  rgb=mix(enamel*(light*.74+vec3(.21,.17,.12)),ref,.14+.25*uWet*fres)+.26*lamps;
+  break;
+ }
+ case 43: {
+  float slats=fract(uv.y*7.3);
+  float detail=mix(.52,1.,smoothstep(.015,.83,slats));
+  rgb=c*(light+.09)*mix(detail,.79,smoothstep(40.,94.,dist));
+  break;
+ }
+ case 44: case 45: {
+  vec2 tc=uv*(id==45?vec2(4.,2.7):vec2(2.4,4.8));
+  tc.x+=mod(floor(tc.y),2.)*.5;
+  vec2 f=fract(tc);
+  float shade=id==45?.79+.2*sin(f.x*6.28):.94;
+  float tile=step(.055,f.x)*step(.07,f.y);
+  shade*=.78+.27*hash(floor(tc));
+  rgb=mix((id==45?rgb*.54:light*.69),rgb*shade,tile);
+  rgb=mix(rgb,c*light*.88,smoothstep(57.,145.,dist));
+  break;
+ }
+ case 23: case 39: {
+  if(id==39){
+   float x=abs(uv.x-.5)*2.,t=uv.y;
+   float teeth=fract(29.*(t-x*.096)+.16*sin(87.*t));
+   if(x>.105&&teeth<x*.32&&dist<125.)discard;
+   c*=.72+.28*teeth+.14*(1.-x);
+  }
+  rgb=(amb*1.13+direct*1.15+vec3(.065,.084,.038))*c*(.69+.31*up);
+  break;
+ }
+ case 80: case 81: case 82: case 79: {
+  vec3 tex=texture2D(uGelam,vec2(uv.x*.5,uv.y)).rgb;
+  if(id==80){
+   float lit=smoothstep(.23,.82,length(tex)*.702);
+   rgb=tex*(.689+light*.389+night*.13+c.r*.141*lit);
+   rgb+=skyColor(r)*(.034+.19*fres)+.36*lamps;
+   rgb+=vec3(.101,.038,.006)*lit*lit*night;
+  }else if(id==79){
+   vec2 f=vec2(h,(vWorld.x+vWorld.z)*9.);
+   float raised=.78+.19*sin(f.y)+.091*sin(f.y*2.13+f.x);
+   rgb=c*tex*(light+.293+lamps*.39)*raised;
+  }else if(id==82){
+   float lit=smoothstep(.521,.811,max(tex.r,tex.g));
+   rgb=tex*(.394+light*.54+lamps*.41+vec3(.281,.281,.211)*night+lit*c.r*(.337+.267*night));
+  }else{
+   rgb=c*tex*(light+.179+lamps*.47);
+   rgb*=.787+.213*smoothstep(.13,.88,h);
+  }
+  break;
+ }
+ case 105: {
+  vec2 q=vec2(vWorld.x+vWorld.z,h);
+  vec3 patina=texture2D(uNoise,q*vec2(.41,.214)).rgb;
+  float grit=texture2D(uNoise,q*1.85).g;
+  float wear=.79+patina.r*.172+grit*.214;
+  float wash=1.-.115*smoothstep(.55,.8,patina.g)*smoothstep(2.4,.23,h);
+  rgb=c*(.841*light+vec3(.201,.189,.174)+lamps*.64)*wear*wash;
+  rgb*=1.-.415*ao*(1.-smoothstep(.17,1.6,h));
+  break;
+ }
+ case 83: {
+  vec2 tile=vWorld.xz*vec2(2.48,4.96);
+  tile.x+=.5*mod(floor(tile.y),2.);
+  vec2 f=abs(fract(tile)-.5);
+  float joint=smoothstep(.43,.498,max(f.x,.99*f.y));
+  float wear=texture2D(uNoise,vWorld.xz*.137).r;
+  float paver=.82+.217*hash(floor(tile))+.173*wear-.42*joint;
+  rgb=(c*light+lamps*.41)*mix(paver,.941,smoothstep(11.,43.,dist));
+  vec3 sheen=mirrored(skyColor(r),vec2(wear-.5,.73*wear-.303)*.009);
+  float wet=uWet*(.465+.535*smoothstep(.14,.624,wear));
+  rgb=mix(rgb,sheen,.036+wet*(.253+.487*fres));
+  rgb*=1.-.59*ao;
+  break;
+ }
+ case 89: {
+  float ref=dot(env(r),vec3(.36,.49,.15));
+  float stripe=.57+.37*cos(13.*r.y+3.*r.x)+.076*sin(73.*r.y);
+  float gilt=.72*ref+.55*stripe+.284+.32*fres+night*.18;
+  rgb=c*(gilt+light*.242)+vec3(1.,.811,.419)*(.16*pow(stripe,7.)+2.37*spec);
+  break;
+ }
+ case 92: {
+  // Glazed tiles with matte grout. Fade the joint at grazing angles.
+  vec3 normal=abs(n);
+  vec2 q=(normal.y>max(normal.x,normal.z)?vWorld.xz:normal.x>normal.z?vWorld.zy:vWorld.xy)*11.75;
+  vec2 f=abs(fract(q)-.5);
+  float grain=hash(floor(q));
+  float amount=1.-smoothstep(.09,.84,max(fwidth(q.x),fwidth(q.y)));
+  float grout=smoothstep(.441,.492,max(f.x,f.y));
+  vec3 tile=c*(.92+grain*.154);
+  tile=mix(mix(c,vec3(.599,.481,.371),.054),mix(tile,vec3(.685,.623,.481),grout),amount);
+  rgb=tile*(.798*light+vec3(.27,.213,.183))+(env(r)*(.039+.13*fres)+spec*.28*uDay)*(1.-grout*amount);
+  break;
+ }
+ case 91: {
+  vec2 q=vWorld.xz+vec2(.82,.59)*vWorld.y;
+  vec3 grit=texture2D(uNoise,q*.862).rgb;
+  float crust=texture2D(uNoise,q*.143+grit.bb*.011).g;
+  float growth=smoothstep(.543,.773,crust*.76+grit.g*.24);
+  float band=1.-smoothstep(-1.711,-1.41,h);
+  vec3 stone=c*(.81+(grit.b-.5)*.38+crust*.44);
+  stone=mix(stone,vec3(.277,.318,.129)*(grit.g+.4),growth*.84);
+  rgb=stone*(light*.808+.137)*(1.-.36*band);
+  rgb+=env(r)*(.024+.083*band+.085*fres)+vec3(.175,.153,.124)*spec;
+  break;
+ }
+ case 90: {
+  float edge=.5+.5*cos((vWorld.x+vWorld.z)*51.);
+  float groove=mix(.62+.38*edge,.85,smoothstep(7.,33.,dist));
+  float rail=mod(h-.34,6.);
+  float bounce=1.-smoothstep(.13,1.75,min(rail,6.-rail));
+  rgb=c*(.68*light+vec3(.397,.266,.231)+bounce*vec3(.85,.42,.19))*groove;
+  rgb+=env(r)*(.048+.181*fres);
+  break;
+ }
+ case 84: {
+  vec2 q=vec2(vWorld.x+vWorld.z,h)*2.95;
+  vec2 f=fract(q)-.5;
+  float lattice=min(abs(f.x)+abs(f.y),max(abs(f.x),abs(f.y))*1.4);
+  float cut=smoothstep(.41,.471,lattice)*(1.-smoothstep(.556,.657,lattice));
+  cut=mix(cut,.51,smoothstep(.11,.74,max(fwidth(q.x),fwidth(q.y))));
+  rgb=mix(vec3(.131,.117,.062)+vec3(.981,.645,.241)*night,c*(light+.18),cut);
+  break;
+ }
+ case 77: {
+  vec3 casement=texture2D(uFestival,vec2(uv.x,uv.y/3.)).rgb;
+  vec2 pane=fract(uv*vec2(3.,2.));
+  float inner=(1.-smoothstep(.131,.259,abs(pane.x-.5)))*smoothstep(.04,.25,pane.y)*(1.-smoothstep(.69,.953,pane.y));
+  float warm=smoothstep(.039,.385,casement.g-.433*casement.b)*smoothstep(.032,.413,casement.r-.701*casement.b);
+  float glass=1.-step(.5,uv.y)*step(.34,uv.x)*step(uv.x,.66);
+  float lightOn=step(.642,c.r+.129*night+.09*uDusk);
+  float open=lightOn*glass*inner*(.83*night+.283*uDusk)*(.51+.58*c.g);
+  rgb=casement*(.081+.88*light+lamps*.36);
+  rgb+=vec3(.202,.118,.059)*casement*(night+.558*uDusk)*(c.g+.041);
+  rgb+=vec3(.931,.513,.109)*warm*open;
+  rgb+=skyColor(r)*(.006+inner*.043)*(.23+.737*fres);
+  break;
+ }
+ case 76: {
+  float ph=mod(uTime+floor(uv.x)*.001,22.);
+  bool walk=ph<11.;
+  float glyph=walk?13.+floor(mod(ph*4.5,3.)):12.;
+  float left=walk?ceil(11.-ph):0.;
+  bool timer=uv.y<.5;
+  vec2 cell=vec2(timer?left:glyph,0.);
+  vec2 tile=vec2(fract(uv.x),fract(uv.y*2.))*.936+.032;
+  vec3 diode=texture2D(uWay,(cell+tile)/vec2(16.,32.)).rgb;
+  float dim=timer&&!walk?.012:!timer&&walk&&ph>7.?step(.22,fract(ph*1.69))*.81+.19:1.;
+  rgb=diode*(1.31+.51*night)*dim;
+  break;
+ }
+ case 25: case 26: {
+  float ph=mod(uTime+floor(uv.x)*.001,22.);
+  if(id==26)ph=mod(ph+11.,22.);
+  float which=ph<9.?0.:ph<11.?1.:2.;
+  vec2 local=fract(uv)*2.-1.;
+  float rr=dot(local,local);
+  float on=1.-step(.4,abs(which-floor(uv.y)));
+  float lens=1.-smoothstep(.73,1.03,rr);
+  float gridFilter=1.-.14*(1.-smoothstep(4.,15.,dist))*sin(local.x*49.)*cos(local.y*47.);
+  rgb=mix(vec3(.016,.022,.033),c*(.127+on*(1.35+.86*night+.48*max(0.,1.-rr)))*gridFilter,lens);
+  rgb+=vec3(.085,.127,.148)*lens*(1.-on)*max(0.,local.y);
+  break;
+ }
+ #endif
+ #endif
+ default: rgb+=lamps*.6; break;
+ }
  if(night>.013&&vWorld.x>337.&&vWorld.z>946.){
   vec3 rel=vWorld-vec3(911.,48.795,1532.);
   vec2 axis=vec2(cos(uTime*.539),-sin(uTime*.539));
