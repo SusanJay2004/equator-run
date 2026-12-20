@@ -11,7 +11,7 @@ const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
  bus:['B','#c5f053'],
- wild:['影','#bde779'],
+ dragon:['龙','#ff8d4d'],chess:['棋','#ffce91'],wild:['影','#bde779'],
  cab:['T','#ffc447'],
  liner:['船','#ffdb96'],gelam:['巷','#ff986d'],roofs:['⇧','#5fffd2'],
  lift:['↑','#e3abff'],

@@ -174,11 +174,31 @@ export class Soundscape{
   g.gain.setValueAtTime(volume,when);g.gain.exponentialRampToValueAtTime(.0001,when+dur)
   s.start(when,this.rand.range(0,.7));s.stop(when+dur+.02)
  }
+ rainbow(index:number){
+  if(!this.ctx||this.muted||index<1||index>6)return
+  const t=this.ctx.currentTime+.002
+  const f=hz([55,67,69,72,74,79][index-1])
+  this.note(f,t,.448,.142,'sine')
+  this.note(f*2,t+.004,.327,.046,'sine')
+  this.note(f*2.975,t,.096,.024,'triangle')
+  this.burst(t,.042,.15,2463)
+ }
  cue(s:Sound){
   if(!this.ctx||this.muted)return
   const t=this.ctx.currentTime+.006
   const arp=(notes:number[],d:number,v:number,type:Timbre='sine')=>notes.forEach((n,i)=>this.note(hz(n),t+i*d,.31,v,type))
   if(s==='click'){this.note(790,t,.075,.094,'sine',undefined,480)}
+  if(s==='stone'||s==='captureStone'||s==='checkStone'){
+   const pitch=this.rand.range(.951,1.053)
+   for(const j of s==='captureStone'?[0,.066]:[0]){
+    this.burst(t+j,.049,.314,3130)
+    this.burst(t+j,.093,.22,778)
+    this.note(392*pitch,t+j,.105,.212,'sine',this.fx,239)
+    this.note(1212*pitch,t+j,.063,.149,'sine',this.fx,931)
+    this.note(2514*pitch,t+j,.062,.046,'triangle',this.fx,1770)
+   }
+   if(s==='checkStone')arp([76,83],.133,.121,'triangle')
+  }
   if(s==='railApproach'){
    for(const [i,n] of [76,81,80,73].entries()){
     const start=t+[0,.179,.371,.742][i]

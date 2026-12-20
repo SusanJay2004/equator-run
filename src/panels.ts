@@ -15,6 +15,7 @@ import {stationsFM} from './audio'
 import {glideRoutes} from './glide'
 import {views} from './postcards'
 import {sites} from './habitats'
+import {boardName,regulars} from './teaHouse'
 import {nightFiles,prizeNames} from './chase'
 import {counts,nextSite} from './fieldwork'
 import {courts} from './hoops'
@@ -106,6 +107,9 @@ export class Panels{
  tide=false
  wild=-1
  chase=-1
+ dragon=false
+ chess=-1
+ score?:import('./scorebook').Score
  invite=''
  title(hasSave:boolean){
   const options:[string,string,string,Icon][]=[['story',hasSave?'继续故事':'开始故事',hasSave?'CONTINUE':'STORY','play'],['free','自由漫游','FREE ROAM','compass'],['challenges','街头挑战','CHALLENGES','flag']]
@@ -117,6 +121,8 @@ export class Panels{
   if(this.liner)options.unshift(['liner','登上潮汐号','TIDELINE','compass'])
   if(this.tide)options.unshift(['tide','潮汐行动','UNDERTOW','play'])
   if(this.wild>=0)options.unshift(['wild','岛上邻居','WILD AT 1°N','camera'])
+  if(this.dragon)options.unshift(['dragon','海龙滑梯','RAINBOW','star'])
+  if(this.chess>=0)options.unshift(['chess',this.score?'查看好友棋谱':boardName(this.chess),'XIANGQI','trophy'])
   if(this.chase>=0)options.unshift(['chase',nightFiles[this.chase].title,'NIGHTWATCH','star'])
   if(this.gelam)options.unshift(['gelam','逛甘榜格南','KAMPONG GELAM','compass'])
   el('modes').innerHTML=options.map(([a,title,small,symbol],i)=>'<button type="button" class="mode" data-action="'+a+'" data-index="'+i+'">'+icon(symbol)+'<span>'+title+'</span><span class="titleCaption">'+small+'</span><span class="end">'+key('Enter')+icon('next')+'</span></button>').join('')
@@ -150,7 +156,7 @@ export class Panels{
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
   const filters=[['all','全部'],['race','计时赛'],['cab','来客'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场'],['spar','擂台'],['bay','演出'],['shop','洋服']]
-  filters.splice(3,0,['wild','动物'],['liner','邮轮'],['gelam','老街'],['roofs','屋脊'])
+  filters.splice(3,0,['wild','动物'],['chess','棋桌'],['dragon','滑梯'],['liner','邮轮'],['gelam','老街'],['roofs','屋脊'])
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
@@ -162,6 +168,8 @@ export class Panels{
     (a?.kind==='hoops'?button('hoop-'+a.id,'参加投篮挑战','trophy','secondary',g.inRun):'')+
     (a?.kind==='bus'?'<p>36 路环线　·　12 个站<br>上层前排观景，E 按铃下车。</p>'+button('board-'+a.id,'在此站上车','play','primary',g.inRun):'')+
     (a?.kind==='lift'?'<p>'+(a.id?'步行探索七棵超级树':'在 181 米的高空游泳')+'，按 R 下楼。</p>'+button('lift-'+a.id,'直达观景台','play','primary',g.inRun):'')+
+    (a?.kind==='dragon'?button('job-dragon','登上海龙滑梯','star','primary',g.online):'')+
+    (a?.kind==='chess'?'<p>第 '+(105+a.id)+' 座　·　'+regulars[a.id].title+'　·　'+regulars[a.id].grade+'</p>'+button('table-'+(a.id+1),'坐下对弈','trophy','primary',g.online):'')+
     (a?.kind==='wild'?'<p>'+sites[a.id].hint+'</p>'+button('watch-'+a.id,'前往拍摄','camera','primary',g.online):'')+
     (a?.kind==='gallery'?button('gallery','去看我的摄影展','camera','primary',g.inRun):'')+
     (a?.kind==='metro'?'<p>'+stations[a.id].code+'　'+railNames[stations[a.id].line]+'<br>'+stations[a.id].english+'</p>'+this.platforms(a.id):'')+
@@ -203,8 +211,8 @@ export class Panels{
   const g=this.g,a=g.profile
   const c=g.chapter,job=g.job
   const dial=(id:string)=>'<div class="dial" id="dial'+id+'"></div>'
-  const channels=['主线','竞速','委托','来客','滑翔','观光','街球','夜市','屋脊','邮轮','动物','追缉']
-  return '<nav id="dispatchBar">'+[0,1,2,11,10,9,8,3,4,5,6,7].map(i=>button('dispatch-'+i,channels[i],undefined,'jumpJob')).join('')+'</nav>'+
+  const channels=['主线','竞速','委托','来客','滑翔','观光','街球','夜市','屋脊','邮轮','动物','追缉','邻里']
+  return '<nav id="dispatchBar">'+[0,1,2,12,11,10,9,8,3,4,5,6,7].map(i=>button('dispatch-'+i,channels[i],undefined,'jumpJob')).join('')+'</nav>'+
    '<div class="jobsLeft">'+dial('0')+section('任务电台','DISPATCH')+
    '<article class="storyCard"><div class="storyHead"><div class="portrait" style="background-position:'+portrait(c?.stages[a.stage]?.voice[0]??2)+'"></div><div><small>'+(c?'CHAPTER '+pad(g.storyIndex)+'　/　08':'EPILOGUE')+'</small><h3>'+(c?.name||finales[a.ending]?.name||'日出之后')+'</h3></div></div>'+
    '<p>'+(c?.summary||'故事已完结。重玩会从第一章开始，并保留车库、收集品和个人纪录。')+'</p>'+
@@ -223,6 +231,11 @@ export class Panels{
     const record=v.id==='relay'&&a.relayBest?'　最佳 '+a.relayBest+' 分':v.id==='bike'&&a.bikeBest?'　最佳 '+a.bikeBest+' 分':v.id==='spar'&&a.sparBest?'　最佳 '+a.sparBest+' 分':v.id==='bus'&&a.busBest?'　★ '+(a.busBest/10).toFixed(1):v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
     return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car','trophy','speed','star','bolt'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
    }).join('')+'</div>'+
+   dial('12')+section('楼下见　'+a.chess.studies.filter(Boolean).length+' / 10','TOA PAYOH')+
+   '<button class="checkIn" data-action="table-0"'+(g.online?' disabled':'')+'><div><small>XIANGQI　 /　 01</small><h3>楼下见</h3><strong>大巴窑　·　选一张棋桌　›</strong></div><span>帥</span></button>'+
+   '<div class="fileGrid">'+regulars.map((r,i)=>button('table-'+(i+1),r.name+' · '+(a.chess.rounds[i].length?'接着下':r.grade+'　'+a.chess.wins[i]+' 胜'),undefined,'secondary',g.online)).join('')+button('table-4','同桌双人',undefined,'secondary',g.online)+'</div>'+
+   '<p class="fine">有空来一盘。找三位街坊，或和朋友在同一台设备上轮流走。残局里每手都要将军。</p>'+
+   '<button class="checkIn checkSlide" data-action="job-dragon"'+(g.online?' disabled':'')+'><div><small>RAINBOW　 /　 02</small><h3>海龙滑梯</h3><strong>'+(a.slide.visits?'最高 '+a.slide.best+' 分　·　'+a.slide.visits+' 趟':'踩准五道彩环　·　留张三连拍')+'</strong></div><span>龙</span></button>'+
    dial('11')+section('蓝频追缉　'+a.chaseBest.filter(Boolean).length+' / 5','NIGHTWATCH')+
    '<div class="watchArt"><div><small>ON CALL　/　24H</small><strong>蓝频追缉</strong><em>NIGHTWATCH</em></div></div>'+
    '<div class="fileGrid">'+[1,2,3,0].map(n=>{

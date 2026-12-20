@@ -1,4 +1,8 @@
 import {City} from './scene'
+import {ParkUI} from './parkUI'
+import {TeaUI} from './teaUI'
+import {decodeScore} from './scorebook'
+import {chessID} from './teaHouse'
 import {chaseID} from './chase'
 import {World} from './world'
 import {pier} from './lotus'
@@ -70,6 +74,8 @@ class Application{
  roofHUD=new RoofHUD()
  decks=new DeckBoard()
  wildlife=new WildBoard()
+ park=new ParkUI()
+ tea=new TeaUI()
  private roofActive=false
  private raidBoard=new RaidBoard()
  outfit=new Fitting()
@@ -120,7 +126,7 @@ class Application{
   this.ui.invite=this.invite?.name||'';this.ui.dash=!!this.dash
   this.ui.cab=cabId(location.hash)
   this.ui.wild=wildID(location.hash)
-  this.ui.chase=chaseID(location.hash)
+  this.readChessLink();this.ui.chase=chaseID(location.hash)
   this.ui.roof=roofId(location.hash);this.ui.gelam=location.hash==='#gelam';this.ui.liner=location.hash==='#liner';this.ui.tide=location.hash==='#tide'
   this.ui.letter=!!this.letter;this.ui.title(!!this.initial)
   window.addEventListener('hashchange',()=>{
@@ -130,7 +136,7 @@ class Application{
    this.dash=readDash(location.hash);this.ui.dash=!!this.dash
    this.ui.cab=cabId(location.hash)
    this.ui.wild=wildID(location.hash)
-   this.ui.chase=chaseID(location.hash)
+   this.readChessLink();this.ui.chase=chaseID(location.hash)
    this.ui.roof=roofId(location.hash);this.ui.gelam=location.hash==='#gelam';this.ui.liner=location.hash==='#liner';this.ui.tide=location.hash==='#tide'
    this.ui.invite=this.invite?.name||''
    if(this.state==='title')this.ui.title(this.started||!!this.initial)
@@ -185,7 +191,7 @@ class Application{
  syncTouch(){
   this.touch=this.prefs.touch||matchMedia('(pointer:coarse)').matches
   document.body.classList.toggle('touching',this.touch)
-  show('controls',this.state==='play'&&this.touch&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild)
+  show('controls',this.state==='play'&&this.touch&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.dragon)
  }
  private persist(){
   if(!this.started)return
@@ -203,6 +209,7 @@ class Application{
   if(this.state==='strip'&&this.strip)this.strip.race.paused=true
   this.persist()
   if(this.state==='play'){
+   if(this.g.chess)return
    if(this.g.wild)this.g.wild.frozen=true
    else if(this.g.bay)this.g.bay.paused=true
    else this.menu('atlas')
@@ -228,8 +235,10 @@ class Application{
   this.roofHUD.active(next==='play'&&this.roofActive)
   if(next!=='play'){this.decks.hide();this.raidBoard.hide()}
   if(next!=='play'||!this.g.cab)cabTalk(undefined,this.touch)
+  if(next!=='play'||!this.g.chess)this.tea.close()
+  if(next!=='play'||!this.g.dragon)this.park.hide()
   if(next!=='play'||!this.g.wild||this.wildlife.reading)this.wildlife.hide()
-  const freeHUD=next==='play'&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild
+  const freeHUD=next==='play'&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.dragon
   show('loading',next==='loading');show('hud',freeHUD&&(this.prefs.hud||!!this.g.cab))
   show('controls',freeHUD&&this.touch);show('menu',next==='menu')
   show('modal',next==='modal');show('garage',next==='garage')
@@ -290,6 +299,11 @@ class Application{
    this.net.connect()
    if(kind==='rooftops'&&this.ui.roof>=0){
     this.g.startJob('roofs',this.ui.roof)
+   }else if(kind==='dragon'){
+    this.g.startJob('dragon')
+   }else if(kind==='chess'){
+    this.g.startJob('chess',Math.max(0,this.ui.chess))
+    if(this.ui.score)this.g.chess?.visit(this.ui.score)
    }else if(kind==='chase'){
     this.g.startJob('heat',Math.max(0,this.ui.chase))
    }else if(kind==='wild'){
@@ -325,6 +339,7 @@ class Application{
   else if(this.state==='play'||this.state==='garage'||this.state==='photo')this.ui.fromTitle=false
   if(this.ui.fromTitle&&!['guide','options'].includes(tab))tab='options'
   this.switchState('menu');this.ui.drawTab(tab)
+  if(tab==='jobs'&&(this.g.chess||this.g.dragon))this.ui.jumpTo('12')
   if(tab==='jobs'&&this.g.roofs)this.ui.jumpTo('8')
   if(tab==='jobs'&&this.g.tide)this.ui.jumpTo('9')
   if(tab==='jobs'&&this.g.wild)this.ui.jumpTo('10')
@@ -415,7 +430,19 @@ class Application{
    return
   }
   if(a==='story'||a==='free'||a==='challenges'||a==='letter'||a==='cinema'||a==='dash'||a==='nightcab'||a==='rooftops'||a==='gelam'||a==='liner'||a==='tide'||a==='wild'){this.start(a);return}
-  if(a==='chase'){this.start(a);return}
+  if(id==='park'&&this.state==='play'&&g.dragon){
+   if(this.park.control(raw,g)==='leave'){g.stopJob();this.snap=true;this.resume()}
+   this.process();return
+  }
+  if(a==='dragon'||a==='chase'||a==='chess'){this.start(a);return}
+  if(id==='table'){
+   if(g.online){ui.info('棋桌只在单人城市开放');return}
+   this.hud.clearDialogue();g.startJob('chess',n);this.resume();this.process();return
+  }
+  if(id==='tea'&&this.state==='play'&&g.chess){
+   if(this.tea.control(raw,g)==='leave'){g.stopJob();this.snap=true;this.resume()}
+   this.process();return
+  }
   if(id==='pursue'||a==='job-heat'){
    if(g.online){ui.info('追逐委托仅限单人游戏');return}
    this.hud.clearDialogue();g.startJob('heat',id==='pursue'?n:0)
@@ -687,12 +714,29 @@ class Application{
   if(this.state==='outfit')this.outfit.drag(dx,dy)
   if(this.state==='cinema')this.theatre.drag(dx,dy)
  }
+ private readChessLink(){
+  this.ui.dragon=location.hash==='#dragon'
+  this.ui.score=decodeScore(location.hash)
+  this.ui.chess=this.ui.score?0:chessID(location.hash)
+ }
  private hotkey(k:string){
   this.audio.unlock()
   const g=this.g
   if(k==='F2'){this.perf=!this.perf;show('perf',this.perf);return}
   if(k==='KeyB'){this.action('full');return}
   if(this.wildlife.reading&&this.city){this.wildlife.leaf(g,this.city,k);return}
+  if(this.state==='play'&&g.dragon){
+   if(k==='KeyK'){this.action('mute');return}
+   if(k==='Tab'||k==='KeyM'){this.menu(k==='Tab'?'jobs':'atlas');return}
+   if(this.park.key(k,g)==='leave'){g.stopJob();this.snap=true;this.resume()}
+   this.process();return
+  }
+  if(this.state==='play'&&g.chess){
+   if(k==='KeyK'){this.action('mute');return}
+   if(k==='Tab'||k==='KeyM'){this.menu(k==='Tab'?'jobs':'atlas');return}
+   if(this.tea.key(k,g)==='leave'){g.stopJob();this.snap=true;this.resume()}
+   this.process();return
+  }
   if(this.state==='play'&&g.wild&&this.city){
    if(k==='KeyK'){this.action('mute');return}
    if(k==='Tab'||k==='KeyM'){this.menu(k==='Tab'?'jobs':'atlas');return}
@@ -895,6 +939,7 @@ class Application{
  }
  private process(){
   const g=this.g
+  if(g.chess?.changed)g.saveTable()
   for(const e of g.events){
    if(e.sound)this.audio.cue(e.sound)
    if(e.raid)this.audio.raid(e.raid)
@@ -937,6 +982,21 @@ class Application{
    if(!this.roofActive){show('hud',this.prefs.hud);this.syncTouch()}
   }
   if(document.pointerLockElement&&p.mode!=='foot')document.exitPointerLock()
+  if(g.dragon){
+   if(document.pointerLockElement)document.exitPointerLock()
+   show('controls',false);show('hud',false)
+   if(g.dragon.sound){this.audio.rainbow(g.dragon.sound);g.dragon.sound=0}
+   this.park.draw(g,city,dt)
+   this.frames++
+   return
+  }
+  if(g.chess){
+   if(document.pointerLockElement)document.exitPointerLock()
+   show('controls',false);show('hud',false)
+   this.tea.draw(g,city,dt)
+   this.frames++
+   return
+  }
   if(g.wild){
    if(document.pointerLockElement)document.exitPointerLock()
    show('controls',false);show('hud',false)
@@ -1028,7 +1088,7 @@ class Application{
  }
  private frame=(now:number)=>{
   const dt=clamp((now-this.last)/1000,0,.092);this.last=now
-  this.controls.pollPad(this.state==='play',!!this.g.concert,!!this.g.duel,this.g.tide?.phase,!!this.g.wild)
+  this.controls.pollPad(this.state==='play',!!this.g.concert,!!this.g.duel,this.g.tide?.phase,!!this.g.wild,!!this.g.chess||!!this.g.dragon)
   if(this.started&&this.state!=='title'&&this.state!=='loading'){
    this.net.update(this.g,now,this.state==='play',()=>{
     this.hud.clearDialogue();this.ui.fromTitle=false;this.modal=undefined;this.switchState('play')

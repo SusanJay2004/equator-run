@@ -8,6 +8,7 @@ export const dragon=at(-645.5,-731.15)
 export const dragonHead=at(dragon.x-6.72,dragon.z)
 export const underTrees=[at(dragon.x-4.1,dragon.z+9.165),at(dragon.x+6.33,dragon.z+9.165),
  at(dragon.x+8.05,dragon.z-13.067),at(dragon.x-8.35,dragon.z-14.03)]
+export const clubId=(b:Building,i:number)=>i===0&&b.unit!==undefined&&b.unit>=4&&b.unit<=6?b.unit-4:-1
 export const linkSpan=61.54
 export const linkColumns=Array.from({length:8},(_,i)=>7.79*(i-3.5))
 export function neighbourTables(b:Building){
@@ -59,11 +60,13 @@ export function neighbourhoodVolumes(blocks:Block[],buildings:Building[],add:Fix
   }
   for(const s of [-1,1])add(b.x-18.81,b.z+s*14.271,4.174,1.148,1.932)
  }
+ add(dragon.x+10.03,dragon.z+2.078,1.404,.123,1.797)
  add(dragonHead.x,dragonHead.z,3.392,2.346,4.875)
  add(dragonHead.x-.26,dragonHead.z-3.464,1.873,4.847,1.96)
  add(dragonHead.x-.26,dragonHead.z-6.671,1.723,1.721,.887)
  add(dragon.x+.833,dragon.z,11.74,1.738,4.353)
- add(dragon.x+7.843,dragon.z,3.08,1.56,2.694)
+ add(dragon.x+8.021,dragon.z,3.761,1.56,2.694)
+ add(dragon.x-4.771,dragon.z-1.981,.343,.343,2.603)
  for(const q of underTrees){
   add(q.x,q.z,.684,.689,5.4)
   add(q.x,q.z,5.511,2.287,.64)

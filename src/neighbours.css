@@ -1,0 +1,206 @@
+
+/* Steel slide, fairground colours and a printed strip from the park. */
+.checkIn.checkSlide{margin-top:1.24em;background:linear-gradient(90deg,#922f24 21%,transparent 88%),repeating-linear-gradient(56deg,#a63525 0 1.3em,#df602d 1.3em 2.6em,#d5912c 2.6em 3.9em,#2b9983 3.9em 5.2em,#176775 5.2em 6.5em)}
+#dragon{position:fixed;inset:0;z-index:9;pointer-events:none;--red:#ad3723;--gold:#ffdb8c;--ink:#183539;--paper:#fff0cc;font-size:clamp(12px,min(1.19vw,1.97vh),22px);color:var(--ink);font-weight:700}
+#dragon>section{position:absolute;left:4.61vw;bottom:8.62vh;width:clamp(390px,33.613vw,640px);max-height:91dvh;overflow:auto;background:var(--paper);border-radius:.744em;box-shadow:0 .751em 3em #0b241e6e;padding:2.14em 2em 1.98em;pointer-events:auto}
+#dragon>section:before{content:"";position:absolute;inset:0 0 auto;height:.593em;background:linear-gradient(90deg,#ce3e1c 20%,#eb7828 20% 40%,#f5bc40 40% 60%,#47a288 60% 80%,#1684a1 80% 100%)}
+#dragon h2{font:900 3em/1.15 STKaiti,KaiTi,SimSun,serif;letter-spacing:.113em;margin:.25em 0 0}
+#dragon small{font:700 .831em/1.32 Space,sans-serif;letter-spacing:.135em}
+#dragon header small{color:var(--red)}
+#dragon p{font:600 1.046em/1.926 "Microsoft YaHei",sans-serif;color:#35504a;margin:1.12em 0}
+.parkStats{display:flex;justify-content:space-between;align-items:center;font-size:.975em;border-top:1px solid #c3b89f;padding:1.113em 0}
+.parkStats b{color:var(--red)}
+.parkPhotos{display:flex;gap:.49em;margin:1.3em 0;padding:.768em .56em;background:#0f302d}
+.parkPhotos canvas{min-width:0;width:30%;flex-grow:1;aspect-ratio:792/846}
+#dragon footer{display:flex;gap:.388em}
+#dragon button{font:inherit;border:1px solid #4c463945;background:#e4d7b7;color:var(--ink);cursor:pointer;padding:.812em .772em;flex:1;white-space:nowrap;pointer-events:auto;touch-action:manipulation;border-radius:.452em}
+#dragon footer button:not(:first-child) kbd{color:#255551;background:transparent;border-color:#87754689}
+#dragon kbd{font:700 .846em Space,sans-serif;opacity:.804;margin-left:.47em;border:1px solid #f5ffe285;border-radius:.21em;padding:.025em .292em}
+#dragon footer button:first-child,#dragon .parkStrip.inTime button{background:var(--red);color:var(--paper)}
+#dragon button:not(:disabled):hover{box-shadow:inset 0 0 0 .228em #fcbb52}
+#dragon .parkExit{position:absolute;right:3vw;top:4vh}
+.parkScore,.parkFeedback,.parkCount{position:absolute;color:var(--paper);text-shadow:0 2px 6px #19202090}
+#dragon .parkExit button,.parkScore,.parkCount{background:#132d2ae8;color:var(--paper);border:1px solid #f8f4df7a;padding:.789em 1.161em;border-radius:.594em}
+.parkScore{left:3vw;top:4vh}
+.parkScore small{color:var(--gold)}
+.parkScore strong{display:block;font-size:1.352em;margin:.18em 0 0}
+.parkCount{bottom:4vh;right:3vw}
+.parkCount:empty{display:none}
+.parkStrip{position:absolute;bottom:4.95vh;left:50%;transform:translateX(-50%);background:#112b2cea;border-radius:.753em;border:1px solid #f6e6b129;display:flex;align-items:center;gap:1.182em;padding:.685em 1.194em}
+.parkTicks{width:27vw;position:relative;background:#3c5452;height:1.384em;border-radius:.32em;background:linear-gradient(90deg,#3c5452 28.72%,#c67448 28.72% 37.72%,#ffbc4b 37.72% 43.88%,#56f4b8 43.88% 56.12%,#ffbc4b 56.12% 62.28%,#c67448 62.28% 71.28%,#3c5452 71.28%)}
+.parkTicks b,.parkTicks i{position:absolute;top:50%;left:50%;width:.148em;height:2.06em;background:#101b16;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #faf1ce8c}
+.parkTicks i{left:var(--beat);width:1.316em;height:1.316em;border-radius:50%;background:white;box-shadow:0 0 0 .194em #11282c,0 0 .84em #e9ffe9}
+.parkFeedback{bottom:100%;font-size:1em;left:50%;padding:.481em 1.112em;background:#112b2cea;white-space:nowrap;border-radius:.56em .56em 0 0;transform:translateX(-50%);margin-bottom:-1px}
+.parkStrip.inTime .parkFeedback{color:#96ffbe}
+#dragon.park-done>section{left:auto;right:3.75vw}
+@media(max-height:550px){
+ #dragon>section{max-height:94vh;bottom:3vh;width:36.5vw;min-width:301px;padding:1.34em 1.318em 1.031em}
+ #dragon h2{font-size:2.07em}
+ #dragon kbd{display:none}
+ #dragon .parkStrip{bottom:3vh}
+ .parkPhotos{margin:.719em 0}
+ .parkStats{padding:.7em 0}
+}
+@media(max-aspect-ratio:1/1){
+ #dragon>section,#dragon.park-done>section{bottom:4.3dvh;right:4.5vw;left:4.5vw;width:auto;min-width:0;padding:1.751em 1.667em 1.431em}
+ #dragon .parkStrip{bottom:7.1dvh;gap:1em;min-width:80vw}
+ #dragon .parkTicks{width:53.87vw}
+ #dragon kbd{display:none}
+ .parkCount{bottom:auto;top:11.9dvh}
+ .parkPhotos{max-height:14vh;margin:.667em 0}
+ .parkPhotos canvas{width:auto;object-fit:contain}
+}
+
+/* House colours of the little chess club below block 104. */
+#tea{--a:#8c2318;--seal:#b83820;--paper:#fbefd1;--teal:#174b43;--fg:#2d3328;--text:#112c27;--dim:#615544;--pad:clamp(13px,2.68vw,48px);--ink:#112925f2;position:fixed;inset:0;z-index:8;color:var(--paper);pointer-events:none;font-size:clamp(13px,min(1.11vw,1.89vh),21px);text-shadow:none;font-weight:600;line-height:1.5}
+#teaInput{position:absolute;inset:0;pointer-events:auto;touch-action:none}
+#teaContent{position:absolute;inset:0;pointer-events:none}
+#teaContent>*{pointer-events:auto}
+#tea button,.checkIn{min-width:0;font:inherit;display:flex;align-items:center;justify-content:center;position:relative;white-space:nowrap;border:1px solid #f8edca59;border-radius:.46em;padding:.72em .95em;background:#f6f1d10e;color:inherit;gap:.64em;transition:background .15s,color .15s;cursor:pointer;touch-action:manipulation;line-height:1.27}
+#tea button:disabled{cursor:default;opacity:.48}
+#tea header{position:relative}
+#tea header small,#tea small,.checkIn small{font-family:Space,"Microsoft YaHei",sans-serif;font-size:.76em;font-weight:700;letter-spacing:.083em}
+#tea header small{color:#e6b47e;letter-spacing:.19em}
+#tea h2,.checkIn h3{font-family:STKaiti,KaiTi,"Songti SC",SimSun,"Noto Serif CJK SC",serif;font-weight:900;line-height:1.22;letter-spacing:.091em;margin:.147em 0 0}
+#tea h2{font-size:2.27em}
+#tea .teaPrime{color:var(--paper);background:var(--a);border-color:#bf6b4f}
+#tea .teaPale{color:var(--teal);border-color:#174b4370}
+#tea section{box-shadow:0 14px 45px #07181960}
+#tea .teaPaper{position:absolute;top:50%;transform:translateY(-50%);left:4.46vw;width:min(512px,42vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain;padding:2.37em 2.453em 1.875em;color:var(--text);background:radial-gradient(ellipse at 79% 16%,#fff7e0a8,transparent 52%),repeating-linear-gradient(98deg,#714b2604 0 1px,#fff1a709 2px 5px),var(--paper);border:1px solid #fff4dc;border-radius:.67em;box-shadow:0 19px 54px #07181975,inset 0 0 0 6px var(--paper),inset 0 0 0 7px #bfac7d;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--teal) transparent}
+#tea .teaPaper *{touch-action:pan-y}
+#tea .teaPaper small{color:var(--dim)}
+#tea .teaPaper header small{color:var(--a)}
+#tea .teaPaper h2{font-size:2.66em;color:var(--teal)}
+#tea .teaPaper p{font-family:"Microsoft YaHei",sans-serif;margin:.63em 0 1.38em;line-height:1.68;font-size:.94em;color:var(--dim)}
+#tea .teaPaper button{border-color:#b3996157}
+#tea .teaRoster{display:flex;flex-direction:column;border-top:1.3px solid #ac9655}
+#tea .teaRoster button{display:flex;align-items:center;justify-content:flex-start;padding:1.16em .317em;border:0;border-bottom:1px solid #b3996159;border-radius:0;text-align:left}
+#tea i.seal{width:1.416em;aspect-ratio:1;border-radius:.14em;background:#b53a22;box-shadow:inset 0 0 0 .08em #ae351d,inset 0 0 0 .123em #ffe4a3;display:grid;place-items:center;color:#ffedc1;font:900 1.897em/1 STKaiti,KaiTi,"Songti SC",SimSun,serif;transform:rotate(-4deg);flex-shrink:0}
+#tea i.seal1{background:#16645a;box-shadow:inset 0 0 0 .08em #16645a,inset 0 0 0 .123em #ace0bc;transform:rotate(4deg)}
+#tea i.seal2{background:#1c4253;box-shadow:inset 0 0 0 .08em #1c4253,inset 0 0 0 .123em #c1dcdc;transform:rotate(-2deg)}
+#tea .teaRoster span{color:var(--dim);font-size:.865em}
+#tea .teaRoster b{font-size:1.36em;color:var(--teal)}
+#tea .teaRoster small{display:block;margin-top:.263em;font-size:.821em}
+#tea .teaRoster em{margin-left:auto;font-size:.846em;font-weight:700;color:var(--a);font-style:normal}
+#tea .teaPair,#tea footer{display:flex;align-items:center;gap:.51em;margin-top:1.22em}
+#tea .teaPair button{flex:1;padding:1.09em .5em}
+#tea footer{justify-content:space-between;margin-top:.821em;gap:.461em;font-size:.894em}
+#tea footer button{flex:1}
+#tea footer button:not(.teaPrime){border-color:transparent}
+#tea footer small{font-size:.898em}
+#tea .teaStudies{display:grid;grid-template-columns:1fr 1fr;gap:.62em}
+#tea .teaStudies button{display:block;text-align:left;background:#ebe0c1;padding:.736em 1.14em}
+#tea .teaStudies strong{display:block;margin-top:.272em;letter-spacing:.037em}
+#tea .teaStudies em{position:absolute;right:.642em;top:50%;transform:translateY(-50%);font-style:normal;color:var(--a);font-size:1.307em}
+#tea .teaStudies .teaSolved{background:#cee0c1}
+.teaRules{max-height:54vh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;font-size:.94em;margin-top:.7em;scrollbar-width:thin}
+.teaRules div{display:grid;grid-template-columns:4.54em 1fr;border-top:1px solid #b3996159;padding:.557em .271em;gap:.66em}
+.teaRules strong{color:var(--a)}
+#tea button:not(:disabled):hover,#tea button.teaFocus,.checkIn:hover{background:#ffe2a2;color:#24463e;box-shadow:inset 0 0 0 2px #f6b144}
+#tea button:focus-visible{outline:2px solid #ffc466}
+.teaStation,.teaSide,.teaFinish,.teaReview,.teaReturn{position:absolute;border-radius:.789em;background:linear-gradient(130deg,#143b33f5,#081f1ef5);padding:1.46em;border:1px solid #ffebb943;backdrop-filter:blur(10px)}
+.teaStation,.teaSide{top:50%;transform:translateY(-50%);width:clamp(202px,21vw,396px)}
+.teaStation{left:var(--pad)}
+.teaSide{right:var(--pad);width:clamp(201px,18.16vw,352px)}
+#tea .teaSpeaker{margin-top:1.291em;display:flex;gap:.911em;align-items:flex-start;border-top:1px solid #eedcd329;padding:1.328em 0 1.02em}
+#tea .teaSpeaker strong{color:#f6c782;display:block}
+#tea .teaSpeaker span{display:block;font-size:.9em;line-height:1.721;min-height:3.39em;margin-top:.197em}
+#tea .teaRecord{font-size:.925em}
+#tea .teaSteps{border-top:1px solid #ffedc63a;border-bottom:1px solid #ffedc63a;margin-bottom:.7em;padding:.69em .06em;font-variant-numeric:tabular-nums}
+#tea .teaSteps>div{display:grid;grid-template-columns:1.83em 1fr 1fr;align-items:center;gap:.4em;line-height:2;letter-spacing:.054em}
+#tea .teaSteps b{color:#ffb292}
+#tea .teaSteps em{font-style:normal;font-weight:500;color:#cdcfb6}
+#tea .teaTaken{display:flex;align-items:baseline;gap:.77em;font-size:.955em;line-height:1.981;overflow-wrap:anywhere}
+#tea .teaTaken small,#tea .teaSteps small{color:#a9ccb8;white-space:nowrap}
+#tea .teaTurn{display:flex;align-items:center;justify-content:center;gap:.523em}
+#tea .teaTurn strong{font-size:1.31em;letter-spacing:.036em}
+#tea .teaTurn i{background:#19231d;border:.144em solid var(--paper);border-radius:100%;width:1.125em;aspect-ratio:1}
+#tea .teaTurn.redTurn i{background:#f54d27}
+.teaAlert{text-align:center;color:#ffd18a;padding:.4em 0 .91em;font-weight:700;font-size:.946em;min-height:2.811em}
+.teaPad{display:grid;grid-template-columns:1fr 1fr;gap:.501em}
+#tea .teaPad button{padding:.767em .1em}
+#tea kbd{padding:.124em .234em;border:1px solid #c5cec36b;font:700 .83em Space,sans-serif;color:#e7ddbe;background:#1a302fd2}
+.teaFinish,.teaReview{bottom:4.8%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.6em;text-align:center;padding:1.55em 2.24em;min-width:21.1em}
+.teaFinish strong,.teaReview strong{color:#f4c97d;font-size:1.527em;letter-spacing:.112em}
+.teaFinish>div,.teaReview>div{display:flex;gap:.513em}
+.teaReview{left:auto;right:var(--pad);top:50%;bottom:auto;transform:translateY(-50%);min-width:0;width:clamp(197px,20vw,352px);padding:1.37em .816em}
+.teaReview>div{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:.52em}
+.teaReview strong{font-size:1em}
+.teaReview .teaPrime{grid-column:1/-1}
+.teaBest{display:flex;gap:.439em;align-items:center;margin-top:1.053em;font-size:.889em}
+#tea .teaBest button{font-size:.94em;flex-grow:1;padding:.719em .21em}
+#tea .teaReview button{font-size:.935em;padding:.846em .22em}
+#tea .teaReview button.teaPrime{grid-column:1/-1}
+#teaURL{grid-column:1/-1;width:100%;background:#ffe5ad;color:#152e25;border:0;padding:.5em;user-select:text}
+.teaReturn{bottom:5.47%;right:var(--pad);padding:.358em}
+#tea .teaMini{display:none}
+.teaMode-tables,.teaMode-puzzles{background:linear-gradient(90deg,#10231fbc,transparent 72%)}
+.checkIn{background:repeating-linear-gradient(61deg,transparent 0 14px,#fff2cc07 14px 16px),linear-gradient(121deg,#153932 25%,#3c6b58);color:#ffefc9;border:1px solid #ffeeb746;width:100%;justify-content:space-between;gap:1.62em;text-align:left;padding:1.65em 2em;margin-bottom:.85em;overflow:hidden}
+.checkIn h3{font-size:2.56em;margin:.21em 0}
+.checkIn strong{font-size:.94em}
+.checkIn span{font:900 3.73em/1 STKaiti,KaiTi,SimSun,serif;color:#a12b14;background:#f6db9f;transform:rotate(11deg);width:1.776em;aspect-ratio:1;border-radius:50%;border:4px solid #bc8a51;box-shadow:inset 0 0 0 .09em #f6db9f,inset 0 0 0 .153em #ad3920,0 6px #a36332,0 22px 23px #141f1a8f;display:grid;place-items:center}
+
+@media(max-height:680px),(max-width:1100px){
+ #tea{font-size:clamp(11px,min(1.28vw,2.316vh),14px);--pad:1.5vw}
+ #tea .teaPaper{width:clamp(318px,44vw,465px);padding:1.781em 1.893em}
+ #tea .teaRoster button{padding:.731em .31em}
+ #tea .teaPaper p{margin:.411em 0 .768em}
+ #tea .teaStation,#tea .teaSide,.teaReview{min-width:0;width:23vw;padding:1em 1.064em}
+ #tea button{gap:.42em}
+ #tea .teaTurn strong{font-size:1.174em}
+ #tea kbd{display:none}
+}
+@media(max-height:502px){
+ #tea .teaStation{max-height:96vh}
+ #tea .teaTaken{display:none}
+ #tea .teaRecord{font-size:.898em}
+ #tea .teaReview{gap:.282em;padding:.672em .573em}
+ #tea .teaReview button{padding:.498em .182em}
+ #tea .teaSteps>div{line-height:1.665}
+ #tea .teaPaper{padding:1.451em 1.541em}
+ #tea .teaRoster button{padding:.615em .22em}
+ #tea .teaPaper h2{font-size:2.026em}
+ #tea .teaPair{margin-top:.651em}
+ #tea .teaStudies button{padding:.65em 1em}
+ #tea footer{margin-top:.39em}
+ #tea .teaSpeaker{padding:.75em 0;margin-top:.883em}
+ #tea .teaPad button{min-height:3em}
+}
+@media(min-aspect-ratio:1/1) and (max-aspect-ratio:3/2){
+ #tea .teaStation,#tea .teaSide,.teaReview{width:19.58vw;min-width:0;padding:1.05em .91em}
+ #tea .teaPad button{font-size:.88em}
+ #tea kbd,#tea .teaSpeaker i{display:none}
+ #tea .teaRecord{font-size:.78em}
+ #tea .teaSteps>div{grid-template-columns:min-content 1fr 1fr;gap:.13em;letter-spacing:0}
+ #tea .teaTurn strong{font-size:1.06em}
+}
+@media(max-aspect-ratio:5/4),(orientation:portrait){
+ #tea{--pad:3.67vw;font-size:clamp(11px,2.991vw,16px)}
+ #tea .teaStation,#tea .teaSide,.teaReview{top:2.6dvh;left:var(--pad);right:var(--pad);width:auto;transform:none;display:flex;gap:1.36em;align-items:center;padding:.93em 1.15em}
+ #tea header h2{font-size:1.53em}
+ #tea header small{font-size:.68em;letter-spacing:.084em}
+ #tea header{flex-shrink:0}
+ #tea .teaRecord,#tea .teaSpeaker i,#tea .teaSpeaker strong{display:none}
+ #tea .teaSpeaker{margin:0;padding:0;border:0;display:block}
+ #tea .teaSpeaker span{margin:0;min-height:0;line-height:1.5}
+ #tea .teaPaper{width:auto;right:var(--pad);left:var(--pad);max-height:93dvh;top:50%;transform:translateY(-50%)}
+ #tea .teaSide,.teaReview{top:auto;bottom:2.2dvh;display:grid;grid-template-columns:1fr 1fr;gap:.651em}
+ #tea .teaPad,.teaReview>div{grid-column:1/-1;grid-template-columns:repeat(4,1fr);gap:.45em}
+ #tea .teaAlert{padding:0;min-height:0}
+ #tea .teaPad button{min-height:3.15em;font-size:1em}
+ #tea .teaReview>div{grid-template-columns:repeat(5,1fr)}
+ #tea .teaReview button.teaPrime{grid-column:span 3}
+ #tea .teaReview button{font-size:.855em;min-height:2.87em;padding:.345em .084em}
+ #tea .teaReview button.teaPrime:nth-child(9){grid-column:span 2}
+ #tea .teaReview strong{grid-column:1/-1}
+ #tea .teaFinish{width:82vw;bottom:auto;top:50%;transform:translate(-50%,-50%)}
+ #tea button{min-height:2.97em}
+}
+@media(max-aspect-ratio:5/4) and (min-aspect-ratio:2/3){
+ #tea{font-size:clamp(10px,1.71vh,17px)}
+ #tea .teaStation{top:1.15vh}
+ #tea .teaSide .teaTurn{line-height:1.31}
+ #tea .teaSide,.teaReview{bottom:1.15vh;gap:.51em;padding:.51em .66em}
+ #tea .teaPad{grid-template-columns:repeat(8,1fr)}
+ #tea .teaPad button{min-height:2.55em;padding:.483em 0}
+}

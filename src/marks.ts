@@ -4,18 +4,24 @@ import {booths} from './quay'
 
 // Printed decals are drawn only once. Keep the carrier names and freight numbers
 // original. Every part occupies one four-to-one tile with a two-pixel safety inset.
-const rows=32
+const rows=32,legacy=2048/2304
+// A slim companion strip holds the neighbourhood notices. Keep every
+// existing tile at its native resolution, including the split block numbers.
+export function clubUV(i:number):UV{
+ const v=1-i/rows
+ return [legacy+.001,v-1/rows+.001,.999,v-.001]
+}
 export const markUV=(id:number):UV=>{
  const u=(id%4)*.25,v=1-Math.floor(id/4)/rows
- return [u+.001,v-1/rows+.001,u+.249,v-.001]
+ return [legacy*(u+.001),v-1/rows+.001,legacy*(u+.249),v-.001]
 }
 export const numberUV=(n:number):UV=>{
  const u=n%12/12,v=1-(6+Math.floor(n/12))/rows
- return [u+.001,v-1/rows+.001,u+.082,v-.001]
+ return [legacy*(u+.001),v-1/rows+.001,legacy*(u+.082),v-.001]
 }
 export function marks(){
  const c=document.createElement('canvas')
- c.width=2048;c.height=128*rows
+ c.width=2304;c.height=128*rows
  const g=c.getContext('2d')!
  g.textAlign='center';g.textBaseline='middle'
  const label=(value:string,x:number,y:number,h:number,w:number,ink='#fff',font='Arial',style='900')=>{
@@ -200,6 +206,29 @@ export function marks(){
   box('#112438');box('#ff854a',0,0,12,128)
   label('滨 海  ·  夜 曲',256,49,66,465,'#ffeece')
   label('LIGHTS   OVER   THE   BAY',256,100,25,438,'#8bffdf')
+ })
+ const small=(i:number,draw:()=>void)=>{
+  g.save();g.translate(2048,128*i);g.beginPath();g.rect(0,0,256,128);g.clip()
+  draw();g.restore()
+ }
+ for(const [i,name] of ['阿荣','安琪','梁伯'].entries())small(i,()=>{
+  const tint=['#a7361b','#17665a','#295377'][i]
+  box('#fff1cb');box(tint,4,5,248,118)
+  box('#f6cd75',12,89,232,2)
+  label('棋',52,52,55,70,'#ffe9be','KaiTi')
+  g.beginPath();g.arc(52,50,34,0,Math.PI*2);g.lineWidth=2.2;g.strokeStyle='#ffe9be';g.stroke()
+  label(name+'棋社',164,53,41,149,'#fff4d8','KaiTi')
+  label('BLK '+(105+i)+'    •    XIANGQI',128,106,18,225,'#ffe499')
+ })
+ small(3,()=>{
+  box('#fbe6ba');box('#152825',8,8,240,111)
+  label('00:15   00:15',126,63,44,219,'#c1dbaf','Consolas')
+ })
+ small(4,()=>{
+  box('#fee5ad');box('#286d75',6,6,244,116)
+  label('海 龙 乐 园',128,40,43,207,'#ffedbf','KaiTi')
+  label('DRAGON   PLAYGROUND',128,78,19,224)
+  label('TOA   PAYOH   •   1° N',128,104,14,212,'#ffdb79')
  })
  const m=new T.CanvasTexture(c);m.anisotropy=4
  return m

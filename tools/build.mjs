@@ -18,13 +18,16 @@ const worker={...config,entryPoints:['src/blockWorker.ts'],minify:true,
 const blocks=serve?await context(worker):null
 const tapeWorker={...config,entryPoints:['src/fieldWorker.ts'],minify:true}
 const tapes=serve?await context(tapeWorker):null
+const chessWorker={...config,entryPoints:['src/xiangqiWorker.ts'],minify:true}
+const tables=serve?await context(chessWorker):null
 const read=path=>readFile(path,'utf8')
 async function compile(){
- const [bundle,html,css,licenses,background,recordings]=await Promise.all([
-   ctx?ctx.rebuild():build(config),read('src/shell.html'),Promise.all(['ui','hud','menu','tide','wild'].map(a=>read('src/'+a+'.css'))).then(a=>a.join('\n')),
+ const [bundle,html,css,licenses,background,recordings,chess]=await Promise.all([
+   ctx?ctx.rebuild():build(config),read('src/shell.html'),Promise.all(['ui','hud','menu','tide','wild','neighbours'].map(a=>read('src/'+a+'.css'))).then(a=>a.join('\n')),
    Promise.all(['three','@fontsource/barlow-condensed','@fontsource/space-grotesk'].map(async p=>p+'\n'+await read('node_modules/'+p+'/LICENSE'))),
    blocks?blocks.rebuild():build(worker),
-   tapes?tapes.rebuild():build(tapeWorker)
+   tapes?tapes.rebuild():build(tapeWorker),
+   tables?tables.rebuild():build(chessWorker)
  ])
  let sheet=css
  for(const token of new Set(css.match(/(font|asset)\([a-z0-9.-]+\)/g)||[])){
@@ -33,7 +36,7 @@ async function compile(){
    const data=await readFile(file)
    sheet=sheet.replaceAll(token,'url(data:'+(type==='font'?'font/woff2':'image/webp')+';base64,'+data.toString('base64')+')')
  }
- const js='(()=>{const __STREET_WORKER__='+JSON.stringify(background.outputFiles[0].text)+',__TAPE_WORKER__='+JSON.stringify(recordings.outputFiles[0].text)+';\n'+bundle.outputFiles[0].text+'\n})()'
+ const js='(()=>{const __STREET_WORKER__='+JSON.stringify(background.outputFiles[0].text)+',__TAPE_WORKER__='+JSON.stringify(recordings.outputFiles[0].text)+',__CHESS_WORKER__='+JSON.stringify(chess.outputFiles[0].text)+';\n'+bundle.outputFiles[0].text+'\n})()'
  return html.replace('/*STYLE*/',()=>sheet).replace('/*SCRIPT*/',()=>js.replace(/<\/script/gi,'<\\/script')).replace('<!--LICENSES-->',()=>'<!--\n'+licenses.join('\n\n').replaceAll('-->','—>')+'\n-->')
 }
 if(serve){

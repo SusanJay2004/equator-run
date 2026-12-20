@@ -4302,11 +4302,13 @@ function neighbourhoodVolumes(blocks, buildings, add) {
     }
     for (const s of [-1, 1]) add(b.x - 18.81, b.z + s * 14.271, 4.174, 1.148, 1.932);
   }
+  add(dragon.x + 10.03, dragon.z + 2.078, 1.404, 0.123, 1.797);
   add(dragonHead.x, dragonHead.z, 3.392, 2.346, 4.875);
   add(dragonHead.x - 0.26, dragonHead.z - 3.464, 1.873, 4.847, 1.96);
   add(dragonHead.x - 0.26, dragonHead.z - 6.671, 1.723, 1.721, 0.887);
   add(dragon.x + 0.833, dragon.z, 11.74, 1.738, 4.353);
-  add(dragon.x + 7.843, dragon.z, 3.08, 1.56, 2.694);
+  add(dragon.x + 8.021, dragon.z, 3.761, 1.56, 2.694);
+  add(dragon.x - 4.771, dragon.z - 1.981, 0.343, 0.343, 2.603);
   for (const q of underTrees) {
     add(q.x, q.z, 0.684, 0.689, 5.4);
     add(q.x, q.z, 5.511, 2.287, 0.64);

@@ -8,6 +8,12 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[楼下见 · 来盘象棋](https://susanjay2004.github.io/equator-run/#chess)**　·　[接手第 37 手](https://susanjay2004.github.io/equator-run/#xq=1110.4hv1sy68y0324ww0i664g1ed4qn1c44od00i14f19l1m31ov5qt1km4k405m12f0kq1h80fq2bd1wi26h2j93s921k2g82ob3xb1j242305m1tm)　·　[海龙滑梯 · 拍张纪念照](https://susanjay2004.github.io/equator-run/#dragon)
+
+| [105 座 · 阿荣棋社](https://susanjay2004.github.io/equator-run/#chess=1) | [彩环下的五个音](https://susanjay2004.github.io/equator-run/#dragon) |
+|:---:|:---:|
+| ![穿过柱廊就到海龙乐园](docs/screens/rong.webp) | ![滑进沙地](docs/screens/playtime.webp) |
+
 **[蓝频追缉 · 一串备用钥匙](https://susanjay2004.github.io/equator-run/#chase=1)**　按 Enter 从大巴窑起跑，蓝色电箱上有把钥匙。选跑车或摩托，试试你能把搜索灯甩开多远。
 
 ![搜索机扫过跨湾大桥，游戏实时画面](docs/screens/watch-beam.webp)
@@ -105,6 +111,30 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 楼下见 · 大巴窑的傍晚
+
+过了球场，沿着有顶的连廊往前走。梁伯的老茶杯放在棋桌右手边，他说下完这一盘就回家。旁边的学生已经听他说过三回了。
+
+| [与梁伯对弈](https://susanjay2004.github.io/equator-run/#chess=3) | [红先，一手解开「闸门」](https://susanjay2004.github.io/equator-run/#chess=5) |
+|:---:|:---:|
+| ![107 座梁伯棋社](docs/screens/leong.webp) | ![解题时的提示圈](docs/screens/checkmate.webp) |
+| [同桌双人](https://susanjay2004.github.io/equator-run/#chess=4) | [105 座的棋桌](https://susanjay2004.github.io/equator-run/#chess=1) |
+| ![看棋盘和记录](docs/screens/xiangqi.webp) | ![街景视角](docs/screens/kopi.webp) |
+
+- **选桌**　Tab → 邻里，或按 M 筛选棋桌，在现场按 E。105 座是茶室伙计[阿荣](https://susanjay2004.github.io/equator-run/#chess=1)，106 座是插画师[安琪](https://susanjay2004.github.io/equator-run/#chess=2)，107 座是退休船长[梁伯](https://susanjay2004.github.io/equator-run/#chess=3)。电脑棋手在浏览器内算棋。同桌双人共用一台设备轮流走。
+- **下棋**　点棋子再点交点，也可以拖动。键盘用方向键或 WASD 移动金圈，Enter 或空格选子和落子。H 提示，Z 悔棋，V 换视角，T 换桌，R 重摆，Esc 取消选择或离开。每桌保存一盘，回来可以续。前后手、照面、蹩马腿、塞象眼、隔子打炮和困毙都参与判断。三次重复默认和棋，单方连续长将判负。完整桌规见「规则」。
+- **残局**　选「连将残局」，红先，每手都要将军。独立解题得星，使用提示或悔棋仍然能过关。[最后一兵](https://susanjay2004.github.io/equator-run/#chess=14)只给红方三手。
+- **复盘**　按 L，左右键翻棋谱，空格自动播放，P 保存带上一步标记的图片。按 C 复制带进度的链接，链接只含桌号、步数和走法。打开普通棋局的分享后可按 F「从此推演」。推演不计胜负，原桌的续局和奖励都保留。
+- **试一手**　[打开第 36 手的棋局](https://susanjay2004.github.io/equator-run/#xq=1110.4hv1sy68y0324ww0i664g1ed4qn1c44od00i14f19l1m31ov5qt1km4k405m12f0kq1h80fq2bd1wi26h2j93s921k2g82ob3xb1j242305m1tm)，点「从此推演」。现在红方有一招让黑方无子可走。想看原局结尾，重新打开链接，点「下一手」。
+
+### 海龙滑梯
+
+[直接上台阶](https://susanjay2004.github.io/equator-run/#dragon)，也可以到地图标「龙」的沙池旁按 E。空格出发，白点到中线时按一下空格、E 或「踩拍子」。过每个亮环都能弹响一个音，五环满分 1,500。R 再走一趟，结束后 P 保存现场的三连拍，Esc 回到街上。首趟奖励 S$120，首次满分另奖 S$650。
+
+![穿过五道彩环](docs/screens/rings.webp)
+
+![游戏自动拍摄、可以下载的纪念相纸](docs/screens/rainbow.webp)
 
 ## 蓝频追缉 · 四份委托
 
@@ -373,11 +403,15 @@ npm run test:liner
 npm run test:tide
 npm run test:wild
 npm run test:chase
+npm run test:chess
+npm run test:dragon
 npm run test:room
 npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+`npm run test:chess` 实测残局、双人、悔棋、推演、图片下载、棋友出招和链接复盘。`npm run test:dragon` 实测彩环、导出三连拍和从街头再次登梯。用 `node tools/check-chess.mjs index.html chess-touch touch` 和 `node tools/check-dragon.mjs index.html dragon-touch touch` 模拟触摸操作。
 
 `npm run test:chase` 从标题页开始，用键盘取钥匙、换导航、驾驶跑车脱身，在雨夜高架释放残影，切换任务后测试截停和重试。触摸版用 `node tools/check-chase.mjs index.html chase-touch touch`，需安装 Chrome。车流、目击和到达路口的时间会影响结果。
 

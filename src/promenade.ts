@@ -5,7 +5,7 @@ import {Node,World} from './world'
 export interface Walker extends Pose {
  speed:number;step:number;skin:number;seed:number;panic:number;cover?:boolean;bag?:boolean;sit?:number;grip?:boolean
  activity?:Activity
- crew?:boolean;dance?:number;swim?:number
+ regular?:number;crew?:boolean;dance?:number;swim?:number
 }
 export type Activity='sip'|'text'|'call'|'camera'|'chat'|'eat'|'cook'|'wave'|'serve'|'play'|'think'
 const pi=Math.PI

@@ -2,7 +2,7 @@
   "name": "equator-run",
   "private": true,
   "description": "赤道夜航 · Equator Run — an original open-world Singapore night drive",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "type": "module",
   "scripts": {
     "dev": "node tools/build.mjs --serve",
@@ -20,6 +20,8 @@
     "test:wild": "node tools/check-wild.mjs",
     "test:view": "node tools/check-view.mjs",
     "verify": "npm run check && npm test && npm run build",
+    "test:dragon": "node tools/check-dragon.mjs",
+    "test:chess": "node tools/check-chess.mjs",
     "test:chase": "node tools/check-chase.mjs"
   },
   "dependencies": {

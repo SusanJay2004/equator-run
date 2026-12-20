@@ -34,9 +34,13 @@ import {CabView} from './cabView'
 import {LightLetters,bayClock} from './lightletters'
 import {TideView} from './tideView'
 import {SearchView} from './searchView'
+import {Playground} from './playgroundView'
+import {TeaView} from './teaView'
 import {ChaseMarkers} from './chaseMarkers'
 
 export class City{
+ park?:Playground
+ tea?:TeaView
  display:Display
  cam:ChaseCam
  scenery:Scenery
@@ -133,9 +137,17 @@ export class City{
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
   const run=g?.quarter
-  const head=!photo&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
+  const head=!photo&&!g?.dragon&&!g?.chess&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
    !p.rail?.aboard&&!g?.tide?.locksCamera&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball
   let hide=run?run.view===2&&!run.completed:photo?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
+  if(g?.chess){
+   this.tea??=new TeaView(this.display,g.w)
+   this.tea.draw(g.chess,g.t,dt,g.hour<6.9||g.hour>19.1?1:0)
+  }else this.tea?.hide()
+  if(g?.dragon){
+   this.park??=new Playground(this.display)
+   this.park.render(g.dragon,g.t)
+  }else if(this.park)this.park.root.visible=false
   if(this.cabs.draw(g,photo))hide=false
   if(g?.basketball&&!photo)this.sport.camera(g.basketball)
   this.spar.update(g?.duel,dt,!!g?.prefs.shake)

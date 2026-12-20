@@ -1,8 +1,9 @@
 import {Batch,S,V} from './geometry'
 import {at,cos,sin,TAU,RNG} from './math'
-import {markUV,numberUV} from './marks'
+import {markUV,numberUV,clubUV} from './marks'
 import {rainTree,shrub} from './greenery'
-import {serviceBox,neighbourTables,commonCourt,dragon,linkColumns,linkSpan,underTrees} from './residents'
+import {deckX,deckRise,slideY,slideZ} from './playground'
+import {clubId,serviceBox,neighbourTables,commonCourt,dragon,linkColumns,linkSpan,underTrees} from './residents'
 import type {Block,Building} from './world'
 import type {LightingMap,StreetBuilder} from './roads'
 
@@ -29,7 +30,7 @@ function cabinet(b:Batch){
 
 // A four stool concrete chess set. Glazed tops, scalloped pedestal,
 // xiangqi board incised into the concrete, and two mugs of kopi.
-function stoneSet(b:Batch,id:number){
+function stoneSet(b:Batch,id:number,club:number){
  const color=[ruby,sea,0x3c69a1,0xe27732][id%4]
  b.cyl(0,.506,0,.235,.664,cement,S.sandstone,9,.16)
  b.cyl(0,.832,0,.608,.111,paper,0,12)
@@ -50,6 +51,29 @@ function stoneSet(b:Batch,id:number){
    b.cyl(x,.971,z,.033,.025,cream,0,8)
    b.tile(x,.984,z,.029,.027,s>0?ruby:steel,S.strip,.561*j)
   }
+ }
+ if(club>=0){
+  // Lacquered clock and a wooden tray for pieces waiting to be put back.
+  b.box(.481,1.031,-.172,.098,.146,.23,0x8b3d1f,S.teak)
+  for(const s of [-1,1]){
+   b.cyl(.481,1.116,-.172+s*.058,.023,s<0?.033:.019,steel,0,8)
+   b.panel(.481+s*.051,1.027,-.172,.194,.084,s*Math.PI*.5,paper,S.print,clubUV(3))
+  }
+  b.box(-.493,.982,.162,.116,.064,.202,0x964e2f,S.teak)
+  b.box(-.493,1.014,.162,.101,.014,.188,0x4e3026)
+  for(let j=0;j<2;j++){
+   b.cyl(-.497,1.05,.122+j*.08,.033,.055,cream,0,12)
+   b.tile(-.497,1.079,.122+j*.08,.04,.04,j?ruby:steel,S.strip)
+  }
+  // Sign at the ceiling keeps the full floor area available for players.
+  const c=[ruby,sea,0x2e5571][club]
+  const back=club===1?-1.466:1.466
+  for(const s of [-1,1]){
+   b.cyl(s*.781,3.548,back,.027,.685,steel,0,6)
+   b.panel(0,2.911,back+s*.066,1.864,.836,s<0?0:Math.PI,ivory,S.print,clubUV(club))
+  }
+  b.box(0,2.911,back,1.943,.927,.117,c)
+  b.box(0,2.431,back,1.927,.05,.117,gold)
  }
  for(let i=0;i<4;i++){
   const x=.978*cos(TAU*i/4),z=.978*sin(TAU*i/4)
@@ -80,8 +104,8 @@ export function voidDeck(m:Batch,b:Batch,sc:LightingMap,p:Building,tint:number){
  if(u===4)b.place(serviceBox.x,.14,serviceBox.z,0,()=>cabinet(b))
  b.place(x-21.25,0,z,0,()=>post(b,u))
  sc.shade(at(x-21.25,z),6.373,2.6,.87)
- for(const v of neighbourTables(p)){
-  b.place(v.x,0,v.z,v.yaw,()=>stoneSet(b,v.seed))
+ for(const [i,v] of neighbourTables(p).entries()){
+  b.place(v.x,0,v.z,v.yaw,()=>stoneSet(b,v.seed,clubId(p,i)))
   sc.shade(v,3.53,3.65,.847)
   sc.glow(v,4.313,0xffdea2,.57)
  }
@@ -124,17 +148,21 @@ function dragonSlide(b:Batch,n:Batch){
   b.tile(0,0,-1.23,23.52,16.42,sea)
   b.tile(0,.008,-1.23,22.74,15.65,0xffc967,S.sandstone)
   b.tile(0,.015,-1.23,21.97,14.89,0xffdf96,S.sand)
+  for(const side of [-1,1]){
+   b.cyl(10.03+side*.487,.622,2.078,.039,1.281,sea,0,6)
+   b.panel(10.03,1.225,2.078+side*.043,1.34,.668,side<0?0:Math.PI,paper,S.print,clubUV(4))
+  }
+  b.box(10.03,1.225,2.078,1.404,.713,.074,sea)
   // Wave tunnel. The height of every hoop follows the tread below it.
-  const deck=(x:number)=>1.921+.967*sin((1-(x+5.55)/12.6)*TAU*.707-.429)
-  for(let j=0;j<27;j++){
-   const x=7-j*.4715,y=deck(x)
+  for(let j=0;j<26;j++){
+   const x=deckX(j),y=deckRise(x)
    const c=rainbow[Math.floor(j/3)]
    b.box(x,y,0,.49,.126,1.423,cream)
    for(const s of [-1,1]){
-    b.box(x,y-.03,s*.741,.49,.273,.061,c)
+    if(s>0||j<=22)b.box(x,y-.03,s*.741,.49,.273,.061,c)
     if(j%6===0)b.cyl(x,y*.5,s*.51,.147,y-.027,slate,S.paint,7)
    }
-   if(j%2===0||j<8||j>21){
+   if(j<=22&&(j%2===0||j<8)){
     const ring=(a:number):V=>[x,y+.967+.814*sin(a),.824*cos(a)]
     for(let i=0;i<13;i++)b.tube(ring(TAU*i/26),ring(TAU*(i+1)/26),.071,c,S.paint,6,.071,false)
     for(const s of [-1,1])b.cyl(x,y+.473,s*.824,.071,1.073,c,S.paint,6)
@@ -146,10 +174,25 @@ function dragonSlide(b:Batch,n:Batch){
    b.box(x,h,0,.373,.075,1.641,ivory)
   }
   for(const s of [-1,1]){
-   b.beam([7.31,1.24,s*.851],[9.828,.167,s*.851],.097,orange,0,1.375)
+   b.beam([7.31,1.24,s*.851],[9.828,.167,s*.851],.097,orange,0,.248)
    b.tube([7.314,2.43,s*.824],[9.758,.926,s*.824],.065,ruby,S.paint)
    for(let j=0;j<4;j++)b.cyl(7.341+.69*j,1.83-.413*j,s*.824,.044,1.227,ruby,S.paint,6)
   }
+  // A level side landing turns around the cheek. The last arch ends a
+  // metre before the bend, so both the feet and the shoulders can pass.
+  b.box(-4.373,2.547,-1.559,1.62,.13,1.731,cream)
+  b.box(-6.478,2.547,-1.593,2.628,.13,1.678,orange,ceramic)
+  b.box(-4.878,2.547,-2.487,2.554,.13,.33,cream)
+  for(const [x,z] of [[-3.58,-.8],[-3.58,-2.68],[-4.72,-2.68],[-6.08,-2.68]]){
+   b.cyl(x,3.143,z,.052,1.128,ruby,0,7)
+   b.oval(x,3.743,z,.114,.11,.114,gold,S.paint,8,5)
+  }
+  b.box(-4.837,2.415,-2.677,2.637,.361,.119,orange,ceramic)
+  for(const y of [2.829,3.25,3.661]){
+   b.tube([-3.58,y,-.804],[-3.58,y,-2.682],.053,ruby,S.paint)
+   b.tube([-3.58,y,-2.682],[-6.08,y,-2.682],.053,ruby,S.paint)
+  }
+  b.cyl(-4.771,1.315,-1.981,.155,2.475,slate,S.paint,9)
   b.place(-6.72,0,0,0,()=>{
    // Sculpted snout and cheeks with stepped glazed tile borders
    const a=orange
@@ -179,7 +222,7 @@ function dragonSlide(b:Batch,n:Batch){
     eye(-.282,3.326,.988,.229,steel)
     eye(-.352,3.414,1.003,.068,ivory)
     b.beam([-.746,3.741,1.02*s],[.488,3.911,1.02*s],.134,gold,ceramic,.156)
-    b.tube([.987,3.172,s*.841],[1.521,3.99,s*1.616],.31,orange,ceramic,6,.041)
+    b.tube([.987,3.172,s*.841],[s>0?1.521:1.179,3.99,s*(s>0?1.616:1.147)],.31,orange,ceramic,6,.041)
     b.tube([-1.745,2.794,s*.644],[-1.811,2.452,s*.636],.112,paper,0,8,.02)
     if(s>0){
      for(const k of [0,1,2]){
@@ -188,10 +231,10 @@ function dragonSlide(b:Batch,n:Batch){
      for(let i=0;i<6;i++)b.box(.44,1.32+.208*i,1.199,.96,.054,.103,slate,S.chrome)
     }
    }
-   const slide=(t:number):V=>[-.26,.211+2.31*(.5+.5*cos(Math.PI*t)),-.932-6.405*t]
+   const slide=(t:number):V=>[-.26,slideY(t),slideZ(t)]
    for(let i=0;i<14;i++){
     const a=slide(i/14),q=slide((i+1)/14)
-   b.beam(a,q,1.303,0xdadae8,S.railSteel,.188)
+    b.beam(a,q,1.303,0xdadae8,S.railSteel,.188)
     for(const s of [-1,1]){
      const shift=(t:V):V=>[t[0]+.744*s,t[1]+.114,t[2]]
      b.beam(shift(a),shift(q),.182,orange,ceramic,.463)

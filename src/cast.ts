@@ -191,6 +191,15 @@ export class Cast{
   this.slot(1500+id,()=>guestLook(id),swatch,317+id*13,y,speed,0,2)
   this.data[this.start+47*4+3]=speaking
  }
+ neighbour(id:number,speaking:number){
+  const colors=[
+   [0xf7dba4,0x2d7373,0xd54721,0x543319,0x385461,0x252321,0x261b13,0xcf8b56,0x7f3526,0xfff2cb],
+   [0xb92729,0xfad7b7,0xffb433,0x2b1520,0x38334d,0x27222c,0x342021,0xf0b08f,0xa63531,0xc21b41],
+   [0x215979,0xd6ddda,0x989e9b,0x2d1c1a,0x242833,0x412f21,0xb0ab9f,0xd49166,0x774031,0xd2b56d]
+  ][id]
+  this.slot(1810+id,()=>({femme:id===1,style:[0,1,10][id],top:[0,3,2][id],player:true,fight:false,level:2,design:31+id}),colors,113+id*11,.183,0,id===2?.063:id===0?.054:0,2)
+  this.data[this.start+47*4+3]=speaking
+ }
  patrol(id:number,y:number,speed:number,distance:number){
   const level=distance<18**2?2:1,femme=id%2===1
   const colors=palette(907+id*18,id%12).slice()

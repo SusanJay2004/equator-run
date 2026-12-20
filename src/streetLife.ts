@@ -6,7 +6,7 @@ import {shop} from './atelier'
 import type {Seat} from './roads'
 import type {Walker,Activity} from './promenade'
 import type {World} from './world'
-import {neighbourTables} from './residents'
+import {neighbourTables,clubId} from './residents'
 
 type Spot=P&{yaw:number;id:number;seed:number}
 type Table=P&{yaw:number;seed:number;cover:boolean;quay?:boolean}
@@ -99,12 +99,14 @@ export function shoppingGroups(w:World,eye:P,range:number,t:number,show:Put){
  if(eye.z< -573){
   for(const b of w.buildings){
    if(b.style!=='hdb'||b.z> -635||dist2(b,eye)>(range+31)**2)continue
-   for(const table of neighbourTables(b)){
-    if(dist2(table,eye)>range**2||table.seed%5===4)continue
+   for(const [index,table] of neighbourTables(b).entries()){
+    const id=clubId(b,index)
+    if(dist2(table,eye)>range**2||id<0&&table.seed%5===4)continue
     for(const i of [0,2,...(table.seed%3===1?[1]:[])]){
      const q=offset(table,table.yaw+i*pi*.5,.952),seed=table.seed+i*197
      const look=heading(q,table)+.091*sin(t*1.618+seed)
      const game=stationary(q,.183,look,seed,i===1?'sip':i?'think':'play',.428,true)
+     if(id>=0&&i===(id===1?0:2))game.regular=id
      game.step=table.seed%121
      show(game)
     }
