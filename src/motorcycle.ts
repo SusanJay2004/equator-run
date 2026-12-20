@@ -2,7 +2,7 @@ import * as T from 'three'
 import {Batch,S,V,Ink,add,between,unit,cross,sub} from './geometry'
 import {abs,clamp,cos,lerp,max,min,sin,smooth,TAU} from './math'
 import type {Driver} from './vehicles'
-import {PLAYER} from './render'
+import {PLAYER,COACH} from './render'
 
 const ink=0x131824,mesh=0x303741,black=0x1b2130,alu=0xa2b8c1,titanium=0x818897
 const gold=0xf6a328,white=0xf6f4ea,red=0xfc1d08,pearl=0x00ffff,marine=0x117b8a
@@ -305,7 +305,7 @@ export class Motorcycle{
    glass.position.set(.378*s,1.232,-.567);this.mirrors.add(glass)
   }
   this.root.add(this.frame,this.steering,this.rear,this.torso,this.pants,screen,this.mirrors)
-  this.root.traverse(o=>o.layers.set(PLAYER))
+  this.root.traverse(o=>{o.layers.set(PLAYER);o.layers.enable(COACH)})
  }
  update(p:Driver,slope:number,time:number,visor:boolean,empty:boolean){
   const root=this.root

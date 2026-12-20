@@ -8,8 +8,11 @@ import {Motorcycle,streetBike} from './motorcycle'
 import {Traffic} from './traffic'
 import {TrafficDetail} from './trafficDetail'
 import type {Opponent} from './pilot'
-import {Display,FX,PLAYER,SMALL} from './render'
-import {tyre,carShell,wheelSpecs,boat,speedboatPilot,helicopter,rotor} from './models'
+import {COACH,Display,FX,PLAYER,SMALL} from './render'
+import {carShell,wheelSpecs,boat,speedboatPilot,helicopter,rotor} from './models'
+import {caliper,carBody,seatKit,tyre} from './otherCar'
+import {decodeFinish} from './finish'
+import {pilotSeat} from './saloon'
 import {platformHeight} from './rail'
 
 export type Parked=CarPose&{id:number}
@@ -32,11 +35,20 @@ export class Actors{
  private sea:T.Mesh[]=[]
  private cabins=new T.Group()
  private shadow:T.Mesh
+ private idleShadow:T.Mesh
+ private idle=new Driver({x:0,y:0,z:0,yaw:0})
  private roadside:TrafficDetail
  private bike?:Motorcycle
- private tyres=new Map<number,T.BufferGeometry>()
+ private brakes:T.Mesh[]=[]
+ private rim=-1
+ private rider=new T.Group()
+ private pilot:T.Mesh
+ private sleeves:T.Mesh
+ private window!:T.Mesh
+ kit=0
  constructor(public display:Display,public w:World){
   const mat=display.mat
+  this.pilot=new T.Mesh(undefined,mat);this.sleeves=new T.Mesh(undefined,mat)
   this.roadside=new TrafficDetail(display)
   display.scene.add(this.car)
   this.boat=boat().mesh(mat);this.heli=helicopter().mesh(mat)
@@ -66,6 +78,8 @@ export class Actors{
    fragmentShader:'varying vec2 t;uniform float person;void main(){vec2 q=abs(t-.5)*2.;float d=mix(pow(q.x,3.)+pow(q.y,3.),dot(q,q),person);gl_FragColor=vec4(.005,.012,.022,(.78-.213*person)*(1.-smoothstep(.055,1.,d)));}'
   })
   this.shadow=new T.Mesh(new T.PlaneGeometry(3.34,6.18),shadow);this.shadow.layers.set(FX);display.scene.add(this.shadow)
+  this.idleShadow=new T.Mesh(this.shadow.geometry,shadow.clone())
+  this.idleShadow.layers.set(FX);display.scene.add(this.idleShadow)
  }
  private shape(id:number,paintIndex:number,detail:boolean){
   const key=id+'-'+paintIndex+'-'+detail
@@ -76,37 +90,72 @@ export class Actors{
   }
   return g
  }
- private switchCar(id:number){
+ private switchCar(id:number,rim=0){
   this.car.clear()
-  this.body=new T.Mesh(this.shape(id,-1,true),this.display.mat)
-  this.car.add(this.body);this.wheels=[]
+  const model=carBody(id)
+  this.body=new T.Mesh(model.shell,this.display.enamel.paint)
+  this.window=new T.Mesh(model.glass,this.display.enamel.glass)
+  this.window.renderOrder=4
+  this.rider.position.set(...pilotSeat(model.spec))
+  this.rider.add(this.pilot,this.sleeves)
+  this.body.add(this.window,new T.Mesh(model.cabin,this.display.mat),this.rider)
+  this.car.add(this.body);this.wheels=[];this.brakes=[];this.rim=rim
   const spec=wheelSpecs(id)
   for(const side of [-1,1]){
-   const key=2*id+(side>0?1:0)
-   let geometry=this.tyres.get(key)
-   if(!geometry){geometry=tyre(id,side).geometry();this.tyres.set(key,geometry)}
-   const wheel=new T.Mesh(geometry,this.display.mat)
+   const wheel=new T.Mesh(tyre(id,side,rim),this.display.mat)
    for(const s of [-1,1]){
     const o=wheel.clone()
     o.position.set(side*spec.track,spec.r,s*spec.spacing);this.car.add(o);this.wheels.push(o)
+    const brake=new T.Mesh(caliper(id,side,s<0),this.display.mat)
+    brake.position.copy(o.position);this.car.add(brake);this.brakes.push(brake)
    }
   }
-  this.car.traverse(o=>o.layers.set(PLAYER))
+  this.car.traverse(o=>{o.layers.set(PLAYER);o.layers.enable(COACH)})
   this.prevModel=id
  }
  update(p:Driver,traffic:Traffic,parked:CarPose[],t:number,hide=false,rivals?:Opponent[],riding=false,garage=false,closed=false){
-  if(p.model!==this.prevModel&&p.model!==bikeModel&&p.mode==='car'&&!p.bus)this.switchCar(p.model)
+  this.display.enamel.showroom=garage
+  // Keep the most recently driven car at full detail when walking around it.
+  let idle:CarPose|undefined
+  if(p.mode==='foot'&&!closed&&!riding){
+   let limit=44*44
+   for(const a of parked){
+    if(a.finish===undefined||a.model===bikeModel||abs(a.y-p.y)>8)continue
+    const q=dist2(a,p)
+    if(q<limit){idle=a;limit=q}
+   }
+  }
+  if(idle){
+   this.idle.move(idle)
+   this.idle.finish=idle.finish!;this.idle.model=idle.model;this.idle.color=idle.color
+   this.idle.dents=idle.dents||[0,0,0,0]
+  }
+  this.display.parkedDriver=idle?this.idle:null
+  const car=idle?this.idle:p,rim=decodeFinish(car.finish).rim
+  if((car.model!==this.prevModel||rim!==this.rim)&&car.model!==bikeModel&&car.mode==='car'&&!car.bus)this.switchCar(car.model,rim)
   if(!this.body)this.switchCar(0)
-  this.car.visible=p.mode==='car'&&!hide&&!p.bus&&!p.bike;this.boat.visible=p.mode==='boat'&&!hide;this.heli.visible=p.mode==='heli'&&!hide
-  const slope=this.w.ground(offset(p,p.yaw,1.11))-this.w.ground(offset(p,p.yaw,-1.11))
-  place(this.car,p)
-  this.car.rotation.order='YXZ';this.car.rotation.x=p.air?p.pitch:clamp(slope/2.22,-.09,.09)
+  this.car.visible=car.mode==='car'&&(!hide||!!idle)&&!car.bus&&!car.bike;this.boat.visible=p.mode==='boat'&&!hide;this.heli.visible=p.mode==='heli'&&!hide
+  this.rider.visible=this.car.visible&&!garage&&!idle
+  if(this.rider.visible){
+   const who=seatKit(this.kit)
+   this.pilot.geometry=who[0];this.sleeves.geometry=who[1]
+   this.pilot.position.y=.019+sin(t*2.2)*.005
+   this.pilot.rotation.set(-.043+.024*sin(t*1.65),-.31*p.steering+.043*sin(t*1.91),-.43*p.roll)
+  }
+  const slope=this.w.ground(offset(car,car.yaw,1.11))-this.w.ground(offset(car,car.yaw,-1.11))
+  place(this.car,car)
+  this.car.rotation.order='YXZ';this.car.rotation.x=car.air?car.pitch:clamp(slope/2.22,-.09,.09)
+  this.idleShadow.visible=!!idle
+  if(idle){
+   this.idleShadow.position.set(car.x,car.y+.066,car.z)
+   this.idleShadow.rotation.set(-Math.PI/2+this.car.rotation.x,-car.yaw,0,'YXZ')
+  }
   if(p.bike&&!this.bike){this.bike=new Motorcycle(this.display.mat,this.display.rearView.texture);this.display.scene.add(this.bike.root)}
   this.bike?.update(p,this.car.rotation.x,t,this.display.helmet,garage)
   if(this.bike&&p.bike&&hide&&!this.display.helmet)this.bike.root.visible=false
-  this.body.rotation.x=p.pitch*(p.air?0:.64);this.body.rotation.z=p.roll
-  this.body.position.y=.012+sin(p.wheel*.38)*min(.011,abs(p.speed)*.00045)
-  this.wheels.forEach((o,i)=>{o.rotation.order='YXZ';o.rotation.y=i%2?0:-p.steering*.41;o.rotation.x=-p.wheel})
+  this.body.rotation.x=car.pitch*(car.air?0:.64);this.body.rotation.z=car.roll
+  this.body.position.y=.012+sin(car.wheel*.38)*min(.011,abs(car.speed)*.00045)
+  this.wheels.forEach((o,i)=>{o.rotation.order='YXZ';this.brakes[i].rotation.y=o.rotation.y=i%2?0:-car.steering*.41;o.rotation.x=-car.wheel})
   place(this.boat,p);this.boat.rotation.order='YXZ';this.boat.rotation.z=p.roll;this.boat.rotation.x=p.pitch
   place(this.heli,p);this.heli.rotation.order='YXZ';this.heli.rotation.z=p.roll;this.heli.rotation.x=p.pitch
   this.blade.rotation.y=t*36;this.tail.rotation.x=t*57
@@ -145,7 +194,7 @@ export class Actors{
    if(a.model===bikeModel)o.rotation.z=.119
   }
   if(!closed){
-   for(const a of parked)put(a,false)
+   for(const a of parked)if(a!==idle)put(a,false)
    for(const a of traffic.vehicles)if(a.visible)put(a)
   }
   for(const a of traffic.police)put(a)

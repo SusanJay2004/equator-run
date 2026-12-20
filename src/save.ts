@@ -1,11 +1,12 @@
 import {clamp,mod,Pose} from './math'
 import {chapters,tapes,challenges} from './content'
-import {cars,modelsForSale,paint} from './vehicles'
+import {bikeModel,cars,modelsForSale,paint} from './vehicles'
 import {readPictures} from './postcards'
 import {foodRecords} from './food'
 import {courtStats} from './hoops'
 import {glideRecord} from './glide'
 import {owned} from './wardrobe'
+import {validFinish} from './finish'
 import {inbox,signature} from './timecard'
 export type GhostFrame=[number,number,number,number]
 export interface Profile{
@@ -17,7 +18,8 @@ export interface Profile{
  concertBest:number;encores:number
  busBest:number;riders:number
  kit:number;closet:number[]
- reels:string[];inbox:string[];callsign:string
+ finishes:number[];reels:string[];inbox:string[];callsign:string
+ stripTimes:number[];stripGold:number[]
  relayBest:number;relayRuns:number;relayClean:number
  bikeBest:number;airTricks:number;quay:number
  sparBest:number;sparWins:number;parries:number
@@ -29,7 +31,8 @@ export const defaultOptions=():Preferences=>({quality:3,volume:.62,radio:1,songs
 export function cleanProfile():Profile{
  return {version:1,money:1600,chapter:0,stage:0,ending:-1,time:0,hour:18.42,story:true,model:0,
   unlocked:[0],kit:0,closet:owned(null),colors:cars.map(c=>c.color),tune:cars.map(()=>0),found:[],awards:[],pictures:readPictures(null),
-  reels:['','',''],inbox:[],callsign:'林岚',
+  finishes:cars.map(()=>0),reels:['','',''],inbox:[],callsign:'林岚',
+  stripTimes:Array(30).fill(0),stripGold:[],
   servings:foodRecords(),tasted:foodRecords(),vaults:0,quiet:0,yardBest:0,baskets:courtStats(),
   seaBest:0,seaWins:0,rescueBest:0,rescues:0,
   concertBest:0,encores:0,busBest:0,riders:0,glides:glideRecord(),relayBest:0,relayRuns:0,relayClean:0,bikeBest:0,airTricks:0,quay:0,sparBest:0,sparWins:0,parries:0,
@@ -49,7 +52,13 @@ export function readProfile(data:string):Profile{
  p.ending=p.chapter===chapters.length?Number(obj.ending===1):-1
  p.unlocked=modelsForSale.filter(v=>v===0||obj.unlocked.includes(v))
  p.model=p.unlocked.includes(obj.model)?obj.model:0
+ p.finishes=p.finishes.map((_,i)=>i!==bikeModel&&modelsForSale.includes(i)&&validFinish(obj.finishes?.[i])?obj.finishes[i]:0)
  p.colors=p.colors.map((c,i)=>Math.floor(number(obj.colors?.[i],c,paint.length-1)))
+ p.stripTimes=p.stripTimes.map((_,i)=>{
+  const ms=Math.floor(number(obj.stripTimes?.[i]))
+  return ms>=6700&&ms<=45000?ms:0
+ })
+ p.stripGold=Array.isArray(obj.stripGold)?p.stripTimes.map((_,i)=>i).filter(k=>p.stripTimes[k]&&modelsForSale.includes(k%10)&&obj.stripGold.includes(k)):[]
  p.tune=p.tune.map((_,i)=>Math.floor(number(obj.tune?.[i],0,3)))
  p.pictures=readPictures(obj.pictures)
  p.servings=foodRecords(obj.servings);p.tasted=foodRecords(obj.tasted)

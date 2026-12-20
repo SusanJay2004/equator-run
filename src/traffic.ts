@@ -167,17 +167,17 @@ export class Traffic{
 }
 export function resolveVehicle(p:Driver,a:CarPose,speed:number){
  const radius=p.radius+modelRadius(a.model)
- let deepest=0,nx=0,nz=0
+ let deepest=0,nx=0,nz=0,axle=0
  for(const i of (a.model===coachModel?bodyOffsets:a.model===bikeModel?[-.603,.603]:[-1,1]))for(const j of (p.bus?bodyOffsets:p.mode==='foot'?[0]:p.bike?[-.603,.603]:[-1,1])){
   const dx=a.x+sin(a.yaw)*i-p.x-sin(p.yaw)*j,dz=a.z-cos(a.yaw)*i-p.z+cos(p.yaw)*j
   const d=hypot(dx,dz)||.001
-  if(radius-d>deepest){deepest=radius-d;nx=dx/d;nz=dz/d}
+  if(radius-d>deepest){deepest=radius-d;nx=dx/d;nz=dz/d;axle=j}
  }
  if(!deepest)return 0
  p.x-=nx*deepest;p.z-=nz*deepest
  const impulse=nx*(p.vx-sin(a.yaw)*speed)+nz*(p.vz+cos(a.yaw)*speed)
  if(impulse<=0)return 0
  p.vx-=nx*impulse*.77;p.vz-=nz*impulse*.77
- p.hit(impulse*.8)
+ p.hit(impulse*.8,nx,nz,axle)
  return impulse
 }

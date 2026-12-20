@@ -2,44 +2,16 @@ import * as T from 'three'
 import {abs,at,clamp,clock,cos,dist,lerp,max,min,mod,offset,Pose,round,sin,TAU,wrap} from './math'
 import {Game} from './game'
 import {City} from './scene'
-import {Driver,neutral} from './vehicles'
+import {cars,paint,Driver,neutral} from './vehicles'
 import {el,html,show} from './hud'
 import {button,Panels,roundBtn} from './panels'
 import {icon} from './icons'
 import {spawn,water} from './world'
 import {heading} from './math'
+import {decodeFinish,finishes,alloys,pinstripe,liveries} from './finish'
+import {locations,Workshop} from './workshop'
 import {views,viewNear,inFrame} from './postcards'
 
-type Moment=Pose&{vx:number;vz:number;vy:number;roll:number;pitch:number;speed:number;steering:number;air:boolean;boost:number;durability:number;wheel:number;wheelie:number;trick:number;frontWheel:number;skid:number;onRamp:boolean;safe:Pose}
-export class Rewind{
- private log:Moment[]=[]
- private sampleAt=0;private accum=0
- active=false
- clear(){this.log.length=0;this.active=false;this.accum=0;this.sampleAt=0}
- apply(g:Game,down:boolean,dt:number){
-  const p=g.p
-  if(p.mode!=='car'||g.inRun){if(this.log.length||this.active)this.clear();return false}
-  if(down&&this.log.length){
-   this.active=true;this.accum+=dt*54
-   let frame:Moment|undefined
-   while(this.accum>=1&&this.log.length){this.accum--;frame=this.log.pop()}
-   if(frame){
-    Object.assign(p,frame);p.boosting=false;p.impact=0;p.invuln=.72;g.damage=0;g.boost=0
-    g.navigate()
-   }
-   return true
-  }
-  this.active=false;this.accum=0
-  if(!down&&g.t>=this.sampleAt){
-   this.sampleAt=g.t+1/30
-   const {vx,vz,vy,speed,steering,roll,pitch,air,boost,durability,wheel,wheelie,trick,frontWheel,skid,onRamp,safe}=p
-   this.log.push({...p.pose(),vx,vz,vy,speed,steering,roll,pitch,air,boost,durability,wheel,wheelie,trick,frontWheel,skid,onRamp,safe})
-   if(this.log.length>171)this.log.shift()
-  }
-  return false
- }
- get seconds(){return this.log.length/30}
-}
 export const filters=['原色','暖胶片','蓝调','黑白','霓虹']
 export class Director{
  angle=0;pitch=.15;distance=8;lookY=.84;fov=55;filter=0;hour=18.42;weather=0;hidden=false
@@ -49,6 +21,8 @@ export class Director{
  private rot=0
  private prev=-1
  private car?:Driver
+ private studio?:Workshop
+ private savedFar=0
  private aim=new T.Vector3()
  constructor(public city:City,public panels:Panels){}
  open(g:Game){
@@ -98,19 +72,64 @@ export class Director{
    if(text)text.parentElement!.toggleAttribute('disabled',!this.framed)
   }
  }
- garage(g:Game,dt:number){
+ garage(g:Game,dt:number,poster=false){
   const ui=this.panels,c=this.city
-  if(!this.car)this.car=new Driver({x:64,y:.016,z:459.4,yaw:Math.PI*.5})
-  const p=this.car
-  p.model=ui.car;p.color=ui.paint
-  const camera=c.display.camera,wide=innerWidth>innerHeight
-  camera.setViewOffset(innerWidth,innerHeight,wide?innerWidth*.183:0,wide?0:innerHeight*.22,innerWidth,innerHeight)
-  this.orient(p,p.bike?(wide?3.65:5.87):(wide?6.7:9.8),p.yaw+ui.yaw,.154,p.bike?.68:.79,wide?43:52)
-  const s=g.state;s.hour=18.54;s.wet=.84;s.rain=0;s.time+=this.rot;s.damage=s.alert=s.boost=s.braking=0
+  const site=locations[ui.location],inside=ui.location===0
+  if(inside&&!this.studio)this.studio=new Workshop(c.display)
+  if(this.studio)this.studio.group.visible=inside
+  const p=this.car??=new Driver(site)
+  p.move(site);p.model=ui.car;p.color=ui.paint;p.finish=ui.finish;p.steering=p.bike?0:-.28
+  const camera=c.display.camera,w=innerWidth,h=innerHeight
+  this.savedFar||=camera.far;camera.far=inside?39:this.savedFar
+  const rect=document.querySelector<HTMLElement>('.garagePanel')!.getBoundingClientRect()
+  const bottom=rect.left<w*.23,sw=poster||bottom?w:rect.left,sh=poster||!bottom?h:rect.top
+  const x=(w-sw)*.5,y=(h-sh)*.5
+  camera.setViewOffset(w,h,x,y,w,h)
+  const k=ui.car===7?1.087:ui.car===1?1.057:1
+  const d=p.bike?3.92:6.86,aim=p.bike?.668:ui.car===7?1.102:ui.car===1?.94:.826
+  const size=p.bike?max(2.64*h/sh,3.76*h/sw):max(4.23*h/sh,6.59*h/sw)*k
+  const fov=2*Math.atan(size/(2*d*ui.zoom))*180/Math.PI
+  this.orient(p,d,p.yaw+ui.yaw,clamp(ui.pitch,-.071,inside?.521:1.09),aim,fov)
+  const s=g.state;s.hour=site.hour;s.wet=site.wet;s.rain=ui.location===2?.34:0;s.time+=this.rot;s.damage=s.alert=s.boost=s.braking=s.flash=0
   this.rot+=dt
   c.draw(p,g.traffic,[],s,dt,false,true)
  }
- leave(){this.city.display.camera.clearViewOffset()}
+ leave(){
+  const c=this.city.display.camera
+  if(this.studio)this.studio.group.visible=false
+  if(this.savedFar){c.far=this.savedFar;this.savedFar=0}
+  c.clearViewOffset()
+ }
+ pitShot(g:Game){
+  this.garage(g,0,true)
+  const src=this.city.display.canvas,b=document.createElement('canvas')
+  const ui=this.panels,model=cars[ui.car],f=decodeFinish(ui.finish)
+  const h=b.height=src.height,w=b.width=src.width,d=b.getContext('2d')!,k=min(w/9,h/6)
+  d.drawImage(src,0,0)
+  const fade=d.createLinearGradient(0,h,0,0)
+  fade.addColorStop(0,'#030e19f5');fade.addColorStop(min(.44,1.87*k/h),'#09162600')
+  fade.addColorStop(1-min(.42,1.86*k/h),'#09162600');fade.addColorStop(1,'#061420d4')
+  d.fillStyle=fade;d.fillRect(0,0,w,h);d.fillStyle='#fff3db'
+  d.font='italic 800 '+k*.423+'px Drive, sans-serif'
+  d.fillText('EQUATOR RUN',.44*k,.681*k)
+  d.textAlign='right';d.font='600 '+k*.179+'px Space, sans-serif'
+  d.fillText('HARBOUR   /   MOTORS      +65',w-.419*k,.634*k)
+  d.fillText(locations[ui.location].name+'   ·   '+clock(locations[ui.location].hour),w-.419*k,.921*k)
+  d.textAlign='left';d.font='italic 800 '+k*.673+'px Drive, sans-serif'
+  d.fillText(model.name.toUpperCase(),.401*k,h-.704*k)
+  d.font='bold '+k*.171+'px Space, sans-serif'
+  d.fillText([model.cn,'Lv.'+(1+ui.tune),...(ui.car===9?['900R']:[finishes[f.coat],liveries[f.decal],alloys[f.rim]])].join('   /   '),.435*k,h-.348*k,w-k*2.32)
+  for(let i=0;i<3;i++){
+   d.fillStyle=i===2||ui.car===9?paint[ui.paint]:i===1?pinstripe[f.accent]:'#fff3db'
+   const x=w-(1.361-i*.316)*k,y=h-k*.368
+   d.beginPath();d.moveTo(x,y);d.lineTo(x+.224*k,y);d.lineTo(x+.503*k,y-.847*k);d.lineTo(x+.279*k,y-.847*k);d.fill()
+  }
+  const a=document.createElement('a')
+  a.download='Equator-Run-'+model.name.replaceAll(' ','-')+'-'+ui.paint+'-'+ui.finish+'.png'
+  a.href=b.toDataURL('image/png');a.click()
+  this.garage(g,0)
+  el('garage').animate([{opacity:.22},{opacity:1}],{duration:310})
+ }
  capture(g:Game,download=true){
   this.draw(g,0)
   const c=this.city.display.canvas

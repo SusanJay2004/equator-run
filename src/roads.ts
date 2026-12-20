@@ -183,6 +183,7 @@ export function buildRoads(world:World,sc:Scenery){
      p=point((target-e.a.z)/(e.b.z-e.a.z),s*11.5)
     }
     if(!e.kind&&atPlatform(at(p[0],p[2]),.95))continue
+    if(!e.kind&&garages.some(q=>abs(q.x-p[0])<6.83&&abs(q.z-p[2])<5))continue
     lamp(small,p,dir,s,e.kind?1:0)
     sc.glow(offset({x:p[0],z:p[2]},dir,0,-s*2.5),16,e.kind?0xdfffff:0xffcf8f,.49)
    }
@@ -244,15 +245,6 @@ export function buildRoads(world:World,sc:Scenery){
   for(const i of [-1,1]){
    detail.tri([3*i,0,7],[3*i,0,-7],[3*i,2.94,-7],0x2b303c,0)
    detail.beam([3*i,0,7],[3*i,3,-7],.135,ice,S.neon)
-  }
- })
- for(const p of garages)detail.place(p.x,0,p.z+12.9,Math.PI,()=>{
-  detail.box(0,4.4,0,9,2.4,.48,black)
-  detail.label(0,4.4,-.255,8.7,2.15,0,63)
-  detail.label(0,4.4,.255,8.7,2.15,Math.PI,63)
-  for(const x of [-4.24,4.24]){
-   detail.box(x,2,0,.22,4,.24,metal)
-   detail.box(x,1.94,.16,.11,2.5,.11,0xff714b,S.neon)
   }
  })
  for(const p of trapSites)detail.place(p.x,0,p.z,world.road.nearest(p).e.yaw,()=>{

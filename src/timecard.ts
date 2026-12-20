@@ -1,11 +1,12 @@
 import {abs,clamp,dist,lerp,max,min,mod,Pose,round,TAU,wrap} from './math'
-import {modelsForSale,paint} from './vehicles'
+import {bikeModel,modelsForSale,paint} from './vehicles'
 import type {GhostFrame} from './save'
+import {validFinish} from './finish'
 import type {Race} from './content'
 
-export type RecordLine={track:number;model:number;color:number;power:number;elapsed:number;ghost:GhostFrame[];splits:number[];hour:number;wet:number}
+export type RecordLine={track:number;model:number;color:number;power:number;finish?:number;elapsed:number;ghost:GhostFrame[];splits:number[];hour:number;wet:number}
 export type Knot=Pose&{i:number}
-export type Lap={track:number;model:number;color:number;power:number;seconds:number;name:string;hour:number;wet:number;code:string;splits:number[];path:Knot[];length:number;top:number}
+export type Lap={track:number;model:number;color:number;power:number;finish:number;seconds:number;name:string;hour:number;wet:number;code:string;splits:number[];path:Knot[];length:number;top:number}
 export const maxCode=1856
 export const raceURL='https://susanjay2004.github.io/equator-run/#run='
 const cap=211,magic=0xe1
@@ -59,12 +60,17 @@ function reduce(path:Knot[],splits:number[]){
  return [...pins].sort((a,b)=>a-b).map(i=>path[i])
 }
 export function writeLap(r:RecordLine,alias='林岚'){
+ if(r.finish!==undefined&&(!validFinish(r.finish)||r.model===bikeModel&&r.finish!==0))return ''
  const n=r.ghost.length
  if(n<2||n>6500||r.splits.length>32||r.splits.length<1||abs(r.elapsed*10-n+1)>1.21)return ''
  const label=encoder.encode(signature(alias)||'林岚')
  const samples=reduce(r.ghost.map(pose),r.splits)
  const ms=round(r.elapsed*1e3)
  const out=[magic,r.track*16+r.model,r.power*16+r.color,unsigned(ms>>16),unsigned(ms>>8),unsigned(ms),round(mod(r.hour,24)*10),round(clamp(r.wet)*255),r.splits.length,label.length,...label]
+ if(r.finish&&validFinish(r.finish)){
+  out[9]|=128
+  out.push(r.finish>>8,unsigned(r.finish))
+ }
  for(const s of r.splits){
   const centi=round(s*100)
   out.push(unsigned(centi>>8),unsigned(centi))
@@ -86,7 +92,7 @@ export function renameLap(a:Lap,alias:string){
  const bytes=unpack(a.code)
  if(!bytes)return ''
  const name=encoder.encode(signature(alias)||'林岚')
- return base(Uint8Array.from([...bytes.subarray(0,9),name.length,...name,...bytes.subarray(10+bytes[9])]))
+ return base(Uint8Array.from([...bytes.subarray(0,9),name.length|(bytes[9]&128),...name,...bytes.subarray(10+(bytes[9]&127))]))
 }
 export function locate(lap:Lap,t:number){
  const points=lap.path,n=points.length-1,tick=clamp(t,0,lap.seconds)*10
@@ -117,12 +123,14 @@ export function readLap(code:string,routes:Race[]):Lap|null{
   if(!data||data[0]!==magic)return null
   const track=data[1]>>4,model=data[1]&15,color=data[2]&15,power=data[2]>>4
   const route=routes[track],seconds=(data[3]*65536+data[4]*256+data[5])*.001
-  const hour=data[6]/10,wet=data[7]/255,n=data[8],size=data[9]
+  const hour=data[6]/10,wet=data[7]/255,n=data[8],size=data[9]&127
   if(!route||!modelsForSale.includes(model)||color>=paint.length||power>3||hour>24||n!==route.points.length)return null
   if(size<1||size>40||seconds<18||seconds>650)return null
   const name=decoder.decode(data.subarray(10,10+size))
   if(name!==signature(name)||!name)return null
   let off=10+size
+  const finish=(data[9]&128)?data[off++]*256+data[off++]:0
+  if(!validFinish(finish)||((data[9]&128)>0&&!finish)||model===bikeModel&&finish)return null
   const splits:number[]=[]
   for(let j=0;j<n;j++){
    const t=(data[off++]*256+data[off++])*.01
@@ -154,7 +162,7 @@ export function readLap(code:string,routes:Race[]):Lap|null{
    path.push(q)
   }
   if(abs(i-seconds*10)>1.21||path[count-2].i>=seconds*10||dist(path[0],route.start)>15||dist(path[count-1],route.points[n-1])>33)return null
-  const lap={code,name,seconds,hour,wet,model,power,color,track,splits,path,length,top}
+  const lap={code,name,seconds,hour,wet,model,power,color,finish,track,splits,path,length,top}
   for(const [k,q] of route.points.entries())if(dist(q,playback(lap,splits[k]))>37.5)return null
   return lap
  }catch{return null}

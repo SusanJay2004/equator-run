@@ -13,6 +13,7 @@ import {Display,FX} from './render'
 import {boat,carShell,helicopter,rotor} from './models'
 import {paint} from './vehicles'
 import {place} from './actors'
+import {OtherCar} from './otherCar'
 
 export class Multiplayer{
  readonly available=/^\/room\/[a-f0-9]{24}$/.test(location.pathname)&&location.protocol==='http:'
@@ -26,6 +27,7 @@ export class Multiplayer{
  private notice='';private noticeUntil=0
  private others=new Map<number,Member>()
  private meshes=new Map<number,T.Mesh>()
+ private detailed=new Map<number,OtherCar>()
  private geometry=new Map<string,T.BufferGeometry>()
  private reconnectAt=0
  private deadline=0
@@ -131,6 +133,7 @@ export class Multiplayer{
  draw(d:Display,dt:number,showNames=true){
   this.walkers.length=0
   for(const m of this.meshes.values())m.visible=false
+  for(const car of this.detailed.values())car.root.visible=false
   for(const e of this.names)e.hidden=true
   if(!this.connected)return
   const eye=d.camera.position
@@ -141,6 +144,11 @@ export class Multiplayer{
    const distToCamera=dist(m,eye)
    if(distToCamera>530||distToCamera<(m.mode==='foot'?.76:2)&&abs(m.y-eye.y)<3)continue
    if(m.mode==='foot')this.walkers.push(m)
+   else if(m.mode==='car'&&m.model<8&&distToCamera<49){
+    let car=this.detailed.get(q.id)
+    if(!car){car=new OtherCar(d);this.detailed.set(q.id,car)}
+    car.show(m,dt)
+   }
    else{
     let obj=this.meshes.get(q.id)
     const key=m.mode+' '+m.model+' '+m.color
@@ -165,7 +173,10 @@ export class Multiplayer{
    e.textContent=(m.emote>0?'嗨！　':'')+label(q.id)+' · '+meters(distToCamera)
   }
  }
- hide(){this.walkers.length=0;for(const o of this.meshes.values())o.visible=false}
+ hide(){
+  this.walkers.length=0;for(const o of this.meshes.values())o.visible=false
+  for(const car of this.detailed.values())car.root.visible=false
+ }
  get remote(){return this.participants.filter(p=>p.id!==this.id)}
  panel(g:Game){
   const race=this.race,offline=!this.available||!this.connected

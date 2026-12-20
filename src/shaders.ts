@@ -95,7 +95,7 @@ uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals,uFood,u
 uniform sampler2D uGalleria,uPaving,uWay,uFestival;
 uniform mat4 uMirrorVP;
 uniform float uMirrorOn,uMirrorPass,uShadows,uBrake,uBoost,uFog,uAlert;
-uniform vec3 uCar,uHeading,uPaint;
+uniform vec3 uCar,uHeading,uPaint,uUnderglow;
 uniform float uDownwash,uBike;
 varying vec3 vWorld,vNormal,vTint,vShadow;
 varying float vSurf;
@@ -233,6 +233,13 @@ void main(){
    rgb+=spec*uLight*(.08+.14*uWet);
    float blob=length(vec2(dot(nearCar,uHeading)*.43,dot(nearCar,vec3(-uHeading.z,0.,uHeading.x))));
    rgb*=1.-.47*smoothstep(1.45,.67,blob)*smoothstep(1.9,.23,abs(nearCar.y));
+   if(blob<4.){
+    float u=abs(dot(nearCar,uHeading));
+    float v=abs(dot(nearCar,vec3(-uHeading.z,0.,uHeading.x)));
+    float edge=length(vec2(max(0.,u-1.68),max(0.,v-.789)));
+    float low=smoothstep(.73,.091,abs(nearCar.y));
+    rgb+=uUnderglow*low*exp(-2.97*edge)*(.58+.51*noise.g);
+   }
   }else if(id==7){
    vec2 f=abs(fract(p*.72)-.5);
    float gap=max(f.x,f.y);
@@ -415,6 +422,54 @@ void main(){
   rgb=c*(fill+line+grain*.071);
   rgb=mix(rgb,env(r),(id==67?.128:.042)+.33*fres);
   rgb+=uLight*(.074+.93*spec)*(.26+fres)+vec3(.096,.11,.125)*pow(1.-abs(dot(n,normalize(vec3(.42,.57,.33)))),7.);
+ }else if(id==72){
+  vec2 tread=uv;
+  float across=abs(tread.y-.5);
+  float blocks=fract(tread.x*47.+across*1.65);
+  float grooves=smoothstep(.063,.019,abs(across-.18))+smoothstep(.027,.009,abs(across));
+  float cuts=smoothstep(.37,.497,abs(blocks-.5))*(1.-smoothstep(.014,.046,fwidth(tread.x)));
+  vec3 response=vec3(.54)+light*.62+street*.43;
+  rgb=c*response*(1.-.42*grooves-.36*cuts)+.028*env(r)*(.63+.942*uWet)+.046*fres;
+ }else if(id==73){
+  rgb=c*(.61+light*.48)+env(r)*(.22+.51*fres)+spec*1.39;
+  rgb+=vec3(.171,.121,.103)*pow(max(0.,1.-abs(n.y-.432)),12.);
+ }else if(id==74){
+  // The central turntable, enamel safety marks and inset LEDs all share
+  // one continuous wet floor. Work in the local coordinates of the pit.
+  vec2 q=vWorld.xz-vec2(0.,-1520.);
+  vec3 rough=texture2D(uNoise,q*.113).rgb;
+  float grain=texture2D(uNoise,q*1.394).b-.5;
+  float rad=length(q),a=atan(q.y,q.x);
+  float disc=1.-smoothstep(3.47,3.483,rad);
+  vec2 gaps=abs(fract(q*.55+.5)-.5);
+  float seam=line(min(gaps.x,gaps.y),.0029);
+  float dash=smoothstep(.3,.311,fract(a*20.37183));
+  float hatch=step(.5,fract((q.y+q.x)*4.6));
+  float sides=line(abs(q.x)-5.3,.14);
+  vec3 dim=vec3(.02,.078,.095)*exp(-.411*abs(q.x-6.7))+vec3(.196,.039,.007)*exp(-.4*abs(q.x+6.3));
+  vec3 epoxy=c*(1.-.43*seam)*(1.+grain*.53+rough.r*.37)+dim;
+  epoxy=mix(epoxy,vec3(.142,.171,.187)*(.83+rough.g*.34+grain*.47),disc);
+  epoxy=mix(epoxy,vec3(.997,.508,.113),.79*max(dash*line(rad-3.784,.039),sides*hatch));
+  epoxy*=1.-.76*line(rad-3.49,.044);
+  epoxy+=vec3(.316,.8,.86)*line(rad-3.369,.015)*(.42+.58*dash);
+  epoxy+=vec3(1.57,.327,.04)*line(rad-3.596,.019);
+  vec2 shift=(rough.xy-.5)*vec2(.014,.055)+grain*vec2(.01,.026);
+  vec3 reflection=mirrored(vec3(.107,.181,.22)+dim,shift*(1.-.71*disc));
+  float occl=length(vec2(max(0.,abs(q.y)-1.78),max(0.,abs(q.x)-.742)));
+  if(uBike>.5)occl=length(vec2(max(0.,abs(q.y)-.82),max(0.,abs(q.x)-.15)));
+  float contact=1.-smoothstep(0.,.79,occl);
+  rgb=mix(epoxy+lamps*.29,reflection*(.8+grain*.24),.381+.308*fres+.114*disc+.043*rough.g);
+  rgb*=1.-contact*.776;
+  rgb+=uUnderglow*exp(-occl*2.49)*(.78+.276*rough.g)*(1.-.5*contact);
+ }else if(id==75){
+  vec3 q=vWorld-vec3(0.,0.,-1520.);
+  float grain=texture2D(uNoise,vec2(q.x+q.z,q.y)*.329).g;
+  float topLight=exp(-abs(q.y-4.74))+.52*exp(-abs(q.y-.48));
+  vec3 rim=vec3(.016,.323,.343)*smoothstep(-3.,8.,q.x)+vec3(.643,.123,.012)*smoothstep(-1.,-9.,q.x);
+  vec3 studio=vec3(.372,.436,.47)*(.88+up*.56)+vec3(.346,.494,.549)*topLight+rim*(.34+topLight);
+  float strip=pow(max(0.,1.-abs(abs(r.y)-.467)),21.);
+  rgb=c*(studio+grain*.138)+(.039+.121*fres+strip*.139)*(studio+rim);
+  rgb*=.612+.388*smoothstep(.04,.83,h);
  }else if(id==69||id==70||id==71){
   // Diffuse ceiling panels and long fluorescent highlights in covered stations.
   vec3 base=.38*amb+.38*direct+vec3(.46,.469,.469)*(.84+.164*up);

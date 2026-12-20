@@ -34,7 +34,7 @@ export function projectLap(g:Game,lap:Lap,t:number,dt:number){
  const ground=g.w.ground(q)
  if(abs(ground-q.y)<.203)q.y=ground
  const sign=(b.x-a.x)*sin(q.yaw)-(b.z-a.z)*cos(q.yaw)>=0?1:-1
- Object.assign(p,q,{model:lap.model,color:lap.color,power:lap.power,gear:min(6,gear),
+ Object.assign(p,q,{model:lap.model,color:lap.color,power:lap.power,finish:lap.finish,gear:min(6,gear),
   vx:sign*speed*sin(q.yaw),vz:-sign*speed*cos(q.yaw),speed:speed*sign,
   rpm:.14+clamp(speed/52)*.37+(speed%10.8)/10.8*.31+(braking?0:.13),
   steering:clamp(bend*.74,-1,1),pitch:slope})

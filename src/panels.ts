@@ -6,7 +6,9 @@ import {Navigator} from './map'
 import {stamps} from './quay'
 import {direction,nearStation,goesFrom,railNames,railOrder,serviceFor,destination,incoming} from './rail'
 import {cast,chapters,tapes,tapeLines,challenges,activities,finales} from './content'
-import {cars,paint,modelsForSale} from './vehicles'
+import {bikeModel,cars,paint,modelsForSale} from './vehicles'
+import {decodeFinish,updateFinish,finishes,liveries,alloys,pinstripe} from './finish'
+import {locations} from './workshop'
 import {districtNames,stations,World} from './world'
 import {Preferences} from './save'
 import {stationsFM} from './audio'
@@ -35,6 +37,8 @@ function range(id:string,name:string,value:number){
  return '<label class="setting"><span>'+name+'</span><input type="range" data-setting="'+id+'" value="'+round(value*100)+'" min="0" max="100"></label>'
 }
 export const howTo:[string,string[][]][]=[
+ ['港湾车行',[['G','进入车行，选车换漆'],['T','切换动力与外观工坊'],['拖动','绕车查看，滚轮变焦'],['V','切换工场与三处街景'],['P','保存车辆海报'],['J','免费试驾，直线对决'],['Enter','确认并驾驶']]],
+ ['402 米直线赛',[['1–3','换赛道，重新发车'],['Space','准备，亮绿灯后再按起步'],['Space','金色区域升挡，冲线后绿色区域刹车'],['V','追车、车头、驾驶席'],['Tab','暂停 / 继续'],['R','再来一场'],['C','完赛后复制直线赛战书'],['Esc','退出试驾']]],
  ['潮线洋服',[['I','前往乌节路试衣'],['W S','试穿上一套、下一套'],['A D','转身，也可以拖动'],['Space','切换姿势'],['V','全身 / 特写'],['P','保存穿搭海报'],['Enter','购买或穿上'],['Esc','返回店内']]],
  ['地铁',[['M','选择地铁站，登上站台'],['E','排队候车或预约下车'],['X','快进到列车开门'],['F','在中途站换方向'],['V','前窗、靠窗、车厢、车外'],['R','返回街道']]],
  ['滨海来信',[['1–4','燃放并记录烟花'],['T','写寄语，预览第四幕'],['C','复制演出链接给朋友'],['← →','前后切幕'],['V','岸边 / 航拍 / 水面'],['Enter','暂停或继续'],['R','重播'],['H','隐藏按钮'],['P','保存无界面照片'],['Esc','返回栈道']]],
@@ -48,7 +52,8 @@ export class Panels{
  tab:Tab='atlas'
  fromTitle=false
  selected=0
- car=0;paint=0;tune=0;yaw=-.89
+ car=0;paint=0;tune=0;yaw=2.336
+ pitch=.112;zoom=1;garageTab=0;location=0;finish=0
  lastNotice=''
  roomContent:()=>string=()=>''
  constructor(public g:Game,public opts:Preferences){
@@ -77,11 +82,13 @@ export class Panels{
   this.setupTouch()
  }
  letter=false
+ dash=false
  invite=''
  title(hasSave:boolean){
   const options:[string,string,string,Icon][]=[['story',hasSave?'继续故事':'开始故事',hasSave?'CONTINUE':'STORY','play'],['free','自由漫游','FREE ROAM','compass'],['challenges','街头挑战','CHALLENGES','flag']]
   if(this.letter)options.unshift(['letter','播放滨海来信','LIGHT LETTERS','play'])
   if(this.invite)options.unshift(['cinema','查看追光战书','TIME TRIAL','flag'])
+  if(this.dash)options.unshift(['dash','直线赛战书','402 M','flag'])
   el('modes').innerHTML=options.map(([a,title,small,symbol],i)=>'<button type="button" class="mode" data-action="'+a+'" data-index="'+i+'">'+icon(symbol)+'<span>'+title+'</span><span class="titleCaption">'+small+'</span><span class="end">'+key('Enter')+icon('next')+'</span></button>').join('')
   this.selectTitle(0)
  }
@@ -188,6 +195,12 @@ export class Panels{
    '<div class="models">'+button('gallery','参观莲花影廊','camera','secondary',g.inRun)+button('poster','导出明信片合集','save','secondary',!a.pictures.some(Boolean))+'</div>'+
    '<div class="album">'+views.map((v,i)=>'<button data-action="view-'+i+'" class="postcard">'+(a.pictures[i]?'<img alt="'+v.name+'" src="'+a.pictures[i]+'">':icon('camera',25))+'<span><b>'+pad(i+1)+'　'+v.name+'</b><small>'+v.subtitle+'</small></span></button>').join('')+'</div>'+
    '<p class="fine">点选明信片查看取景地，可直达。按 P 取景，按 T 自动构图，空格收录。首拍奖励 S$ 200。集齐 01 – 08 或 09 – 16，每组另奖 S$ 1,200。重拍会替换缩略图。</p>'+
+   section('直线赛金牌　'+a.stripGold.length+' / 24','402 M')+
+   '<div class="dragRecords"><strong>车行试驾</strong><b>湾南大道</b><b>灯笼街</b><b>机场快线</b>'+
+   modelsForSale.map(id=>'<strong>'+cars[id].name+'</strong>'+[0,1,2].map(i=>{
+    const k=i*10+id,t=a.stripTimes[k],gold=a.stripGold.includes(k)
+    return '<span class="'+(gold?'goldLap':'')+'">'+(t?(gold?'★ ':'')+(t/1000).toFixed(3):'—')+'</span>'
+   }).join('')).join('')+'</div><p class="fine">按 G 进入车行，选一辆车按 J 免费试驾。无抢跑胜出并在终点后停入绿框就能拿金牌。每款车的第一枚奖励 S$ 280，另外两枚各奖 S$ 80。</p>'+
    section('城市成就　'+a.awards.length+' / '+challenges.length,'MILESTONES')+
    '<div class="awardGrid">'+challenges.map(([name,description],i)=>'<div class="award '+(a.awards.includes(i)?'done':'')+'">'+icon(a.awards.includes(i)?'trophy':'star',27)+'<div><b>'+name+'</b><small>'+description+'</small></div></div>').join('')+'</div>'+
    section('隐藏磁带　'+a.found.length+' / 18','LOST FREQUENCIES')+
@@ -213,27 +226,59 @@ export class Panels{
   '<div class="fine">手柄　左摇杆转向，RT 油门，LT 制动，A 手刹 / 跳跃，B 上下车，X 互动，Y 氮气，右摇杆环视，按下右摇杆潜行或抬轮，十字键上释放脉冲，Start 暂停。<br>地图上 G 是车行，H 是直升机坪，M 是地铁站，锚是码头。导航门自动触发。按 R 会重新开始当前计时赛。</div>'
  }
  setupCar(){
-  const a=this.g.profile
-  this.car=a.model;this.paint=a.colors[this.car];this.tune=a.tune[this.car];this.yaw=-.91
-  this.garage()
+  this.yaw=2.336;this.pitch=.112;this.zoom=1;this.garageTab=0;this.location=0
+  this.changeModel(this.g.profile.model)
  }
  changeModel(n:number){
-  this.car=n;this.paint=this.g.profile.colors[n];this.tune=this.g.profile.tune[n];this.garage()
+  if(!modelsForSale.includes(n))return
+  const p=this.g.profile
+  this.car=n;this.paint=p.colors[n];this.tune=p.tune[n];this.finish=p.finishes[n]
+  if(n===bikeModel)this.garageTab=0
+  this.garage()
  }
- garage(){
-  const p=this.g.profile,c=cars[this.car],owned=p.unlocked.includes(this.car)
+ style(action:string,n:number){
+  if(action==='bayTab'){
+   if(n&&this.car===bikeModel)return
+   this.garageTab=n
+  }else if(action==='pitScene')this.location=(this.location+1)%locations.length
+  else if(action==='pitFocus')this.zoom=this.zoom>1.13?1:1.74
+  else if(action==='paint')this.paint=n
+  else if(action==='neon')this.finish=updateFinish(this.finish,{neon:!decodeFinish(this.finish).neon})
+  else if(action==='original'){this.paint=cars[this.car].color;this.finish=0}
+  else if(action==='inspire'){
+   const pick=(n:number)=>Math.floor(Math.random()*n)
+   this.paint=pick(paint.length)
+   this.finish=updateFinish(0,{coat:pick(4),decal:1+pick(7),rim:pick(4),neon:true,accent:pick(7)})
+  }else if(['coat','rim','decal','accent'].includes(action))this.finish=updateFinish(this.finish,{[action]:n})
+  else return
+  this.garage(action==='bayTab')
+ }
+ garage(resetScroll=false){
+  const p=this.g.profile,c=cars[this.car],owned=p.unlocked.includes(this.car),f=decodeFinish(this.finish)
+  const tab=this.garageTab,scroll=resetScroll?0:el('works')?.scrollTop||0,bike=this.car===bikeModel
   let fee=owned?0:c.cost
   for(let k=p.tune[this.car];k<this.tune;k++)fee+=upgrade(k)
   const pct=(a:number)=>'<i><u style="width:'+clamp(a*100,5,100)+'%"></u></i>'
+  const select=(act:string,list:string[],choice:number,disabled=false)=>'<div class="workChoice">'+list.map((s,i)=>button(act+'-'+i,s,undefined,'model'+(i===choice?' on':''),i===1&&disabled)).join('')+'</div>'
+  const palette=(act:string,list:string[],current:number,title:string)=>'<div class="paints '+act+'">'+list.map((v,i)=>'<button aria-label="'+title+' '+(i+1)+'" style="--paint:'+v+'" class="'+(i===current?'on':'')+'" data-action="'+act+'-'+i+'"></button>').join('')+'</div>'
+  const small=(action:string,label:string)=>button(action,label,undefined,'workLink')
+  const stat='<div class="spec">'+['极速','加速','操控'].map((n,i)=>'<div>'+n+pct([c.limit*(1+.044*this.tune)/84,c.power*(1+.088*this.tune)/19,c.steer*c.grip/1.38][i])+'</div>').join('')+'</div>'
+  const base='<h3>车身颜色</h3>'+palette('paint',paint,this.paint,'车漆')
+  const stock=stat+'<div class="models">'+modelsForSale.map(i=>button('model-'+i,cars[i].name+(p.unlocked.includes(i)?'':' · '+cars[i].cost),undefined,'model'+(i===this.car?' on':''))).join('')+'</div>'+base+
+   '<div class="spread tuneRow"><div><b>动力套件　Lv. '+(this.tune+1)+'</b><small>'+(this.tune===3?'满级':'下一级　'+cash(upgrade(this.tune)))+'</small></div><div class="hgroup">'+button('tuneDown','', 'minus','iconbtn',this.tune<=p.tune[this.car],'降低升级等级')+button('tuneUp','','plus','iconbtn',this.tune>=3,'添加升级')+'</div></div>'
+  const custom='<div class="spread"><h3>车漆</h3><div class="hgroup">'+small('original','原厂外观')+small('inspire','随机灵感')+'</div></div>'+palette('paint',paint,this.paint,'车漆')+
+   select('coat',finishes,f.coat)+'<h3>涂装</h3>'+select('decal',liveries,f.decal)+
+   '<div class="spread"><h3>图案与灯色</h3>'+button('neon',f.neon?'底灯 · 开':'底灯 · 关','sun','model glow'+(f.neon?' on':''))+'</div>'+palette('accent',pinstripe,f.accent,'装饰色')+
+   '<h3>轮毂</h3>'+select('rim',alloys,f.rim)
   el('garage').innerHTML='<div id="garageHead">'+logo+'<span>港湾车行</span><small>HARBOUR MOTORS</small></div>'+
-   '<div id="garageKeys">'+icon('compass')+' 拖动查看座驾</div>'+
-   '<aside class="garagePanel"><div class="spread">'+chip(cash(p.money))+roundBtn('garageBack','close','离开车行')+'</div>'+
-   '<div class="modelName"><small>'+c.cn+'　·　'+(owned?'已拥有':'待解锁')+'</small><h2>'+c.name+'</h2></div>'+
-   '<div class="spec">'+['极速','加速','操控'].map((n,i)=>'<div>'+n+pct([c.limit*(1+.044*this.tune)/84,c.power*(1+.088*this.tune)/19,c.steer*c.grip/1.38][i])+'</div>').join('')+'</div>'+
-   '<div class="models">'+modelsForSale.map(i=>button('model-'+i,cars[i].name+(p.unlocked.includes(i)?'':' · '+cars[i].cost),undefined,'model'+(i===this.car?' on':''))).join('')+'</div>'+
-   '<h3>车漆</h3><div class="paints">'+paint.map((v,i)=>'<button aria-label="车漆 '+(i+1)+'" style="--paint:'+v+'" class="'+(i===this.paint?'on':'')+'" data-action="paint-'+i+'"></button>').join('')+'</div>'+
-   '<div class="spread tuneRow"><div><b>动力套件　Lv. '+(this.tune+1)+'</b><small>'+(this.tune===3?'满级':'下一级　'+cash(upgrade(this.tune)))+'</small></div><div class="hgroup">'+button('tuneDown','', 'minus','iconbtn',this.tune<=p.tune[this.car],'降低升级等级')+button('tuneUp','','plus','iconbtn',this.tune>=3,'添加升级')+'</div></div>'+
-   button('buy',fee>p.money?'余额不足　'+cash(fee):fee?'确认购买　'+cash(fee):'整备并驾驶','key','primary',fee>p.money)+'</aside>'
+   '<div id="garageKeys">'+button('pitScene',locations[this.location].name+key('V'),'compass','workButton')+button('pitFocus','特写','plus','workButton')+
+   button('pitShot','海报'+key('P'),'camera','workButton')+button('pitTrial','402 m 试驾'+key('J'),'flag','workButton stripStart')+'<span>拖动环视　滚轮变焦</span></div>'+
+   '<aside class="garagePanel"><div class="spread"><div class="modelName"><small>'+c.cn+'　·　'+(owned?'已拥有':'待解锁')+'</small><h2>'+c.name+'</h2></div>'+roundBtn('garageBack','close','离开车行')+'</div>'+
+   '<div class="workTabs">'+select('bayTab',['选车与动力','外观工坊'],tab,bike)+'</div>'+
+   '<div id="works">'+(tab?custom:stock)+'</div>'+
+   '<footer class="workFoot">'+chip(cash(p.money))+
+   button('buy',fee>p.money?'差 '+cash(fee-p.money):fee?'购买　'+cash(fee):'整备并驾驶','key','primary',fee>p.money)+'</footer></aside>'
+  el('works').scrollTop=scroll
  }
  private railDiagram(id:string){
   return railOrder.map((ids,index)=>'<div class="metroLine line'+index+'">'+ids.map(i=>

@@ -8,8 +8,10 @@ import {wayfinding} from './wayfinding'
 import {loadGalleria,loadPaving,loadFestival} from './textures'
 import {Driver,paint} from './vehicles'
 import {Cockpit} from './cockpit'
+import {Enamel} from './autoglass'
+import {decodeFinish,pinstripe} from './finish'
 
-export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5,DETAIL=6,FINE=7,REFLECT=8,SHADE=9,PASSERS=10
+export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5,DETAIL=6,FINE=7,REFLECT=8,SHADE=9,PASSERS=10,COACH=11
 export type Lighting={time:number;hour:number;rain:number;wet:number;flash:number;damage:number;alert:number;boost:number;braking:number;filter:number}
 export type Quality=0|1|2
 const v3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
@@ -23,6 +25,8 @@ export class Display{
  quality:Quality=2;scale=1
  sky:T.Mesh
  mat:T.ShaderMaterial
+ enamel:Enamel
+ parkedDriver:Driver|null=null
  uniforms:any
  private mirrorCam=new T.PerspectiveCamera()
  private lastMirror=-100
@@ -72,6 +76,7 @@ export class Display{
   const u=this.uniforms={
    uTime:{value:0},uDay:{value:.5},uDusk:{value:1},uWet:{value:.45},uRain:{value:0},uFlash:{value:0},
    uShow:{value:new T.Vector4()},
+   uUnderglow:{value:v3()},
    uSun:{value:v3()},uLight:{value:v3()},uZenith:{value:v3()},uHorizon:{value:v3()},uFog:{value:1},
    uCar:{value:v3()},uHeading:{value:v3()},uDownwash:{value:0},uBike:{value:0},uBrake:{value:0},uBoost:{value:0},uAlert:{value:0},uPaint:{value:tint(paint[0])},
    uAds:{value:loadPosters()},uClouds:{value:loadSky()},uSigns:{value:makeSigns()},uNoise:{value:noiseTexture()},uInside:{value:loadInteriors()},
@@ -81,6 +86,7 @@ export class Display{
    uMirrorVP:{value:this.mirrorVP},uMirror:{value:null},uMirrorOn:{value:0},uMirrorPass:{value:0}
   }
   this.mat=new T.ShaderMaterial({vertexShader:cityVertex,fragmentShader:cityFragment,side:T.DoubleSide,uniforms:u})
+  this.enamel=new Enamel(this)
   this.sky=new T.Mesh(new T.SphereGeometry(8,28,16),new T.ShaderMaterial({vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,depthTest:true,uniforms:u}))
   this.sky.frustumCulled=false;this.sky.renderOrder=100;this.sky.layers.set(SKY);this.scene.add(this.sky)
   this.output=full(postFragment,{source:{value:this.color.texture},bloom:{value:this.glow.texture},resolution:{value:this.screenSize},
@@ -145,6 +151,10 @@ export class Display{
   u.uHeading.value.set(sin(p.yaw),0,-cos(p.yaw))
   u.uBrake.value=state.braking;u.uBoost.value=state.boost;u.uAlert.value=state.alert
   u.uPaint.value.set(...color(paint[p.color]||paint[0]))
+  const finish=decodeFinish(p.finish)
+  if(finish.neon&&p.mode==='car'&&!p.bus&&!p.bike){
+   u.uUnderglow.value.set(...color(pinstripe[finish.accent])).multiplyScalar(1.29-.59*day+.37*state.boost)
+  }else u.uUnderglow.value.set(0,0,0)
   const out=this.output.uniforms
   const cam=this.camera,m=cam.projectionMatrix.elements
   out.lens.value.set(2/m[0],2/m[5],1/cam.near,1/cam.far)
@@ -190,8 +200,9 @@ export class Display{
   this.reflectPos.copy(cam.position);this.reflectRot.copy(cam.quaternion)
   this.reflectHeight=h;this.reflectFov=cam.fov;this.lastMirror=this.frames
   mirror.copy(cam);mirror.layers.set(0);mirror.layers.enable(SKY);mirror.layers.enable(REFLECT)
-  mirror.far=high?1050:714;mirror.updateProjectionMatrix()
+  mirror.far=min(cam.far,high?1050:714);mirror.updateProjectionMatrix()
   if(high)mirror.layers.enable(SMALL)
+  if((high||this.enamel.showroom)&&p.mode==='car'&&p.y<1.6&&u.uWet.value>.275&&!this.inCar)mirror.layers.enable(COACH)
   mirror.position.y=2*h-cam.position.y
   cam.getWorldDirection(this.look);this.look.y*=-1
   mirror.up.copy(cam.up);mirror.lookAt(this.look.add(mirror.position));mirror.updateMatrixWorld()
@@ -222,8 +233,9 @@ export class Display{
  render(p:Driver,state:Lighting){
   this.frames++
   const r=this.renderer,cam=this.camera
-  r.info.reset();this.lighting(p,state)
-  this.shadows(p);this.mirror(p)
+  const car=this.parkedDriver??p
+  r.info.reset();this.lighting(car,state)
+  this.shadows(p);this.enamel.update(car,state);this.mirror(car)
   if(this.inCar||this.helmet)this.rearPass(p,state.time)
   if(this.inCar){
    this.cockpit??=new Cockpit(this)

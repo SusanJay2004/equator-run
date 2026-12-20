@@ -3946,6 +3946,9 @@ var RNG = class {
   }
 };
 
+// src/finish.ts
+var validFinish = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v < 2048;
+
 // src/link.ts
 var calls = ["赤隼", "海燕", "云豹", "鲸鲨", "金鸢", "青鹭", "白鹳", "黑鳍"];
 var version = 2;
@@ -3957,6 +3960,11 @@ function packet(p, kit = p.kit ?? 0) {
     state.pitch = p.pitch || 0;
     state.wheelie = p.wheelie || 0;
   }
+  if (p.mode === "car" && p.model < 8) {
+    if (p.finish) state.finish = p.finish;
+    if (p.dents?.some((x) => x > 0)) state.dents = p.dents.map((v) => Math.round(v * 63) / 63);
+    if (kit) state.kit = kit;
+  }
   if (p.mode === "foot") {
     state.kit = kit;
     state.step = wrap(p.step || 0);
@@ -3967,7 +3975,7 @@ function packet(p, kit = p.kit ?? 0) {
   return state;
 }
 function validState(v) {
-  return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 10 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.roll, v.pitch, v.wheelie].every((n) => n === void 0 || typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 1) && (v.kit === void 0 || Number.isInteger(v.kit) && v.kit >= 0 && v.kit < 8) && (v.air === void 0 || typeof v.air === "boolean") && (v.step === void 0 || Number.isFinite(v.step) && Math.abs(v.step) <= 3.142) && [v.swim, v.duck].every((n) => n === void 0 || Number.isFinite(n) && n >= 0 && n <= 1) && [v.x, v.y, v.z, v.yaw, v.speed].every((n) => typeof n === "number" && Number.isFinite(n)) && Math.abs(v.x) < 1600 && Math.abs(v.z) < 1500 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
+  return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 10 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.roll, v.pitch, v.wheelie].every((n) => n === void 0 || typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 1) && (v.kit === void 0 || Number.isInteger(v.kit) && v.kit >= 0 && v.kit < 8) && (v.air === void 0 || typeof v.air === "boolean") && (v.step === void 0 || Number.isFinite(v.step) && Math.abs(v.step) <= 3.142) && (v.finish === void 0 || validFinish(v.finish)) && (v.dents === void 0 || Array.isArray(v.dents) && v.dents.length === 4 && [0, 1, 2, 3].every((i) => Number.isFinite(v.dents[i]) && v.dents[i] >= 0 && v.dents[i] <= 1)) && [v.swim, v.duck].every((n) => n === void 0 || Number.isFinite(n) && n >= 0 && n <= 1) && [v.x, v.y, v.z, v.yaw, v.speed].every((n) => typeof n === "number" && Number.isFinite(n)) && Math.abs(v.x) < 1600 && Math.abs(v.z) < 1500 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
 }
 
 // src/food.ts
@@ -4501,6 +4509,28 @@ function plan(id) {
 }
 var services = [0, 1, 2, 3].map(plan);
 
+// src/serviceLots.ts
+var serviceLots = [
+  { x: 30, road: 465, side: 1, name: "滨海湾" },
+  { x: -612.5, road: -110, side: 1, name: "牛车水" },
+  { x: 871, road: -465, side: -1, name: "樟宜" },
+  { x: -312, road: 855, side: 1, name: "南岸" }
+].map((a, i) => ({ ...a, id: i, z: a.road + a.side * 16.04, yaw: a.side === 1 ? 0 : Math.PI }));
+var garages = serviceLots.map((a) => at(a.x, a.road + a.side * 8.52));
+function serviceVolumes(add) {
+  for (const a of serviceLots) {
+    const world = (x, z, w2, d, h2, clearance) => add(a.x + x, a.z + z * a.side, w2, d, h2, clearance);
+    for (const s of [-1, 1]) {
+      world(s * 5.48, 5.55, 0.75, 11.21, 5.09);
+      world(s * 5.17, 0.11, 1.31, 0.48, 4.33);
+      world(s * 4.82, 6.07, 0.82, 6.64, 2.96);
+      world(s * 3.65, 5.432, 0.62, 0.59, 4.193);
+    }
+    world(0, 10.24, 11.55, 1.66, 4.61);
+    world(0, 5.22, 11.87, 11.96, 6.73, 4.26);
+  }
+}
+
 // src/world.ts
 var X = [-900, -705, -520, -350, -175, 0, 200, 400, 610, 825, 1020];
 var Z = [-820, -635, -465, -290, -110, 90, 275, 465, 670, 855];
@@ -4518,7 +4548,6 @@ var docks = [
   { name: "樟宜游艇会", land: at(1035, -290), sea: at(1066, -290), yaw: Math.PI / 2 },
   { name: "西港渡口", land: at(-914, 670), sea: at(-947, 670), yaw: -Math.PI / 2 }
 ];
-var garages = [at(30, 465), at(-705, -110), at(825, -465), at(-350, 855)];
 var helipads = [at(934, -723), at(-810, 763), at(512, 758)];
 var ramps = [
   { x: 513, z: 470, yaw: Math.PI / 2 },
@@ -4779,6 +4808,7 @@ var World = class {
       this.building(-493.9, -10 + i * stallPitch, 4.5, 8.74, 4.5, "landmark");
     }
     for (const q of dining) if (!q.quay) this.fixture(q.x, q.z, 2.084, 2.084, 1.192);
+    serviceVolumes(this.fixture.bind(this));
   }
   near(p) {
     return this.grid.get(cell(p.x, p.z)) || [];

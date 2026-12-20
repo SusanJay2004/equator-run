@@ -4,7 +4,8 @@ import {pier} from './lotus'
 import {exportGallery} from './gallery'
 import {Game,JobId,Panel} from './game'
 import {Storage,cleanProfile,readProfile,Profile} from './save'
-import {Director,Rewind,filters} from './director'
+import {Director,filters} from './director'
+import {Rewind} from './rewind'
 import {Panels,Tab,button} from './panels'
 import {HUD,el,html,show} from './hud'
 import {Soundscape,stationsFM} from './audio'
@@ -26,8 +27,10 @@ import {BayShow,bayKeys,decodeBay} from './bay'
 import {railViews} from './rail'
 import {Fitting} from './fitting'
 import {Cinema,challengeFrom} from './cinema'
+import {StripBoard} from './stripBoard'
+import {readDash} from './quarter'
 
-type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'|'outfit'|'cinema'
+type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'|'outfit'|'cinema'|'strip'
 type Dialog=Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'
 const query=new URLSearchParams(location.search)
 const waitPaint=()=>new Promise<void>(res=>requestAnimationFrame(()=>requestAnimationFrame(()=>res())))
@@ -61,6 +64,9 @@ class Application{
  controls:Controls
  city?:City
  director?:Director
+ strip?:StripBoard
+ private dash=readDash(location.hash)
+ private standalone=false
  rewind=new Rewind()
  net=new Multiplayer()
  private roomAt=0
@@ -86,15 +92,17 @@ class Application{
  constructor(){
   this.controls=new Controls(k=>this.hotkey(k),(dx,dy)=>this.drag(dx,dy),delta=>{
    if(this.state==='photo')this.director?.zoom(delta)
+   if(this.state==='garage')this.ui.zoom=clamp(this.ui.zoom*Math.exp(-delta*.0012),.71,2.83)
    if(this.state==='outfit')this.outfit.zoom(delta)
    if(this.state==='cinema')this.theatre.zoom(delta)
   })
-  this.ui.invite=this.invite?.name||''
+  this.ui.invite=this.invite?.name||'';this.ui.dash=!!this.dash
   this.ui.letter=!!this.letter;this.ui.title(!!this.initial)
   window.addEventListener('hashchange',()=>{
    this.letter=decodeBay(location.hash)
    this.ui.letter=!!this.letter
    this.invite=challengeFrom(location.hash,this.g.courses)
+   this.dash=readDash(location.hash);this.ui.dash=!!this.dash
    this.ui.invite=this.invite?.name||''
    if(this.state==='title')this.ui.title(this.started||!!this.initial)
   })
@@ -163,6 +171,7 @@ class Application{
  }
  private sleep(){
   this.controls.clear()
+  if(this.state==='strip'&&this.strip)this.strip.race.paused=true
   this.persist()
   if(this.state==='play'){
    if(this.g.bay)this.g.bay.paused=true
@@ -173,6 +182,7 @@ class Application{
   this.controls.clear()
   const old=this.state;this.state=next
   if(old==='garage'&&next!=='garage')this.director?.leave()
+  if(old==='strip'&&next!=='strip'){this.strip?.leave();this.snap=true}
   if(old==='outfit'&&next!=='outfit'){this.g.leaveFitting();this.snap=true}
   if(old==='cinema'&&next!=='cinema')this.snap=true
   if(next==='garage')this.net.hide()
@@ -188,6 +198,7 @@ class Application{
   show('modal',next==='modal');show('garage',next==='garage')
   show('outfit',next==='outfit')
   show('cinema',next==='cinema')
+  show('strip',next==='strip')
   show('photo',next==='photo'&&!this.director?.hidden)
   el('city').style.cursor=next==='play'?'grab':next==='photo'||next==='garage'||next==='outfit'||next==='cinema'?'move':'auto'
   this.last=performance.now();this.tick=0
@@ -220,6 +231,13 @@ class Application{
    }
    this.quality()
    await this.loading(82,'校准灯光和路面反射')
+   if(kind==='dash'&&this.dash){
+    this.standalone=true
+    this.strip??=new StripBoard(this.city,this.audio,()=>this.saveDrag())
+    this.strip.start(this.ui,this.dash);this.strip.draw(0)
+    await this.loading(97,'装入直线赛战书')
+    this.switchState('strip');return
+   }
    if(kind==='cinema'&&this.invite&&this.theatre.open(this.g,this.invite,this.invite)){
     this.filmFrom='title'
     this.theatre.draw(this.city,0);await this.loading(97,'装入战书')
@@ -279,6 +297,10 @@ class Application{
   if(!this.director)return
   this.director.open(this.g);this.switchState('photo')
  }
+ private saveDrag(){
+  if(this.started)this.persist()
+  else if(this.storage.save(this.g.profile))this.initial=this.g.profile
+ }
  private garage(){
   if(!this.city||!this.director)return
   const g=this.g
@@ -336,7 +358,7 @@ class Application{
    if(a==='net-leave'&&g.online){g.stopJob();g.online=false}
    return
   }
-  if(a==='story'||a==='free'||a==='challenges'||a==='letter'||a==='cinema'){this.start(a);return}
+  if(a==='story'||a==='free'||a==='challenges'||a==='letter'||a==='cinema'||a==='dash'){this.start(a);return}
   if(id==='film'){this.filmAction(raw);return}
   if(id==='reel'&&this.city){
    if(this.theatre.open(g,raw==='last'?g.lastRun||0:raw==='invite'?this.invite||0:n,this.invite)){
@@ -392,6 +414,15 @@ class Application{
    g.pausedFor=null;this.modal=undefined;this.menu(a);return
   }
   if(a==='garage'){this.garage();return}
+  if(this.state==='garage'&&a==='pitTrial'&&this.city){
+   this.standalone=false
+   this.strip??=new StripBoard(this.city,this.audio,()=>this.saveDrag())
+   this.strip.start(ui);this.switchState('strip');return
+  }
+  if(id==='strip'&&this.state==='strip'&&this.strip){
+   const bind:Record<string,string>={angle:'KeyV',halt:'Tab',retry:'KeyR',exit:'Escape',poster:'KeyP',share:'KeyC'}
+   this.hotkey(bind[raw]||'Digit'+(n+1));return
+  }
   if(a==='garageBack'){
    g.pausedFor=null
    if(this.panelBeforeGarage==='menu')this.menu(ui.tab)
@@ -399,10 +430,13 @@ class Application{
    return
   }
   if(id==='model'){ui.changeModel(n);return}
-  if(id==='paint'){ui.paint=n;ui.garage();return}
+  if(this.state==='garage'&&['paint','bayTab','pitScene','pitFocus','neon','original','inspire','coat','rim','decal','accent'].includes(id)){
+   ui.style(id,n);return
+  }
+  if(a==='pitShot'){d?.pitShot(g);this.audio.cue('snap');return}
   if(a==='tuneUp'||a==='tuneDown'){ui.tune=clamp(ui.tune+(a==='tuneUp'?1:-1),g.profile.tune[ui.car],3);ui.garage();return}
   if(a==='buy'){
-   if(g.service(ui.car,ui.paint,ui.tune)){this.rewind.clear();this.resume();this.process()}
+   if(g.service(ui.car,ui.paint,ui.tune,ui.finish)){this.rewind.clear();this.resume();this.process()}
    return
   }
   if(a==='photo'){this.photo();return}
@@ -517,7 +551,9 @@ class Application{
    seat.tilt=clamp(seat.tilt+dy*.0029,-.63,.54)
   }else if(this.state==='play')this.city?.cam.orbit(dx,dy)
   if(this.state==='photo')this.director?.drag(dx,dy)
-  if(this.state==='garage')this.ui.yaw+=dx*.009
+  if(this.state==='garage'){
+   this.ui.yaw+=dx*.009;this.ui.pitch=clamp(this.ui.pitch+dy*.005,-.071,this.ui.location===0?.521:1.09)
+  }
   if(this.state==='outfit')this.outfit.drag(dx,dy)
   if(this.state==='cinema')this.theatre.drag(dx,dy)
  }
@@ -526,6 +562,14 @@ class Application{
   const g=this.g
   if(k==='F2'){this.perf=!this.perf;show('perf',this.perf);return}
   if(k==='KeyB'){this.action('full');return}
+  if(this.state==='strip'&&this.strip){
+   if(k==='KeyK')this.action('mute')
+   else if(this.strip.key(k,this.ui)){
+    if(this.standalone)this.home()
+    else{this.ui.garage();this.switchState('garage')}
+   }
+   return
+  }
   if(this.state==='cinema'){
    if(k==='KeyK'){this.action('mute');return}
    const a=this.theatre.input(k)
@@ -593,6 +637,11 @@ class Application{
   if(this.state==='garage'){
    if(k==='Escape'||k==='KeyG')this.action('garageBack')
    if(k==='Enter')this.action('buy')
+   if(k==='KeyV')this.action('pitScene')
+   if(k==='KeyP')this.action('pitShot')
+   if(k==='KeyT')this.action('bayTab-'+(1-this.ui.garageTab))
+   if(k==='KeyX')this.action('pitFocus')
+   if(k==='KeyJ')this.action('pitTrial')
    return
   }
   if(this.state==='modal'){
@@ -776,8 +825,11 @@ class Application{
    else this.ui.order(this.g.kitchen)
   }else if(this.state==='menu'&&this.ui.tab==='atlas'&&now-this.lastMap>32){
    this.ui.map.draw(this.g,true,0);this.lastMap=now
+  }else if(this.state==='strip'&&this.strip){
+   if(!document.hidden)this.strip.draw(dt)
   }else if(this.state==='garage'&&this.director){
    this.ui.yaw+=dt*(this.controls.get('ArrowRight')-this.controls.get('ArrowLeft'))*1.62
+   this.ui.pitch=clamp(this.ui.pitch+dt*(this.controls.get('ArrowUp')-this.controls.get('ArrowDown'))*.76,-.071,this.ui.location===0?.521:1.09)
    this.director.garage(this.g,dt)
   }else if(this.state==='cinema'&&this.city){
    if(!document.hidden)this.theatre.draw(this.city,dt)
@@ -792,6 +844,7 @@ class Application{
    this.director.draw(this.g,dt)
   }
   if(this.state==='cinema')this.audio.update(this.theatre.screening,this.theatre.silent,this.theatre.screening.p.yaw)
+  else if(this.state==='strip'&&this.strip)this.audio.update(this.strip.sim,this.strip.race.paused||this.strip.race.completed)
   else this.audio.update(this.g,this.state!=='play',this.city?.cam.yaw)
   requestAnimationFrame(this.frame)
  }

@@ -1,10 +1,11 @@
 import {clamp,cos,dist,lerp,P,Pose,sin,wrap} from './math'
 import type {Mode} from './vehicles'
+import {validFinish,type Dent} from './finish'
 export const calls=['赤隼','海燕','云豹','鲸鲨','金鸢','青鹭','白鹳','黑鳍']
 export const badges=['#ff885f','#5cefc8','#d5a4ff','#66c6ff','#ffce62','#fa95b6','#bcf270','#e0eafd']
 export const version=2
 export const carTypes:Mode[]=['car','foot','boat','heli']
-export type NetPose=Pose&{mode:Mode;model:number;color:number;speed:number;roll?:number;pitch?:number;wheelie?:number;kit?:number;duck?:number;air?:boolean;step?:number;swim?:number}
+export type NetPose=Pose&{mode:Mode;model:number;color:number;speed:number;roll?:number;pitch?:number;wheelie?:number;kit?:number;duck?:number;air?:boolean;step?:number;swim?:number;finish?:number;dents?:Dent}
 export type Member=NetPose&{id:number;emote:number}
 export type Standing={id:number;gate:number;time:number;out:boolean}
 export type GroupRace={id:number;track:number;owner:number;phase:'forming'|'countdown'|'live'|'ended';remaining:number;players:Standing[]}
@@ -15,6 +16,11 @@ export const label=(id:number)=>calls[id]+' '+(id+1).toString().padStart(2,'0')
 export function packet(p:NetPose,kit=p.kit??0):NetPose{
  const state:NetPose={x:p.x,y:p.y,z:p.z,yaw:wrap(p.yaw),mode:p.mode,model:p.model,color:p.color,speed:p.speed}
  if(p.mode==='car'&&p.model===9){state.roll=p.roll||0;state.pitch=p.pitch||0;state.wheelie=p.wheelie||0}
+ if(p.mode==='car'&&p.model<8){
+  if(p.finish)state.finish=p.finish
+  if(p.dents?.some(x=>x>0))state.dents=p.dents.map(v=>Math.round(v*63)/63) as Dent
+  if(kit)state.kit=kit
+ }
  if(p.mode==='foot'){
   state.kit=kit;state.step=wrap(p.step||0);state.duck=p.duck||0
   state.swim=p.swim||0;state.air=!!p.air
@@ -26,6 +32,8 @@ export function validState(v:any):v is NetPose{
    [v.roll,v.pitch,v.wheelie].every(n=>n===undefined||typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=1)&&
    (v.kit===undefined||Number.isInteger(v.kit)&&v.kit>=0&&v.kit<8)&&(v.air===undefined||typeof v.air==='boolean')&&
    (v.step===undefined||Number.isFinite(v.step)&&Math.abs(v.step)<=3.142)&&
+   (v.finish===undefined||validFinish(v.finish))&&
+   (v.dents===undefined||Array.isArray(v.dents)&&v.dents.length===4&&[0,1,2,3].every(i=>Number.isFinite(v.dents[i])&&v.dents[i]>=0&&v.dents[i]<=1))&&
    [v.swim,v.duck].every(n=>n===undefined||Number.isFinite(n)&&n>=0&&n<=1)&&
    [v.x,v.y,v.z,v.yaw,v.speed].every(n=>typeof n==='number'&&Number.isFinite(n))&&
    Math.abs(v.x)<1600&&Math.abs(v.z)<1500&&v.y>=-3&&v.y<=400&&Math.abs(v.speed)<150

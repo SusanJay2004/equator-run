@@ -41,6 +41,22 @@ test('Packets with non-numeric positions and impossible modes are ignored',()=>{
  assert.equal(r.tick(6).states[0].x,m.x)
  assert.ok(Math.abs(blend({...m,yaw:3.13},{...m,yaw:-3.13},.5).yaw)>3)
 })
+test('Custom paint, driver outfit and four dents survive a validated room round trip',()=>{
+ const r=new Room(),id=r.enter()
+ const p=r.tick(0).states[0]
+ const state=packet({...p,model:4,finish:2047,dents:[.22,0,1,.597]},6)
+ assert.ok(validState(state))
+ r.message(id,{type:'pose',state},1)
+ const q=r.tick(6).states[0]
+ assert.equal(q.model,4);assert.equal(q.finish,2047);assert.equal(q.kit,6)
+ assert.ok(Math.abs(q.dents![3]-.597)<.01)
+ for(const bad of [{finish:2048},{finish:-2},{finish:1.6},{dents:[0,0,0]},{dents:[1,1,1,2]},{dents:[NaN,1,0,0]}]){
+  assert.ok(!validState({...state,...bad}))
+ }
+ r.message(id,{type:'pose',state:p},78)
+ const cleared=r.tick(79).states[0]
+ assert.equal(cleared.finish,undefined);assert.equal(cleared.dents,undefined)
+})
 test('Foot traffic carries only equipped clothing, bounded limb motion and a time-limited greeting',()=>{
  const r=new Room(),id=r.enter()
  const p=r.tick(0).states[0]

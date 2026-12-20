@@ -4,6 +4,7 @@ import {bodyOffsets,coachModel,wheelRadius} from './line'
 import {constrainDeck,Deck,deckY,inPool} from './decks'
 import {galleryLand,lotus} from './lotus'
 import {atQuay,shoreStop} from './quay'
+import {Dent,deform,factory} from './finish'
 import {platformBounds,platformHeight,RailTrip} from './rail'
 
 export const paint=['#ff621e','#1be2cf','#d8ed43','#f3eee3','#e83254','#697aff','#25273a','#f297cb','#a6b8c2','#e0ac41','#2557bc','#48a4f2']
@@ -25,7 +26,7 @@ export const boatName='Mako 38',heliName='Swift H6'
 export type Mode='car'|'foot'|'boat'|'heli'
 export type Input={gas:number,steer:number,strafe:number,lift:number,brake:boolean,boost:boolean,jump:boolean,view:number}
 export const neutral=():Input=>({gas:0,steer:0,strafe:0,lift:0,brake:false,boost:false,jump:false,view:0})
-export type CarPose=Pose & {model:number,color:number}
+export type CarPose=Pose & {model:number;color:number;finish?:number;dents?:Dent}
 export function modelRadius(model:number){return model===coachModel?1.33:model===bikeModel?.493:model===7?1.28:model===1?1.16:1.02}
 export class Driver implements Pose{
  x=0;z=0;y=0;yaw=0;vx=0;vz=0;vy=0
@@ -34,6 +35,7 @@ export class Driver implements Pose{
  rail:RailTrip|null=null
  crouch=false;duck=0
  model=0;color=0;power=0
+ finish=0;dents=factory()
  speed=0;side=0;roll=0;pitch=0;steering=0;wheel=0
  wheelie=0;frontWheel=0;trick=0
  durability=100;boost=100;boosting=false;skid=0;rpm=0;gear=1
@@ -50,15 +52,16 @@ export class Driver implements Pose{
   this.skid=this.jumpDistance=this.impact=this.landed=this.rpm=0;this.gear=1;this.grounded=true;this.invuln=.65
  }
  pose():Pose{return {x:this.x,z:this.z,y:this.y,yaw:this.yaw}}
- car():CarPose{return {...this.pose(),model:this.model,color:this.color}}
+ car():CarPose{return {...this.pose(),model:this.model,color:this.color,finish:this.finish,dents:[...this.dents]}}
  get kmh(){return round(hypot(this.vx,this.vz)*3.6)}
  get bus(){return this.model===coachModel&&this.mode==='car'}
  get bike(){return this.model===bikeModel&&this.mode==='car'}
  get radius(){return this.mode==='foot'?.38:this.mode==='boat'?1.8:this.mode==='heli'?1.65:modelRadius(this.model)}
  get name(){return this.mode==='foot'?'林岚  LIN':this.mode==='boat'?boatName:this.mode==='heli'?heliName:cars[this.model].name}
- hit(strength:number){
+ hit(strength:number,nx=sin(this.yaw),nz=-cos(this.yaw),axle=0){
   if(this.invuln>0||strength<2.4)return
   this.impact=max(this.impact,strength)
+  if(this.mode==='car'&&!this.bike&&!this.bus)deform(this.dents,strength,this.yaw,nx,nz,axle)
   if(this.mode!=='foot')this.durability=max(0,this.durability-min(32,max(0,strength-4)*.79))
   this.invuln=.34
  }
@@ -310,15 +313,15 @@ export class Driver implements Pose{
     if(overlapX<=0||overlapZ<=0)continue
     const nx=overlapX<overlapZ?Math.sign(dx)||1:0,nz=nx?0:Math.sign(dz)||1
     const d=min(overlapX,overlapZ)+.001
-    this.x+=nx*d;this.z+=nz*d;this.rebound(-nx,-nz,.19)
+    this.x+=nx*d;this.z+=nz*d;this.rebound(-nx,-nz,.19,a)
    }
   }
  }
- rebound(nx:number,nz:number,bounce:number){
+ rebound(nx:number,nz:number,bounce:number,axle=0){
   const d=nx*this.vx+nz*this.vz
   if(d<=0)return
   this.vx-=(1+bounce)*d*nx;this.vz-=(1+bounce)*d*nz
-  this.hit(d)
+  this.hit(d,nx,nz,axle)
  }
 }
 export function landingPose(w:World,p:P,yaw:number):Pose|undefined{

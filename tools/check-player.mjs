@@ -89,6 +89,63 @@ try{
  await file.saveAs('output/check-look.png')
  await key('Escape');await page.waitForFunction(()=>!lab.g.fitting&&lab.g.p.mode==='foot')
  await key('r');await page.waitForFunction(()=>lab.g.p.mode==='car')
+ const originalCar=await page.evaluate(()=>[lab.g.profile.money,lab.g.p.model])
+ await key('g');await button('model-3');await button('bayTab-1')
+ for(const id of ['paint-10','coat-2','decal-3','accent-1','rim-3','neon'])await button(id)
+ await page.waitForFunction(()=>lab.app.ui.finish===1838)
+ await shot('shop')
+ await key('v')
+ const vehicleCard=page.waitForEvent('download')
+ await key('p')
+ const print=await vehicleCard
+ assert.match(print.suggestedFilename(),/^Equator-Run-Orchid-V12-10-1838\.png$/)
+ await print.saveAs('output/check-vehicle.png')
+ await key('j');await page.waitForFunction(()=>lab.app.state==='strip')
+ await button('strip-1');await key('v');await key('v')
+ await page.waitForFunction(()=>lab.c.display.inCar)
+ await key('Tab');await page.waitForFunction(()=>lab.app.strip.race.paused)
+ await shot('strip-cab')
+ await key('Tab');await key('v')
+ const phase=p=>page.waitForFunction(phase=>document.querySelector('#strip').dataset.phase===phase,p,{timeout:22000})
+ await key('Space');await phase('launch');await key('Space')
+ const inputs=await page.evaluate(async()=>{
+  const seen=new Set(),s=document.querySelector('#strip')
+  const end=performance.now()+32000
+  while(performance.now()<end&&s.dataset.phase!=='result'){
+   const label=s.dataset.cue
+   if(['升挡','升挡！','制动'].includes(label)){
+    const id=label==='制动'?'brake':document.querySelector('#stripLabels b').innerText.split(' ')[0]
+    if(!seen.has(id)){
+     seen.add(id)
+     document.querySelector('#stripTap').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))
+    }
+   }
+   await new Promise(requestAnimationFrame)
+  }
+  return seen.size
+ })
+ assert.ok(inputs>=4)
+ await phase('result');await shot('strip')
+ const photoFinish=page.waitForEvent('download')
+ await button('strip-poster')
+ await (await photoFinish).saveAs('output/check-finish.png')
+ await button('strip-share')
+ const dash=await page.inputValue('#dashURL')
+ assert.match(dash,/#dash=1\.[\da-z.]+$/)
+ assert.equal(await page.evaluate(()=>lab.g.p.model),originalCar[1])
+ assert.ok((await page.evaluate(()=>lab.g.profile.money))>=originalCar[0])
+ await key('Escape');await button('bayTab-0');await button('model-0');await key('t')
+ for(const id of ['paint-4','coat-2','decal-3','accent-1','rim-3','neon'])await button(id)
+ await button('buy')
+ await page.waitForFunction(()=>lab.p.finish===1838&&lab.app.state==='play')
+ await key('f');await page.waitForFunction(()=>lab.c.display.parkedDriver?.finish===1838)
+ await key('f');await page.waitForFunction(()=>lab.p.mode==='car'&&lab.p.finish===1838)
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('equator.run.1')).finishes[0]),1838)
+ await shot('paint')
+ const extra=await page.evaluate(exercise)
+ assert.equal(extra.gl,0);assert.deepEqual(extra.faults,[])
+ checks+=extra.passes
+ await page.evaluate(()=>{lab.app.state='play';lab.app.snap=true})
  await key('v');await key('v')
  await page.waitForFunction(()=>lab.c.display.inCar)
  await shot('driver')
@@ -141,5 +198,5 @@ try{
  assert.equal(await page.locator('#fault').isVisible(),false)
  assert.deepEqual(network,[])
  assert.deepEqual(errors,[])
- console.log('PASS · offline game, dedication, on foot, wardrobe, poster, cockpit, elevated train, night express, replays, challenge links, loan cars · '+checks+' framebuffer checks · no network or rendering errors')
+ console.log('PASS · offline game, dedication, on foot, wardrobe, posters, workshop, drag strip, parked trim, cockpit, elevated train, night express, replays, challenge links, loan cars · '+checks+' framebuffer checks · no network or rendering errors')
 }finally{await browser.close()}

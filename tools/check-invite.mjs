@@ -22,7 +22,11 @@ async function open(url){
  await page.goto(url)
  return page
 }
-const click=(p,id)=>p.locator('[data-action="'+id+'"]:visible').first().click({timeout:6000})
+async function click(p,id){
+ const start=Date.now()
+ await p.locator('[data-action="'+id+'"]:visible').first().click({timeout:15000})
+ if(Date.now()-start>2000)console.warn('Slow action',id,Date.now()-start,'ms')
+}
 const choose=async(p,name)=>{
  await click(p,'reel-last')
  await p.waitForFunction(()=>lab.app.state==='cinema')

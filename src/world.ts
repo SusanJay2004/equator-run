@@ -12,6 +12,8 @@ import {festiveVolumes} from './flowerLane'
 import {guildVolumes,stallPitch} from './guild'
 import {quayEdge,quayVolumes} from './quay'
 import {railFixtures} from './rail'
+import {serviceVolumes} from './serviceLots'
+export {garages} from './serviceLots'
 export {stations} from './rail'
 export {supertrees} from './decks'
 export const X=[-900,-705,-520,-350,-175,0,200,400,610,825,1020]
@@ -31,7 +33,6 @@ export const docks=[
  {name:'樟宜游艇会',land:at(1035,-290),sea:at(1066,-290),yaw:Math.PI/2},
  {name:'西港渡口',land:at(-914,670),sea:at(-947,670),yaw:-Math.PI/2}
 ]
-export const garages=[at(30,465),at(-705,-110),at(825,-465),at(-350,855)]
 export const helipads=[at(934,-723),at(-810,763),at(512,758)]
 export const ramps=[
  {x:513,z:470,yaw:Math.PI/2},{x:-895,z:-390,yaw:0},{x:829,z:-220,yaw:Math.PI},
@@ -277,6 +278,7 @@ export class World{
    this.building(-493.9,-10+i*stallPitch,4.5,8.74,4.5,'landmark')
   }
   for(const q of dining)if(!q.quay)this.fixture(q.x,q.z,2.084,2.084,1.192)
+  serviceVolumes(this.fixture.bind(this))
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}
  inside(p:P,r=1,y=0){return this.near(p).some(b=>b.h>y&&(!b.clearance||y+1.94>b.clearance)&&abs(b.x-p.x)<b.w*.5+r&&abs(b.z-p.z)<b.d*.5+r)}

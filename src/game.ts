@@ -25,6 +25,9 @@ import {cleanProfile,defaultOptions,GhostFrame,Preferences,Profile} from './save
 import {Relay,relayStart,finalPickup} from './relay'
 import {outside,atBoutique,runway,dress} from './atelier'
 import {collection} from './wardrobe'
+import {factory,validFinish} from './finish'
+import {pitStop} from './serviceLots'
+import type {Quarter} from './quarter'
 import {Lap,RecordLine,readLap,writeLap,playback,signedTime} from './timecard'
 import type {Lighting} from './render'
 
@@ -74,6 +77,8 @@ export class Game{
  kitchen:Shift|null=null
  picture=0
  nourished=0
+ repair=0
+ quarter?:Quarter
  result:Result=blankResult()
  pausedFor:Panel|null=null
  fitting:{kit:number;pose:number}|null=null
@@ -105,7 +110,7 @@ export class Game{
  }
  get chapter(){return chapters[this.profile.chapter]}
  get stage(){return this.profile.story&&!this.job&&!this.ride&&!this.rail&&!this.p.deck?this.chapter?.stages[this.profile.stage]:undefined}
- get inRun(){return !!this.rail||!!this.ride||!!this.job||this.stageTimer>0||this.heat>0}
+ get inRun(){return !!this.rail||!!this.ride||!!this.job||!!this.quarter||this.stageTimer>0||this.heat>0}
  get location(){return (this.p.mode==='boat'||this.p.mode==='heli')&&district(this.p.x,this.p.z)==='causeway'?'ocean':district(this.p.x,this.p.z)}
  get weather(){return this.rain>.68?'季风暴雨':this.rain>.18?'阵雨':this.wet>.32?'雨后':'晴朗'}
  get storyIndex(){return this.profile.chapter+1}
@@ -222,11 +227,13 @@ export class Game{
  }
  private applyCar(){
   this.p.model=this.profile.model;this.p.color=this.profile.colors[this.p.model];this.p.power=this.profile.tune[this.p.model]
+  this.p.finish=this.profile.finishes[this.p.model];this.p.dents=factory();this.p.durability=this.p.boost=100
  }
  private warp(dest:Pose,mode:Driver['mode']='car'){
+  this.repair=0
   this.p.mode=mode;this.p.move(dest)
   if(mode==='car'||mode==='foot'){this.p.safe=dest;this.p.lastRoad=dest}
-  this.p.durability=100;this.p.boost=100
+  this.p.durability=100;this.p.boost=100;this.p.dents=factory()
   this.emit({snap:true});this.routeTime=0
  }
  reset(stuck=false){
@@ -379,7 +386,8 @@ export class Game{
   this.hour=mod(this.hour+.33,24);this.pausedFor=null;this.waypoint=null
   this.notice('已到站 · '+q.name,'按 R 呼叫座驾');this.sound('enter');this.navigate();return true
  }
- service(id:number,paintIndex:number,power:number){
+ service(id:number,paintIndex:number,power:number,finish=this.profile.finishes[id]){
+  if(!validFinish(finish))return false
   if(!modelsForSale.includes(id)||!Number.isInteger(paintIndex)||!paint[paintIndex]||!Number.isInteger(power)||power<0||power>3)return false
   const a=this.profile
   if(power<a.tune[id]||this.p.mode==='boat'||this.p.mode==='heli'||this.inRun)return false
@@ -388,7 +396,7 @@ export class Game{
   if(a.money<fee)return false
   a.money-=fee
   if(!a.unlocked.includes(id))a.unlocked.push(id)
-  a.model=id;a.colors[id]=paintIndex;a.tune[id]=power
+  a.model=id;a.colors[id]=paintIndex;a.tune[id]=power;a.finishes[id]=id===bikeModel?0:finish
   this.applyCar();this.p.durability=100;this.p.boost=100
   if(this.p.mode==='foot')this.reset(true)
   this.save();this.sound('stamp');this.notice('座驾就绪',this.p.name+'  ·  Lv.'+(power+1));return true
@@ -430,7 +438,13 @@ export class Game{
   if(p.mode==='heli')return p.y<30&&!water(p.x,p.z)?'降落并离机':''
   if(this.dock())return '登上快艇'
   if(nearest(helipads,p,24))return '驾驶直升机'
-  if(nearest(garages,p,19))return '进入车行'
+  if(nearest(garages,p,19)&&!this.inRun){
+   if(p.mode==='car'&&(p.durability<100||p.boost<99)){
+    if(pitStop(p))return p.kmh<6?'检修 '+Math.round(this.repair*100)+'% · 自选改装':'停车检修 · 自选改装'
+    return '进入车行 · 驶入工位免费检修'
+   }
+   return '港湾车行 · 整备与改装'
+  }
   const station=nearStation(p)
   if(station>=0)return '乘坐地铁 · '+stations[station].name
   const id=stallNear(p)
@@ -578,7 +592,7 @@ export class Game{
    this.warp({...pad,y:.46,yaw:Math.PI},'heli')
    this.sound('enter');if(s?.trigger==='lift'&&pad===helipads[0])this.advance();return
   }
-  if(nearest(garages,p,19)){this.openGarage();return}
+  if(!this.inRun&&nearest(garages,p,19)){this.openGarage();return}
   if(nearStation(p)>=0){
    if(this.inRun)this.notice('当前无法乘车','先结束挑战或摆脱追捕')
    else this.open('metro')
@@ -704,6 +718,7 @@ export class Game{
  private take(car:CarPose & {durability?:number;boost?:number}){
   this.p.model=car.model;this.p.color=car.color;this.p.power=this.profile.tune[car.model]
   this.warp({...car});this.p.durability=car.durability??100;this.p.boost=car.boost??100
+  this.p.finish=car.finish||0;this.p.dents=car.dents?[...car.dents]:factory()
   this.sound('enter');this.notice('已上车',this.p.name)
  }
  routeTo(q:P|null){
@@ -879,15 +894,15 @@ export class Game{
    title=c.name;points=c.points;limit=c.par
    if(opponent){
     limit=opponent.seconds
-    const {model,color,power}=opponent
-    Object.assign(this.p,{model,color,power})
+    const {model,color,power,finish}=opponent
+    Object.assign(this.p,{model,color,power,finish})
    }
    const pos=offset(c.start,c.yaw,2.3,group?-3.83:-2.55)
    this.warp({...pos,yaw:c.yaw,y:this.w.ground(pos)})
   }else if(kind==='relay'){
    limit=finalPickup;this.warp(relayStart,'foot')
   }else if(kind==='bike'){
-   limit=meetTime;this.p.model=bikeModel;this.p.color=this.profile.colors[bikeModel];this.p.power=0
+   limit=meetTime;this.p.model=bikeModel;this.p.color=this.profile.colors[bikeModel];this.p.power=this.p.finish=0
    this.warp(meetStart)
    this.emit({line:[1,'沿海岸骑上高架。起步按住油门和抬轮键，上了跳台也别松，空中有加分！']})
   }else if(kind==='flight'){
@@ -900,7 +915,7 @@ export class Game{
    points=serviceStops;limit=serviceTime
    const q=startBus()
    this.fleet.clear(q)
-   this.p.model=coachModel;this.p.color=2;this.p.power=0
+   this.p.model=coachModel;this.p.color=2;this.p.power=this.p.finish=0
    this.warp(q)
    this.emit({line:[2,'先去史各士路接第一批乘客。对准路边的黄色框，停稳后按 E 开门。别忘了看红绿灯。']})
   }else if(kind==='sea'){
@@ -928,15 +943,15 @@ export class Game{
    const start=targets[0]
    const end=this.rng.pick(targets.filter(a=>dist(a,start)>500&&dist(a,start)<1620))
    points=[start,end||targets.at(-1)!]
-   this.p.model=5;this.p.color=10;this.p.power=this.profile.tune[5]
+   this.p.model=5;this.p.color=10;this.p.power=this.profile.tune[5];this.p.finish=0
   }else if(kind==='courier'){
    points=[targets[1],targets[4]];limit=135
   }else if(kind==='drift'){limit=90;this.drift=0;this.chain=1}
   const rivals=kind==='race'&&!group&&!opponent?[true,false].map(inside=>new Opponent(this.w,this.courses[index],inside)):[]
   this.job={kind,title,elapsed:kind==='race'||kind==='sea'?-3:0,index:0,points,score:0,streak:0,count:0,limit,held:0,wear:this.p.durability,track:index,ghost:[],rivals}
   if(kind==='race'){
-   const {model,color,power}=this.p
-   this.job.lap={model,color,power,hour:this.hour,wet:this.wet,splits:[],target:opponent}
+   const {model,color,power,finish}=this.p
+   this.job.lap={model,color,power,finish,hour:this.hour,wet:this.wet,splits:[],target:opponent}
    this.ghostModel=opponent?.model??this.bestLap(index)?.model??model
   }
   if(kind==='sea')this.job.sea=new Regatta()
@@ -1271,6 +1286,14 @@ export class Game{
  }
  private extras(dt:number){
   const a=this.profile,p=this.p
+  const pad=p.mode==='car'&&!this.inRun&&!p.air&&p.y<.67&&p.kmh<6&&pitStop(p)
+  if(pad&&(p.durability<100||p.boost<99||this.repair>0)){
+   this.repair=min(1,this.repair+dt/1.5)
+   if(this.repair>=1){
+    this.repair=0;p.durability=p.boost=100;p.dents=factory()
+    this.notice(pad.name+' · 检修完成','车损已修复，氮气已补足');this.sound('stamp')
+   }
+  }else this.repair=0
   if(p.mode==='car'){
    a.top=max(a.top,p.kmh)
    if(p.landed>6){

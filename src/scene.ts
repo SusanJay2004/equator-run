@@ -25,6 +25,7 @@ import {JetStream} from './jetstream'
 import {Railway} from './railway'
 import {RelayView} from './relayView'
 import {Shopfront} from './boutique'
+import {ServiceStations} from './workshop'
 import {LightLetters,bayClock} from './lightletters'
 
 export class City{
@@ -47,6 +48,7 @@ export class City{
  private jetstream:JetStream
  private railway:Railway
  private tailor:Shopfront
+ private service:ServiceStations
  private relay?:RelayView
  private letters?:LightLetters
  effects:Effects
@@ -108,9 +110,11 @@ export class City{
   this.jetstream=new JetStream(this.display)
   this.railway=new Railway(this.display)
   this.tailor=new Shopfront(this.scenery)
+  this.service=new ServiceStations(this.display,this.scenery)
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
-  const hide=photo?false:this.cam.update(p,dt,light.time,snap)
+  const run=g?.quarter
+  const hide=run?run.view===2&&!run.completed:photo?false:this.cam.update(p,dt,light.time,snap)
   if(g?.basketball&&!photo)this.sport.camera(g.basketball)
   this.spar.update(g?.duel,dt,!!g?.prefs.shake)
   if(g?.job?.rescue&&!photo)this.marine.camera(g)
@@ -141,12 +145,14 @@ export class City{
   this.display.radio=g?.prefs.radio??1
   this.scenery.update(this.display.camera.position)
   const rivals=g?.job?.rivals
+  this.actors.kit=g?.profile.kit||0
   this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike)
   this.people.update(p,t.people,light.time,g?.basketball,light.rain,g)
   this.yard.update(g)
-  if(g)this.effects.update(g,photo?0:dt,photo,light.rain)
+  if(g)this.effects.update(g,photo&&!run?0:dt,photo,light.rain)
   else this.effects.hide()
   this.tailor.update(p,light.time,photo)
+  this.service.update(p,g?.repair)
   this.display.render(p,light)
  }
 }

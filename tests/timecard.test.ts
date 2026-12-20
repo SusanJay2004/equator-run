@@ -107,7 +107,8 @@ test('Challenge loans survive retries, then return the original garage model, co
  assert.equal(g.p.model,0);assert.deepEqual(g.profile.unlocked,[0])
 })
 test('A live 90 Hz challenge carries all splits into the next invitation and an intact save',()=>{
- const g=new Game(w),a=laps[1]
+ const g=new Game(w),a={...laps[1],model:3,finish:1847}
+ g.profile.finishes[0]=798
  g.profile.callsign='小栗'
  g.prefs.weather=1;g.wet=.13
  g.startJob('race',a.track,false,a)
@@ -127,6 +128,14 @@ test('A live 90 Hz challenge carries all splits into the next invitation and an 
  assert.equal(g.p.model,0);assert.equal(g.profile.model,0)
  const fresh=g.lastRun!
  assert.ok(fresh);assert.equal(fresh.model,a.model);assert.equal(fresh.name,'小栗')
+ assert.equal(fresh.finish,1847);assert.equal(g.p.finish,798)
+ const renamed=readLap(renameLap(fresh,'新外观'),routes)!
+ assert.equal(renamed.finish,1847);assert.equal(renamed.name,'新外观');assert.deepEqual(renamed.path,fresh.path)
+ const frame=Buffer.from(fresh.code,'base64url')
+ assert.ok(frame[9]&128)
+ frame[10+(frame[9]&127)]=8
+ assert.equal(readLap(frame.toString('base64url'),routes),null)
+ for(const old of laps)assert.equal(old.finish,0)
  assert.equal(g.rematch,a)
  const restored=new Game(w,readProfile(JSON.stringify(g.profile)))
  assert.equal(restored.bestLap(1)?.code,fresh.code)

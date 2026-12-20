@@ -24,6 +24,8 @@ import type {Fighter} from './spar'
 import {Cast} from './cast'
 import {tops as outfits} from './wardrobe'
 import {shop} from './atelier'
+import {line,strips} from './quarter'
+import {offset} from './math'
 
 const ankle=new T.Object3D()
 const down=new T.Vector3(0,-1,0),forearm=new T.Vector3(),undo=new T.Quaternion()
@@ -264,6 +266,23 @@ export class People{
    }
   }
   this.umbrellas.count=0
+  if(game?.quarter){
+   const race=game.quarter,street=strips[race.track]
+   for(const start of [0,line]){
+    const target=offset(street,street.yaw,start)
+    if(dist2(target,eye)>109**2)continue
+    for(const side of [-1,1])for(let i=0;i<46;i++){
+     if(side<0&&(race.completed||race.view===1))continue
+     const id=(side>0?90:0)+(start?151:0)+i
+     const q=offset(target,street.yaw,(i-18.5)*1.076+.213*sin(7.48*id),(8.393+.452*sin(41.3*id))*side)
+     const d=dist2(q,eye)
+     if(d<1.73||!cast.citizen(id*131+48,(id*7)%outfits.length,d,.07,0))continue
+     const cheer=clamp(.612+.37*sin(t*5.331+id*5.146))*(id%3===1?.17:1)
+     const y=.063+cheer*.167*max(0,sin(t*12+id))
+     pose(cast,q.x,y,q.z,heading(q,target)*.88+.12*heading(q,p),.935+.037*(i%4),id,0,false,t+i,null,0,undefined,cheer)
+    }
+   }
+  }
   if(duel)for(let i=0;i<29;i++){
    const a=i*TAU/29
    const radius=ringRadius+1.36+.78*sin(i*8.319)

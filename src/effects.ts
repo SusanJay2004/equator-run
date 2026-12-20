@@ -360,7 +360,7 @@ export class Effects{
   this.markers.instanceMatrix.needsUpdate=this.guide.instanceMatrix.needsUpdate=true
   this.tapes.forEach((m,i)=>{
    const q=tapes[i]
-   m.visible=!photo&&!g.job?.bike&&!g.profile.found.includes(i)&&dist2(cam,q)<147**2
+   m.visible=!photo&&!g.quarter&&!g.job?.bike&&!g.profile.found.includes(i)&&dist2(cam,q)<147**2
    if(m.visible){
     m.rotation.y=t*1.43;m.rotation.z=.12*sin(t*1.7)
     m.position.y=(q.sea?-.48:this.w.ground(q)+1.31)+.166*sin(t*2.88)
