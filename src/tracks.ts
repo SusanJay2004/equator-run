@@ -1,14 +1,18 @@
 import {abs,clamp,cos,dist,lerp,max,offset,P,sin,smooth} from './math'
 import {pathSurface} from './paths'
 import {beachDepth,beachLine,south} from './star'
+import {lawn,surf} from './katong'
+import {waterline} from './marinePark'
 import type {Driver} from './vehicles'
 
-export const onSand=(p:P)=>p.z>1746&&!pathSurface(p)&&p.x> -515&&p.x<842&&p.z>beachLine(p.x)+.36&&p.z<south(p.x)-.28&&
+export const onEastBeach=(p:P)=>p.x>=1502&&p.x<=2390&&p.z>680&&p.z<880
+const depthAt=(p:P)=>onEastBeach(p)?waterline(p):beachDepth(p)
+export const onSand=(p:P)=>onEastBeach(p)?p.z>lawn(p.x)+.338&&p.z<surf(p.x)-.214:p.z>1746&&!pathSurface(p)&&p.x> -515&&p.x<842&&p.z>beachLine(p.x)+.36&&p.z<south(p.x)-.28&&
  (abs(p.x-194)>5.9||p.z<1812)
 
 export type Mark={a:P;b:P;span:number;kind:number;y:number;t:number;life:number;alpha:number}
-type State=Pick<Driver,'x'|'z'|'y'|'yaw'|'mode'|'deck'|'swim'|'air'|'bike'|'bus'|'speed'|'step'|'skid'>
-const modeOf=(p:State)=>p.mode==='foot'?p.swim>.37?1:2:p.mode==='car'?p.bike?3:p.bus?4:5:0
+type State=Pick<Driver,'x'|'z'|'y'|'yaw'|'mode'|'deck'|'swim'|'air'|'bike'|'bus'|'speed'|'step'|'skid'>&{bicycle?:boolean}
+const modeOf=(p:State)=>p.mode==='foot'?p.swim>.37?1:2:p.mode==='car'?p.bike||p.bicycle?3:p.bus?4:5:0
 const print=(p:P,a:number,w:number,length:number,tag:number,alpha:number,y:number,t:number,life:number):Mark=>
  ({a:offset(p,a,-length*.5),b:offset(p,a,length*.5),span:w,kind:tag,alpha,y,t,life})
 const tyre=(p:P,a:number,bike:boolean,bus:boolean,side:number)=>offset(p,a,bike?-.756:bus?-3.842:-1.438,side*(bike?0:bus?.961:.811))
@@ -28,7 +32,7 @@ export class Tracks{
  }
  advance(p:State,time:number,push:(m:Mark)=>void){
   const mode=modeOf(p)
-  if(!mode||p.air||mode!==1&&(p.deck||p.y>1||p.z<1734)){
+  if(!mode||p.air||mode!==1&&(p.deck||p.y>1||p.z<1734&&!onEastBeach(p))){
    this.reset()
    return
   }
@@ -63,7 +67,7 @@ export class Tracks{
     const side=phase%2?-1:1
     const center=offset(p,p.yaw,.269,side*.127)
     if(onSand(center)){
-     const depth=-beachDepth(center)
+     const depth=-depthAt(center)
      push(print(center,p.yaw+side*.078,.198,.372,side,.88,0,time,lerp(2.2,37,smooth(.5,14,depth))))
     }
    }
@@ -79,11 +83,11 @@ export class Tracks{
   const spin=Math.atan2(sin(p.yaw-last.yaw),cos(p.yaw-last.yaw))
   while(n<=gap+.000001){
    const b={x:last.x+dx*n,z:last.z+dz*n},a=last.yaw+spin*n/gap
-   for(const side of (p.bike?[0]:[-1,1])){
-    const from=tyre(q,yaw,p.bike,p.bus,side),to=tyre(b,a,p.bike,p.bus,side)
+   for(const side of (p.bike||p.bicycle?[0]:[-1,1])){
+    const from=tyre(q,yaw,p.bike||!!p.bicycle,p.bus,side),to=tyre(b,a,p.bike||!!p.bicycle,p.bus,side)
     if(!onSand(from)||!onSand(to))continue
-    push({a:from,b:to,span:p.bike?.176:p.bus?.436:.347,kind:2,y:0,t:time,
-     life:lerp(3,36,smooth(.51,16,-beachDepth(b))),alpha:.696+.198*p.skid})
+    push({a:from,b:to,span:p.bicycle?.079:p.bike?.176:p.bus?.436:.347,kind:2,y:0,t:time,
+     life:lerp(3,36,smooth(.51,16,-depthAt(b))),alpha:.696+.198*p.skid})
    }
    n+=length;q=b;yaw=a
   }

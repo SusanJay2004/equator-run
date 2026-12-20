@@ -1,3 +1,4 @@
+import type {VeloResult} from './peloton'
 import type {Souvenir} from './outing'
 import type {Game} from './game'
 import {dist2} from './math'
@@ -8,13 +9,14 @@ import {plates} from './nightMenu'
 import {counterAt,eastDoor,findDish} from './eastTravel'
 import {marketRows,onShift} from './nightOut'
 
-export type EastPage='guide'|'menu'|'meal'|'kitchen'|'film'|'inlay'|'ride'|'album'
+export type EastPage='guide'|'menu'|'meal'|'kitchen'|'film'|'inlay'|'ride'|'album'|'velo'|'podium'
 export class EastDesk{
  page:EastPage='guide'
  id=0
  visit=0
  service?:Service
  inlay?:Inlay
+ lastRace?:VeloResult
  roll?:Souvenir
  receipt=''
  turn(g:Game,q:NonNullable<ReturnType<typeof eastDoor>>){

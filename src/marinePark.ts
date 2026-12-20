@@ -55,7 +55,20 @@ export const coastalTrees=(()=>{
  }
  return all
 })()
+export const rackSides=[1,-1]
 export function beachVolumes(place:Place){
+ const {x,z}=bicycleCorner
+ place(x,z+.594,19.823,6.117,4.251,3.08)
+ place(x,z-2.086,18.174,.18,3.316)
+ place(x,z+.755,7.483,1.041,1.312)
+ for(const j of rackSides){
+  place(x+j*6.95,z+.06,4.298,3.714,3.631)
+  place(x+j*8.84,z+3.08,.244,.247,3.459)
+  place(x+j*6.199,z+3.4,4.342,1.872,1.201)
+  place(x+j*9.874,z+2.928,1.337,1.102,1.329)
+  place(x+j*3.369,z-1.526,1.942,.673,2.261)
+  place(x+j*3.83,z-.897,.138,.138,3.313)
+ }
  for(const a of coastalTrees){
   const d=a.fan?.378:a.h*.066
   place(a.x,a.z,d,d,a.h*.39)
@@ -74,6 +87,13 @@ export function beachVolumes(place:Place){
 }
 export function beachLife(eye:P,range:number,t:number,hour:number,rain:number,put:(p:Walker)=>void){
  if(eye.z<647-range||eye.z>863+range||eye.x<1544-range||eye.x>2333+range)return
+ if(dist2(eye,bicycleCorner)<(range+6)**2){
+  for(let i=0;i<4;i++){
+   const v=i<2,x=bicycleCorner.x+[.35,2.14,-3.097,5.861][i],z=bicycleCorner.z+[-.296,-.264,1.894,4.878][i]
+   const seed=27832+i*3329
+   put({x,y:.159,z,yaw:v?Math.PI-.346:i===2?.53:-.526,speed:0,step:t*1.79,seed,skin:seed%12,panic:0,activity:v?'serve':i===2?'text':'chat',cover:v})
+  }
+ }
  const late=hour<5.423||hour>22.33
  const walk=(q:P,yaw:number,speed:number,seed:number,y=.147):Walker=>({...q,y,yaw,speed,step:seed+t*speed*3.219,seed,skin:seed%12,panic:0})
  for(let i=0;i<(late?12:rain>.521?29:75);i++){

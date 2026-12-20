@@ -1,6 +1,6 @@
 import {abs,clamp,cos,dist2,polyLength,sin} from './math'
 import type {P} from './math'
-import {beachVolumes} from './marinePark'
+import {bicycleCorner,beachVolumes} from './marinePark'
 import {greeneryPlan,gardenVolumes} from './eastGroves'
 import {arcadeShelter,townFootprints,townVolumes} from './townPlan'
 import {koonZ,precincts} from './katong'
@@ -47,6 +47,7 @@ export const awnings:Awning[]=[0,1,2,3].map(i=>{
  return [x,koonZ+(house.s>0?9.34:-34),x+10*house.w,koonZ+(house.s>0?34:-9.34)]
 })
 awnings.push(...arcadeShelter)
+awnings.push([bicycleCorner.x-9.934,bicycleCorner.z-2.45,bicycleCorner.x+9.934,bicycleCorner.z+3.648])
 for(const q of greeneryPlan)for(const a of q.chairs){
  if(!a.shade)continue
  const w=abs(sin(a.yaw))>.5?.983:1.906,d=w===.983?1.906:.983

@@ -2,7 +2,8 @@ import * as T from 'three'
 import {FX,type Display} from './render'
 import type {Driver} from './vehicles'
 import {dist2,heading,max,offset} from './math'
-import {Tracks,type Mark} from './tracks'
+import {eastSurface} from './katong'
+import {Tracks,onEastBeach,type Mark} from './tracks'
 import {sandElevation} from './littoral'
 
 const cap=968
@@ -91,7 +92,7 @@ export class Imprints{
   this.count=max(this.count,this.index||cap);this.expire=max(this.expire,m.t+m.life)
   for(let k=0;k<4;k++){
    const p=offset(k<2?m.a:m.b,yaw,0,k%2?m.span*.5:-m.span*.5)
-   const y=m.kind===3?m.y:sandElevation(p.x,p.z)+.015
+   const y=m.kind===3?m.y:(onEastBeach(p)?eastSurface(p):sandElevation(p.x,p.z))+.015
    this.pos.setXYZ(i+k,p.x,y,p.z)
    this.meta.setXYZW(i+k,m.kind,m.t,1/m.life,m.alpha)
   }
@@ -103,7 +104,7 @@ export class Imprints{
   if(time<this.clock)this.clear()
   this.clock=time
   if(move)this.trail.advance(p,time,this.add)
-  this.mesh.visible=this.count>0&&time<this.expire&&(p.z>1481||p.deck==='roof')
+  this.mesh.visible=this.count>0&&time<this.expire&&(p.z>1481||onEastBeach(p)||p.deck==='roof')
   if(!this.mesh.visible)return
   this.mesh.material.uniforms.time.value=time
   if(this.dirty){

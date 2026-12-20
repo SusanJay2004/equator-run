@@ -197,9 +197,9 @@ export class Display{
   u.uFog.value=this.quality===0?1.36:1
   u.uCar.value.set(p.x+(p.bus?3.68*sin(p.yaw):0),p.mode==='foot'?p.y+40:p.y,p.z-(p.bus?3.68*cos(p.yaw):0))
   u.uDownwash.value=p.mode==='heli'?1-smooth(11,45,p.y):0
-  u.uBike.value=p.sidecar?.63:p.bike?1:0
+  u.uBike.value=p.sidecar?.63:p.bicycle?1.072:p.bike?1:0
   u.uHeading.value.set(sin(p.yaw),0,-cos(p.yaw))
-  u.uBrake.value=state.braking;u.uBoost.value=state.boost;u.uAlert.value=state.alert
+  u.uBrake.value=state.braking;u.uBoost.value=p.bicycle?0:state.boost;u.uAlert.value=state.alert
   u.uPaint.value.set(...color(paint[p.color]||paint[0]))
   const finish=decodeFinish(p.finish)
   if(finish.neon&&p.mode==='car'&&!p.bus&&!p.bike){

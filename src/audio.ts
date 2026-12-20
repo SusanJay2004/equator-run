@@ -1,5 +1,6 @@
 import {clamp,dist,floor,heading,hypot,lerp,max,min,P,RNG,sin,smooth} from './math'
 import {beachDepth} from './star'
+import {waterline} from './marinePark'
 import {onSand} from './tracks'
 import {stage} from './spiral'
 import {airlinerAt,hall} from './airfield'
@@ -83,7 +84,7 @@ export class Soundscape{
  private nextShow=-16
  private live!:GainNode
  private noise!:AudioBuffer
- private next=0;private tick=0;private fm=-1;private lastStep=0
+ private next=0;private tick=0;private fm=-1;private lastStep=0;private lastCog=0;private lastGear=1
  private rand=new RNG(149)
  muted=false;active=false
  constructor(public prefs:Preferences){}
@@ -871,7 +872,7 @@ export class Soundscape{
   if(!bay)this.lights=undefined
   if(show&&!paused&&c.state==='running')this.soundtrack(show,t)
   if(!show)this.performing=undefined
-  const on=p.mode!=='foot'&&!paused,v=clamp(p.kmh/195)
+  const on=p.mode!=='foot'&&!p.bicycle&&!paused,v=clamp(p.kmh/195)
   const hz=p.mode==='heli'?39+p.rpm*18:p.ski?49+p.rpm*117+(p.air?17:0):p.mode==='boat'?54+p.rpm*69:p.sidecar?34+p.rpm*131:p.bike?47+p.rpm*196:31+p.rpm*94
   this.motor.forEach((o,i)=>param(o.frequency,hz*(p.ski?[.667,1,1.339,2.006,3.003]:[.504,1,1.019,2.014,3.005])[i],t,.033))
   param(this.motorFilter.frequency,172+p.rpm*(p.sidecar?980:p.bike?1250:p.ski?978:630)+(p.boosting?418:0),t)
@@ -889,7 +890,7 @@ export class Soundscape{
   param(this.traction.frequency,105+speed*24,t,.112)
   param(this.electric.gain,near*(.057+speed*.009),t,.14)
   this.railway(game,cameraYaw,t)
-  const shore=p.z>1570&&p.x> -551&&p.x<869?beachDepth(p):200
+  const shore=p.z>1570&&p.x> -551&&p.x<869?beachDepth(p):p.x>1497&&p.x<2396&&p.z>558&&p.z<916?waterline(p):200
   const surf=1-smooth(7,147,hypot(shore,p.y))
   if(surf>0)pan(this.surfPan,{x:p.x+28*sin(t*.36),z:p.z-shore})
   const crest=.5+.5*sin(t*.746+.084*p.x+1.59*sin(t*.253))
@@ -912,7 +913,20 @@ export class Soundscape{
    param(this.whine.frequency,(360+836*jet.power)*doppler,t,.081)
    param(this.turbine.gain,(.23+.72*jet.power)/(1+(jd/105)**2),t,.16)
   }else param(this.turbine.gain,0,t,.22)
-  param(this.air.gain,v*(game.soar?(game.soar.gust?.897:.617):game.flight?.554:.216)+(p.mode==='boat'?.09:.017)+(game.roofs?.line&&!paused?.117:0),t)
+  if(p.bicycle&&!paused&&p.kmh>3){
+   const free=p.legs.effort<.059
+   if(this.lastGear!==p.gear){
+    this.burst(t,.056,.104,2330)
+    this.burst(t+.061,.029,.068,1061)
+    this.lastGear=p.gear
+   }
+   if(this.lastCog<t||this.lastCog>t+.386){
+    this.lastCog=t+(free?.036+.157/max(1,p.speed):.33/(p.legs.cadence/60+.121))
+    this.note(free?2248:713,t,.022,free?.022:.014,'triangle',undefined,free?1796:631,.0004)
+    this.burst(t,.021,free?.043:.025,free?3198:1491)
+   }
+  }
+  param(this.air.gain,v*(p.bicycle?(.876-.46*(game.cycle?.draft||0)):game.soar?(game.soar.gust?.897:.617):game.flight?.554:.216)+(p.mode==='boat'?.09:.017)+(game.roofs?.line&&!paused?.117:0),t)
   const sand=!p.deck&&p.y<1&&onSand(p)
   param(this.tyres.gain,p.skid*(sand?.043:.15),t)
   this.pursuit(game,t,cameraYaw,paused)

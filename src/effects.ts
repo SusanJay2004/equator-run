@@ -271,7 +271,11 @@ export class Effects{
   }
   if(car&&!p.air){
    const curr:P[]=[]
-   for(const side of [-1,1]){
+   if(p.bicycle){
+    const lamp=offset(p,p.yaw,-.258,-.875*sin(p.roll))
+    const strength=g.braking>.2?.83:sin(g.t*13)>.034?.421:.093
+    this.flames.put(lamp.x,p.y+.884*cos(p.roll),lamp.z,.431,0xff2d11,strength,2)
+   }else for(const side of [-1,1]){
     const q=p.sidecar?offset(p,p.yaw,side<0?-.218:-.641,side<0?-.859:.431):offset(p,p.yaw,p.bike?-.727:-1.48,side*(p.bike?.037:.87))
     curr.push(q)
     if(sand){
@@ -396,7 +400,7 @@ export class Effects{
   const p=g.p,o=g.current,cam=this.d.camera.position
   const mat=new T.Matrix4(),t=g.t
   this.guide.count=this.markers.count=0
-  this.gate.visible=!!o&&!photo&&!g.job?.rescue&&!g.wake&&!g.soar&&!g.flight&&!g.job?.bike&&!g.cab&&!g.chase
+  this.gate.visible=!!o&&!photo&&!g.cycle&&!g.job?.rescue&&!g.wake&&!g.soar&&!g.flight&&!g.job?.bike&&!g.cab&&!g.chase
   if(!photo&&o&&!g.job?.rescue&&!g.wake&&!g.soar&&!g.flight&&!g.job?.bike){
    const gate=this.gate
    gate.position.set(o.x,o.alt|| (p.mode==='boat'?-1.59:this.w.ground(o)+.06),o.z)

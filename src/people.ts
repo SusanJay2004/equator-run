@@ -24,6 +24,7 @@ import {quayCrowd} from './quay'
 import {guild,guildVisitors,ringRadius} from './guild'
 import {gelamCrowd} from './gelamPeople'
 import {fairPeople} from './nightOut'
+import {supporters} from './eastRiders'
 import {eastLife} from './eastLife'
 import {islandLife} from './islandLife'
 import {reception} from './reception'
@@ -555,6 +556,7 @@ export class People{
   reception(cam,t,show,game?.tide?.reactive?1:0,game?.tide?.phase==='groove')
   if(!game?.relay)commuters(game?.railTime??t,cam,range,show)
   if(cam.y<22){
+   if(game?.cycle)supporters(game.cycle,cam,range,t,show)
    eastLife(cam,range,t,game?.hour??16,rain,show)
    fairPeople(cam,range,t,game?.hour??16,show)
    gelamCrowd(cam,t,rain,show)

@@ -1,4 +1,5 @@
 import {Finder,printRoll,recoverRoll} from './darkroom'
+import {jerseys} from './peloton'
 import {scooterPaint} from './filmRoute'
 import {City} from './scene'
 import {HomeUI} from './homeUI'
@@ -456,10 +457,10 @@ class Application{
  private eastAction(s:string){
   const g=this.g,e=g.east
   if(g.inRun||g.online)return
-  if(s==='guide'||s==='menu'||s==='ride'||s==='album'){
+  if(s==='guide'||s==='menu'||s==='ride'||s==='album'||s==='velo'){
    e.show(g,s);this.process();return
   }
-  if(s.startsWith('to')||s.startsWith('pin')||s.startsWith('find')){
+  if(/^(?:to|pin|find)\d+$/.test(s)){
    const id=Number(s.replace(/^(?:to|pin|find)/,''))
    if(s.startsWith('find')){
     if(!e.locate(g,id))return
@@ -479,6 +480,21 @@ class Application{
     })
    }
    return
+  }
+  if(e.page==='velo'||e.page==='podium'){
+   if(s.startsWith('kit')){
+    const n=Number(s.slice(3))
+    if(jerseys[n]){
+     g.profile.rides.kit=n;g.save();this.ui.modal('east')
+     this.audio.cue('click')
+    }
+    return
+   }
+   if(s==='tour'||s.startsWith('bike')){
+    if(s==='tour')g.hireCycle()
+    else g.startJob('cycle',Number(s.slice(4)))
+    this.hud.clearDialogue();this.snap=true;this.resume();this.process();return
+   }
   }
   if(e.page==='ride'){
    if(s.startsWith('dye')){
@@ -516,6 +532,7 @@ class Application{
  }
  private eastKey(k:string){
   const e=this.g.east,a=e.service
+  if((e.page==='velo'||e.page==='podium')&&/^(Digit|Numpad)[1-3]$/.test(k)){this.eastAction('bike'+(Number(k.at(-1))-1));return}
   if(e.page==='ride'&&/^(Digit|Numpad)[1-3]$/.test(k)){this.eastAction('roll'+(Number(k.at(-1))-1));return}
   if(e.page==='inlay'&&e.inlay){
    const action=inlayKeys(e.inlay,k)
@@ -544,6 +561,8 @@ class Application{
    else if(e.page==='meal'||a?.finished)this.eastAction('begin')
    else if(e.page==='guide'||e.page==='album')this.eastAction('back')
    else if(e.page==='ride')this.eastAction('roll0')
+   else if(e.page==='velo')this.eastAction('bike0')
+   else if(e.page==='podium')this.eastAction('bike'+e.id)
    else b.find(q=>!q.classList.contains('eeClose'))?.click()
   }
  }
@@ -1364,7 +1383,7 @@ class Application{
   if(this.state==='play'&&g.cab)cabTalk(g.cab,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
   const touchMode=g.wake?'wake'+[g.wake.go,g.wake.manual,g.wake.finished,g.wake.free].join():g.soar?'wing'+[g.soar.pilot,g.soar.go,g.soar.free,g.soar.finished].join():g.cable?'cable':g.rail?'rail'+[g.rail.aboard,g.rail.waiting,g.rail.request].join():g.flight?(g.flight.opened?'chute':'flight'):p.deck|| (g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':p.bike?'bike':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode)
-  const currentMode=touchMode+(g.trip?'trip'+g.trip.auto:'')+(g.lab?'lab'+g.lab.id:'')+(g.canWave?'-wave':g.heat?'-chase':'')
+  const currentMode=touchMode+(g.cycle?'race':p.bicycle?'velo':'')+(g.trip?'trip'+g.trip.auto:'')+(g.lab?'lab'+g.lab.id:'')+(g.canWave?'-wave':g.heat?'-chase':'')
   if(!g.roofs&&this.lastMode!==currentMode){this.lastMode=currentMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball,!!g.job?.rescue)}
   this.frames++
  }

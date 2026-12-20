@@ -238,3 +238,83 @@
  .inStudy .eeSheet{gap:.4em;padding:.69em .93em}
  .inStudy p{line-height:1.32;font-size:.9em}
 }
+/* The clubhouse shares the paper menu but uses team colours on the jersey rack. */
+.ecMeet{display:grid;grid-template-columns:32% 1fr;width:min(95vw,984px)}
+.ecMeet>section{padding:1.65em 1em;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:repeating-linear-gradient(-55deg,transparent 0 15px,#ebffdf0e 15px 17px),linear-gradient(33deg,#112735 5%,#0c5056 96%);color:#fff4dc}
+.ecMeet>section small{color:#aff3cd;letter-spacing:.18em}
+.ecMeet>section h2{font-weight:1000;letter-spacing:.12em;font-style:italic;padding-top:.2em}
+.ecMeet .ecJersey{display:block;width:100%;height:auto;max-width:295px;overflow:visible;margin:.85em 0}
+.ecKits{display:flex;align-items:center;justify-content:center;gap:.53em;margin:1em 0 1.64em}
+.ecKits button{width:1.68em;aspect-ratio:1;border-radius:50%;background:linear-gradient(135deg,var(--shirt) 65%,var(--trim) 66%);border:1px solid #fff7;box-shadow:1px 3px 12px #0018}
+.ecKits button[aria-pressed=true]{outline:3px solid #dbfa63;outline-offset:2px}
+.eeBtn.ecStart{width:100%;background:#d8f858;color:#103829;border:1px solid #b8cd65}
+.eeDialog .eeBtn.ecStart:hover{background:#f8f583;color:#19332e}
+.ecPapers{display:grid;gap:.68em}
+.ecPapers button{display:grid;grid-template-columns:3em 1fr auto;align-items:center;gap:1em;text-align:left;padding:.94em .865em;background:#fff8e3;border:1px solid #1f574b4f;color:#183032;border-radius:6px}
+.ecPapers button:hover{border-color:var(--eeMint);background:#fdffeb}
+.ecPapers button>span:first-child{text-align:center}
+.ecPapers em{display:block;font-size:2em;color:#d64122;font-family:Arial,sans-serif;font-weight:1000;letter-spacing:-.07em;line-height:1.2}
+.ecPapers b{font-size:1.22em;display:block;line-height:1.4}
+.ecPapers b small{font-size:.687em;letter-spacing:0;color:#133b38}
+.ecPapers p{font-size:.89em;margin:.25em 0 .39em}
+.ecPapers small{letter-spacing:.032em}
+.ecPodium{width:min(95vw,820px)}
+.ecBest{display:flex;align-items:center;justify-content:space-between;padding:1.5em;background:linear-gradient(-18deg,#063432,#105d5b);border-radius:5px;color:#fbf4d6}
+.ecBest small{color:#94dfcd}
+.ecBest b{font:italic 900 2.1em Arial;display:block;letter-spacing:-.075em;color:#daff76}
+.ecTable{display:grid;gap:1px;background:#d4d7b7;border:1px solid #d4d7b7}
+.ecTable>div{display:grid;grid-template-columns:1fr 2fr 2fr;background:#fff8e6;padding:.662em 1.16em;text-align:center;font-size:.917em;font-weight:700}
+.ecTable>div:first-child{background:#e5dabc;color:#27473b}
+.ecTable.ecPts>div{grid-template-columns:.72fr 1.2fr repeat(3,1fr) 1.16fr .94fr 1.65fr}
+.ecTable>div>:nth-child(2){text-align:left}
+.ecTable .ecSelf{background:#e4fa97;color:#0f4733}
+.ecTable i{display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:.5em;border:1px solid #0003}
+.ecPodium footer strong{font-size:1.21em}
+.ecPodium footer>div{display:flex;gap:.5em}
+@media(max-width:720px),(max-height:560px){
+ .ecMeet>section{padding:1em}
+ .ecMeet .eeSheet{gap:.59em;padding:1em}
+ .ecPapers{gap:.41em}
+ .ecPapers button{padding:.48em .74em;gap:.81em}
+ .ecPapers em{font-size:1.66em}
+ .ecPapers b{font-size:1.1em}
+ .ecPapers p{font-size:.857em;margin:.1em 0;line-height:1.43}
+ .ecMeet h2{font-size:1.46em}
+ .ecKits{margin:.76em 0 1em}
+ .ecKits button{width:1.83em}
+ .ecBest{padding:.88em}.ecBest b{font-size:1.529em}
+ .ecTable>div{padding:.6em .13em;font-size:.829em;align-items:center}
+}
+@media(max-width:670px){
+ .ecMeet{width:95vw;display:block}
+ .ecMeet>section{display:grid;gap:.47em;padding:.66em;grid-template-columns:1fr minmax(14.7em,auto)}
+ .ecMeet>section>div:first-child{display:none}
+ .ecMeet .ecJersey{height:9.737em;margin:0}
+ .ecMeet .eeSheet{padding:.8em;gap:.79em}
+ .ecPapers button{grid-template-columns:2.3em 1fr auto;gap:.645em;padding:.82em .6em}
+ .ecMeet .ecKits button{width:2.053em}.ecKits{justify-content:space-between}
+ .ecPodium{gap:.92em;padding:1em .647em}
+ .ecPodium h2{font-size:1.55em}
+ .ecBest b{font-size:1.365em}
+ .ecTable>div{font-size:.795em;padding:.935em 0}
+ .ecTable>div>*{letter-spacing:-.038em}
+ .ecTable i{display:none}
+ .ecTable>div>:nth-child(2){text-align:center}
+ .ecPodium footer{gap:.43em}
+}
+@media(max-height:445px) and (min-width:671px){
+ .ecMeet .eeSheet{padding:.5em .94em;gap:.34em}
+ .ecMeet .eeSheet>p{display:none}
+ .ecMeet .ecJersey{margin:.08em 0;max-height:39vh}
+ .ecPapers button{padding:.286em .72em}
+ .ecPapers p{font-size:.85em}
+ .ecMeet header h2{font-size:1.24em}
+ .ecMeet .eeBtn{min-height:30px;padding:.445em .65em}
+ .ecMeet .eeSheet footer{gap:.55em}
+ .ecKits button{width:1.78em}
+ .ecKits{margin:.47em 0 .81em}
+ .ecPodium{gap:.362em;padding:.43em .8em}
+ .ecPodium h2{font-size:1.35em}
+ .ecTable>div{padding:.244em .22em}
+ .ecBest{padding:.576em 1em}
+}

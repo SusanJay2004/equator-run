@@ -204,6 +204,7 @@ void main(){
   beam*=smoothstep(4.6,.3,abs(nearCar.y));
   lamps=vec3(.77,.86,.91)*beam*(.08+.62*night)*(1.-.296*uAlert);
   lamps+=vec3(.68,.025,.001)*smoothstep(4.-1.98*uBike,.3,length(vec3(side-.62+.57*uBike,nearCar.y,f+2.12-1.18*uBike)))*(.22+uBrake);
+  if(uBike>1.05)lamps*=.259;
   lamps+=vec3(.04,.43,.85)*uBoost*smoothstep(5.-2.*uBike,.25,length(vec3(side-.6+.44*uBike,nearCar.y,f+2.5-1.4*uBike)));
  }
  #ifndef ER_PROP

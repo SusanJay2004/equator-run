@@ -42,6 +42,7 @@ import {Greenery} from './greenery'
 import {packetCount} from './katong'
 import {BlockLoader} from './blockLoader'
 import {SparView} from './sparView'
+import {CycleStage} from './pelotonView'
 import {StuntStage} from './stuntStage'
 import {JetStream} from './jetstream'
 import {Railway} from './railway'
@@ -84,6 +85,7 @@ export class City{
  dockside:Dockside
  canopy:Canopy
  aerial:Aerial
+ private peloton?:CycleStage
  private exhibition?:StuntStage
  private jetstream:JetStream
  private railway:Railway
@@ -233,12 +235,14 @@ export class City{
    if(g?.bay&&!photo)this.letters.chooseCamera(clock,g.bay.view)
    this.letters.draw(clock,g?.bay)
   }else if(this.letters)this.letters.group.visible=false
+  if(this.display.camera.position.x>1370&&this.display.camera.position.z>480||g?.cycle)this.peloton??=new CycleStage(this.display)
+  this.peloton?.show(p,g?.cycle,light.time,light.hour)
   if(g?.job?.bike)this.exhibition??=new StuntStage(this.display,g.job.bike)
   this.exhibition?.show(g?.job?.bike,photo,!!g?.prefs.assist)
   this.gallery.update(g?.profile)
   this.dockside.update(light.time)
   this.sport.update(g?.basketball)
-  this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse&&!p.bus&&!p.bike&&!p.sidecar
+  this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse&&!p.bus&&!p.bike&&!p.sidecar&&!p.bicycle
   this.display.helmet=hide&&(p.bike||p.sidecar)&&!this.cam.reverse
   this.display.radio=g?.prefs.radio??1
   this.fountain.draw(light.time)

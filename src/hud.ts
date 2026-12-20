@@ -156,12 +156,12 @@ export class HUD{
   el('hud').classList.toggle('inCar',c.display.inCar)
   show('dashboard',!foot&&!c.display.inCar)
   if(!foot){
-   html('rideName',(g.nourished>0&&car&&!j?'回充 ×2　'+Math.ceil(g.nourished)+'s　':air?round(p.y)+' m　/　':'')+p.name.toUpperCase())
+   html('rideName',p.bicycle?round(p.legs.power)+' W　/　'+round(p.legs.cadence)+' RPM':(g.nourished>0&&car&&!j?'回充 ×2　'+Math.ceil(g.nourished)+'s　':air?round(p.y)+' m　/　':'')+p.name.toUpperCase())
    const v=String(p.kmh).padStart(3,'0')
    html('speed','<i>'+v.slice(0,p.kmh>99?0:p.kmh>9?1:2)+'</i>'+String(p.kmh))
    html('gear',car?(p.gear===-1?'R':p.kmh<2?'N':String(p.gear)):air?'H':p.speed<0?'R':'D')
    el('rpm').style.transform='scaleX('+clamp(p.rpm)+')'
-   if(ski)html('meters','<span class="meter">'+icon('bolt',14)+'<i><u style="width:'+round(p.boost)+'%;background:'+(p.boost>18?'#46ffe0':'#ff8d5c')+'"></u></i></span>')
+   if(ski||p.bicycle)html('meters','<span class="meter">'+icon('bolt',14)+'<i><u style="width:'+round(p.boost)+'%;background:'+(p.boost>18?'#46ffe0':'#ff8d5c')+'"></u></i></span>')
    else html('meters','<span class="meter">'+icon('tune',14)+'<i><u style="width:'+round(p.durability)+'%;background:'+(p.durability>30?'var(--paper)':'#ff675b')+'"></u></i></span>'+(car?'<span class="meter">'+icon('bolt',14)+'<i><u style="width:'+round(p.boost)+'%"></u></i></span>':''))
   }
   const dir=abs(g.turn)>2.3?'↶':g.turnDistance>0&&g.turnDistance<132?g.turn>0?'↱':'↰':'↑'
@@ -179,11 +179,17 @@ export class HUD{
    const side=x>89?' ›':x<11?'‹ ':''
    el('target').style.left=clamp(x,10,90)+'%';el('target').style.top=clamp(py,18,62)+'%'
    html('target',(side==='‹ '?side:'')+(g.soar?g.soar.final?'落点　':'':g.flight?g.flight.final?'落点　':(g.flight.index+1)+' / 7　':o.alt&&p.y<o.alt?'↑ '+o.alt+' m　':'')+meters(d)+(side===' ›'?side:''))
-   show('target',d>(o.radius+3)&&t>this.bannerTime+1.3&&(!ski||!!side||behind)&&(!g.soar||g.soar.go&&(!!side||behind||abs(g.soar.aim)>.599||g.soar.final))&&(!g.flight||!g.jobWaiting))
+   show('target',!g.cycle&&d>(o.radius+3)&&t>this.bannerTime+1.3&&(!ski||!!side||behind)&&(!g.soar||g.soar.go&&(!!side||behind||abs(g.soar.aim)>.599||g.soar.final))&&(!g.flight||!g.jobWaiting))
   }
   const yard=g.stealth,r=j?.rescue
-  show('pursuit',!!ski||!!g.soar||!!g.lab||g.heat>0||!!j?.bike||!!yard||!!r||!!j?.bus||!!g.flight)
-  if(ski)html('pursuit',wakeTelemetry(ski))
+  show('pursuit',!!g.cycle||!!ski||!!g.soar||!!g.lab||g.heat>0||!!j?.bike||!!yard||!!r||!!j?.bus||!!g.flight)
+  if(g.cycle){
+   const a=g.cycle,bar=round(p.boost)
+   const alert=p.legs.fatigue,ink=alert?'#ff8367':bar<23?'#ffd16f':'#bafa68'
+   const line=alert?'松开冲刺 · 恢复中':a.danger?'变线超车':a.draft>.13?'跟车 '+round(100*a.draft)+'%　'+a.tucked.toFixed(1)+' s':a.wind<0?'顺风 '+abs(a.wind).toFixed(1)+' m/s':'逆风 '+a.wind.toFixed(1)+' m/s'
+   const rank=a.id===0?'目标 68 s':a.standing+' / '+a.group.length+(a.id===2?'　'+a.self.points+' 分':'')
+   html('pursuit','<strong style="color:'+ink+'">'+rank+'　·　'+bar+'%</strong><small>'+line+'</small><em><i style="background:'+ink+';width:'+bar+'%"></i></em>')
+  }else if(ski)html('pursuit',wakeTelemetry(ski))
   else if(g.soar){
    const a=g.soar,v=abs(p.vy),color=a.heat>.3?'#ffcc61':a.energy<14?'#ff9177':'#81f9e1'
    const wind=abs(a.slip)
@@ -234,7 +240,7 @@ export class HUD{
   html('interact',call);show('interact',!!call)
   el('hud').classList.toggle('railCab',!!g.rail?.aboard&&g.rail.view===0)
   const timedRace=j?.kind==='race'||!!j?.sea||!!g.lab
-  const count=(timedRace||!!j?.flight||!!j?.bike)&&!!j&&j.elapsed<.88
+  const count=(timedRace||!!j?.cycle||!!j?.flight||!!j?.bike)&&!!j&&j.elapsed<.88
   const launch=ski&&!ski.ready&&ski.time<.827&&!ski.free
   show('countdown',!!count||!!launch)
   if(launch)html('countdown',ski.countdown>0?String(Math.ceil(ski.countdown)):'GO!')
@@ -248,6 +254,9 @@ export class HUD{
    html('shotMeter','<b>'+(h.fly?(h.hint||'出手！'):touch?'左右调准　·　按住投篮后松开':'A / D 调准　·　按住空格蓄力，松开投篮')+'</b>'+
     '<div><small>方向</small><span><i style="left:'+(50-h.aimBand*50)+'%;width:'+h.aimBand*100+'%"></i><em style="left:'+offset+'%"></em></span></div>'+
     '<div><small>力量</small><span><i style="left:'+(center-range)+'%;width:'+2*range+'%;background:var(--gold)"></i><em style="left:'+h.power*100+'%"></em></span></div>')
+  }else if(j?.cycle){
+   const a=j.cycle
+   html('timer',icon('clock',18)+' '+fmtTime(max(0,a.time))+'<small>'+(a.index===a.lines.length-1?'终点':'抢分 '+(a.index+1))+'　'+round(a.delta)+' m</small>')
   }else if(j?.trip){
    html('timer',icon('camera',18)+' '+j.trip.index+' / 4<small>'+j.score+' 分</small>')
   }else if(j?.cab){
@@ -264,6 +273,7 @@ export class HUD{
    g.rail?(g.rail.aboard?key('V')+' 换座　'+key('E')+' 下车　':key('X')+' 快进上车　'+key('F')+' 换方向　')+key('R')+' 出站':
    g.ride?key('V')+' 换座　'+key('E')+' 按铃 / 下车　'+key('R')+' 返回上一站':
    p.deck?key('W A S D')+(p.swim>.4?' 游泳':' 移动')+'　'+key('Shift')+' 加速　'+key('P')+' 拍照　'+key('R')+' 下楼':
+   j?.cycle?key('W')+' 踩踏　'+key('A D')+' 变线　'+key('Shift')+' 冲刺　'+key('V')+' 视角　'+key('R')+' 重赛　'+key('F')+' 退赛':
    j?.trip?key('E')+(j.trip.auto?' 手动接管　':' 领航　')+key('V')+' 视角　'+key('R')+' 回正　'+key('F')+' 结束行程':
    j?.cab?key('W S')+' 油门 / 刹车　'+key('E')+' 靠边停车　'+key('V')+' 视角　'+key('R')+' 回正':
    j?.bus?key('W S')+' 油门 / 刹车　'+key('E')+' 开门　'+key('V')+' 视角　'+key('R')+' 重置':
@@ -276,8 +286,9 @@ export class HUD{
    foot?key('W A S D')+' 移动　'+key('Shift')+' 奔跑　'+key('空格')+' 跳跃　'+key('F')+' 上车　'+key('V')+' 视角':
    p.mode==='boat'?key('W S')+' 油门　'+key('A D')+' 转向　'+key('E')+' 靠岸':
    j?.bike?key('W X')+' 抬前轮　'+key('X')+' 空中特技　'+key('空格')+' 后刹　'+key('R')+' 回正':
+   p.bicycle?key('W')+' 踩踏　'+key('S')+' 刹车　'+key('Shift')+' 冲刺　'+key('H')+' 响铃　'+key('V')+' 视角':
    p.bike?key('W X')+' 抬前轮　'+key('空格')+' 后刹　'+key('Shift')+' 氮气　'+key('V')+' 视角':
    (t-this.introStart<11?key('W S')+' 油门 / 刹车　'+key('A D')+' 转向　'+key('Shift')+' 氮气　'+key('空格')+' 手刹':key('F')+' 下车　'+key('V')+' 视角　'+key('N')+' 电台　'+key('M')+' 地图　'+key('Esc')+' 暂停')
-  html('hint',hint);show('hint',!touch&&!h&&(!!ski||!!wing||!!g.cable||!!g.lab||!!g.rail||!!g.flight||!!g.ride||!!g.trip||!!p.deck||!!yard||!!j?.bike||!!g.heat||t<this.hintUntil))
+  html('hint',hint);show('hint',!touch&&!h&&(!!ski||!!wing||!!g.cable||!!g.lab||!!g.rail||!!g.flight||!!g.ride||!!g.cycle||!!g.trip||!!p.deck||!!yard||!!j?.bike||!!g.heat||t<this.hintUntil))
  }
 }

@@ -555,6 +555,13 @@ export class Panels{
    txt('KeyF','退出');txt('KeyE',a.finished?'记录':a.free?a.go?'环视':'出发':a.pilot?'手动':'领航')
    txt('KeyW',a.go?'俯冲':'起飞');txt('KeyS','抬翼');txt('Space',a.go?'刹翼':'起飞')
   }
+  const sprint=document.querySelector<HTMLElement>('[data-key="ShiftLeft"]')
+  if(sprint){
+   if(this.g.p.bicycle)sprint.textContent='冲刺'
+   else sprint.innerHTML=icon('bolt',22)
+  }
+  if(this.g.p.bicycle){txt('KeyW','踩踏');txt('Space','急刹')}
+  if(this.g.cycle){txt('KeyF','退赛');txt('KeyE','响铃')}
   if(this.g.trip){txt('KeyF','退出');txt('KeyE',this.g.trip.auto?'手动':'领航')}
   if(this.g.cable){txt('KeyE','直达');txt('KeyW','快放');txt('KeyV','视角')}
   if(this.g.lab){txt('KeyE','辅助');if(!this.g.lab.race){txt('KeyS','倒车');txt('KeyW','前进')}}

@@ -5,7 +5,8 @@ import {Game} from './game'
 import {badges,blend,ClientMessage,GroupRace,label,Member,packet,Snapshot,version,Welcome} from './link'
 import {balance,streetBike} from './motorcycle'
 import {remoteChair} from './outingCrew'
-import {bikeModel,sidecarModel} from './vehicles'
+import {RoadRider} from './roadRider'
+import {cycleModel,bikeModel,sidecarModel} from './vehicles'
 import {abs,clamp,dist,fmtTime,max,meters,min,offset,Pose,round,sin} from './math'
 import {el,html,show} from './hud'
 import {button} from './panels'
@@ -28,6 +29,7 @@ export class Multiplayer{
  private notice='';private noticeUntil=0
  private others=new Map<number,Member>()
  private meshes=new Map<number,T.Mesh>()
+ private pedalling=new Map<number,RoadRider>()
  private detailed=new Map<number,OtherCar>()
  private geometry=new Map<string,T.BufferGeometry>()
  private reconnectAt=0
@@ -136,6 +138,7 @@ export class Multiplayer{
   this.walkers.length=0
   for(const m of this.meshes.values())m.visible=false
   for(const car of this.detailed.values())car.root.visible=false
+  for(const rider of this.pedalling.values())rider.root.visible=false
   for(const e of this.names)e.hidden=true
   if(!this.connected)return
   const eye=d.camera.position
@@ -146,6 +149,11 @@ export class Multiplayer{
    const distToCamera=dist(m,eye)
    if(distToCamera>530||distToCamera<(m.mode==='foot'?.76:2)&&abs(m.y-eye.y)<3)continue
    if(m.mode==='foot')this.walkers.push(m)
+   else if(m.mode==='car'&&m.model===cycleModel){
+    let cyclist=this.pedalling.get(q.id)
+    if(!cyclist){cyclist=new RoadRider(d.mat);this.pedalling.set(q.id,cyclist);d.scene.add(cyclist.root)}
+    cyclist.client(m,q.id,dt)
+   }
    else if(m.mode==='car'&&m.model<8&&distToCamera<49){
     let car=this.detailed.get(q.id)
     if(!car){car=new OtherCar(d);this.detailed.set(q.id,car)}
@@ -178,6 +186,7 @@ export class Multiplayer{
  hide(){
   this.walkers.length=0;for(const o of this.meshes.values())o.visible=false
   for(const car of this.detailed.values())car.root.visible=false
+  for(const rider of this.pedalling.values())rider.root.visible=false
  }
  get remote(){return this.participants.filter(p=>p.id!==this.id)}
  panel(g:Game){

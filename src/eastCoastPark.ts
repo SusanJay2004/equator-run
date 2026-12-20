@@ -1,7 +1,8 @@
 import {Batch,S,V} from './geometry'
 import {RNG,at,cos,lerp,sin,TAU} from './math'
 import {eastSurface,lawn,surf} from './katong'
-import {beachApproaches,beachSpots,coastalTrees,cycleZ,grills,parkSeats,routeWest,shelters,swimmingLine,trailLights,walkZ} from './marinePark'
+import {seaBreeze} from './seaBreeze'
+import {bicycleCorner,beachApproaches,beachSpots,coastalTrees,cycleZ,grills,parkSeats,routeWest,shelters,swimmingLine,trailLights,walkZ} from './marinePark'
 import {works,install,placeWork,type Works} from './estates'
 import {shrub,rainTree} from './greenery'
 import {palm} from './architecture'
@@ -186,6 +187,7 @@ const steel=0x723c24
 export function waterfrontPark(id:number,sc:StreetBuilder){
  const n=id-16,from=routeWest+n*195,to=from+195,t=works()
  track(t,from,to)
+ if(bicycleCorner.x>=from&&bicycleCorner.x<to)seaBreeze(t,sc)
  swimmingBeach(t,sc,from,to)
  for(const a of grills)if(a.x>=from&&a.x<to)barbecue(t,a.x,a.z,sc)
  for(const q of trailLights)if(q.x>=from&&q.x<to)light(t,sc,q.x,q.z)
