@@ -41,7 +41,7 @@ export function umbrella(b:Batch,m:Batch,d:Batch,fabric:number,k=1){
  d.cyl(0,tip+.15,0,.089,.191,white,S.enamel,8)
  for(let i=0;i<8;i++)d.beam([0,tip+.227,0],flap(i*2,.63,-.075),.029,white)
 }
-function chair(m:Batch,d:Batch,c:number,cloth:boolean){
+export function chair(m:Batch,d:Batch,c:number,cloth:boolean){
  m.box(0,.373,0,.795,.132,1.596,0xd5964e,S.teak)
  const cs=cloth?white:c
  m.box(0,.454,-.136,.792,.079,1.397,cs,S.cloth)
@@ -123,6 +123,11 @@ function watch(sc:Scenery,x:number,i:number){
  const z=south(x)-54,y=starLand(x,z)
  const {far:b,mid:m,near:d}=row(x,z)
  b.place(x,y,z,Math.PI,()=>m.place(x,y,z,Math.PI,()=>d.place(x,y,z,Math.PI,()=>{
+  watchTower(b,m,d,i)
+ })))
+ sc.shade(at(x,z),7.4,8,.631);sc.glow(at(x,z-2),17,0xffbd6f,.709)
+}
+export function watchTower(b:Batch,m:Batch,d:Batch,i:number){
   for(const s of [-1,1])for(const v of [-1,1])b.box(1.714*s,.87,v*1.563,.189,2.84,.189,white,S.teak)
   for(const s of [-1,1]){
    m.beam([1.714*s,.188,1.563],[1.714*s,2.146,-1.563],.172,white,S.teak)
@@ -161,8 +166,6 @@ function watch(sc:Scenery,x:number,i:number){
   m.cyl(.14,.772,-1.249,.343,.114,white,S.enamel,10)
   m.place(2.591,-.124,.624,1.497,()=>d.place(2.591,-.124,.624,1.497,()=>board(m,d,i%2?red:sun)))
   for(let i=0;i<3;i++)d.tube([-1.222+i*.041,4.46,-.724],[-1.05+i*.041,4.173,-.724],.03,sky,S.strip,5)
- })))
- sc.shade(at(x,z),7.4,8,.631);sc.glow(at(x,z-2),17,0xffbd6f,.709)
 }
 function floats(){
  let id=0

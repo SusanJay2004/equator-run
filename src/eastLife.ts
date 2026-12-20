@@ -1,4 +1,5 @@
-import {town,postPitch,lineAt,peony,rivoli} from './townPlan'
+import {beachLife} from './marinePark'
+import {town,postPitch,lineAt,peony,rivoli,garageEast} from './townPlan'
 import {dist2,abs,at,clamp,heading,mix,mod,P,sin,smooth} from './math'
 import type {Activity,Walker} from './promenade'
 import {eastFloor,eastShelter,gate,point,terraces,threshold} from './eastLots'
@@ -97,6 +98,15 @@ function sideStreet(eye:P,range:number,t:number,hour:number,rain:number,put:Put)
    }
   }
  }
+ if(dist2(eye,garageEast)<(range+31)**2){
+  const c=garageEast
+  put(local(lineAt(c,-1.057,-2.997),.171,c.yaw+.09*sin(t*.514),14627,'chat'))
+  if(!quiet){
+   put(local(lineAt(c,10.762,-1.948),.171,c.yaw+Math.PI-.46*sin(t),6112,'text'))
+   put(local(lineAt(c,-8.159,-11.513),.171,c.yaw+.183*sin(t*.43),73298,'camera'))
+   put(local(lineAt(c,2.331,-5.547),.174,c.yaw+Math.PI+.617,9356,'chat'))
+  }
+ }
  if(quiet)return
  for(const c of [peony,rivoli]){
   if(dist2(c,eye)>(range+49)**2)continue
@@ -118,6 +128,7 @@ function sideStreet(eye:P,range:number,t:number,hour:number,rain:number,put:Put)
  }
 }
 export function eastLife(eye:P,range:number,t:number,hour:number,rain:number,put:Put){
+ beachLife(eye,range,t,hour,rain,put)
  if(eye.x<1500-range||eye.x>2389+range||eye.z>735+range||eye.z< -348-range)return
  sideStreet(eye,range,t,hour,rain,put)
  if(abs(eye.x-1837)<172&&abs(eye.z-koonZ)<98)shopLife(eye,t,hour,rain,put)

@@ -206,6 +206,16 @@ for(const a of town)design(a)
 export const rivoli=town[8].centres[0]
 export const peony=town[10].centres[0]
 export const garageEast=town[12].centres[0]
+export const garageBays=[-14.993,-5.119,5.119,14.993]
+export const scooterStands=[
+ {x:8.096,z:-13.861,angle:.913,lift:.19,color:0},
+ {x:-8.083,z:-13.821,angle:-.932,lift:.19,color:1},
+ {x:11.823,z:-8.116,angle:.357,lift:.663,color:9},
+ {x:-11.873,z:-8.016,angle:-.426,lift:.663,color:2},
+ {x:6.718,z:-3.621,angle:.39,lift:.231,color:8},
+ {x:-6.631,z:-3.684,angle:-.591,lift:.231,color:7}
+]
+export const studioDesk={...lineAt(garageEast,0,-6.571),yaw:garageEast.yaw+Math.PI,y:.14}
 export const stageEast=town[5].centres[0]
 export const pasar=town[4].centres[0]
 export const films=['JADE TIDE','RED LINE','MALAM'] as const
@@ -221,6 +231,7 @@ export function underCanopy(c:Centre,x:number,z:number,w:number,d:number){
 underCanopy(rivoli,0,-16.45,34.705,18.177)
 underCanopy(peony,0,0,51.987,34.134)
 underCanopy(pasar,0,0,97.631,83.327)
+underCanopy(garageEast,0,-9.253,44,18.46)
 export const peonyCourtyard={...lineAt(peony,0,-20.65),yaw:peony.yaw+Math.PI,y:.14}
 export const peonyInlay={...lineAt(peony,0,-2.422),yaw:peony.yaw+Math.PI,y:.14}
 
@@ -289,6 +300,22 @@ export function townVolumes(place:Place){
 export function landmarkVolumes(c:Centre,place:Place){
  const q=location(c,place),{w,d,h}=c
  if(c.kind==='court')return
+ if(c.kind==='garage'){
+  q(0,8.247,w,16.511,9.81)
+  q(0,-9.084,w,18.172,9.77,5.217)
+  for(const s of [-1,1]){
+   q(s*18.573,-7.936,6.855,15.919,7.817)
+   q(s*10.064,-.637,8.716,1.381,2.39)
+   q(s*20.074,-16.863,2.184,1.948,1.389)
+  }
+  for(const x of garageBays)q(x,-15.582,.63,.663,5.417)
+  q(0,-4.269,6.212,1.365,1.342)
+  for(const a of scooterStands){
+   const side=a.lift<=.22
+   q(a.x,a.z,side?2.911:2.623,side?2.91:3.091,1.812+a.lift)
+  }
+  return
+ }
  if(c.kind==='pasar')return marketVolumes(q)
  if(c.kind==='peony'){
   q(0,9.394,49.641,16.212,13.81)

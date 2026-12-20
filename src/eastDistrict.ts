@@ -3,11 +3,14 @@ import {GROUND,SMALL,FINE} from './render'
 import {koonZ,Precinct} from './katong'
 import {alleyX} from './eastLots'
 import {plaqueUV} from './eastIndex'
+import {waterfrontPark} from './eastCoastPark'
+import {easternParks} from './easternParks'
 import {pavementGardens} from './eastGardens'
 import {cityEstate,install,works} from './estates'
 import {buildArcade} from './eastArcade'
 import {peonyHouse} from './peonyHouse'
 import {nightMarket} from './malamHall'
+import {pandanWorkshop} from './pandanWorkshop'
 import {cinema} from './rivoliHall'
 import {town} from './townPlan'
 import {porcelainRow} from './porcelainRow'
@@ -86,9 +89,12 @@ export function buildEasternQuarter(world:World,p:Precinct,sc:StreetBuilder){
  else b.box(p.x,.031,p.z,p.w,.214,p.d,0xc8c2ad,S.concrete,0,false)
  const plan=town[p.n],t=works()
  cityEstate(plan,sc,t)
+ easternParks(t,sc,p.n)
  if(p.n===8)cinema(t,sc)
  if(p.n===10)peonyHouse(sc,t)
  if(p.n===4)nightMarket(sc,t)
+ if(p.n===12)pandanWorkshop(t,sc)
+ if(p.n>=16)waterfrontPark(p.n,sc)
  for(const s of plan.strips)buildArcade(sc,t,s)
  for(const f of plan.squares)b.tile(f.x,.163,f.z,f.w,f.d,f.park?0x65924d:0x766f64,f.park?S.grass:S.cobbles)
  install(t,sc,p.x,p.z)

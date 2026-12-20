@@ -14,6 +14,7 @@ import {deckStep,shipHit} from './liner'
 import {inGrounds,onHelix,camSlope,protect,inTower,levelSurface} from './spiral'
 import {offLimits} from './habitats'
 import {koonLane} from './eastLots'
+import {atRope,waterline,swimmers,ridingLine} from './marinePark'
 import {eastPier,eastSea} from './katong'
 import {beachDepth,coastFoot,starSeaLimit,swimmingZone} from './star'
 
@@ -232,7 +233,7 @@ export class Driver implements Pose{
    return
   }
   const road=w.road.nearest(this,true)
-  const offroad=road.d>ROAD&&!inGrounds(this)&&!koonLane(this)
+  const offroad=road.d>ROAD&&!inGrounds(this)&&!koonLane(this)&&!ridingLine(this)
   if(this.bus)this.coach(dt,k,wet,offroad)
   else if(this.bike)this.ride(dt,k,wet,offroad)
   else if(this.sidecar)stepPandan(this,k,dt,wet,offroad)
@@ -243,7 +244,7 @@ export class Driver implements Pose{
   this.x+=this.vx*dt;this.z+=this.vz*dt
   this.odometer+=dist(this,prev)
   if(mode==='boat'){
-   if(!water(this.x,this.z)||this.x< -1520||this.x>eastSea||this.z< -1380||this.z>starSeaLimit||road.d<11&&road.y<1.1||this.x<-930&&w.inside(this,1.98,0)||shipHit(this)||eastPier(this)||offDock(this,2)||touchesSailboat(this)||offLimits(this)){
+   if(!water(this.x,this.z)||this.x< -1520||this.x>eastSea||this.z< -1380||this.z>starSeaLimit||road.d<11&&road.y<1.1||this.x<-930&&w.inside(this,1.98,0)||shipHit(this)||eastPier(this)||swimmers(this,2.472)||offDock(this,2)||touchesSailboat(this)||offLimits(this)){
     this.x=prev.x;this.z=prev.z;this.hit(abs(this.speed)*.65)
     this.vx*=-.36;this.vz*=-.36;this.speed*=-.36
    }
@@ -261,6 +262,13 @@ export class Driver implements Pose{
    return
   }
   if(mode==='foot'&&this.z>881&&this.z<971&&deckStep(this,prev,dt))return
+  if(mode==='foot'&&this.z>665&&this.z<887&&this.x>1502){
+   if(atRope(prev)&&waterline(prev)>0&&!atRope(this)){
+    this.x=prev.x;this.z=prev.z;this.vx=this.vz=0
+   }
+   this.swim=decay(this.swim,atRope(this)?smooth(-1.2,3.7,waterline(this)):0,9,dt)
+   if(this.swim<.001)this.swim=0
+  }
   if(mode==='foot'&&this.z>1760){
    if(prev.z>1800)pierEdge(this,prev)
    // Keep swimmers within the buoy line, clear of the shipping channel.
@@ -282,7 +290,7 @@ export class Driver implements Pose{
   const spiral=inGrounds(this)
   if(spiral)protect(this,prev)
   let ground=w.ground(this)
-  const baySwim=mode==='foot'&&this.z>1760&&swimmingZone(this)&&beachDepth(this)>0
+  const baySwim=mode==='foot'&&(this.z>1760&&swimmingZone(this)&&beachDepth(this)>0||atRope(this)&&waterline(this)>0)
   if(baySwim)ground=-1.73-.17*this.swim+.043*sin(this.step*1.5)
   // A collar outside a raised edge keeps the vertical interval intact
   // for collision response on high-speed contacts.

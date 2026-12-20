@@ -277,8 +277,8 @@ export function bars(b:Batch,c:Ink,fine=true){
  b.oval(0,1.151,-.454,.092,.074,.087,c,S.paint,20)
  b.oval(0,1.098,-.446,.099,.081,.052,ivory,S.paint,16)
 }
-export function parkedChair(color:number,low=true){
- const b=new Batch(),c=limePaint[color]??limePaint[0]
+export function parkedChair(color:number,low=true,b=new Batch()){
+ const c=limePaint[color]??limePaint[0]
  scooterShell(b,c,!low)
  b.place(driverX,0,0,0,()=>bars(b,c,!low))
  for(const [x,z] of [[driverX,fore],[driverX,aft],[sideX,outboard]])b.place(x,axleY,z,0,()=>wireWheel(b,!low))

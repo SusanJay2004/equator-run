@@ -41,9 +41,9 @@ export const merchants=[
  ['如切','J O O   C H I A T',1,'265c50','ffefc2'],
  ['加东','K A T O N G',1,'002f46','ffdd80'],
  ['坤成路','KOON  SENG  ROAD',1,'196448','fffff3'],
- ['东岸边车社','EAST  •  SIDECARS',2,'981c23','fff0c7'],
- ['海湾戏院','R I V O L I  •  CINEMA',6,'212033','ffbe5f'],
- ['明珠戏台','PEARL  •  THEATRE',6,'bc2d24','fedb7c'],
+ ['东岸边车行','EAST  •  SIDECARS',2,'981c23','fff0c7'],
+ ['丽华戏院','R I V O L I  •  CINEMA',6,'212033','ffbe5f'],
+ ['珍珠戏台','PEARL  •  THEATRE',6,'bc2d24','fedb7c'],
  ['狮城夜市','PASAR  MALAM',0,'fbcb5d','8a2934'],
  ['海滨公园','COASTAL  PARK',1,'0d5556','f7ecd4']
 ] as const

@@ -1,5 +1,7 @@
 import {abs,clamp,cos,dist2,polyLength,sin} from './math'
 import type {P} from './math'
+import {beachVolumes} from './marinePark'
+import {greeneryPlan,gardenVolumes} from './eastGroves'
 import {arcadeShelter,townFootprints,townVolumes} from './townPlan'
 import {koonZ,precincts} from './katong'
 
@@ -45,6 +47,11 @@ export const awnings:Awning[]=[0,1,2,3].map(i=>{
  return [x,koonZ+(house.s>0?9.34:-34),x+10*house.w,koonZ+(house.s>0?34:-9.34)]
 })
 awnings.push(...arcadeShelter)
+for(const q of greeneryPlan)for(const a of q.chairs){
+ if(!a.shade)continue
+ const w=abs(sin(a.yaw))>.5?.983:1.906,d=w===.983?1.906:.983
+ awnings.push([a.x-w,a.z-d,a.x+w,a.z+d])
+}
 export const underEaves=(p:P,a:Awning)=>p.x>=a[0]&&p.x<=a[2]&&p.z>=a[1]&&p.z<=a[3]
 export const gardenTrees=[
  [1755.071,-1,11.35],[1774.533,1,9.748],[1789.215,-1,10.37],[1817.975,1,10.47],
@@ -115,6 +122,8 @@ export function streetFootprints(place:Place){
 }
 export function eastVolumes(place:Place){
  townVolumes(place)
+ gardenVolumes(place)
+ beachVolumes(place)
  for(const q of gardenTrees)place(q.x,q.z,.584,.594,q.h*.43)
  for(const a of terraces){
   const {w,d,face}=a,s=gate-face,q=volumes(a,place)
