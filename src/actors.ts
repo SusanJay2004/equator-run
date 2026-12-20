@@ -155,7 +155,7 @@ export class Actors{
    this.pilot.position.y=.019+sin(t*2.2)*.005
    this.pilot.rotation.set(-.043+.024*sin(t*1.65),-.31*p.steering+.043*sin(t*1.91),-.43*p.roll)
   }
-  const slope=inTower(car)?camSlope(car,car.y,car.yaw,1.11)*2.22:this.w.ground(offset(car,car.yaw,1.11))-this.w.ground(offset(car,car.yaw,-1.11))
+  const slope=inTower(car)?camSlope(car,car.y,car.yaw,1.11)*2.22:this.w.ground(offset(car,car.yaw,1.11),car.y)-this.w.ground(offset(car,car.yaw,-1.11),car.y)
   place(this.car,car)
   this.car.rotation.order='YXZ';this.car.rotation.x=car.air?car.pitch:clamp(slope/2.22,-.09,.09)
   this.idleShadow.visible=!!idle
@@ -201,7 +201,7 @@ export class Actors{
    if(dist2(eye,a)<(a.model===bikeModel?1.45:8)&&abs(a.y+1-eye.y)<3.25)return
    if(this.display.sight?.object(a.x,a.z,a.y+2.54,2.831))return
    let o=this.pool[count]
-   const slope=inTower(a)?camSlope(a,a.y,a.yaw,1):a.y>.21?clamp((this.w.ground(offset(a,a.yaw,1))-this.w.ground(offset(a,a.yaw,-1)))*.5,-.13,.13):0
+   const slope=inTower(a)?camSlope(a,a.y,a.yaw,1):a.y>.21?clamp((this.w.ground(offset(a,a.yaw,1),a.y)-this.w.ground(offset(a,a.yaw,-1),a.y))*.5,-.13,.13):0
    const hi=a.model!==bikeModel&&this.roadside.add(a,t,dist(eye,a),slope,moving)
    const g=this.shape(a.model,a.color,hi)
    if(!o){o=new T.Mesh(g,this.display.mat);o.layers.set(SMALL);this.pool.push(o);this.display.scene.add(o)}
@@ -297,7 +297,7 @@ export class ChaseCam{
    lookY=alt+Math.tan(up)*(length*cos(this.pitch)+f)
   }
   if(!air&&!walk&&!boat&&!p.air&&this.lookTime<=0){
-   const dh=inTower(p)?camSlope(p,p.y,a)*8:clamp(this.w.ground(offset(p,a,4))-this.w.ground(offset(p,a,-4)),-.58,.58)
+   const dh=inTower(p)?camSlope(p,p.y,a)*8:clamp(this.w.ground(offset(p,a,4),p.y)-this.w.ground(offset(p,a,-4),p.y),-.58,.58)
    alt-=dh*.8;lookY+=dh*.42
   }
   if(dash){
@@ -306,7 +306,7 @@ export class ChaseCam{
     const forward=offset(pos,a,f)
     target.x=forward.x;target.z=forward.z
    }
-   const slope=boat?0:inTower(p)?camSlope(p,p.y,a,2.267):clamp((this.w.ground(offset(p,a,3))-this.w.ground(offset(p,a,-3)))/6,-.09,.09)
+   const slope=boat?0:inTower(p)?camSlope(p,p.y,a,2.267):clamp((this.w.ground(offset(p,a,3),p.y)-this.w.ground(offset(p,a,-3),p.y))/6,-.09,.09)
    lookY=alt-.04+f*(p.air?p.pitch*.31:slope)
    if(p.bike){
     const roll=p.roll,lift=p.wheelie,head=1.466
@@ -348,6 +348,10 @@ export class ChaseCam{
    }
   }
   if(!air&&!boat&&!dash&&inTower(p))alt=fitLens(p,pos,alt)
+  if(!air&&!dash&&p.z>958&&p.z<1047&&abs(p.x-610)<20&&p.y<9.4)alt=min(alt,11.02)
+  if(!air&&!boat&&p.z>1206&&p.swim<.5&&!dash){
+   alt=max(alt,this.w.ground(pos,p.y)+.39)
+  }
   this.shake=decay(this.shake,0,6,dt)
   const jitter=(this.shake+(p.boosting?.045:0))*(dash&&p.bike?.218:1)
   this.position.set(pos.x+jitter*sin(72*t),max(-.88,alt+jitter*sin(95*t)),pos.z)

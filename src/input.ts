@@ -142,6 +142,10 @@ export class Controls{
   const touchE=Array.from(this.touch.values()).includes('KeyE')
   const lift=space-max(ctrl,touchE&&g.p.mode==='heli'?1:0)
   const strafe=(touchE||g.stealth?.copying||this.usingObject?0:this.get('KeyE'))-this.get('KeyQ')
+  if(g.soar){
+   if(abs(axis(2))>.05||abs(axis(3))>.05)this.drag(axis(2)*521*dt,axis(3)*416*dt)
+   return {...neutral(),gas:clamp(gas-axis(1),-1,1),steer,boost:shift,brake:!!space,jump:this.pressJump}
+  }
   if(g.home){
    if(g.home.walking||g.home.seated){
     const yaw=(this.get('KeyT')-this.get('KeyQ'))*dt*2.36

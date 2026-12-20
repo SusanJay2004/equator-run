@@ -14,7 +14,7 @@ import {Enamel} from './autoglass'
 import {decodeFinish,pinstripe} from './finish'
 
 export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5,DETAIL=6,FINE=7,REFLECT=8,SHADE=9,PASSERS=10,COACH=11
-export const SUN_ONLY=12
+export const SUN_ONLY=12,GROVE=13
 export type Lighting={time:number;hour:number;rain:number;wet:number;flash:number;damage:number;alert:number;boost:number;braking:number;filter:number;focal?:number;aperture?:number}
 export type Quality=0|1|2
 const v3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
@@ -250,7 +250,7 @@ export class Display{
   this.reflectHeight=h;this.reflectFov=cam.fov;this.lastMirror=this.frames
   mirror.copy(cam);mirror.layers.set(0);mirror.layers.enable(SKY);mirror.layers.enable(REFLECT)
   mirror.far=min(cam.far,high?1050:714);mirror.updateProjectionMatrix()
-  if(high)mirror.layers.enable(SMALL)
+  if(high){mirror.layers.enable(SMALL);mirror.layers.enable(GROVE)}
   if((high||this.enamel.showroom)&&p.mode==='car'&&p.y<1.6&&u.uWet.value>.275&&!this.inCar)mirror.layers.enable(COACH)
   mirror.position.y=2*h-cam.position.y
   cam.getWorldDirection(this.look);this.look.y*=-1
@@ -267,7 +267,7 @@ export class Display{
   const a=offset(p,p.yaw,p.bike?-.68:-2.46,p.bike?0:.19),b=offset(p,p.yaw,-95,.19)
   const lens=this.rear,u=this.uniforms
   lens.layers.set(0)
-  for(const z of [GROUND,SKY,SMALL,PASSERS])lens.layers.enable(z)
+  for(const z of [GROUND,SKY,SMALL,GROVE,PASSERS])lens.layers.enable(z)
   if(this.quality===2)lens.layers.enable(DETAIL)
   lens.position.set(a.x,p.y+(p.bike?1.23:1.37),a.z)
   lens.lookAt(b.x,p.y-1.65,b.z)

@@ -1,6 +1,6 @@
 import {abs,clamp,cos,decay,dist,dist2,lerp,max,min,mod,offset,P,Pose,sin,smooth,sqrt,wrap} from './math'
 import {Edge,green,Node,other,roadPose} from './world'
-import {linePose,onLine,pieces} from './line'
+import {bodyOffsets,linePose,onLine,pieces} from './line'
 import {crossMask,walkPhase,walkSlots} from './promenade'
 import type {TrafficCar as Vehicle} from './traffic'
 import type {CarPose,Driver} from './vehicles'
@@ -199,6 +199,27 @@ export function busPriority(path:Path,p:Coach){
  if(dot>.8)return path.bank<-.57
  return p.speed>1.4||ahead<17
 }
+// A bus can set off after cross traffic was granted the intersection.
+// Sweep the same five body sections used by contact resolution into the
+// car's lane. Only count a section which is there now or arriving before
+// the car. This leaves the parallel 2.70 m lane available for passing.
+export function coachGap(a:Pick<Vehicle,'x'|'z'|'yaw'|'speed'>,p:Pick<Driver,'x'|'z'|'yaw'|'vx'|'vz'>){
+ const s=sin(a.yaw),c=cos(a.yaw),dx=p.x-a.x,dz=p.z-a.z
+ const front=dx*s-dz*c,side=dx*c+dz*s
+ if(front< -5||front>49||abs(side)>37)return Infinity
+ const lateral=p.vx*c+p.vz*s
+ const along=cos(p.yaw-a.yaw),across=sin(p.yaw-a.yaw)
+ let room=Infinity
+ for(const axle of bodyOffsets){
+  const forward=front+axle*along
+  if(forward<=0)continue
+  const t=clamp((forward-2.69)/(a.speed+1.3),0,1.79)
+  const from=side+axle*across,to=from+lateral*t
+  if(min(from,to)>2.652||max(from,to)<-2.652)continue
+  room=min(room,max(0,forward-4.213))
+ }
+ return room
+}
 export class Junctions {
  private t=0
  private horn=false
@@ -340,6 +361,7 @@ export class Junctions {
   }
   const close=abs(a.y-p.y)<3&&p.mode!=='boat'&&dist2(a,p)<92**2
   if(close){
+   if(p.bus)clearance=min(clearance,coachGap(a,p))
    const dx=p.x-a.x,dz=p.z-a.z,front=dx*sin(a.yaw)-dz*cos(a.yaw)
    if(front>1&&abs(dx*cos(a.yaw)+dz*sin(a.yaw))<(p.bus?2.86:2.19)){
     const room=max(0,front-(p.bus?12.4:p.mode==='car'?7.15:5.11))

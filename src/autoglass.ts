@@ -156,7 +156,7 @@ void main(){
  vec3 sky=reflectCity(r,satin);
  vec3 ambient=mix(vec3(.256,.312,.458),vec3(.72,.805,.89),uDay)*(.54+.51*up);
  ambient+=vec3(.189,.109,.112)*uDusk;
- vec3 street=texture2D(uStreet,.5+wPt.xz/2304.).rgb*(.11+night)*smoothstep(16.,2.,wPt.y);
+ vec3 street=texture2D(uStreet,(wPt.xz+1152.)/vec2(2304.,3456.)).rgb*(.11+night)*smoothstep(16.,2.,wPt.y);
  vec3 lit=ambient+uLight*sh*max(sun,0.)*(.77*uDay+.36*uDusk)*(1.-.67*uRain)+street;
  lit+=uFlash*.62;
   if(abs(wPt.x-300.)<71.2&&abs(wPt.z-567.5)<61.238&&wPt.y<24.){

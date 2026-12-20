@@ -8,6 +8,14 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[星沙岛 · 迎风起飞](https://susanjay2004.github.io/equator-run/#monsoon)**　按 Enter，轻点 W 起飞。跟着彩环飞，V 切到头盔视角，P 拍下海峡。想自己掌舵，起飞前按 E。
+
+| [酒店屋顶起飞 · 季风](https://susanjay2004.github.io/equator-run/#monsoon=1) | [从港湾城坐缆车](https://susanjay2004.github.io/equator-run/#cable) |
+|:---:|:---:|
+| ![飞越海岸线，游戏实机](docs/screens/monsoon.webp) | ![缆车越过潮汐号](docs/screens/sky-ribbon.webp) |
+| [在月贝滩下水](https://susanjay2004.github.io/equator-run/#beach) | [沿跨海大桥开过来](https://susanjay2004.github.io/equator-run/#island) |
+| ![月贝湾的海滩伞](docs/screens/moon-shell.webp) | ![车辙印在沙地上](docs/screens/sand-tyres.webp) |
+
 **[南湾环楼 · 螺旋夜会](https://susanjay2004.github.io/equator-run/#spiral)**　按 Enter 到东门，按 E 选「环道计时」→「绕星上行」。按住 W，穿过 24 道光门，按两次 V 切到驾驶席。
 
 | 三圈螺旋车道 | 天台夜会 · Last Ramp |
@@ -123,6 +131,45 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 星沙岛 · 乘着季风
+
+一辆橘色缆车从头顶过去，雨铃山上传来一声钟响。有人沿栈道找今晚的夜宵，有人举起相机，还有人从灯塔一跃而下，追着桅杆上的风向旗飞向海面。
+
+- **自驾**　[星沙大桥](https://susanjay2004.github.io/equator-run/#island)在南岸，桥面从高架下穿过。过桥往左去东岬，往右去海星街市。星沙岛东西宽约 1.67 公里，车辆、行人和海面与主城连续。自驾、步行和拍照时都可以去。按 M 筛选「星沙」。
+- **乘缆车**　[港湾城](https://susanjay2004.github.io/equator-run/#cable)站按 E 选方向。等到车厢开门，搭上山。到雨铃山站下车后可以走去敲钟、架望远镜、起飞，或继续乘车去月贝滩。V 换机位，按住 W 快放，E 直接到站，R 回上车站。
+- **手册**　单人漫游按 Tab → 星沙 → 打开手册。走到岛上空旷处也能按 E 翻开。手册可以直接前往十个地点，还能把下一枚邮戳标在地图上。找到红邮筒，下车走近按 E。前八枚每枚 S$90，最后一枚 S$1,280。
+- **海星街市**　从手册选小吃，跟着提示走到摊位按 E 付款。吃遍八家得 S$760。饱腹时漫游驾驶，氮气回充更快。市场的另一端能看见会发光的海星喷泉。
+- **海边**　[月贝滩](https://susanjay2004.github.io/equator-run/#beach)按 W 走进水里。水够深时自动游泳，可以游到浮标，再逆着浪头游回岸边。P 取景，拍一张海面留下的涟漪。星潮酒店门前有电梯，顶楼还能下水。东岬灯塔的观海廊能看见近海的双桅帆船。
+
+| 海星街市 | 中庭喷泉 |
+|:---:|:---:|
+| ![煎饼工坊](docs/screens/roti.webp) | ![夜间喷泉](docs/screens/starfish.webp) |
+| 雨铃山的钟 | 星潮酒店 |
+| ![山顶露台](docs/screens/rain-bell.webp) | ![星潮酒店的中庭水池](docs/screens/oria.webp) |
+| 望海俱乐部 | 月贝滩下水 |
+| ![走上木栈道](docs/screens/promenade.webp) | ![浪花和水迹](docs/screens/swim.webp) |
+| 东岬灯塔 | 海峡上的双桅船 |
+| ![灯塔入口](docs/screens/east-point.webp) | ![海上日落](docs/screens/golden-hour.webp) |
+
+### 季风 · 三条滑翔线
+
+按 Tab → 星沙，翻开旅行手册选航线。在雨铃山东侧、星潮酒店屋顶和东岬灯塔的彩色起飞垫上也能按 E 穿上伞具。
+
+| 航线 | 起点 | 穿环 | 飞行 |
+|:---|:---|---:|:---|
+| [飞越雨铃](https://susanjay2004.github.io/equator-run/#monsoon) | 雨铃山 | 8 | 从高处顺坡飞往西侧沙滩 |
+| [追逐季风](https://susanjay2004.github.io/equator-run/#monsoon=1) | 星潮酒店 | 10 | 沿海岸线折返，连续转弯 |
+| [双桅回旋](https://susanjay2004.github.io/equator-run/#monsoon=2) | 东岬灯塔 | 14 | 飞过帆船，借海上的气流爬升 |
+
+- **控制**　W 或空格起飞，A / D 转向，W 俯冲，S 抬翼，Shift 消耗能量加速，空格刹翼。V 切视角，拖动环视，P 拍照，R 重飞，F 离开。
+- **领航**　轻点 W 后松开，教练会协助转向、配平与降落。按方向键可接管，E 切换领航。首次完成三条航线分别得 S$275、390、505。
+- **手动**　起飞前切换到手动，全程自主飞行才能记入手动榜。看右上角的侧风修正航向。金色环附近有上升气流，可以借力和补充能量。提前对准靶心，临近沙滩按住空格拉平。穿环精度、连续命中、落地位置和下降速度共同计分。69 分铜翼，84 分银翼，95 分金翼。两种成绩分别保存，同分比用时。
+- **自由**　不计时，从三个起点中任选一个。小地图上金色标记是上升气流。绕岛飞行，着陆后选择留在落点，接着步行探险。
+
+| 双桅回旋 | 落日前的侧面跟拍 |
+|:---:|:---:|
+| ![伞下帆船](docs/screens/cape-wind.webp) | ![季风滑翔](docs/screens/sunset-launch.webp) |
 
 ## 南湾环楼 · 螺旋夜会
 
@@ -462,10 +509,15 @@ npm run test:chase
 npm run test:chess
 npm run test:dragon
 npm run test:room
+npm run test:home
+npm run test:spiral
+npm run test:island
 npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+`npm run test:island` 用 Chrome 测试两段缆车、步行盖章、游泳、八家小吃、滑翔计分、三座起飞台与读档。触控测试用 `node tools/check-island.mjs index.html island-touch touch`。
 
 `npm run test:spiral` 从东门出发，只用玩家界面测试泊车、环道计时、换视角、舞池、摩托交付、点餐与再次进城时的个人纪录。模拟触控用 `node tools/check-spiral.mjs index.html spiral-touch touch`。
 

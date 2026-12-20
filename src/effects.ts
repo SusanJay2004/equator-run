@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {Imprints} from './imprints'
+import {onSand} from './tracks'
 import {camSlope} from './spiral'
 import {abs,along,at,clamp,cos,decay,dist,dist2,floor,heading,lerp,max,min,mix,mod,offset,P,Pose,RNG,sin,smooth,TAU,turn,wrap} from './math'
 import {Batch,S,V,Ink,color} from './geometry'
@@ -52,7 +54,7 @@ class Sprites{
   this.pos.needsUpdate=this.rgba.needsUpdate=this.data.needsUpdate=true;this.count=0
  }
 }
-type Puff={x:number;y:number;z:number;vx:number;vy:number;vz:number;size:number;life:number;initial:number;c:number;alpha:number;glow:boolean}
+type Puff={fall?:number;x:number;y:number;z:number;vx:number;vy:number;vz:number;size:number;life:number;initial:number;c:number;alpha:number;glow:boolean}
 export class Effects{
  flames:Sprites;smoke:Sprites
  particles:Puff[]=[]
@@ -63,6 +65,7 @@ export class Effects{
  private tyreIndex=0
  private last:P[]=[]
  private prevDamage=0
+ private shore:Imprints
  private ghost:T.Mesh<T.BufferGeometry,T.ShaderMaterial>
  private ghostId=0
  private markers:T.InstancedMesh
@@ -75,6 +78,7 @@ export class Effects{
  private lastX=1e6;private lastZ=1e6
  private poles:V[]=[]
  constructor(public d:Display,public w:World){
+  this.shore=new Imprints(d)
   this.flames=new Sprites(d,true);this.smoke=new Sprites(d,false,384)
   const b=new Batch()
   b.box(0,0,0,1.14,.74,.158,0xffae42,S.strip)
@@ -168,6 +172,7 @@ export class Effects{
   }
  }
  hide(){
+  this.shore.clear()
   this.markers.count=this.guide.count=0
   this.gate.visible=this.rain.visible=this.tyre.visible=this.ghost.visible=false
   this.flames.obj.visible=this.smoke.obj.visible=false
@@ -224,12 +229,36 @@ export class Effects{
    }
   }
   const car=p.mode==='car',boat=p.mode==='boat',heli=p.mode==='heli'
+  this.shore.update(p,t,dt>0)
+  const sand=!p.deck&&p.y<1&&onSand(p)
+  if(p.mode==='foot'&&p.swim>.17){
+   const pace=clamp(p.speed/2.8),y=p.deck?p.y+.068:-1.676
+   for(const side of [-1,1]){
+    const phase=p.step+(side===1?0:Math.PI),hand=offset(p,p.yaw,.233+.373*cos(phase),side*.473)
+    const strength=pace*(.5+.5*sin(phase))**2*p.swim
+    for(let j=0;j<6;j++){
+     const k=t*1.386+j*1.723
+     const q=offset(hand,p.yaw,-j*.112+.078*sin(4*k),.186*cos(k*3))
+     this.smoke.put(q.x,y+.029+.083*sin(k)**2,q.z,.113+.223*strength,0xddffff,(.14+.427*strength)*p.swim,1)
+    }
+    if(dt&&this.rng.chance(.95*factor*strength))for(let j=0;j<4;j++){
+     const r=this.rng
+     this.particles.push({...hand,y,life:.49,initial:.49,size:r.range(.032,.094),c:0xf1ffff,glow:false,alpha:.942,
+      vx:r.range(-1.08,1.08),vy:r.range(1.432,3.264),vz:r.range(-1.08,1.08),fall:11.34})
+    }
+   }
+  }
   if(car&&!p.air){
    const curr:P[]=[]
    for(const side of [-1,1]){
     const q=offset(p,p.yaw,p.bike?-.727:-1.48,side*(p.bike?.037:.87))
     curr.push(q)
-    if(p.skid>.26){
+    if(sand){
+     if((!p.bike||side>0)&&dt&&p.kmh>9&&this.rng.chance(.786*factor)){
+      const high=clamp(p.kmh/91)
+      this.puff(q,p.y+.157,.391+.731*high,0xe4cca3,(.183+.319*high)*(1-.521*g.wet),false)
+     }
+    }else if(p.skid>.26){
      if(dt&&this.rng.chance(factor*.78))this.puff(q,p.y+.28,.78,0xb9c4cc,.41,false)
      const last=this.last[side<0?0:1]
      if(last&&dist(last,q)<5){
@@ -249,7 +278,7 @@ export class Effects{
      this.flames.put(a.x,p.y+(p.bike?.573*cos(p.roll)-(.12+.151*i)*p.wheelie+.03*i+.25*sin(p.roll):.31),a.z,(.85-i*.12)*(p.bike?.63:1),i<2?0xc1fafa:0x22a5ff,.92-i*.13,0)
     }
    }
-   this.last=curr
+   this.last=sand?[]:curr
   }else this.last=[]
   if(boat&&abs(p.speed)>1)for(const s of [-1,1]){
    for(let i=0;i<2;i++){
@@ -326,7 +355,7 @@ export class Effects{
   for(const q of this.particles){
    q.life-=dt;q.x+=dt*q.vx;q.z+=dt*q.vz;q.y+=dt*q.vy
    const f=q.life/q.initial
-   if(q.glow)q.vy-=dt*13
+   if(q.glow||q.fall)q.vy-=dt*(q.fall||13)
    const stream=q.glow?this.flames:this.smoke
    stream.put(q.x,q.y,q.z,q.size*(2.26-1.62*f),q.c,q.alpha*f,q.glow?0:1)
   }
@@ -337,8 +366,8 @@ export class Effects{
   const p=g.p,o=g.current,cam=this.d.camera.position
   const mat=new T.Matrix4(),t=g.t
   this.guide.count=this.markers.count=0
-  this.gate.visible=!!o&&!photo&&!g.job?.rescue&&!g.flight&&!g.job?.bike&&!g.cab&&!g.chase
-  if(!photo&&o&&!g.job?.rescue&&!g.flight&&!g.job?.bike){
+  this.gate.visible=!!o&&!photo&&!g.job?.rescue&&!g.soar&&!g.flight&&!g.job?.bike&&!g.cab&&!g.chase
+  if(!photo&&o&&!g.job?.rescue&&!g.soar&&!g.flight&&!g.job?.bike){
    const gate=this.gate
    gate.position.set(o.x,o.alt|| (p.mode==='boat'?-1.59:this.w.ground(o)+.06),o.z)
    const airborne=p.mode==='heli'

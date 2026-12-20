@@ -88,6 +88,7 @@ varying vec3 vWorld,vNormal,vTint;
 varying float vSurf;
 varying vec2 vTex;
 uniform mat4 uShadowVP;
+uniform float uTime;
 varying vec3 vShadow;
 void main(){
  vec4 p=vec4(position,1.);
@@ -101,6 +102,12 @@ void main(){
  #endif
  #endif
  vec4 world=modelMatrix*p;
+ if(abs(surface-97.)<.49){
+  float k=uv.x;
+  float phase=world.x*.72+world.z*.513+uTime*4.136;
+  world.z+=k*(.223*sin(phase-7.*k)+.113*sin(phase*1.69-13.*k+uv.y));
+  world.y+=k*.143*sin(phase*.914-k*7.1);
+ }else if(abs(surface-98.)<.49)world.y+=.119*sin(world.x*.883+world.z*.49+uTime*1.997);
  vWorld=world.xyz;
  vNormal=mat3(modelMatrix)*n;
  vTex=uv;vSurf=surface;
@@ -164,7 +171,7 @@ void main(){
  vec3 direct=(.58*uDay+.19*uDusk)*max(0.,sun)*uLight*sh*(1.-uRain*.66);
  vec3 street=vec3(0.);float ao=0.;
  if(vWorld.y<14.&&vWorld.y>-.5){
-  vec4 mapLight=texture2D(uStreet,.5+vWorld.xz/2304.);
+  vec4 mapLight=texture2D(uStreet,(vWorld.xz+1152.)/vec2(2304.,3456.));
   street=mapLight.rgb;ao=mapLight.a;
   street*=(1.-smoothstep(4.,14.,vWorld.y))*(.1+.73*night+.24*uDusk);
  }
@@ -275,7 +282,9 @@ void main(){
   }else rgb=rgb*(.62+noise.g*.5+fine*.27)+lamps*.68;
   if(h<.81)rgb*=1.-ao*(.76+.24*uDay);
  #ifndef ER_PROP
- }else if(id==6){
+ }else if(id==6||id==95||id==94){
+  float strand=uv.x*uv.y;
+  if(id!=94||strand<10.){
   vec2 p=vWorld.xz;
   vec3 a=texture2D(uNoise,p*vec2(.017,.053)+uTime*vec2(.007,.013)).rgb;
   vec3 b=texture2D(uNoise,p*vec2(.027,.083)-uTime*vec2(.011,.015)).rgb;
@@ -285,6 +294,30 @@ void main(){
   rgb=mix(mix(vec3(.012,.085,.137),vec3(.055,.317,.36),uDay),ref,.38+.46*fres);
   rgb+=uLight*(sunTrail*.64+spec*.3)*smoothstep(.03,.31,uDay);
   rgb+=.03*(a.g+b.g-1.);
+  if(id==95||id==94){
+   // Signed metres to the strand are interpolated within individual
+   // coast sections. The same phase reaches the wet sand in pass 94.
+   float m=id==94?-strand:uv.y;
+   float shoal=(1.-smoothstep(10.,130.,m))*(id==94?1.:smoothstep(0.,87.,uv.x));
+   float glass=1.-smoothstep(.32,.85,fres);
+   vec2 beds=p*vec2(.034,.049)+a.rg*.036;
+   float shoals=texture2D(uNoise,beds).g;
+   vec3 reef=mix(vec3(.024,.526,.546),vec3(.378,.801,.683),.8*shoals+.14*glass);
+   vec3 ink=mix(vec3(.012,.128,.177),reef,uDay);
+   float l=texture2D(uNoise,p*.114+uTime*.012).r;
+   float net=1.-smoothstep(.0,.06,abs(l+b.g-1.));
+   ink+=vec3(.122,.156,.079)*net*(.8+.3*sin(uTime*2.7+a.r))*uDay;
+   rgb=mix(rgb,ink,shoal*(.21+.62*glass)*(.68+.32*uDay));
+   float advance=m+.46*sin(.92*p.x)+.21*sin(1.96*p.x)+1.73*sin(.13*p.x+uTime*.71)+1.1*b.g;
+   float wave=.5+.5*cos(advance*.655+uTime*1.52);
+   float curl=smoothstep(.716,.974,wave+.17*(l-.56));
+   float foam=(max(0.,a.b-.3)+.481*l+.17)*curl;
+   foam+=.79*(1.-smoothstep(.0,1.74,m+a.g-.6));
+   foam*=shoal*(1.-smoothstep(6.,34.,m))*(.21+.79*smoothstep(.161,.56,l));
+   rgb+=mix(vec3(.032,.296,.296),vec3(.567,.552,.521),uDay)*foam;
+   float blue=pow(max(.0,net),3.)*smoothstep(.46,.599,a.b)*shoal*(1.-smoothstep(4.,52.,m));
+   rgb+=vec3(.018,.414,.578)*night*blue*(.23+curl);
+  }
   if(uDownwash>.01){
    float len=length(nearCar.xz);
    if(len<16.){
@@ -295,6 +328,30 @@ void main(){
     float crest=smoothstep(1.7,6.5,radius)*(1.-smoothstep(6.,12.,radius));
     rgb+=uDownwash*(vec3(.54,.81,.91)*crest*(.034+wave*.63)+vec3(.27,.36,.35)*(1.-smoothstep(0.,5.,len)));
    }
+  }
+  }
+  if(id==94){
+   vec2 q=vWorld.xz;
+   vec3 grit=texture2D(uNoise,q*1.493).rgb;
+   vec3 wide=texture2D(uNoise,q*.047).rgb;
+   float m=strand;
+   vec3 ocean=rgb;
+   float shore=1.-smoothstep(2.,19.,m);
+   float edge=2.19+.46*sin(.92*q.x)+.21*sin(1.96*q.x)+1.73*sin(.13*q.x+uTime*.71)+1.31*sin(uTime*1.52+.081*q.x)+grit.g*.6;
+   float wave=1.-smoothstep(edge,edge+1.27+wide.r*.6,m);
+   float foam=1.-smoothstep(.12,1.37,abs(m-edge));
+   float ridge=.041*sin(q.x*7.59+q.y*17.129+wide.g*14.916);
+   float grain=texture2D(uPaving,q*.86).b-.47;
+   float specks=step(.838,grit.g);
+   float mortar=.95+.28*(grit.r-.5)+.149*(grit.g-.5)+.18*(wide.b-.493)+.123*grain;
+   mortar+=(ridge-.11*specks)*(1.-smoothstep(8.,26.,dist));
+   float wet=saturate(.49*uWet+.73*shore+.36*wave);
+   vec3 sand=mix(c,c*vec3(.687,.65,.642),wet);
+   rgb=sand*(.146+.803*light+.12*lamps)*mortar*(1.-.32*ao);
+   rgb=mix(rgb,mirrored(skyColor(r),vec2(.0,.015*grit.b)),(.073+.414*fres)*wet*(.88+.17*wave));
+   rgb=mix(rgb,vec3(.043,.386,.403)*(.468+.6*uDay),.39*wave);
+   rgb+=vec3(.546,.617,.612)*(.24+uDay*.73)*foam*shore*smoothstep(.296,.709,grit.g);
+   rgb=mix(ocean,rgb,smoothstep(.12,max(1.4,edge+1.173)+.447*grit.r,m));
   }
  #endif
  }else if(id>=9&&id<=12){
@@ -560,7 +617,7 @@ void main(){
   vec2 parallax=vec2(dot(v,vec3(n.z,0.,-n.x)),v.y);
   vec2 inner=uv*vec2(.83,.91)+vec2(.085,.045)-parallax*vec2(.083,.043);
   vec2 atlas=(cell+clamp(inner,.015,.985))/vec2(2.,4.);
-  vec3 room=tile<8.?texture2D(uInside,atlas).rgb:texture2D(uGalleria,atlas).rgb;
+  vec3 room=tile<8.?texture2D(uInside,atlas).rgb:texture2D(uGalleria,vec2(atlas.x,atlas.y*.5+(tile<16.?.5:0.))).rgb;
   vec2 edge=abs(uv-.5)*2.;
   room*=1.-.32*smoothstep(.84,1.,max(edge.x,edge.y));
   rgb=mix(room*(.84+.22*night),env(r),.044+.61*fres)+lamps*.28;
@@ -695,6 +752,20 @@ void main(){
   float stripe=.57+.37*cos(13.*r.y+3.*r.x)+.076*sin(73.*r.y);
   float gilt=.72*ref+.55*stripe+.284+.32*fres+night*.18;
   rgb=c*(gilt+light*.242)+vec3(1.,.811,.419)*(.16*pow(stripe,7.)+2.37*spec);
+ }else if(id==96){
+  vec2 q=vWorld.xz;
+  vec3 broad=texture2D(uNoise,q*.00718).rbg;
+  vec2 skew=q+18.*broad.gb;
+  vec3 macro=mix(texture2D(uNoise,skew*.042).rgb,texture2D(uNoise,mat2(.035,.025,-.025,.035)*q).rgb,.443);
+  vec2 grain=texture2D(uNoise,q*vec2(.361,.617)).rg;
+  float rough=texture2D(uPaving,q*.33).r;
+  float grassTone=smoothstep(.427,.736,.2*grain.r+.42*macro.g+.38*broad.r);
+  vec3 ground=mix(c*vec3(.641,.831,.941),c*vec3(1.24,1.11,.86),grassTone);
+  float cliff=(1.-smoothstep(.458,.882,n.y+.41*(macro.b-.52)))*smoothstep(1.,4.,h);
+  vec3 granite=mix(vec3(.252,.311,.255),vec3(.687,.647,.61),smoothstep(.289,.722,broad.b*.571+macro.r*.429));
+  float cracks=texture2D(uPaving,q*vec2(.047,.154)+h*vec2(.054,.018)).b-.48;
+  ground=mix(ground,granite*(.945+cracks*.642),cliff*.91);
+  rgb=ground*(.057+.834*light+.104*lamps)*(.609+.271*macro.g+.3*grain.g+.33*rough)*(1.-ao*.66);
  }else if(id==93){
   vec2 q=vWorld.xz;
   vec3 grains=texture2D(uNoise,q*1.415).rgb;
@@ -759,7 +830,7 @@ void main(){
   bool timer=uv.y<.5;
   vec2 cell=vec2(timer?left:glyph,0.);
   vec2 tile=vec2(fract(uv.x),fract(uv.y*2.))*.936+.032;
-  vec3 diode=texture2D(uWay,(cell+tile)/vec2(16.,24.)).rgb;
+  vec3 diode=texture2D(uWay,(cell+tile)/vec2(16.,32.)).rgb;
   float dim=timer&&!walk?.012:!timer&&walk&&ph>7.?step(.22,fract(ph*1.69))*.81+.19:1.;
   rgb=diode*(1.31+.51*night)*dim;
  }else if(id==25||id==26){
@@ -812,6 +883,16 @@ void main(){
   rgb*=vec3(1.)-vec3(.55,.50,.67)*worn;
   rgb*=.692+.308*smoothstep(0.,6.3,h);
  }else rgb+=lamps*.6;
+ if(night>.013&&vWorld.x>337.&&vWorld.z>946.){
+  vec3 rel=vWorld-vec3(911.,48.795,1532.);
+  vec2 axis=vec2(cos(uTime*.539),-sin(uTime*.539));
+  float behind=abs(dot(rel.xz,axis));
+  float radial=length(vec2(dot(rel.xz,axis.yx*vec2(1.,-1.)),rel.y+.069*behind));
+  float radius=1.42+.061*behind;
+  float spot=1.-smoothstep(.21*radius,radius,radial);
+  spot*=smoothstep(6.,26.,behind)*(1.-smoothstep(240.,616.,behind));
+  rgb+=night*spot*(.18+.28*c)*vec3(1.,.873,.623);
+ }
  if(uAlert>.01){
   vec3 patrol=responseLight(vWorld,n,uTime,uDay);
   rgb+=patrol*(.182+.582*c+.081*rgb+.082*fres*uWet);

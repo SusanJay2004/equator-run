@@ -4,6 +4,17 @@
 解压后，双击 index.html，在支持 WebGL 2 的浏览器中打开。
 无需安装其他软件。分享时只需把 index.html 复制给朋友。
 
+星沙岛 · 乘着季风
+按 Tab → 星沙 → 打开手册。按 M 选「星沙」看全岛。自驾过桥可直接进岛。
+港湾城站按 E 选方向，到雨铃山可换乘去月贝滩。按住 W 快放，E 直达，V 换座，R 返回。
+月贝滩往前走能下海游泳。步行时靠近红邮筒按 E 盖章，海星街市有八家小吃。
+在手册里选滑翔航线，W 起飞，A / D 转弯，W 俯冲，S 抬翼，Shift 加速，空格刹翼。
+领航可以松手看风景。E 切换全手动，想记手动分请在起飞前切换。V 换镜头，R 重飞，F 离开。
+雨铃山直达 https://susanjay2004.github.io/equator-run/#monsoon
+酒店屋顶直达 https://susanjay2004.github.io/equator-run/#monsoon=1
+灯塔环廊直达 https://susanjay2004.github.io/equator-run/#monsoon=2
+乘缆车直达 https://susanjay2004.github.io/equator-run/#cable
+
 南湾环楼 · 螺旋夜会
 按 Tab → 环楼，或按 M 找「环楼」。直达 https://susanjay2004.github.io/equator-run/#spiral
 在东门按 E 看活动，按住 W 开进环道。青色上行，黄色下行，F 下车。

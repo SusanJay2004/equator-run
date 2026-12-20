@@ -4,7 +4,7 @@ import {businesses} from './retail'
 import {plate,roads} from './streets'
 import {stops} from './line'
 import {stations,railOrder,railNames} from './rail'
-const rows=24
+const rows=32
 export const wordmarkUV=(n:number):UV=>{
  const x=n%4*.25,y=1-Math.floor(n/4)/rows
  return [x+.001,y-.984/rows,x+.249,y-.016/rows]
@@ -107,10 +107,36 @@ export function wayfinding(){
  tile(89,()=>word('S E L A',256,66,126,492,'#ffe6b7','Georgia','normal'))
  tile(90,()=>{word('FITTING  ROOM',256,48,56,479);word('试    衣    间',256,104,29,412,'#ffc968')})
  tile(91,()=>{word('潮   线   洋   服',256,48,57,449);word('S I N G A P O R E     •     1 9 8 2',256,104,24,461,'#ffc968')})
+ // Four rows for the resort. Keep 92..107 for bilingual street names.
+ const boards=[
+  ['STAR SAND','星  沙  岛    /    S I N G A P O R E','#195553','#ffdb84'],
+  ['SKY RIBBON','云  带  缆  车    /    C A B L E   C A R','#17425d','#61dbc9'],
+  ['HARBOUR','01   ·   港 湾 城    /    HARBOUR TERMINUS','#123634','#f4b32f'],
+  ['RAIN BELL','02   ·   雨 铃 山    /    SUMMIT GARDENS','#154431','#f4bd46'],
+  ['MOON SHELL','03   ·   月 贝 滩    /    THE BEACH','#173c52','#81fbcc'],
+  ['O R I A','星 潮 酒 店    /    T H E   C R E S C E N T','#202628','#e2b974'],
+  ['A L U N','棕 榈 湾   /   R E S O R T   &   S P A','#173e3a','#e5da8f'],
+  ['B E A C O N','东 岬 灯 塔    /    E A S T   P O I N T','#253552','#fc9844'],
+  ['THE BLUE TIDE','潮   声    ·    W A T E R   S P O R T S','#015376','#4bd9ea'],
+  ['THE LIDO','望 海 俱 乐 部    /    S I N C E   1 9 6 8','#963c2b','#ffc064'],
+  ['KEDAI  LIMA','五 号 杂 货 铺    /    C O L D   D R I N K S','#12434d','#a0e0b5'],
+  ['DAWN & SALT','盐 花 面 包 房    /    B A K E R Y','#5b3335','#f2b877'],
+  ['NASI  LEMAK','香 兰 椰 浆 饭     /     06   –   15','#2d5225','#fee191'],
+  ['KOPI TELUK','海 湾 咖 啡    /    K A Y A   &   K O P I','#492f27','#efb487'],
+  ['KITE  CLUB','放 风 筝 的 人    /    海 风 补 给 站','#284776','#ffc788'],
+  ['SEA  RESCUE','救 生 站   /   S W I M   B E T W E E N   F L A G S','#a32924','#ffe27c']
+ ]
+ for(const [i,[title,cn,back,ink]] of boards.entries())tile(i+108,()=>{
+  rect(back);rect(ink,3,8,5,111);rect(ink,503,8,5,111)
+  const posh=[0,5,6,9,11].includes(i)
+  word(title,256,48,posh?79:72,464,posh?ink:'#fff7de',posh?'Georgia':'Barlow Condensed',posh?'normal':'800')
+  word(cn,256,100,26,465,posh?'#fff3d7':ink,'Microsoft YaHei','bold')
+  if(posh)for(const x of [19,490])rect(ink,x,54,3,21)
+ })
  // The last strip of the street atlas holds the twelve countdown values
  // and four phases of the light. The shader keeps the signals in sync.
  for(let i=0;i<16;i++){
-  g.save();g.translate(128*i,23*128)
+  g.save();g.translate(128*i,(rows-1)*128)
   rect('#081110',0,0,128,128)
   const ink=i===12?'#ff3524':'#48ffac'
   if(i<12){

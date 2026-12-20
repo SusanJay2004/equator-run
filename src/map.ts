@@ -1,6 +1,14 @@
 import {abs,at,clamp,cos,dist,dist2,heading,max,min,mix,offset,P,sin,TAU} from './math'
 import {World,water,island,BAY,hotelX,supertrees,wheel} from './world'
 import {Game,PointOfInterest} from './game'
+import {hotSpots,runways} from './wingRoutes'
+import {plunge,reef,lantern} from './terraces'
+import {contours,contourX,beachLine,south,hillocks,starSeaLimit} from './star'
+import {fleet} from './roadstead'
+import {promenade} from './paths'
+import {court,resortAxis,shacks,islets,shopfronts,stands,plaza} from './isleLots'
+import {mailboxes,stampBit} from './isle'
+import {cableMap} from './cable'
 import {bySpiral} from './club'
 import {garageRadar} from './garageRadar'
 import {watchRadar} from './watchHud'
@@ -12,6 +20,7 @@ import {berth,gang,hull,flightPad,skyPool,skiff} from './liner'
 const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
+ star:['岛','#ffcb75'],
  bus:['B','#c5f053'],
  spiral:['P','#74ffe1'],home:['家','#95ebca'],dragon:['龙','#ff8d4d'],chess:['棋','#ffce91'],wild:['影','#bde779'],
  cab:['T','#ffc447'],
@@ -21,11 +30,12 @@ const pois:Record<string,[string,string]>={
  garage:['G','#ff8660'],heli:['H','#e5e6ff'],tape:['♫','#ffcd68'],metro:['M','#f77287'],race:['⚑','#ff785a'],dock:['⚓','#73d8ff'],trap:['»','#ad93fa'],view:['◎','#a8dae3'],food:['食','#f7b06c'],hoops:['球','#ff9145']
 }
 const labels:[number,number,string,string][]=[
+ [109,1575,'星沙岛','STAR SAND ISLAND'],
  [717,-409,'甘榜格南','KAMPONG GELAM'],
  [-465,20,'牛车水','CHINATOWN'],[-571,-474,'乌节路','ORCHARD'],[97,214,'滨海湾','MARINA BAY'],[842,-205,'滨海湾花园','GARDENS'],[-748,556,'丹戎港区','TANJONG PORT'],
  [-208,619,'莱佛士坊','RAFFLES PLACE'],[831,546,'东海岸','EAST COAST'],[288,-439,'小印度','LITTLE INDIA'],[824,-678,'樟宜空港','CHANGI'],[-159,-726,'大巴窑','TOA PAYOH']
 ]
-const X0=1370,Z0=1210,WIDTH=2740,HEIGHT=2420
+const X0=1370,Z0=1210,WIDTH=2740,HEIGHT=Z0+starSeaLimit+40
 function line(ctx:Ctx,a:P,b:P,c:string,w:number){
  ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a.x,a.z);ctx.lineTo(b.x,b.z);ctx.stroke()
 }
@@ -85,7 +95,7 @@ export class Navigator{
   large.addEventListener('wheel',e=>{
    e.preventDefault()
    const r=large.getBoundingClientRect(),x=e.clientX-r.left-this.width/2,z=e.clientY-r.top-this.height/2,a=this.zoom
-   this.zoom=clamp(this.zoom*Math.exp(-e.deltaY*.0012),.81,6)
+   this.zoom=clamp(this.zoom*Math.exp(-e.deltaY*.0012),.81,9)
    const f=(1-a/this.zoom)/this.scale;this.center=at(this.center.x+x*f,this.center.z+z*f);this.limit()
   },{passive:false})
  }
@@ -126,6 +136,47 @@ export class Navigator{
   for(const a of supertrees)disc(ctx,a.x,a.z,14,'#32846c')
   line(ctx,at(43,-85),at(43,-68),'#9c7b6a',13);disc(ctx,43,-48,26,'#be9991')
   disc(ctx,wheel.x,wheel.z,43,'#307066')
+  const loop=(q:P[],ink:string)=>{
+   ctx.beginPath()
+   for(const v of q)ctx.lineTo(v.x,v.z)
+   ctx.closePath();ctx.fillStyle=ink;ctx.fill()
+  }
+  loop([...contours.map(a=>at(a[0],a[1])),...contours.map(a=>at(a[0],a[2])).reverse()],'#28463f')
+  const beach=contourX.filter(x=>x>=-507&&x<=850)
+  loop([...beach.map(x=>at(x,beachLine(x))),...beach.map(x=>at(x,south(x))).reverse()],'#876d50')
+  for(const x of hillocks){
+   ctx.beginPath();ctx.ellipse(x[0],x[1],x[2],x[3],0,0,TAU);ctx.fillStyle='#275c47';ctx.fill()
+   for(let i=0;i<4;i++){
+    ctx.beginPath();ctx.ellipse(x[0],x[1],x[2]*(.3+.2*i),x[3]*(.3+.2*i),0,0,TAU)
+    ctx.lineWidth=2;ctx.strokeStyle='#366453';ctx.stroke()
+   }
+  }
+  // Render the same footprints that govern the walkable streets. This
+  // layer is baked once and feeds both the map and the small radar.
+  ctx.fillStyle='#728880'
+  for(const [x,z,w,d] of [...shacks,...islets])ctx.fillRect(x-w/2,z-d/2,w,d)
+  for(const p of shopfronts){
+   ctx.save();ctx.translate(p.x,p.z);ctx.rotate(p.yaw)
+   ctx.fillStyle='#a86a49';ctx.fillRect(-6.5,-10.8,13,21.6)
+   ctx.restore()
+  }
+  for(const a of stands){ctx.fillStyle='#b18a46';ctx.fillRect(a.x-3,a.z-5,6,10)}
+  disc(ctx,plaza.x,plaza.z,10.1,'#3e92ad')
+  for(const i of [0,1,2]){
+   const row=Array.from({length:33},(_,j)=>resortAxis(i,j/16-1))
+   path(ctx,row,'#799593',i===2?21:32)
+  }
+  path(ctx,[at(446,1445),at(446,1724)],'#68797b',13)
+  for(const s of [-1,1])line(ctx,at(court.x+s*17,court.z),at(court.x+s*41,court.z),'#498eaa',5)
+  path(ctx,[at(839,1532),at(910,1532)],'#ab906b',8.6)
+  path(ctx,[at(900,1532),at(900,1600)],'#ab906b',7)
+  disc(ctx,911,1532,15,'#b5997a');disc(ctx,911,1532,7,'#914e42')
+  path(ctx,Array.from({length:81},(_,i)=>promenade(-408+i*15)),'#bf865e',7.2)
+  for(const p of fleet){
+   ctx.save();ctx.translate(p.x,p.z);ctx.rotate(p.yaw);ctx.scale(p.k,p.k)
+   loop([at(0,-22),at(5,-12),at(5,11),at(2,19),at(-2,19),at(-5,11),at(-5,-12)],'#cea57d')
+   ctx.restore()
+  }
   for(const x of hotelX)line(ctx,at(x-34,-192),at(x+34,-192),'#83a2a8',16)
   ctx.lineCap='round';ctx.lineJoin='round'
   for(const e of w.road.edges)line(ctx,e.a,e.b,'#11252f',24)
@@ -133,19 +184,24 @@ export class Navigator{
   for(const z of [-290,670]){
    ctx.setLineDash([14,10]);line(ctx,at(-900,z),at(1020,z),'#3e505e',3);ctx.setLineDash([])
   }
-  for(let i=-12;i<=12;i++){
-   line(ctx,at(i*125,-Z0),at(i*125,Z0),'rgba(169,217,223,.075)',1)
+  for(let i=-12;i<=20;i++){
+   line(ctx,at(i*125,-Z0),at(i*125,HEIGHT-Z0),'rgba(169,217,223,.075)',1)
    line(ctx,at(-X0,i*125),at(X0,i*125),'rgba(169,217,223,.075)',1)
   }
  }
  private filtered(){return this.icons.filter(a=>this.filter==='all'||this.filter===a.kind)}
  reset(g:Game){
-  this.center=at(20,-4);this.zoom=1;this.selection=null;this.filter='all';this.refresh(g)
+  this.center=g.p.z>1110?at(120,1546):at(20,-4);this.zoom=g.p.z>1110?2.89:1.48;this.selection=null;this.filter='all';this.refresh(g)
  }
  refresh(g:Game){this.cachedGame=g;this.icons=g.poi;this.found=g.profile.found.length}
- focus(p:P){this.center=at(p.x,p.z);this.zoom=max(this.zoom,2.2)}
- zoomBy(k:number){this.zoom=clamp(this.zoom*k,.81,6)}
- private limit(){this.center.x=clamp(this.center.x,-X0,X0);this.center.z=clamp(this.center.z,-Z0,Z0)}
+ islandOverview(){
+  const w=this.large.clientWidth||this.width,h=this.large.clientHeight||this.height
+  this.selection=null;this.center=at(158,1445)
+  this.zoom=clamp(min(w/1840,h/1380)/min(w/WIDTH,h/HEIGHT),.81,4)
+ }
+ focus(p:P){this.center=at(p.x,p.z);this.zoom=max(this.zoom,3.16)}
+ zoomBy(k:number){this.zoom=clamp(this.zoom*k,.81,9)}
+ private limit(){this.center.x=clamp(this.center.x,-X0,X0);this.center.z=clamp(this.center.z,-Z0,HEIGHT-Z0)}
  draw(g:Game,full:boolean,yaw:number){
   if(this.cachedGame!==g||this.found!==g.profile.found.length)this.refresh(g)
   const canvas=full?this.large:this.small,ctx=full?this.bg:this.radar
@@ -156,7 +212,7 @@ export class Navigator{
   ctx.setTransform(dpi,0,0,dpi,0,0);ctx.clearRect(0,0,w,h)
   if(!full&&bySpiral(g.p)&&(g.lab||!g.inRun&&!g.waypoint&&!g.online))return garageRadar(g,ctx,w,h,yaw)
   const p=g.p,center=full?this.center:p,angle=full?0:yaw
-  const factor=g.heat?(p.mode==='foot'?74:121+clamp(p.kmh/180)*124):g.stealth?66:p.mode==='foot'?100:g.job?.rescue?clamp(dist(p,g.job.rescue.target)*1.54,66,440):p.mode==='heli'?440:196+clamp(p.kmh/180)*120
+  const factor=g.soar?218:g.heat?(p.mode==='foot'?74:121+clamp(p.kmh/180)*124):g.stealth?66:p.mode==='foot'?100:g.job?.rescue?clamp(dist(p,g.job.rescue.target)*1.54,66,440):p.mode==='heli'?440:196+clamp(p.kmh/180)*120
   const scale=full?min(w/WIDTH,h/HEIGHT)*this.zoom:w/(factor*2)
   if(full){this.scale=scale;this.width=w;this.height=h}
   ctx.fillStyle=waterColor;ctx.fillRect(0,0,w,h)
@@ -171,7 +227,23 @@ export class Navigator{
     ctx.fillText(cn,0,-6);ctx.fillStyle='#b0cbd6';ctx.font='600 9px "Space",sans-serif';ctx.fillText(en,0,8);ctx.restore()
    }
   }
+  if(!full&&p.z>765||full&&this.filter==='star'){
+   path(ctx,cableMap.map(a=>at(a.x-12.26,a.z)),'#f5cd78',1.5/scale)
+   for(const q of cableMap)disc(ctx,q.x-12.26,q.z,3.4/scale,'#fff3a1')
+   if(!g.soar)for(const q of runways){
+    disc(ctx,q.x,q.z,4.14/scale,'#103f4e')
+    disc(ctx,q.x,q.z,2.75/scale,'#33ebdd')
+   }
+   if(!full&&!g.soar)for(const q of mailboxes)if(!(g.profile.passport&stampBit(q.id))&&dist2(p,q)<(factor*1.2)**2){
+    disc(ctx,q.x,q.z,5.8/scale,'#662d21')
+    disc(ctx,q.x,q.z,4.5/scale,'#ff6441')
+   }
+  }
   if(g.p.deck||full&&this.filter==='lift'){
+   ctx.fillStyle='#c98f5d';ctx.beginPath();ctx.ellipse(reef.x,reef.z,reef.w,reef.d,0,0,TAU);ctx.fill()
+   ctx.fillStyle='#34dde3';ctx.beginPath();ctx.roundRect(plunge.x-plunge.l-plunge.r,plunge.z-plunge.r,(plunge.l+plunge.r)*2,plunge.r*2,plunge.r);ctx.fill()
+   disc(ctx,lantern.x,lantern.z,lantern.r,'#fff3d8')
+   disc(ctx,lantern.x,lantern.z,lantern.core,'#c05332')
    ctx.fillStyle='#976252';ctx.beginPath();ctx.ellipse(roof.x,roof.z,roof.w,roof.d,0,0,TAU);ctx.fill()
    ctx.fillStyle='#40b3c9';ctx.fillRect(pool.x-pool.w*.5,pool.z-pool.d*.5,pool.w,pool.d)
    for(const span of bridges)path(ctx,span,'#ffe09e',max(3,2/scale))
@@ -197,6 +269,25 @@ export class Navigator{
    path(ctx,b.path,'#427447',5.2/scale)
    path(ctx,b.path,'#c9f865',2.27/scale)
    for(const a of b.gates.slice(b.index))disc(ctx,a.x,a.z,2.51/scale,a.type==='launch'?'#ff772f':'#c7f8df')
+  }
+  if(g.soar){
+   const a=g.soar
+   if(a.free){
+    for(const [x,z] of hotSpots){
+     disc(ctx,x,z,39,'#f9b64752')
+     disc(ctx,x,z,3.92/scale,'#ffd153')
+    }
+    for(const q of a.thermal)disc(ctx,q.x,q.z,2.8/scale,'#ffb02b')
+   }else{
+    const left=a.gates.slice(a.index)
+    ctx.setLineDash([5/scale,4/scale]);path(ctx,[g.p,...left,a.zone],'#88ffdf',2.1/scale);ctx.setLineDash([])
+    for(const q of left){
+     disc(ctx,q.x,q.z,5/scale,'#14434a')
+     disc(ctx,q.x,q.z,3.7/scale,q.up?'#ffad24':'#87e6fc')
+    }
+    disc(ctx,a.zone.x,a.zone.z,a.zone.r,'#ff5416')
+    disc(ctx,a.zone.x,a.zone.z,a.zone.r*.528,'#fffadf')
+   }
   }
   if(g.flight){
    const pathAhead=[g.p,...g.flight.plan.gates.slice(g.flight.index),g.flight.plan.target]

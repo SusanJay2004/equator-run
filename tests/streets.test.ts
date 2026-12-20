@@ -6,10 +6,11 @@ import {crosswalks,orchardFront,plate,roads,streetOf} from '../src/streets'
 import {crossing,promenade} from '../src/promenade'
 
 const w=new World()
-test('24 bilingual names have disjoint tiles and every local surface street is named',()=>{
+test('32 bilingual names avoid rail, bus, storefront and pedestrian tiles and every local surface street is named',()=>{
  const ids=roads.map((_,i)=>plate(i))
- assert.equal(new Set(ids).size,24)
- assert.ok(ids.every(id=>id<64&&id>=20&&(id<36||id>=56)))
+ assert.equal(new Set(ids).size,32)
+ assert.ok(ids.every(id=>id>=20&&id<36||id>=92&&id<108))
+ for(const [x,z,name] of [[-100,1440,'珊瑚大道'],[167,1730,'月贝海滨路'],[610,1150,'星沙大桥'],[835,1585,'金沙环道']] as const)assert.equal(streetOf(w.road.nearest(at(x,z)).e)?.[1],name)
  for(const e of w.road.edges.filter(e=>!e.kind))assert.ok(streetOf(e),e.a.x+' '+e.a.z)
  assert.equal(streetOf(w.road.nearest(at(-594,-465)).e)?.[1],'乌节路')
 })

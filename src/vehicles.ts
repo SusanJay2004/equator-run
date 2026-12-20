@@ -1,14 +1,17 @@
 import {abs,at,atan2,clamp,cos,decay,dist,dist2,heading,hypot,lerp,max,min,mix,offset,P,Pose,project,round,sin,smooth,turn,wrap} from './math'
 import {height,helipads,ramps,ROAD,roadPose,water,World} from './world'
 import {bodyOffsets,coachModel,wheelRadius} from './line'
+import {inPlunge} from './terraces'
 import {constrainDeck,Deck,deckY,inPool} from './decks'
 import {galleryLand,lotus} from './lotus'
 import {atQuay,shoreStop} from './quay'
 import {Dent,deform,factory} from './finish'
 import {platformBounds,platformHeight,RailTrip} from './rail'
+import {touchesSailboat} from './roadstead'
 import {deckStep,shipHit} from './liner'
 import {inGrounds,onHelix,camSlope,protect,inTower,levelSurface} from './spiral'
 import {offLimits} from './habitats'
+import {beachDepth,coastFoot,starSeaLimit,swimmingZone} from './star'
 
 export const paint=['#ff621e','#1be2cf','#d8ed43','#f3eee3','#e83254','#697aff','#25273a','#f297cb','#a6b8c2','#e0ac41','#2557bc','#48a4f2']
 export const cars=[
@@ -217,7 +220,7 @@ export class Driver implements Pose{
     this.vy-=16*dt;this.y+=this.vy*dt
     if(this.y<=floor){this.air=false;this.vy=0;this.y=floor}
    }else this.y=floor
-   this.swim=decay(this.swim,this.deck==='roof'&&!this.air&&inPool(this)?1:0,11,dt)
+   this.swim=decay(this.swim,!this.air&&(this.deck==='roof'&&inPool(this)||this.deck==='crescent'&&inPlunge(this))?1:0,11,dt)
    return
   }
   const road=w.road.nearest(this,true)
@@ -231,7 +234,7 @@ export class Driver implements Pose{
   this.x+=this.vx*dt;this.z+=this.vz*dt
   this.odometer+=dist(this,prev)
   if(mode==='boat'){
-   if(!water(this.x,this.z)||abs(this.x)>1520||abs(this.z)>1380||road.d<11&&road.y<1.1||this.x<-930&&w.inside(this,1.98,0)||shipHit(this)||offLimits(this)){
+   if(!water(this.x,this.z)||abs(this.x)>1520||this.z< -1380||this.z>starSeaLimit||road.d<11&&road.y<1.1||this.x<-930&&w.inside(this,1.98,0)||shipHit(this)||touchesSailboat(this)||offLimits(this)){
     this.x=prev.x;this.z=prev.z;this.hit(abs(this.speed)*.65)
     this.vx*=-.36;this.vz*=-.36;this.speed*=-.36
    }
@@ -240,7 +243,7 @@ export class Driver implements Pose{
   if(mode==='heli'){
    const ground=water(this.x,this.z)?max(w.ground(this),3):w.ground(this)
    this.y=max(this.y,ground)
-   this.x=clamp(this.x,-1540,1540);this.z=clamp(this.z,-1420,1420)
+   this.x=clamp(this.x,-1540,1540);this.z=clamp(this.z,-1420,starSeaLimit+30)
    for(const b of w.near(this))if(abs(b.x-this.x)<b.w*.5+2&&abs(b.z-this.z)<b.d*.5+2&&this.y<b.h+.2&&(!b.clearance||this.y+3.6>b.clearance)){
     if(this.y>b.h-1)this.y=b.h+.2
     else{this.x=prev.x;this.z=prev.z;this.hit(this.speed*.55);this.vx*=-.2;this.vz*=-.2}
@@ -249,6 +252,14 @@ export class Driver implements Pose{
    return
   }
   if(mode==='foot'&&this.z>881&&this.z<971&&deckStep(this,prev,dt))return
+  if(mode==='foot'&&this.z>1760){
+   // Keep swimmers within the buoy line, clear of the shipping channel.
+   if(swimmingZone(prev)&&beachDepth(prev)>0&&!swimmingZone(this)){
+    this.x=prev.x;this.z=prev.z;this.vx=this.vz=0
+   }
+   this.swim=decay(this.swim,coastFoot(this),9,dt)
+   if(this.swim<.001)this.swim=0
+  }
   const nearest=w.road.nearest(this,true)
   if(atQuay(prev))shoreStop(this)
   if(mode==='foot'&&galleryLand(prev.x,prev.z)&&water(this.x,this.z)){
@@ -261,6 +272,8 @@ export class Driver implements Pose{
   const spiral=inGrounds(this)
   if(spiral)protect(this,prev)
   let ground=w.ground(this)
+  const baySwim=mode==='foot'&&this.z>1760&&swimmingZone(this)&&beachDepth(this)>0
+  if(baySwim)ground=-1.73-.17*this.swim+.043*sin(this.step*1.5)
   // A collar outside a raised edge keeps the vertical interval intact
   // for collision response on high-speed contacts.
   if(spiral&&this.y>3.02&&ground<.3&&inTower(prev))ground=w.ground(prev,this.y)
@@ -270,7 +283,7 @@ export class Driver implements Pose{
    this.x=nearest.p.x+nx*(ROAD-r-.05);this.z=nearest.p.z+nz*(ROAD-r-.05)
    this.rebound(nx,nz,.1);ground=nearest.y
   }
-  if(!this.air&&water(this.x,this.z)&&nearest.d>ROAD+.1){
+  if(!baySwim&&!this.air&&water(this.x,this.z)&&nearest.d>ROAD+.1){
    this.drowned=true
    return
   }
@@ -299,6 +312,10 @@ export class Driver implements Pose{
     this.air=false;this.vy=0;this.y=ground;this.landed=this.jumpDistance;this.jumpDistance=0
    }
   }else this.y=ground
+  if(mode==='car'&&!this.air&&this.z>1206&&nearest.d>ROAD){
+   const rise=w.ground(offset(this,this.yaw,1.12))-w.ground(offset(this,this.yaw,-1.12))
+   this.pitch=decay(this.pitch,clamp(rise/2.24,-.69,.69),20,dt)
+  }
   if(spiral&&mode==='car'&&onHelix(this)&&!this.air)this.pitch=decay(this.pitch,camSlope(this,this.y,this.yaw,1.23),31,dt)
   if(this.bike){
    const extend=this.air&&k.lift<-.43&&this.vy>-10&&this.y-ground>1.43

@@ -9,7 +9,7 @@ const ink=0x182936,cream=0xf5ead3,gold=0xf9b44b,bulb=0xffd388,red=0xc6382e,teal=
 const steel=0xb9c7ca,wood=0x714132
 function dish(b:Batch,x:number,y:number,z:number,i:number,size:number,a=0){
  const u=i%3/3,v=1-Math.floor(i/3)*.5
- b.panel(x,y,z,size,size,a,cream,S.food,[u+.003,v-.496,u+.33,v-.004])
+ b.panel(x,y,z,size,size,a,cream,S.food,[u+.003,(v-.496)*8/11+3/11,u+.33,(v-.004)*8/11+3/11])
 }
 export function lampion(b:Batch,x:number,y:number,z:number,c:Ink,s=1){
  b.cyl(x,y,z,.284*s,.42*s,c,S.neon,9,.29*s)
@@ -51,7 +51,7 @@ export function mealTable(b:Batch,x:number,z:number,parasol:boolean,c:Ink){
   }
  }
 }
-function kiosk(b:Batch,m:Batch,s:Stall,id:number){
+export function kiosk(b:Batch,m:Batch,s:Stall,id:number,brand?:import('./geometry').UV){
  const c=s.accent
  b.box(0,2.22,.69,8.72,4.19,3.14,c,S.brick)
  b.box(0,1.73,-.925,8.25,3.05,.17,ink)
@@ -60,12 +60,15 @@ function kiosk(b:Batch,m:Batch,s:Stall,id:number){
  b.box(0,1.163,-1.73,8.59,.118,1.29,steel,S.chrome)
  b.box(0,.602,-2.34,6.77,.59,.088,c)
  b.box(0,3.47,-2.34,8.82,1.39,.28,ink)
- b.label(0,3.47,-2.493,6.17,1.27,0,s.sign)
+ if(brand)b.panel(0,3.47,-2.493,6.17,1.27,0,cream,S.food,brand)
+ else b.label(0,3.47,-2.493,6.17,1.27,0,s.sign)
  for(const side of [-1,1]){
-  dish(b,side*3.74,3.47,-2.497,id,1.206)
+  if(id<6)dish(b,side*3.74,3.47,-2.497,id,1.206)
+  else b.window(side*3.74,3.47,-2.497,1.232,1.163,0,s.tile)
   b.box(side*4.267,1.82,-2.15,.194,3.57,.21,ink)
   b.box(side*4.267,1.66,-2.267,.099,1.92,.06,gold,S.lamp)
-  b.label(side*2.193,.658,-2.394,2.087,.47,0,s.sign,false)
+  if(brand)b.panel(side*2.193,.658,-2.394,2.087,.47,0,cream,S.food,brand)
+  else b.label(side*2.193,.658,-2.394,2.087,.47,0,s.sign,false)
   b.box(side*3,.53,-3.27,.773,.688,.772,wood,S.brick)
   b.box(side*3,.868,-3.27,.831,.087,.831,0xa75b41,S.brick)
   b.tile(side*3,.914,-3.27,.735,.736,0x462f26)
@@ -107,7 +110,10 @@ function kiosk(b:Batch,m:Batch,s:Stall,id:number){
  }
  for(const k of [-1,1])lampion(m,k*3.42,2.34,-2.043,id%2?0xf77526:0xf53f26)
  m.box(-3.98,1.13,-3.965,.135,1.862,1.37,ink)
- for(const k of [-1,1])dish(m,-3.98+k*.073,1.161,-3.965,id,1.24,k*Math.PI/2)
+ for(const k of [-1,1]){
+  if(id>=6)m.window(-3.98+k*.073,1.161,-3.965,1.24,1.24,k*Math.PI/2,s.tile)
+  else dish(m,-3.98+k*.073,1.161,-3.965,id,1.24,k*Math.PI/2)
+ }
 }
 function gate(b:Batch,x:number,z:number){
  b.place(x,0,z,0,()=>{

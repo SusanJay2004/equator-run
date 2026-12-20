@@ -1,4 +1,10 @@
 import {abs,at,clamp,cos,dist,dist2,floor,heading,hypot,lerp,max,min,mix,offset,P,project,RNG,sin,smooth,TAU} from './math'
+import {bendPoint,capePad,drives,islandDocks,lanes,onStar,overlap,spanY,starLand,starGate} from './star'
+import {porchHeight,resortVolumes} from './isleLots'
+import {anchored} from './roadstead'
+import {pathSurface} from './paths'
+import {mailboxes} from './isle'
+import {ropeVolumes} from './cable'
 import {counter,stalls} from './food'
 import {airportVolumes} from './airfield'
 import {crosswalks,orchardFront} from './streets'
@@ -38,20 +44,23 @@ export const docks=[
  {name:'海堤码头',land:at(598,275),sea:at(564,275),yaw:-Math.PI/2},
  {name:'南岸码头',land:at(200,449),sea:at(200,420),yaw:0},
  {name:'樟宜游艇会',land:at(1035,-290),sea:at(1066,-290),yaw:Math.PI/2},
- {name:'西港渡口',land:at(-914,670),sea:at(-947,670),yaw:-Math.PI/2}
+ {name:'西港渡口',land:at(-914,670),sea:at(-947,670),yaw:-Math.PI/2},
+ ...islandDocks
 ]
-export const helipads=[at(934,-723),at(-810,763),at(512,758)]
+export const helipads=[at(934,-723),at(-810,763),at(512,758),capePad]
 export const ramps=[
  {x:513,z:470,yaw:Math.PI/2},{x:-895,z:-390,yaw:0},{x:829,z:-220,yaw:Math.PI},
  {x:-355,z:38,yaw:0},{x:30,z:-815,yaw:Math.PI/2},{x:-784,z:666,yaw:-Math.PI/2}
 ]
 export const trapSites=[at(-705,382),at(200,-576),at(944,465),at(-110,-290),at(610,164),at(-520,790)]
-export type District='bay'|'chinatown'|'cbd'|'airport'|'port'|'orchard'|'estate'|'gardens'|'coast'|'ocean'|'causeway'|'india'|'gelam'
+export type District='bay'|'chinatown'|'cbd'|'airport'|'port'|'orchard'|'estate'|'gardens'|'coast'|'ocean'|'causeway'|'india'|'gelam'|'star'
 export const districtNames:Record<District,[string,string]>={
+ star:['星沙岛','STAR SAND ISLAND'],
  gelam:['甘榜格南','KAMPONG GELAM'],
  bay:['滨海湾','MARINA BAY'],chinatown:['牛车水','CHINATOWN'],cbd:['莱佛士坊','RAFFLES PLACE'],airport:['樟宜空港','CHANGI AIRFIELD'],port:['丹戎港区','TANJONG PORT'],orchard:['乌节路','ORCHARD ROAD'],estate:['大巴窑','TOA PAYOH'],gardens:['滨海湾花园','BAY GARDENS'],coast:['东海岸','EAST COAST'],ocean:['新加坡海峡','SINGAPORE STRAIT'],causeway:['环岛高架','ISLAND EXPRESSWAY'],india:['小印度','LITTLE INDIA']
 }
 export function district(x:number,z:number):District{
+ if(z>=1206&&onStar(x,z))return 'star'
  if(x<island.left||x>island.right||z<island.top||z>island.bottom)return 'causeway'
  if(z< -465&&x>=610)return 'airport'
  if(z< -290&&x>=610&&x<=829)return 'gelam'
@@ -66,18 +75,20 @@ export function district(x:number,z:number):District{
  return 'bay'
 }
 export function water(x:number,z:number){
+ if(z>=1206)return !onStar(x,z)
  return x<island.left||x>island.right||z<island.top||z>island.bottom||
    x>BAY.left&&x<BAY.right&&z>BAY.top&&z<BAY.bottom&&!galleryLand(x,z)&&(x>=-123||x>quayEdge(z))||
    x>=BAY.right&&z>122&&z<245
 }
 export type Node=P & {id:number,links:Edge[],signal:boolean}
-export type Edge={a:Node,b:Node,length:number,yaw:number,kind:0|1|2|3, // street / bay / express / strait
+export type Edge={a:Node,b:Node,length:number,yaw:number,kind:0|1|2|3|4|5, // street / bay / express / strait / island bridge / coastal drive
   from:number,to:number}
 export function other(e:Edge,n:Node){return e.a===n?e.b:e.a}
 export function height(e:Edge,t:number){
  const u=lerp(e.from,e.to,t)
  if(e.kind===1)return 10.8*sin(Math.PI*u)**2
  if(e.kind===2)return 13*smooth(0,.12,min(u,1-u))+3*sin(TAU*u)**2
+ if(e.kind===4)return spanY(lerp(e.a.z,e.b.z,t))
  if(e.kind===3)return 5.4*sin(Math.PI*u)**2
  return 0
 }
@@ -125,6 +136,12 @@ export class RoadNetwork {
   this.curve([at(-520,855),at(-520,1130),at(-130,1080),at(205,1000),at(576,910),at(834,1170),at(1115,881),at(1259,732),at(1190,465),at(1020,465)])
   this.curve([at(-900,465),at(-1200,465),at(-1070,108),at(-1110,-225),at(-1150,-560),at(-1180,-1010),at(-726,-1010),at(-425,-1010),at(-350,-956),at(-350,-820)])
   this.curve([at(200,-820),at(200,-1108),at(588,-915),at(900,-1024),at(1210,-1132),at(1356,-290),at(1020,-290)])
+  // Append the island after the original expressways. The mainland edge
+  // order is stable for time trials and older saves.
+  this.edge(at(610,855),starGate,4)
+  for(const z of [starGate.z,1730])for(let i=1;i<drives.length;i++)this.edge(at(drives[i-1],z),at(drives[i],z))
+  for(const x of lanes)this.edge(at(x,starGate.z),at(x,1730))
+  for(const s of [-1,1])for(let j=0;j<14;j++)this.edge(bendPoint(s,j/14),bendPoint(s,(j+1)/14),5,j/14,(j+1)/14)
   for(const n of this.nodes)n.signal=n.links.length>=3&&!n.links.some(e=>e.kind===1||e.kind===2)
   const m=this.nodes.length
   for(let i=0;i<m;i++){this.costs[i]=new Array(m).fill(Infinity);this.next[i]=new Array(m).fill(-1);this.costs[i][i]=0}
@@ -143,13 +160,21 @@ export class RoadNetwork {
   }
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}
- nearest(p:P,local=false){
+ nearest(p:P&{y?:number},local=false){
   let d=Infinity,t=0,e=this.edges[0]
   const arr=local?this.near(p):this.edges
+  // Two disconnected ribbons overlap on the chart. Only reject the other
+  // level when height is known; a map pin still selects the nearest line.
+  const level=overlap(p.x,p.z)?p.y:undefined
   for(const a of arr){
    const u=project(p,a.a,a.b),x=lerp(a.a.x,a.b.x,u),z=lerp(a.a.z,a.b.z,u)
    const dd=(p.x-x)**2+(p.z-z)**2
-   if(dd<d){d=dd;t=u;e=a}
+   if(dd<d){
+    if(level!==undefined&&level<24&&dd<40**2&&(
+      a.kind===2&&level<9.7&&abs(p.x-610)<14.1||
+      a.kind===4&&level>=9.7&&p.z>979&&p.z<1061))continue
+    d=dd;t=u;e=a
+   }
   }
   return {e,t,p:mix(e.a,e.b,t),d:Math.sqrt(d),y:height(e,t)}
  }
@@ -296,6 +321,10 @@ export class World{
   serviceVolumes(this.fixture.bind(this))
   gelamVolumes(this.fixture.bind(this))
   spiralVolumes(this.fixture.bind(this))
+  ropeVolumes(this.fixture.bind(this))
+  anchored(this.fixture.bind(this))
+  resortVolumes(this.fixture.bind(this))
+  for(const p of mailboxes)this.fixture(p.x,p.z,1.01,1.01,p.y+2.168)
   studioVolumes(this.fixture.bind(this))
   roofVolumes(this.fixture.bind(this))
   shipVolumes(this.fixture.bind(this))
@@ -312,8 +341,9 @@ export class World{
   if(nearBoutique(p))return .183
   if(abs(p.x+499)<10&&abs(p.z+10)<39.5)return .223
   if(p.x> -164.8&&p.x< -148&&(abs(p.z)<75||abs(p.z-160)<56))return .173
-  const a=this.road.nearest(p,true)
+  const a=this.road.nearest(y!==undefined&&overlap(p.x,p.z)?{x:p.x,z:p.z,y}:p,true)
   if(a.d<ROAD+1&&a.e.kind)return a.y
+  if(p.z>=1206&&a.d>ROAD&&onStar(p.x,p.z))return pathSurface(p)?starLand(p.x,p.z)+.054:porchHeight(p,starLand(p.x,p.z))
   return a.d>ROAD&&!water(p.x,p.z)?.14:0
  }
 }

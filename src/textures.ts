@@ -3,12 +3,14 @@ import {RNG,lerp,clamp} from './math'
 import posters from '../assets/posters.webp'
 import cloudSky from '../assets/sky.webp'
 import interiors from '../assets/interiors.webp'
+import arcades from '../assets/arcades.webp'
 import galleria from '../assets/galleria.webp'
 import paving from '../assets/paving.webp'
 import diwali from '../assets/diwali.webp'
 import porcelain from '../assets/porcelain.webp'
 import fanlights from '../assets/fanlights.webp'
 import murals from '../assets/murals.webp'
+import {kitchens} from './tasting'
 import food from '../assets/food.webp'
 import {businesses} from './retail'
 
@@ -95,7 +97,17 @@ export function loadInteriors(){
  const t=new T.TextureLoader().load(interiors);t.anisotropy=8;return t
 }
 export function loadGalleria(){
- const t=new T.TextureLoader().load(galleria);t.anisotropy=8;return t
+ // Keep both sets in the same sampler on minimum-spec WebGL2.
+ const c=document.createElement('canvas')
+ c.width=1254;c.height=2508
+ const t=new T.CanvasTexture(c);t.anisotropy=8
+ const g=c.getContext('2d')!
+ for(const [i,src] of [galleria,arcades].entries()){
+  const img=new Image()
+  img.onload=()=>{g.drawImage(img,0,i*1254,1254,1254);t.needsUpdate=true}
+  img.src=src
+ }
+ return t
 }
 export function loadPaving(){
  const t=new T.TextureLoader().load(paving);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t
@@ -118,5 +130,24 @@ export function loadMurals(){
 }
 export function loadFood(){
  document.documentElement.style.setProperty('--dishes','url("'+food+'")')
- const t=new T.TextureLoader().load(food);t.anisotropy=4;return t
+ const c=document.createElement('canvas')
+ c.width=1536;c.height=1408
+ const g=c.getContext('2d')!
+ const t=new T.CanvasTexture(c);t.anisotropy=4
+ const img=new Image()
+ img.onload=()=>{g.drawImage(img,0,0,1536,1024);t.needsUpdate=true}
+ img.src=food
+ g.textAlign='center';g.textBaseline='middle'
+ for(const {meal,i} of kitchens){
+  const x=i%3*512,y=1024+Math.floor(i/3)*128
+  g.fillStyle='#ffdda2';g.fillRect(x,y,512,128)
+  const tint=['#983625','#633154','#623122','#11476a','#106e64','#93332c','#2b582d','#7f441e'][i]
+  g.fillStyle=tint;g.fillRect(x+6,y+6,500,116)
+  g.fillStyle='#ffd190';g.fillRect(x+389,y+12,109,104)
+  g.font='800 64px "Microsoft YaHei",sans-serif';g.fillStyle='#fff0ca';g.fillText(meal.name,x+197,y+48,349)
+  g.font='bold 26px "Space",Arial';g.fillStyle='#ffe3a0';g.fillText(meal.english,x+197,y+99,349)
+  g.fillStyle=tint;g.font='900 24px Arial';g.fillText('S$',x+444,y+36)
+  g.font='bold 69px "Barlow Condensed",Arial';g.fillText(String(meal.price),x+444,y+79,84)
+ }
+ return t
 }

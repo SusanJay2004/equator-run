@@ -5,7 +5,7 @@ import {Traffic,TrafficCar} from '../src/traffic'
 import {abs,cos,dist2,sin} from '../src/math'
 import {Driver} from '../src/vehicles'
 import {crossing,crossMask,walkSlots} from '../src/promenade'
-import {pathFor,place,updatePose} from '../src/junction'
+import {coachGap,pathFor,place,updatePose} from '../src/junction'
 import {spawn} from '../src/world'
 import {Game} from '../src/game'
 import {BusFleet} from '../src/bus'
@@ -27,7 +27,8 @@ test('Five minutes of traffic. Both lanes feed the grid without crossing through
  const buses=new BusFleet(w)
  const progress=t.vehicles.map(()=>0)
  let crossings=0,stops=0,wait=0
- assert.equal(t.vehicles.length,284)
+ assert.equal(t.vehicles.filter(a=>a.z<1206).length,284)
+ assert.equal(t.vehicles.filter(a=>a.z>=1206).length,32)
  for(let i=1;i<=300/dt;i++){
   const time=i*dt
   buses.update(dt,time,p,null,t)
@@ -71,6 +72,18 @@ test('Five minutes of traffic. Both lanes feed the grid without crossing through
  assert.ok(wait<48)
  assert.ok(Math.min(...progress)>1440)
 })
+test('A coach that starts after a cross car has already entered the junction gets its full length protected',()=>{
+ const car={x:397.6,z:-455.7,yaw:0,speed:8.4}
+ const bus={x:383.1,z:-472.4,yaw:Math.PI/2,vx:5.7,vz:0}
+ assert.equal(coachGap(car,{...bus,vx:0}),Infinity)
+ assert.ok(coachGap(car,bus)<13)
+ assert.equal(coachGap({...car,z:-469.2},{...bus,x:393.2,vx:0}),0)
+ assert.equal(coachGap({...car,z:-469.2},{...bus,x:401.5,vx:0}),0)
+ assert.equal(coachGap(car,{...bus,x:400.3,yaw:0,vx:0}),Infinity)
+ assert.equal(coachGap(car,{...bus,x:397.6,z:-440,yaw:0,vx:0}),Infinity)
+ assert.equal(coachGap(car,{...bus,x:388.5,vx:-8}),Infinity)
+})
+
 test('Dispatch comes in from side streets, outside instant detection range',()=>{
  const p=new Driver(spawn(w)),t=new Traffic(w)
  for(const q of [spawn(w),{x:-520,z:-162,y:0,yaw:0},{x:432,z:465,y:0,yaw:1.571}]){

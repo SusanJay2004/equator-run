@@ -1,5 +1,16 @@
 import {Display,Lighting} from './render'
 import {HomeView,closeToBlock} from './homeView'
+import {strandParks} from './strandParks'
+import {coastalVillage} from './coastalVillage'
+import {RainBell} from './rainBell'
+import {EastBeacon} from './eastBeacon'
+import {hotels} from './resort'
+import {Fountain} from './fountain'
+import {shellVillage} from './starMarket'
+import {shorefront} from './shorefront'
+import {IslandGrove} from './isleGrove'
+import {PostRoute,postal} from './postRoute'
+import {Skyline} from './skycab'
 import {coachCam,clubArrival} from './labView'
 import {SpiralView,nearPark} from './parking'
 import {Sight} from './sight'
@@ -23,6 +34,7 @@ import {ShowLights} from './performance'
 import {Transit} from './transit'
 import {LotusGallery} from './gallery'
 import {Dockside} from './dockside'
+import {Canopy} from './canopy'
 import {Aerial} from './aerial'
 import {Greenery} from './greenery'
 import {BlockLoader} from './blockLoader'
@@ -42,6 +54,11 @@ import {TeaView} from './teaView'
 import {ChaseMarkers} from './chaseMarkers'
 
 export class City{
+ postRoute:PostRoute
+ lighthouse:EastBeacon
+ fountain:Fountain
+ islandGrove:IslandGrove
+ skyline:Skyline
  parking?:SpiralView
  home?:HomeView
  park?:Playground
@@ -61,6 +78,7 @@ export class City{
  transit:Transit
  gallery:LotusGallery
  dockside:Dockside
+ canopy:Canopy
  aerial:Aerial
  private exhibition?:StuntStage
  private jetstream:JetStream
@@ -75,6 +93,7 @@ export class City{
  private beacons?:ChaseMarkers
  private letters?:LightLetters
  effects:Effects
+ bell:RainBell
  private vegetation:Greenery
  blocks={workers:0,built:0}
  static async create(canvas:HTMLCanvasElement,world:World,progress:(percent:number,label:string)=>void){
@@ -118,6 +137,17 @@ export class City{
  private constructor(display:Display,scenery:Scenery,gallery:LotusGallery,vegetation:Greenery,public world:World){
   this.display=display
   this.scenery=scenery
+  this.islandGrove=new IslandGrove(scenery,vegetation)
+  this.skyline=new Skyline(display)
+  shorefront(scenery)
+  hotels(scenery)
+  coastalVillage(scenery)
+  strandParks(scenery,vegetation)
+  this.bell=new RainBell(display)
+  this.lighthouse=new EastBeacon(scenery)
+  shellVillage(scenery)
+  this.fountain=new Fountain(scenery)
+  postal(scenery);this.postRoute=new PostRoute(display)
   this.cam=new ChaseCam(this.display,world)
   this.vegetation=vegetation
   this.gallery=gallery
@@ -133,6 +163,7 @@ export class City{
   this.flights=new FlightTraffic(this.display)
   this.lights=new ShowLights(this.display)
   this.transit=new Transit(this.display)
+  this.canopy=new Canopy(this.display)
   this.aerial=new Aerial(this.display)
   this.jetstream=new JetStream(this.display)
   this.railway=new Railway(this.display)
@@ -142,9 +173,9 @@ export class City{
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game,manualLens=false){
   const run=g?.quarter
-  const head=!photo&&!g?.home&&!g?.dragon&&!g?.chess&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
+  const head=!photo&&!g?.soar&&!g?.cable&&!g?.home&&!g?.dragon&&!g?.chess&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
    !p.rail?.aboard&&!g?.tide?.locksCamera&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball
-  let hide=run?run.view===2&&!run.completed:photo?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
+  let hide=run?run.view===2&&!run.completed:photo||g?.soar?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
   if(g&&g.clubIntro>0&&!photo){clubArrival(this.display,g);hide=false}
   if(g?.lab&&!g.lab.race&&!photo&&this.cam.view!==2&&!this.cam.reverse&&this.cam.lookTime<=0){
    coachCam(this.display,g,this.cam.view===1)
@@ -178,6 +209,9 @@ export class City{
    this.parking??=new SpiralView(this.display)
    this.parking.draw(g,light.time,dt,photo)
   }else if(this.parking)this.parking.root.visible=false
+  if(g?.cable&&!photo)this.skyline.camera(g.cable,dt,this.cam)
+  this.postRoute.update(g,photo)
+  this.skyline.draw(g?.cable?.clock??g?.ropeTime??light.time,g?.cable)
   this.transit.update(g,this.cam,photo)
   if(g?.relay){
    this.relay??=new RelayView(this.display)
@@ -185,6 +219,7 @@ export class City{
   }else if(this.relay)this.relay.group.visible=false
   this.railway.update(g?.railTime??light.time,p.rail,this.cam,photo,g?.relay)
   this.aerial.update(g,this.cam,dt,photo)
+  this.canopy.update(g,light.time,dt,this.cam,photo)
   const clock=g?.bay?.t??bayClock(p,light.hour,light.time)
   if(clock>=0){
    this.letters??=new LightLetters(this.display)
@@ -199,6 +234,10 @@ export class City{
   this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse&&!p.bus&&!p.bike
   this.display.helmet=hide&&p.bike&&!this.cam.reverse
   this.display.radio=g?.prefs.radio??1
+  this.fountain.draw(light.time)
+  this.bell.update(g,light.time,this.display)
+  this.lighthouse.draw(light.time,light.hour,light.rain)
+  this.islandGrove.refresh(this.display.camera.position)
   this.scenery.update(this.display.camera.position)
   if(g?.roofs){
    this.roofs??=new RooftopView(this.display)
@@ -216,7 +255,7 @@ export class City{
    this.beacons.update(g,photo)
   }else if(this.beacons)this.beacons.root.visible=false
   this.actors.kit=g?.profile.kit||0
-  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.wild||!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
+  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.wild||!!g?.soar||!!g?.cable||!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
   this.cabs.cabin(g,this.actors.body,photo)
   this.people.update(p,t.people,light.time,g?.basketball,light.rain,g,head?this.cam.yaw:undefined)
   this.reserve.update(light.time,g)

@@ -3,6 +3,7 @@ import {Batch,S,V,Ink,add,between,signUV,color} from './geometry'
 import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,sin,smooth,TAU} from './math'
 import {BAY,Edge,Node,X,Z,World,bayShoulder,docks,garages,height,helipads,island,ramps,roadPose,stations,trapSites,water,wheel} from './world'
 import {Display,GROUND,SMALL,DETAIL,FINE,REFLECT,SHADE,SUN_ONLY} from './render'
+import {starCoast} from './littoral'
 import {murals} from './postcards'
 import {plate,streetIndex} from './streets'
 import {wordmarkUV} from './wayfinding'
@@ -27,15 +28,15 @@ export class Scenery{
  benches:Seat[]=[]
  // Project the spill from many static lamps into one low-cost ground map.
  // One texel covers 2.25 m. Night, wetness and height are applied in GLSL.
- private pixels=new Uint8Array(1024*1024*4)
+ private pixels=new Uint8Array(1024*1536*4)
  constructor(public display:Display){
-  const t=new T.DataTexture(this.pixels,1024,1024,T.RGBAFormat)
+  const t=new T.DataTexture(this.pixels,1024,1536,T.RGBAFormat)
   t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true
   display.uniforms.uStreet={value:t}
  }
  glow(p:P,r:number,ink:Ink,strength:number){
   const x=511.5+p.x/2.25,z=511.5+p.z/2.25,s=r/2.25,c=color(ink)
-  for(let j=max(0,floor(z-s));j<=min(1023,z+s);j++)
+  for(let j=max(0,floor(z-s));j<=min(1535,z+s);j++)
    for(let i=max(0,floor(x-s));i<=min(1023,x+s);i++){
     const f=max(0,1-((x-i)**2+(z-j)**2)/(s*s))
     if(!f)continue
@@ -46,7 +47,7 @@ export class Scenery{
  // Alpha stores contact shade independently of the coloured light spill.
  shade(p:P,w:number,d:number,opacity:number){
   const rx=w/4.5,rz=d/4.5,x=p.x/2.25+511.5,z=p.z/2.25+511.5
-  for(let i=max(0,floor(x-rx));i<=min(1023,x+rx);i++)for(let j=max(0,floor(z-rz));j<=min(1023,z+rz);j++){
+  for(let i=max(0,floor(x-rx));i<=min(1023,x+rx);i++)for(let j=max(0,floor(z-rz));j<=min(1535,z+rz);j++){
    const v=clamp(1-((i-x)/rx)**2-((j-z)/rz)**2)
    const k=(j*1024+i)*4+3
    this.pixels[k]=max(this.pixels[k],floor(opacity*v*255))
@@ -103,7 +104,7 @@ export class Scenery{
 }
 export function buildRoads(world:World,sc:Scenery){
  const ground=new Batch(),coast=new Batch()
- ground.tile(0,-1.73,0,6600,6600,0x175074,S.sea)
+ starCoast(ground,sc)
  const slab=(x:number,z:number,w:number,d:number)=>{
   ground.tile(x+w/2,-.038,z+d/2,w,d,0x9da5a4,S.concrete)
   coast.box(x+w/2,-1.66,z+d/2,w,3.17,d,0x7b7971,S.wall,0,false)
@@ -154,6 +155,7 @@ export function buildRoads(world:World,sc:Scenery){
  let accum=0
  for(const e of net.edges){
   const {surface,props,lines,small}=sector(mix(e.a,e.b,.5)),len=e.length,express=e.kind===2,bay=e.kind===1
+  if(e.kind===5)continue
   const dir=e.yaw
   const interval=e.kind===0?len:e.kind===1?5:e.kind===2?10:6
   const n=Math.ceil(len/interval)
@@ -173,7 +175,7 @@ export function buildRoads(world:World,sc:Scenery){
    if(left>=right)continue
    if(e.kind){
     props.beam(point(left,0,-.64),point(right,0,-.64),20.38,0x6d7382,S.wall,1.14)
-    if((bay&&j%8===4)||(express&&j===1&&e.from%.034<.015)||e.kind===3&&j%9===4){
+    if((bay&&j%8===4)||(express&&j===1&&e.from%.034<.015)||e.kind===3&&j%9===4||e.kind===4&&j%9===5){
      const q=point(t,0),h=q[1]+3.3
      props.box(q[0],q[1]-h/2-.82,q[2],3.36,h,4,0x8c97a4,0,dir)
      props.box(q[0],q[1]-1.94,q[2],16,1.62,4.1,0x94a2ae,0,dir)
@@ -212,6 +214,7 @@ export function buildRoads(world:World,sc:Scenery){
      const target=abs(e.a.z-wall.z)<len*.5?wall.z+13:wall.z-13
      p=point((target-e.a.z)/(e.b.z-e.a.z),s*11.5)
     }
+    if(e.kind===4&&p[2]>981&&p[2]<1028)continue
     if(!e.kind&&atPlatform(at(p[0],p[2]),.95))continue
     if(!e.kind&&garages.some(q=>abs(q.x-p[0])<6.83&&abs(q.z-p[2])<5))continue
     lamp(small,p,dir,s,e.kind?1:0)
@@ -242,13 +245,13 @@ export function buildRoads(world:World,sc:Scenery){
    props.beam(b,add(b,[0,41,0]),1.2,0xdedada,0,1.74)
    for(let k=-4;k<=4;k++)if(k)props.beam(add(b,[0,40-abs(k),0]),point(.5+k*10/len,9,.9),.107,0xfba665,S.strip)
   }
-  if(e.kind===0&&len>155&&Math.abs(e.a.x+e.b.z+63)%5<1.8){
+  if(e.a.z<1206&&e.kind===0&&len>155&&Math.abs(e.a.x+e.b.z+63)%5<1.8){
    const p=point(.53,0)
    small.place(...p,dir,()=>gantry(small,[48+abs(floor(e.a.x/10))%8,48+abs(floor(e.b.z/13))%8]))
   }
  }
  for(const n of net.nodes){
-  if(n.links.length===2&&n.links.every(e=>e.kind===2))continue
+  if(n.links.length===2&&n.links.every(e=>e.kind===2||e.kind===5))continue
   const {surface,small,lines}=sector(n)
   surface.tile(n.x,.017,n.z,20.12,20.12,0x434853,S.road)
   if(!n.signal)continue

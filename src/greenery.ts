@@ -17,12 +17,17 @@ varying vec3 color;
 varying vec3 loc;
 void main(){
  vec3 p=position;
+ vec3 axis=normal;
+ #ifdef USE_INSTANCING
+ p=(instanceMatrix*vec4(p,1.)).xyz;
+ axis=normalize(mat3(instanceMatrix)*axis);
+ #endif
  float k=surface<.5?.31:1.;
  float w=sin(uTime*1.78+p.x*.175+p.z*.19)+.31*sin(uTime*4.3+p.z*.69);
  p.xz+=vec2(.108,.062)*k*w*(.53+uRain*2.5);
  tc=uv;loc=p;
  float shade=.67+.33*k;
- float dayLight=.84+.18*abs(dot(normal,uSun));
+ float dayLight=.84+.18*abs(dot(axis,uSun));
  color=tint*mix(vec3(.31,.365,.478),vec3(dayLight),uDay)*shade;
  color+=vec3(.17,.116,.078)*uDusk;
  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -37,10 +42,11 @@ varying vec3 loc;
 void main(){
  vec4 leaf=texture2D(plants,tc);
  float d=distance(cameraPosition,loc);
- if(d<1.05)discard;
- if(d<2.71&&fract(dot(gl_FragCoord.xy,vec2(.7548777,.5698403)))>smoothstep(1.05,2.71,d))discard;
+ float near=tc.y<.5?2.32:1.05;
+ if(d<near)discard;
+ if(d<near+1.66&&fract(dot(gl_FragCoord.xy,vec2(.7548777,.5698403)))>smoothstep(near,near+1.66,d))discard;
  if(leaf.a<.419-.17*smoothstep(41.,148.,d))discard;
- vec3 street=texture2D(uStreet,.5+loc.xz/2304.).rgb;
+ vec3 street=texture2D(uStreet,(loc.xz+1152.)/vec2(2304.,3456.)).rgb;
  vec3 c=leaf.rgb*(color+uFlash*.66+street*(1.-uDay)*.75);
  float fog=1.-exp(-max(0.,d-23.)*(.00091+uRain*.00155)*uFog);
  gl_FragColor=vec4(mix(c,uHorizon*.9,fog*.93),1.);

@@ -4,6 +4,7 @@ import {bikeModel,cars,modelsForSale,paint} from './vehicles'
 import {readPictures} from './postcards'
 import {foodRecords} from './food'
 import {courtStats} from './hoops'
+import {skyRecords,type SkyRecord} from './soaring'
 import {glideRecord} from './glide'
 import {owned} from './wardrobe'
 import {readBook,type SpiralBook} from './driveLab'
@@ -30,6 +31,9 @@ export interface Profile{
  tideBest:number[]
  fieldbook:Journal
  chaseBest:number[]
+ skies:SkyRecord[]
+ passport:number
+ flavors:number
  spiral:SpiralBook
  flat:Address
  slide:import('./playground').SlideScore
@@ -45,7 +49,7 @@ export const defaultOptions=():Preferences=>({quality:3,volume:.62,radio:1,songs
 export function cleanProfile():Profile{
  return {version:1,money:1600,chapter:0,stage:0,ending:-1,time:0,hour:18.42,story:true,model:0,
   unlocked:[0],kit:0,closet:owned(null),colors:cars.map(c=>c.color),tune:cars.map(()=>0),found:[],awards:[],pictures:readPictures(null),
-  finishes:cars.map(()=>0),reels:['','',''],inbox:[],callsign:'林岚',fieldbook:readJournal(),chess:readChess(),slide:readSlide(),flat:restoreHome(),spiral:readBook(),chaseBest:[0,0,0,0,0],
+  finishes:cars.map(()=>0),reels:['','',''],inbox:[],callsign:'林岚',fieldbook:readJournal(),chess:readChess(),slide:readSlide(),flat:restoreHome(),spiral:readBook(),passport:0,flavors:0,skies:skyRecords(),chaseBest:[0,0,0,0,0],
   stripTimes:Array(30).fill(0),stripGold:[],cabs:Array(12).fill(0),roofCards:[],roofBest:[0,0,0],sleeves:[],tideBest:[0,0,0,0],
   servings:foodRecords(),tasted:foodRecords(),vaults:0,quiet:0,yardBest:0,baskets:courtStats(),
   seaBest:0,seaWins:0,rescueBest:0,rescues:0,
@@ -58,6 +62,9 @@ export function readProfile(data:string):Profile{
  if(!obj||obj.version!==1||typeof obj.chapter!=='number'||!Array.isArray(obj.unlocked))throw Error('存档格式不正确')
  const p=cleanProfile()
  p.spiral=readBook(obj.spiral)
+ p.skies=skyRecords(obj.skies)
+ p.passport=Math.floor(number(obj.passport,0,511))
+ p.flavors=Math.floor(number(obj.flavors,0,255))
  p.closet=owned(obj.closet);p.kit=p.closet.includes(obj.kit)?obj.kit:0
  for(const k of ['money','time','top','distance','jump','passes','escapes','taxi','orders','drift'] as const)p[k]=number(obj[k],p[k])
  p.hour=mod(number(obj.hour,18.42),24)

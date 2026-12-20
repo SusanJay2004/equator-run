@@ -4,6 +4,7 @@ import {booths} from './quay'
 
 // Printed decals are drawn only once. Keep the carrier names and freight numbers
 // original. Every part occupies one four-to-one tile with a two-pixel safety inset.
+import {mailboxes} from './isle'
 const rows=32,legacy=2048/2304
 // A slim companion strip holds the neighbourhood notices. Keep every
 // existing tile at its native resolution, including the split block numbers.
@@ -236,6 +237,53 @@ export function marks(){
   box('#e9b455',17,66,222,2)
   label('19 ↑    SOUTH WINDOW',128,88,19,224,'#ffd26d')
   label('ROOF   GARDEN     •    105',128,109,12,215,'#b6d9b3')
+ })
+ small(6,()=>{
+  box('#164758')
+  label('云 带 缆 车',128,24,29,208,'#ffefbb')
+  box('#6ffff2',19,43,219,2)
+  for(let j=0;j<3;j++){
+   box(j===2?'#fc9632':'#50eaba',24,51+j*24,11,12)
+   label(['HARBOUR   01','RAIN BELL    02','BEACH         03'][j],135,59+j*24,19,191,'#fff1ce')
+  }
+ })
+ for(const [i,place] of mailboxes.entries())small(7+i,()=>{
+  box('#ead898')
+  box('#fef4d0',6,5,244,118)
+  box('#144040',10,6,238,22)
+  label('STAR  SAND  •  0'+(i+1),129,17,16,217,'#ffebb7','Space')
+  label(place.name,128,60,39,225,'#a02619','KaiTi')
+  box('#c59261',20,87,217,2.81)
+  label('岛  屿  邮  戳',128,108,21,210,'#105653','Microsoft YaHei')
+ })
+ const boardShop=[
+  ['海角鞋庄','KASUT  CAPE','#82332b','#fff1c7'],
+  ['金鱼写真馆','GOLDFISH  PHOTO','#145460','#c7ebd6'],
+  ['四时糖水','FOUR  SEASONS   1978','#345826','#ffecb4'],
+  ['南纺蜡染','SOUTH   BATIK','#783347','#f5c097'],
+  ['浪花小酌','OMBAK   BAR','#21435b','#f5cc80'],
+  ['好日杂货','SUNNY   MART','#a24822','#f7d2aa'],
+  ['白兰茶室','KOPI   MELUR','#6c3320','#fce3b4'],
+  ['东海小厨','TANJUNG   KITCHEN','#b13824','#ffd183'],
+  ['贝壳书店','SHELL   BOOKS','#174f49','#f6dd9a'],
+  ['余香面包','HARUM   BAKERY','#735223','#fff0cd'],
+  ['蕉叶饭','BANANA   LEAF','#284d1d','#ffdd69'],
+  ['新月甜筒','MOON   ICES','#723450','#ffd4df'],
+  ['海星街市','STARFISH   MARKET','#074644','#f9dba2'],
+  ['游泳区','SWIM   ZONE','#a62c21','#ffda7d'],
+  ['白色浮标','DEEP   WATER','#114360','#d8efec'],
+  ['雨铃观景台','RAIN   BELL   VIEW','#226348','#fbd491']
+ ]
+ for(const [i,[cn,en,tint,trim]] of boardShop.entries())small(i+16,()=>{
+  box(trim)
+  box(tint,4,4,248,120)
+  const h=i%3===0
+  box(trim,11,h?46:77,234,2)
+  label(cn,128,h?86:43,51,219,trim,i%2?'KaiTi':'Microsoft YaHei')
+  label(en,128,h?25:103,i>11?23:25,220,'#fff1d8',i%3?'Space':'Times New Roman')
+  for(const x of [10,246])for(const y of [10,118]){
+   g.fillStyle=trim;g.beginPath();g.arc(x,y,3,0,6.283);g.fill()
+  }
  })
  const m=new T.CanvasTexture(c);m.anisotropy=4
  return m

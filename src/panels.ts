@@ -1,3 +1,4 @@
+import {travelGuide,travelPoster} from './isleUI'
 import {clubMenu,clubPoster,finishMenu} from './clubUI'
 import {icon,Icon,key,logo} from './icons'
 import {el,html,show,cash,portrait} from './hud'
@@ -49,6 +50,7 @@ function range(id:string,name:string,value:number){
  return '<label class="setting"><span>'+name+'</span><input type="range" data-setting="'+id+'" value="'+round(value*100)+'" min="0" max="100"></label>'
 }
 export const howTo:[string,string[][]][]=[
+ ['星沙岛',[['Tab','进入星沙，打开旅行手册'],['E','靠近车站搭缆车 · 在红邮筒盖章'],['V','缆车车外、靠窗与远景'],['W','乘缆车时长按快放'],['E / R','缆车上直达下一站 / 返回上车站'],['WASD','从沙滩走进海里，游到浮标再回来']]],
  ['南湾环楼',[['Tab','进入「环楼」，选计时赛、泊车课或天台车聚'],['E','打开活动表 · 电梯 · 摊位 · 换舞步'],['W S','前进或倒车。坡道按住 W，辅助转向带你上下楼'],['A D','手动转向'],['Space','刹停，整车在框内保持 0.83 秒'],['E','训练中切换辅助并重新发车'],['V','泊车跟随、上方视角和驾驶席'],['R','再练一次 · 漫游时回本层主通道']]],
  ['潮汐行动',[['Tab','进入「邮轮」页，选「潮汐行动」'],['1 / 2','选择潜入和撤离路线'],['E','互动 / 跳过过场 / 复位后继续'],['T / U','甲板图 / 自动领航'],['方向键','踩舞步，踩中八步延长护盾'],['X','蹲下穿过红外线，E 校准声纹'],['J / Q','长按连射 / 切换目标'],['K','预警变红时反弹或释放诱饵'],['F','发动快艇 / 直升机'],['U','副驾驶接管转向，按 W 前进'],['R','回到检查点，计时加 4 秒'],['N','通关后可收听 TIDE 100.1']]],
  ['行动 · 手柄',[['方向键','选择路线、踩舞步'],['A','确认选择、跳跃或升高'],['X / B','互动、校音 / 登乘'],['右摇杆','环视，按下切换潜行或下降'],['RT','按住射击 / 油门'],['RB','步行领航 / 反弹 / 诱饵'],['十字键上','战斗中切换目标 / 驾驶中接管转向'],['十字键下','回到检查点'],['LB / Y','切换视角 / 奔跑或加速']]],
@@ -110,6 +112,7 @@ export class Panels{
  wild=-1
  chase=-1
  studio=false
+ island=-1
  spiral=false
  dragon=false
  chess=-1
@@ -125,6 +128,7 @@ export class Panels{
   if(this.liner)options.unshift(['liner','登上潮汐号','TIDELINE','compass'])
   if(this.tide)options.unshift(['tide','潮汐行动','UNDERTOW','play'])
   if(this.wild>=0)options.unshift(['wild','岛上邻居','WILD AT 1°N','camera'])
+  if(this.island>=0)options.unshift(['island',this.island===12?'灯塔 · 双桅回旋':this.island===11?'酒店 · 追逐季风':this.island===10?'季风 · 彩翼滑翔':this.island===0?'登上云带缆车':this.island===4?'月贝滩游泳':'星沙岛 · 跨海自驾','STAR SAND','compass'])
   if(this.spiral)options.unshift(['spiral','南湾环楼 · 螺旋夜会','SPIRAL','car'])
   if(this.studio)options.unshift(['studio','回家 · 南窗工作室','BLK 105','star'])
   if(this.dragon)options.unshift(['dragon','海龙滑梯','RAINBOW','star'])
@@ -162,7 +166,7 @@ export class Panels{
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
   const filters=[['all','全部'],['race','计时赛'],['cab','来客'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场'],['spar','擂台'],['bay','演出'],['shop','洋服']]
-  filters.splice(3,0,['wild','动物'],['chess','棋桌'],['dragon','滑梯'],['home','回家'],['spiral','环楼'],['liner','邮轮'],['gelam','老街'],['roofs','屋脊'])
+  filters.splice(3,0,['wild','动物'],['chess','棋桌'],['dragon','滑梯'],['home','回家'],['star','星沙'],['spiral','环楼'],['liner','邮轮'],['gelam','老街'],['roofs','屋脊'])
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
@@ -174,6 +178,7 @@ export class Panels{
     (a?.kind==='hoops'?button('hoop-'+a.id,'参加投篮挑战','trophy','secondary',g.inRun):'')+
     (a?.kind==='bus'?'<p>36 路环线　·　12 个站<br>上层前排观景，E 按铃下车。</p>'+button('board-'+a.id,'在此站上车','play','primary',g.inRun):'')+
     (a?.kind==='lift'?'<p>'+(a.id?'步行探索七棵超级树':'在 181 米的高空游泳')+'，按 R 下楼。</p>'+button('lift-'+a.id,'直达观景台','play','primary',g.inRun):'')+
+    (a?.kind==='star'?button('islego-'+a.id,a.id===3?'自驾上桥':'前往这里','compass','primary',g.inRun||g.online)+button('guidebook','打开旅行手册','book','secondary',g.inRun||g.online):'')+
     (a?.kind==='spiral'?button('club-visit','驾车到东门','car','primary',g.inRun||g.online):'')+
     (a?.kind==='home'?button('job-home','南窗工作室 · 搭电梯回家','star','primary',g.online):'')+
     (a?.kind==='dragon'?button('job-dragon','登上海龙滑梯','star','primary',g.online):'')+
@@ -219,8 +224,8 @@ export class Panels{
   const g=this.g,a=g.profile
   const c=g.chapter,job=g.job
   const dial=(id:string)=>'<div class="dial" id="dial'+id+'"></div>'
-  const channels=['主线','竞速','委托','来客','滑翔','观光','街球','夜市','屋脊','邮轮','动物','追缉','邻里','环楼']
-  return '<nav id="dispatchBar">'+[0,1,13,2,12,11,10,9,8,3,4,5,6,7].map(i=>button('dispatch-'+i,channels[i],undefined,'jumpJob')).join('')+'</nav>'+
+  const channels=['主线','竞速','委托','来客','滑翔','观光','街球','夜市','屋脊','邮轮','动物','追缉','邻里','环楼','星沙']
+  return '<nav id="dispatchBar">'+[0,14,1,13,2,12,11,10,9,8,3,4,5,6,7].map(i=>button('dispatch-'+i,channels[i],undefined,'jumpJob')).join('')+'</nav>'+
    '<div class="jobsLeft">'+dial('0')+section('任务电台','DISPATCH')+
    '<article class="storyCard"><div class="storyHead"><div class="portrait" style="background-position:'+portrait(c?.stages[a.stage]?.voice[0]??2)+'"></div><div><small>'+(c?'CHAPTER '+pad(g.storyIndex)+'　/　08':'EPILOGUE')+'</small><h3>'+(c?.name||finales[a.ending]?.name||'日出之后')+'</h3></div></div>'+
    '<p>'+(c?.summary||'故事已完结。重玩会从第一章开始，并保留车库、收集品和个人纪录。')+'</p>'+
@@ -234,6 +239,7 @@ export class Panels{
    '<div class="reelBar">'+g.courses.map((c,i)=>button('reel-'+i,(a.reels[i]?'最佳回放':'追光战书')+'　0'+(i+1),'play','secondary',g.online)).join('')+'</div>'+
    (this.invite?button('reel-invite','查看 '+this.invite+' 的战书','flag','simple',g.online):'')+
    '<p class="fine">看回放、借同款车追影，或去片库粘贴同学的战书链接。完成比赛还能分享自己的战书。</p>'+
+   dial('14')+section('星沙岛','STAR SAND')+travelPoster(g)+
    dial('13')+section('南湾环楼','SOUTH SPIRAL')+clubPoster(g)+
    dial('2')+section('全城委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>{
     const best=v.id==='yard'?a.yardBest:v.id==='sea'?a.seaBest:v.id==='rescue'?a.rescueBest:0
@@ -405,6 +411,10 @@ export class Panels{
  }
  modal(panel:Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'){
   const g=this.g,a=g.profile,r=g.result
+  if(panel==='island'){
+   el('modal').innerHTML='<article class="dialog ssDialog">'+travelGuide(g)+'</article>'
+   return
+  }
   if(panel==='spiral'||panel==='result'&&r.job==='spiral'){
    el('modal').innerHTML='<article class="dialog spDialog">'+(panel==='spiral'?clubMenu(g):finishMenu(g))+'</article>'
    return
@@ -499,10 +509,11 @@ export class Panels{
   const fly=this.g.flight,deck=this.g.p.deck
   el('controls').classList.toggle('flight',!!fly)
   el('controls').classList.toggle('passenger',ride)
+  el('controls').classList.toggle('ccRider',!!this.g.cable)
   el('controls').classList.toggle('coach',bus)
   el('controls').classList.toggle('sport',sport)
   const bike=this.g.p.bike
-  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('walking',mode==='foot'&&!fly||bike)
+  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('walking',mode==='foot'&&!fly&&!this.g.soar||bike)
   document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('stealth',stealth||this.g.canWave||!!this.g.heat)
   const txt=(id:string,t:string)=>{const b=document.querySelector<HTMLElement>('[data-key="'+id+'"]');if(b)b.textContent=t}
   txt('KeyF',deck?'下楼':rescue?'悬停':mode==='heli'?'降落':mode==='boat'?'靠岸':mode==='car'?'下车':'上车')
@@ -512,6 +523,12 @@ export class Panels{
   txt('KeyW',fly?(fly.opened?'前进':'俯冲'):mode==='foot'||mode==='heli'?'前进':'油门');txt('KeyS',fly?(fly.opened?'减速':'抬头'):mode==='foot'||mode==='heli'?'后退':'制动')
   txt('KeyE',ride?(this.g.ride?.canExit?'下车':this.g.ride?.requested?'取消':'按铃'):bus?'开门':sport?'点投':mode==='heli'?'下降':'互动')
   txt('KeyV',ride?'换座':'视角')
+  const a=this.g.soar
+  if(a){
+   txt('KeyF','退出');txt('KeyE',a.finished?'记录':a.free?a.go?'环视':'出发':a.pilot?'手动':'领航')
+   txt('KeyW',a.go?'俯冲':'起飞');txt('KeyS','抬翼');txt('Space',a.go?'刹翼':'起飞')
+  }
+  if(this.g.cable){txt('KeyE','直达');txt('KeyW','快放');txt('KeyV','视角')}
   if(this.g.lab){txt('KeyE','辅助');if(!this.g.lab.race){txt('KeyS','倒车');txt('KeyW','前进')}}
   if(rail){
    txt('KeyF','换向');txt('KeyX','快进')

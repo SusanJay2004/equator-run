@@ -149,14 +149,14 @@ function platform(){
 }
 
 const samples=25
-class Slipstream{
+export class Slipstream{
  private trail=new T.BufferGeometry()
  private mesh:T.Mesh
  private points:T.Vector3[]=[]
  private positions=new Float32Array(samples*6)
  private timer=0
  private temp=new T.Vector3()
- constructor(private parent:T.Group,private side:number){
+ constructor(private parent:T.Group,private side:number,private tip:V=[.893,.057,-.318],private size=1){
   const idx=[],colors=[]
   for(let i=0;i<samples;i++){
    this.points.push(new T.Vector3())
@@ -170,8 +170,8 @@ class Slipstream{
   this.mesh=new T.Mesh(this.trail,m)
   this.mesh.layers.set(FX);this.mesh.frustumCulled=false;parent.add(this.mesh)
  }
- update(body:T.Group,dt:number,reset:boolean,time:number){
-  const tip=body.localToWorld(this.temp.set(this.side*.893,.057,-.318))
+ update(body:T.Object3D,dt:number,reset:boolean,time:number){
+  const tip=body.localToWorld(this.temp.set(this.side*this.tip[0],this.tip[1],this.tip[2]))
   this.timer+=dt
   if(reset)for(const a of this.points)a.copy(tip)
   if(this.timer>1/54){
@@ -181,7 +181,7 @@ class Slipstream{
   this.points[0].copy(tip)
   for(let i=0;i<samples;i++){
    const q=this.points[i],s=i*6
-   const radius=.021+i*.00139
+   const radius=(.021+i*.00139)*this.size
    const flutter=i*.00293*sin(i*.823+time*11)
    this.positions[s]=q.x-radius;this.positions[s+1]=q.y+flutter;this.positions[s+2]=q.z
    this.positions[s+3]=q.x+radius;this.positions[s+4]=q.y+flutter+radius;this.positions[s+5]=q.z

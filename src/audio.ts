@@ -1,4 +1,6 @@
 import {clamp,dist,floor,heading,hypot,lerp,max,min,P,RNG,sin,smooth} from './math'
+import {beachDepth} from './star'
+import {onSand} from './tracks'
 import {stage} from './spiral'
 import {airlinerAt,hall} from './airfield'
 import {beat,Concert,leadIn} from './concert'
@@ -55,6 +57,7 @@ export class Soundscape{
  private dispatch=-1
  private transmitAt=-9
  private arrestAt=0
+ private breakers!:GainNode;private surfPan!:StereoPannerNode;private rush!:GainNode
  private waterfall!:GainNode;private waterfallPan!:StereoPannerNode
  private turbine!:GainNode;private turbinePan!:StereoPannerNode
  private whine!:OscillatorNode
@@ -139,6 +142,13 @@ export class Soundscape{
    this.loopNoise(this.gain(this.rotors,.843),187,'lowpass',1.79)
    this.blades=this.osc(this.gain(this.rotors,.141),'triangle',114)
    this.blades.start()
+   this.surfPan=panner()
+   this.breakers=this.gain(this.surfPan)
+   this.rush=this.gain(this.surfPan)
+   this.loopNoise(this.breakers,296,'lowpass',1.61)
+   this.loopNoise(this.gain(this.breakers,.482),1260,'bandpass',.82)
+   this.loopNoise(this.gain(this.breakers,.873),87,'lowpass',1.59)
+   this.loopNoise(this.rush,3256,'bandpass',.489)
    this.waterfallPan=panner();this.turbinePan=panner()
    this.electricPan=panner();this.electric=this.gain(this.electricPan)
    this.railPan=panner();this.railGain=this.gain(this.railPan)
@@ -271,6 +281,16 @@ export class Soundscape{
    this.burst(t,.32,.23,4861);this.note(66,t+.15,.66,.31,'sine',undefined,39)
   }
   if(s==='stamp'){this.note(114,t,.2,.38,'sine',undefined,35);arp([67,74],.089,.156)}
+  if(s==='rainBell'){
+   // Bronze bells have several off-harmonic partials with different decays.
+   this.burst(t,.211,.198,336)
+   for(const [f,d,v] of [[146.82,6.7,.29],[294.21,5.41,.185],[349.56,4.97,.104],[446.96,3.85,.093],[581.1,2.36,.076],[845.96,1.904,.054],[1217,1.19,.038],[1716,.635,.032]]){
+    this.note(f,t,d,v,'sine',this.fx,undefined,.021)
+    this.note(f*1.003,t+.014,d*.872,v*.426,'sine',this.fx,undefined,.04)
+    this.note(f,t+.638,d*.591,v*.217,'sine',this.fx,undefined,.143)
+   }
+   return
+  }
   if(s==='bell'){
    this.note(1118,t,.97,.215,'sine');this.note(2207,t,.54,.061,'sine')
    this.note(874,t+.171,.62,.104,'sine')
@@ -810,6 +830,13 @@ export class Soundscape{
   param(this.traction.frequency,105+speed*24,t,.112)
   param(this.electric.gain,near*(.057+speed*.009),t,.14)
   this.railway(game,cameraYaw,t)
+  const shore=p.z>1570&&p.x> -551&&p.x<869?beachDepth(p):200
+  const surf=1-smooth(7,147,hypot(shore,p.y))
+  if(surf>0)pan(this.surfPan,{x:p.x+28*sin(t*.36),z:p.z-shore})
+  const crest=.5+.5*sin(t*.746+.084*p.x+1.59*sin(t*.253))
+  const foam=.5+.5*sin(.082*p.x+t*1.529-.656)
+  param(this.breakers.gain,surf*(.136+.231*crest+.08*foam),t,.204)
+  param(this.rush.gain,surf*(.018+.086*crest*foam),t,.171)
   if(radius<87)pan(this.waterfallPan,hall)
   param(this.waterfall.gain,(1-smooth(6,78,radius))*(.365+.024*sin(t*1.93))*(show?.25:1),t,.23)
   if(!paused&&!show&&radius<92&&t-this.lastChime>31){
@@ -825,12 +852,14 @@ export class Soundscape{
    param(this.whine.frequency,(360+836*jet.power)*doppler,t,.081)
    param(this.turbine.gain,(.23+.72*jet.power)/(1+(jd/105)**2),t,.16)
   }else param(this.turbine.gain,0,t,.22)
-  param(this.air.gain,v*(game.flight?.554:.216)+(p.mode==='boat'?.09:.017)+(game.roofs?.line&&!paused?.117:0),t)
-  param(this.tyres.gain,p.skid*.15,t)
+  param(this.air.gain,v*(game.soar?(game.soar.gust?.897:.617):game.flight?.554:.216)+(p.mode==='boat'?.09:.017)+(game.roofs?.line&&!paused?.117:0),t)
+  const sand=!p.deck&&p.y<1&&onSand(p)
+  param(this.tyres.gain,p.skid*(sand?.043:.15),t)
   this.pursuit(game,t,cameraYaw,paused)
   if(p.mode==='foot'&&!p.air&&p.speed>.5&&t>this.lastStep&&!paused){
    this.lastStep=t+.41/clamp(p.speed/4,.48,1.79)
    if(p.swim>.32)this.burst(t,.439,.171,1030)
+   else if(sand){this.burst(t,.194,.172,512);this.burst(t+.053,.136,.071,1841)}
    else this.burst(t,.146,.21,374)
   }
   if(this.fm!==fm){this.tick=0;this.next=t+.045;this.fm=fm}

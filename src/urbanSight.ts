@@ -58,7 +58,7 @@ function bridge(w:World,a:Eye,b:Eye,end:number){
   if((i-1)/count>=end)break
   const x=lerp(a.x,b.x,u),z=lerp(a.z,b.z,u)
   if(!water(x,z)){gap=Infinity;continue}
-  const m=w.road.nearest({x,z},true)
+  const m=w.road.nearest({x,z,y:lerp(a.y,b.y,u)},true)
   if(m.d>10.22||!m.e.kind){gap=Infinity;continue}
   const now=lerp(a.y,b.y,u)-m.y
   if(gap!==Infinity){
@@ -93,7 +93,7 @@ export function walkway(w:World,a:Eye,b:Eye,cars:readonly CarPose[],r=.353){
   const k=i/count
   const x=lerp(a.x,b.x,k),z=lerp(a.z,b.z,k)
   if(water(x,z)){
-   const m=w.road.nearest({x,z},true)
+   const m=w.road.nearest({x,z,y:lerp(a.y,b.y,k)},true)
    if(m.d>10-r||abs(m.y-lerp(a.y,b.y,k))>1.23)return false
   }
  }

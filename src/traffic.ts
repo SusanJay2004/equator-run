@@ -2,6 +2,7 @@ import {abs,clamp,cos,dist,dist2,hypot,max,min,P,Pose,RNG,sin,wrap} from './math
 import {Block,Edge,Node,other,World} from './world'
 import {Nightwatch} from './nightwatch'
 export type {Cop} from './intercept'
+import {lanes} from './star'
 import {bikeModel,CarPose,Driver,modelRadius} from './vehicles'
 import {bodyOffsets,coachModel} from './line'
 import {Junctions,Path,updatePose,direction,driveKey,pathFor,place,turnAngle} from './junction'
@@ -34,14 +35,18 @@ export class Traffic{
  get police(){return this.watch.units}
  constructor(public world:World){
   this.watch=new Nightwatch(world)
-  for(let i=0;i<284;i++)this.add(i)
-  for(const b of world.blocks){
+  const cut=world.road.edges.findIndex(e=>e.kind===4)
+  const mainland=world.road.edges.slice(0,cut),isle=world.road.edges.slice(cut+1).filter(e=>e.kind===0&&e.length>120)
+  for(let i=0;i<284;i++)this.add(i,mainland)
+  const walk:Block[]=lanes.slice(1).map((x,i)=>({zone:'star',x:(x+lanes[i])*.5,z:1585,w:x-lanes[i]-27,d:263,seed:1428+i,park:false}))
+  for(const b of [...world.blocks,...walk]){
    if(b.zone==='airport'||b.zone==='port')continue
-   for(let i=0;i<(b.zone==='chinatown'||b.zone==='india'||b.zone==='gelam'?16:8);i++){
+   for(let i=0;i<(b.zone==='star'?24:b.zone==='chinatown'||b.zone==='india'||b.zone==='gelam'?16:8);i++){
     const s=this.rng.range(0,(b.w+b.d+2.2)*2),a=sidewalk(b,s)
     this.people.push({x:a.x,z:a.z,yaw:a.yaw,y:.14,s,dir:this.rng.chance(.5)?1:-1,step:this.rng.range(0,6),speed:this.rng.range(.85,1.78),seed:this.rng.int(1e6),skin:this.rng.int(12),block:b,panic:0})
    }
   }
+  for(let i=284;i<316;i++)this.add(i,isle)
  }
  choose(e:Edge,n:Node,lane:number){
   let paths=n.links.filter(v=>v!==e)
@@ -52,8 +57,8 @@ export class Traffic{
   const straight=paths.find(v=>abs(wrap(direction(e,other(e,n))-direction(v,n)))<.45)
   return (straight&&this.rng.chance(.56)?straight:this.rng.pick(paths))||e
  }
- private add(id:number){
-  const r=this.rng,roads=this.world.road.edges
+ private add(id:number,roads:Edge[]){
+  const r=this.rng
   let e=r.pick(roads)
   for(let i=0;i<30;i++){
    if(e.length>120&&!e.kind&&!this.vehicles.some(v=>v.e===e))break

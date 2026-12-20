@@ -38,7 +38,7 @@ export function validState(v:any):v is NetPose{
    (v.dents===undefined||Array.isArray(v.dents)&&v.dents.length===4&&[0,1,2,3].every(i=>Number.isFinite(v.dents[i])&&v.dents[i]>=0&&v.dents[i]<=1))&&
    [v.swim,v.duck].every(n=>n===undefined||Number.isFinite(n)&&n>=0&&n<=1)&&
    [v.x,v.y,v.z,v.yaw,v.speed].every(n=>typeof n==='number'&&Number.isFinite(n))&&
-   Math.abs(v.x)<1600&&Math.abs(v.z)<1500&&v.y>=-3&&v.y<=400&&Math.abs(v.speed)<150
+   Math.abs(v.x)<1600&&v.z> -1500&&v.z<2460&&v.y>=-3&&v.y<=400&&Math.abs(v.speed)<150
 }
 export function blend(a:Member,b:Member,f:number){
  const k=dist(a,b)>62||a.mode!==b.mode||a.model!==b.model?1:clamp(f)

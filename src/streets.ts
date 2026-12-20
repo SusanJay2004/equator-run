@@ -12,10 +12,16 @@ export const roads=[
  ['Changi Dr','樟宜通道'],['Airport Blvd','机场林荫道'],['East Coast Rd','东海岸路'],['Toa Payoh Lor 1','大巴窑一巷'],
  ['Scotts Rd','史各士路'],['Clarke Quay','克拉码头'],['Church St','漆街'],['Marine Parade','马林百列'],
  ['Race Course Rd','跑马埔路'],['Beach Rd','美芝路'],['Victoria St','维多利亚街'],['Orchard Blvd','乌节林荫道'],
- ['Keppel Rd','吉宝路'],['Neil Rd','尼路'],['Jalan Besar','惹兰勿刹'],['North Bridge Rd','桥北路']
+ ['Keppel Rd','吉宝路'],['Neil Rd','尼路'],['Jalan Besar','惹兰勿刹'],['North Bridge Rd','桥北路'],
+ ['Coral Ave','珊瑚大道'],['Moon Shell Rd','月贝海滨路'],['Rain Bell Rd','雨铃路'],['Palm Quay','棕榈湾道'],
+ ['Starfish Walk','海星街'],['Beacon Rd','灯塔路'],['Sandwheel Dr','金沙环道'],['Star Sand Br','星沙大桥']
 ]
-export const plate=(id:number)=>id<16?20+id:56+id-16
+export const plate=(id:number)=>id<16?20+id:92+id-16
 export function streetIndex({x,z}:P,horizontal:boolean){
+ if(z>=1206){
+  if(horizontal)return z<=1585?24:25
+  return x===-215?26:x===15?27:x===280?28:x===610?29:30
+ }
  if(horizontal){
   if(z===-465)return x<=0?0:x<=610?16:8
   if(z===-290)return x<0?19:x<610?18:9
@@ -35,6 +41,8 @@ export function streetIndex({x,z}:P,horizontal:boolean){
  return -1
 }
 export function streetOf(e:Edge){
+ if(e.kind===4)return roads[31]
+ if(e.kind===5)return roads[30]
  if(e.kind)return null
  const i=streetIndex({x:(e.a.x+e.b.x)*.5,z:(e.a.z+e.b.z)*.5},e.a.z===e.b.z)
  return roads[i]||null

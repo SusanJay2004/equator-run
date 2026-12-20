@@ -31,6 +31,8 @@ import {buildMasjid} from './finial'
 import {palmSites} from './gelam'
 import {buildShops} from './kampong'
 import {roofscape} from './roofscape'
+import {timberSails} from './sails'
+import {skyRibbon} from './ropeway'
 import {buildLiner} from './vessel'
 const white=0xe4ded3,black=0x1f2933,steel=0x697481,silver=0x9aa9b3,aqua=0x56e6ed,amber=0xffb263,red=0xfe3924,roof=0xb44932
 const stems=[0x5e4b3a,0x86735b,0x685345],leafColors=[0x529440,0x30724a,0x428550,0x395e3f,0x6f9a38,0x5d904c]
@@ -137,6 +139,7 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
 }
 export function buildDistricts(world:World,sc:Scenery,vegetation:Greenery){
  skyline(sc)
+ skyRibbon(sc,vegetation)
  skypark(sc,vegetation,palm)
  markets(sc)
  orchardStreet(sc)
@@ -146,8 +149,19 @@ export function buildDistricts(world:World,sc:Scenery,vegetation:Greenery){
  shelters(sc)
  atrium(sc,vegetation)
  const port=new Batch()
- for(let i=0;i<9;i++)ship(port,-720+i*210,1157+130*sin(i*6.17),i*.53)
- ship(port,1320,18,.35);ship(port,-1327,-320,-2.8)
+ // Leave the strait between the two islands navigable. Moor bulk carriers
+ // off the southern shipping lane and the approaches to the eastern port.
+ timberSails(sc)
+ const fleet=new Batch()
+ for(const [x,z,a,c,k] of [
+  [-1187,2638,1.15,2,.81],[-1017,2687,1.07,0,1.24],[-764,3111,.97,0,1],
+  [-534,2597,1.22,1,1.21],[-363,2671,1.162,2,.83],[-97,3066,-1.66,2,.92],
+  [136,2888,.386,1,.98],[263,3107,-1.791,0,.773],[575,2534,1.704,0,1.16],
+  [763,2772,1.122,2,.819],[1124,2631,1.37,2,1.28],[1256,2252,.67,1,1.174]
+ ])ship(fleet,x,z,a,c,k)
+ sc.attach(fleet,0,2380,75,2580)
+ ship(port,1627,18,.35);ship(port,-1637,-320,-2.8)
+ ship(port,1664,860,1.13);ship(port,-1648,1247,.44)
  airport(sc)
  sc.attach(port,0,2010,60,150)
  shoreline(world,sc)
@@ -514,13 +528,61 @@ function skyline(sc:Scenery){
  }
  finish(918,5)
 }
-function ship(b:Batch,x:number,z:number,a:number){
- const rng=new RNG(abs(floor(x))+1)
- b.place(x,-1.8,z,a,()=>{
-  b.box(0,1,0,24,5,121,0x8e3836)
-  b.box(0,5,0,24.1,4,123,0x263743)
-  b.box(0,13,46,19,13,20,white,S.hdb)
-  for(let i=0;i<6;i++)for(const s of [-1,1])b.box(s*5.5,10,-50+i*14,10.3,rng.range(4.4,9.2),13.5,rng.pick([roof,0x4a7076,white,0xba9144]))
+function ship(b:Batch,x:number,z:number,a:number,type=0,size=1){
+ const rng=new RNG(abs(floor(x))+1),hull=rng.pick([0x29373d,0x2b424c,0x175457,0x555e6a,0x34364c])
+ const box=(x:number,y:number,z:number,w:number,h:number,d:number,col:number,s=0)=>b.box(x*size,y*size,z*size,w*size,h*size,d*size,col,s)
+ const p=(x:number,y:number,z:number):V=>[x*size,y*size,z*size]
+ b.place(x,-1.79,z,a,()=>{
+  const cuts=[[-71,1],[-57,9],[-41,12.3],[48,12.3],[63,10],[67,6]]
+  for(let i=1;i<cuts.length;i++){
+   const [f,u]=cuts[i-1],[k,v]=cuts[i]
+   const y=i===1?9.1:7.4
+   b.quad(p(-u,y,f),p(-v,7.4,k),p(v,7.4,k),p(u,y,f),0x827b70)
+   for(const t of [-1,1]){
+    b.quad(p(u*t,y,f),p(v*t,7.4,k),p(v*t,2.6,k),p(u*t,2.6,f),hull)
+    b.quad(p(u*t,2.6,f),p(v*t,2.6,k),p(v*t*.91,-1,k),p(u*t*.91,-1,f),0xaa4a36)
+    b.beam(p(u*t,y,f),p(v*t,7.4,k),.385*size,0xd4bfa0)
+   }
+  }
+  box(0,3.15,67,12,8.49,.42,hull);box(0,4.11,-71,2,9.93,.42,hull)
+  box(0,12.62,46,17,11,17,0xd5d4c9,S.hdb)
+  box(0,18.2,44,22.4,1.94,11,0xeae2d3)
+  box(0,19.7,44,21,1.39,9.2,0x203b48,S.glass)
+  box(0,20.65,44,22,1,10,0xd6cdac)
+  for(const s of [-1,1])box(s*10.82,19.56,44,.53,.72,6,0xffe99d,S.lamp)
+  for(let i=-5;i<=5;i++)box(i*1.65,19.66,39.34,.86,.97,.23,0xffcbc4,S.strip)
+  box(-3,17.2,57,6.2,14,7.2,0x922826)
+  box(-3,24.5,57,6.3,3.8,7.33,hull)
+  box(2,25.5,44,.535,10.3,.74,white)
+  box(2,27.3,44,6.3,.63,.74,white)
+  box(2,30.8,44,.84,1.05,.87,0xff441c,S.neon)
+  if(type===0){
+   for(let i=0;i<7;i++)for(let j=-2;j<=2;j++){
+    const color=rng.pick([roof,0x4a7076,0xa47749,0x649e8f,0x853c32,white,0x726351,0xb07d51])
+    const h=2.63*(2+rng.int(4))
+    box(j*4.31,7.45+h*.5,-46+i*12,4.15,h,11.8,color,S.cargo)
+   }
+  }else if(type===1){
+   for(let i=0;i<4;i++){
+    const z=-39+i*20.5
+    box(0,9.17,z,22,3.81,19.89,0x87847d)
+    b.oval(0,10.41*size,z*size,10.9*size,8.7*size,9.9*size,0xe6dfc9,S.matte,10,5)
+   }
+   box(0,19.72,-8,.98,1.21,91,0xe2a358)
+  }else{
+   for(let i=0;i<5;i++){
+    const z=-44+i*17
+    box(0,8.78,z,18.4,2.96,15,0x886653)
+    box(0,10.16,z,18.68,.71,15.22,0xbc8a5e)
+    if(i%2)continue
+    box(8,14.55,z,3.16,14.1,3.22,0xe0ae58)
+    b.beam(p(8,21.51,z),p(6,14,z+12),1.28*size,0xe9ba75)
+    box(8,23.29,z,.46,5.29,.46,white)
+    b.beam(p(8,25.65,z),p(6,14,z+12),.214*size,0x293338)
+   }
+  }
+  box(0,14,-64,.38,11,.46,white)
+  box(0,19.87,-64,.853,.69,.745,0xffd894,S.lamp)
  })
 }
 function shoreline(world:World,sc:Scenery){

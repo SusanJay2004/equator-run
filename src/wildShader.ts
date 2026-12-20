@@ -46,7 +46,7 @@ void main(){
  float val=1.-smoothstep(14.,37.,d);
  float dawn=uDusk*.627+uDay;
  float direct=clamp(dot(n,uSun),0.,1.);
- vec3 local=texture2D(uStreet,.5+world.xz/2304.).rgb*(.373+.238*uDusk-.28*uDay);
+ vec3 local=texture2D(uStreet,(world.xz+1152.)/vec2(2304.,3456.)).rgb*(.373+.238*uDusk-.28*uDay);
  float key=max(0.,dot(n,normalize(vec3(-.39,.793,-.507))));
  float fill=max(0.,dot(n,normalize(vec3(.671,.223,.623))));
  vec3 light=vec3(.313,.299,.303)+vec3(.319,.366,.403)*normalLight+.14*uDay+.32*uFlash;

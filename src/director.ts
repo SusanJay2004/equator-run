@@ -8,6 +8,8 @@ import {button,Panels,roundBtn} from './panels'
 import {icon} from './icons'
 import {spawn,water} from './world'
 import {heading} from './math'
+import {gazers} from './paths'
+import {starLand} from './star'
 import {decodeFinish,finishes,alloys,pinstripe,liveries} from './finish'
 import {locations,Workshop} from './workshop'
 import {views,viewNear,inFrame} from './postcards'
@@ -15,7 +17,7 @@ import {views,viewNear,inFrame} from './postcards'
 export const filters=['原色','暖胶片','蓝调','黑白','霓虹']
 export class Director{
  angle=0;pitch=.15;distance=8;lookY=.84;fov=55;filter=0;hour=18.42;weather=0;hidden=false
- viewId=-1;framed=false
+ viewId=-1;framed=false;scope=-1
  aperture=0
  private savedUntil=0
  private forward=new T.Vector3()
@@ -26,13 +28,18 @@ export class Director{
  private savedFar=0
  private aim=new T.Vector3()
  constructor(public city:City,public panels:Panels){}
- open(g:Game){
+ open(g:Game,scope=-1){
+  this.scope=gazers[scope]?scope:-1
   const cam=this.city.cam
   this.angle=cam.yaw;this.pitch=.18;this.hour=g.hour;this.weather=0;this.filter=0;this.hidden=false
   this.distance=g.p.mode==='foot'?4:g.p.mode==='heli'?17:8.3;this.lookY=g.p.mode==='foot'?1.07:.85;this.fov=52
   this.viewId=g.home?-1:viewNear(g.p);this.savedUntil=0;this.aperture=0
   if(g.home){this.angle=g.home.roomYaw;this.distance=2.331;this.fov=68;this.lookY=1.208}
   if(this.viewId>=0&&(g.p.y<25||g.p.deck))this.focus(g)
+  if(this.scope>=0){
+   this.viewId=-1;this.fov=25;this.angle=gazers[this.scope].yaw
+   this.pitch=[-.048,.025,.052,-.028,-.051][this.scope];this.lookY=1.796
+  }
   this.info()
  }
  focus(g:Game){
@@ -45,6 +52,16 @@ export class Director{
  }
  info(){
   const b=el('photo')
+  if(this.scope>=0){
+   const title=this.scope<3?'RAIN BELL   /   雨铃山':'EAST POINT   /   东岬'
+   b.innerHTML='<div class="ssLens"><div class="ssGauge"><small>'+title+'　 •　0'+(this.scope+1)+'</small><b id="ssBearing"></b><i></i></div><mark></mark></div>'+
+    '<div class="photoBar">'+roundBtn('photoBack','back','离开望远镜')+
+    '<b>拖动环视</b>'+roundBtn('near','plus','放大')+roundBtn('far','minus','缩小')+
+    '<span id="photoTime">'+clock(this.hour)+'</span><input type="range" min="0" max="1439" value="'+Math.floor(this.hour*60)+'" data-setting="photoHour" aria-label="拍摄时间">'+
+    button('sky',['当前天气','晴朗','雨后','暴雨'][this.weather],this.weather>1?'rain':'sun','simple')+
+    button('snap','保存照片','camera','primary')+'</div>'
+   return
+  }
   b.innerHTML='<div class="photoInfo">'+icon('camera')+' 拖动环视　滚轮变焦　Q / E 升降　H 隐藏界面</div>'+
    (this.viewId>=0?'<div class="stampPanel">'+button('focusView',views[this.viewId].name+'　对准 T','pin','simple')+button('stamp','<span id="stampState"></span>','camera','primary')+'</div>':'')+
    '<div class="photoBar">'+roundBtn('photoBack','back','返回游戏')+button('filter',filters[this.filter],'settings','simple')+
@@ -53,9 +70,13 @@ export class Director{
    button('iris',['全景深','ƒ / 5.6','ƒ / 2.8','ƒ / 1.4'][this.aperture]+'　F','camera','simple')+
    roundBtn('near','plus','拉近镜头')+roundBtn('far','minus','拉远镜头')+button('snap','保存照片','camera','primary')+'</div>'
  }
- zoom(delta:number){this.distance=clamp(this.distance*Math.exp(delta*.0012),1.4,164)}
+ zoom(delta:number){
+  if(this.scope>=0)this.fov=clamp(this.fov*Math.exp(delta*.00154),5,49)
+  else this.distance=clamp(this.distance*Math.exp(delta*.0012),1.4,164)
+ }
  drag(dx:number,dy:number){
-  this.angle+=dx*.005;this.pitch=clamp(this.pitch+dy*.004,-.58,1.44)
+  const rate=this.scope>=0?this.fov/61:1
+  this.angle+=dx*.005*rate;this.pitch=clamp(this.pitch+dy*.004*rate,-.58,1.44)
  }
  private orient(p:Pose,d:number,angle:number,pitch:number,h:number,fov:number){
   const cam=this.city.display.camera,q=offset(p,angle,-d*cos(pitch))
@@ -63,9 +84,23 @@ export class Director{
   cam.position.set(q.x,y,q.z);cam.lookAt(p.x,p.y+h,p.z);cam.fov=fov;cam.updateProjectionMatrix();cam.updateMatrixWorld()
  }
  draw(g:Game,dt:number){
-  this.orient(g.p,this.distance,this.angle,this.pitch,this.lookY,this.fov)
+  if(this.scope>=0){
+   const q=gazers[this.scope],cam=this.city.display.camera
+   // Put the eye beyond the two real barrels. Limit the pivot to avoid
+   // pointing into the mounting column or the visitor at its eyepiece.
+   const a=q.yaw+clamp(wrap(this.angle-q.yaw),-1.33,1.33)
+   this.angle=a;this.pitch=clamp(this.pitch,-.724,.53)
+   const h=starLand(q.x,q.z)+1.827
+   const center=offset(q,q.yaw,.364),target=offset(center,a,10)
+   cam.position.set(center.x,h,center.z)
+   cam.lookAt(target.x,h-Math.tan(this.pitch)*10,target.z);cam.fov=this.fov
+   cam.updateProjectionMatrix();cam.updateMatrixWorld()
+   const bearing=mod(round(a*360/TAU),360)
+   const cardinal=['N','NE','E','SE','S','SW','W','NW'][round(bearing/45)%8]
+   html('ssBearing',cardinal+'　'+String(bearing).padStart(3,'0')+'°　 ·　'+(Math.tan(.504)/Math.tan(this.fov*Math.PI/360)).toFixed(1)+' ×')
+  }else this.orient(g.p,this.distance,this.angle,this.pitch,this.lookY,this.fov)
   const s=g.state;s.hour=this.hour;s.filter=this.filter;s.damage=0;s.boost=0
-  if(this.aperture){
+  if(this.aperture&&this.scope<0){
    const pos=this.city.display.camera.position
    s.focal=Math.hypot(dist(pos,g.p),pos.y-g.p.y-this.lookY)
    s.aperture=[0,.321,.675,1.159][this.aperture]

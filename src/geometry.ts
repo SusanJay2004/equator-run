@@ -18,7 +18,7 @@ export const S={
  tread:72,machined:73,workfloor:74,service:75,walk:76,casement:77,
  dome:78,batik:79,souk:80,fresco:81,streetSign:82,cobbles:83,pierced:84,
  marine:85,porthole:86,onyx:87,floorLight:88,gilt:89,flute:90,granite:91,
- mosaic:92,sand:93
+ mosaic:92,sand:93,beach:94,shallows:95,forest:96,flag:97,buoy:98
 } as const
 export const add=(a:V,b:V):V=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
 export const sub=(a:V,b:V):V=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
@@ -128,7 +128,7 @@ export class Batch {
   this.panel(x,y,z,w,h,yaw,white,glowing?S.sign:S.plate,signUV(i))
  }
  window(x:number,y:number,z:number,w:number,h:number,yaw:number,tile:number){
-  this.panel(x,y,z,w,h,yaw,(tile%16)<<16,S.shop)
+  this.panel(x,y,z,w,h,yaw,(tile%24)<<16,S.shop)
  }
  beam(a:V,b:V,w:number,c:Ink,s=0,h=w){
   const dir=unit(sub(b,a)),v=unit(cross(abs(dir[1])>.99?[0,0,1]:up,dir))

@@ -23,6 +23,7 @@ import {tourists} from './decks'
 import {quayCrowd} from './quay'
 import {guild,guildVisitors,ringRadius} from './guild'
 import {gelamCrowd} from './gelamPeople'
+import {islandLife} from './islandLife'
 import {reception} from './reception'
 import type {Fighter} from './spar'
 
@@ -326,7 +327,7 @@ export class People{
   const cast=this.cast
   cast.begin(t);this.props.begin()
   const foot=p.mode==='foot',eye=this.d.camera.position,duel=game?.duel
-  const visible=foot&&(!game?.home||game.home.showBody)&&!game?.wild&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
+  const visible=foot&&!game?.soar&&(!game?.home||game.home.showBody)&&!(game?.cable?.seated&&game.cable.view===1)&&!game?.wild&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
   const kit=game?.home?.displayKit??game?.fitting?.kit??game?.profile.kit??0
   const greeting=game?.canWave&&!game.fitting?game.t-game.greeting:100
   const cab=game?.cab
@@ -379,7 +380,7 @@ export class People{
    cast.player(kit,0,p.y,p.speed,head!==undefined)
    const a=game?.tide,weapon=a?.phase==='fight'?a.fight:undefined,platter=a?.phase==='needle'?clamp((a.age-2.007)*.823):0
    const body=weapon||head===undefined?p.yaw:head+.433*sin(p.yaw-head)*clamp(p.speed/3)
-   pose(cast,p.x,p.y,p.z,body,1,p.step,p.speed,p.air,game?.dance&&p.y>19.9?t*109/60:t,weapon||platter?this.followHand:null,p.duck,sport,0,false,false,p.swim,0,false,game?.roofs||game?.relay,game?.fitting?.pose,this.props,greeting<2.12?'wave':undefined,0,0,0,game?.dance,weapon,platter,game?.dragon?.pos)
+   pose(cast,p.x,p.y,p.z,body,1,p.step,p.speed,p.air,game?.dance&&p.y>19.9?t*109/60:t,weapon||platter?this.followHand:null,p.duck,sport,0,false,false,p.swim,game?.cable?.seated?.483:0,false,game?.roofs||game?.relay,game?.fitting?.pose,this.props,greeting<2.12?'wave':undefined,0,game?.cable?.seated?1:0,0,game?.dance,weapon,platter,game?.dragon?.pos)
   }
   if(game?.heat)for(const unit of game.patrol.units){
    const q=unit.agent
@@ -548,6 +549,7 @@ export class People{
     }
    }):null,0,undefined,0,umbrella,false,a.swim,a.sit,a.grip,undefined,-1,this.props,doing,gaze,a.sit?1:0,0,a.dance)
   }
+  islandLife(cam,range,t,game?.hour??14,rain,show,game)
   reception(cam,t,show,game?.tide?.reactive?1:0,game?.tide?.phase==='groove')
   if(!game?.relay)commuters(game?.railTime??t,cam,range,show)
   if(cam.y<22){

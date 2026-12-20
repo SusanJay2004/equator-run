@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {lantern,roofTrees,reef,terraceLifts} from '../src/terraces'
 import {Game} from '../src/game'
 import {World} from '../src/world'
 import {Driver,neutral} from '../src/vehicles'
@@ -70,6 +71,11 @@ test('Deck rails contain jumps and tangential movement at low frame rates',()=>{
     const nearest=Math.min(...supertrees.map(t=>dist(t,p)))
     assert.ok(nearest>5.069)
     assert.ok(nearest<=balcony-.37||spanDistance(p)<=halfSpan-.37)
+   }else if(l.deck==='crescent'){
+    assert.ok(Math.hypot((p.x-reef.x)/reef.w,(p.z-reef.z)/reef.d)<1)
+    for(const t of roofTrees)assert.ok(dist(p,t)>1.8)
+   }else if(l.deck==='beacon'){
+    assert.ok(dist(p,lantern)>lantern.core+.51&&dist(p,lantern)<lantern.r-.51)
    }else{
     assert.ok(Math.hypot((p.x-roof.x)/roof.w,(p.z-roof.z)/roof.d)<1)
     assert.ok(dist(p,club)>18.46)
@@ -103,4 +109,27 @@ test('Tourists stay on their paths and out of the water while walking in both di
   })
  }
  assert.ok(seen>90000)
+})
+test('The two island lifts go to separate levels and only the pool changes the stroke',()=>{
+ const w=new World(),g=new Game(w)
+ const p=g.p,k={...neutral(),gas:1,view:Math.PI,boost:true}
+ for(const a of terraceLifts)assert.ok(w.canStand(a))
+ g.p.mode='foot'
+ g.p.move({...terraceLifts[0],yaw:0,y:.14})
+ assert.match(g.interact,/珊瑚天池/)
+ g.use()
+ assert.equal(p.deck,'crescent')
+ assert.equal(g.holiday,false)
+ for(let i=0;i<217;i++)p.update(w,k,0,1/90)
+ assert.ok(p.swim>.99,'In water')
+ for(let i=0;i<410;i++)p.update(w,k,0,1/90)
+ assert.ok(p.swim<.01,'Out of water')
+ g.reset()
+ assert.ok(g.holiday)
+ assert.ok(g.ascend(5))
+ assert.match(g.interact,/返回地面/)
+ for(let i=0;i<170;i++)p.update(w,k,0,1/90)
+ assert.equal(p.swim,0)
+ g.reset()
+ assert.ok(dist(p,terraceLifts[1])<.02)
 })

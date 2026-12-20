@@ -1,10 +1,11 @@
 import {abs,along,at,clamp,cos,dist,dist2,heading,hypot,max,min,mix,mod,offset,P,polyLength,Pose,project,sin,TAU,wrap} from './math'
+import {lantern,reef,terraceBounds,terraceLifts,type Terrace} from './terraces'
 import type {Walker} from './promenade'
 
 // Every beam, landing, guardrail and walkable surface derives from this plan.
-export type Deck='roof'|'garden'
+export type Deck='roof'|'garden'|Terrace
 export const roofY=181.21,walkY=19.21,balcony=9.64,halfSpan=2.25
-export const deckY=(d:Deck)=>d==='roof'?roofY:walkY
+export const deckY=(d:Deck)=>d==='roof'?roofY:d==='garden'?walkY:d==='beacon'?lantern.y:reef.y
 export const roof={x:356,z:-192,w:185,d:39.7}
 export const pool={x:296,z:-175.9,w:128,d:13}
 export const supertrees=[at(655,-161),at(724,-224),at(768,-165),at(692,-185),at(753,-247),at(865,-183),at(956,-225)]
@@ -53,7 +54,8 @@ export const lifts:{x:number,z:number,top:Pose,deck:Deck,name:string,id:number}[
  ...[0,4,6].map((k,i)=>{
   const {x,z}=supertrees[k]
   return {x:x-8.7,z,top:{x:x-6.96,z:z+.32,yaw:[2.86,2.58,2.95][i],y:walkY},deck:'garden' as Deck,name:['树冠步道 · 西门','树冠步道 · 兰花台','树冠步道 · 东门'][i],id:i+1}
- })
+ }),
+ ...terraceLifts
 ]
 export function liftNear(p:P,deck:Deck|null=null,r=deck?4.65:8.9){
  return lifts.find(l=>(!deck||l.deck===deck)&&dist2(p,deck?l.top:l)<r*r)
@@ -88,6 +90,7 @@ export function spanDistance(p:P){
  return Math.sqrt(best)
 }
 export function constrainDeck(p:P,deck:Deck){
+ if(deck==='crescent'||deck==='beacon')return terraceBounds(p,deck)
  if(deck==='roof'){
   rail(p)
   for(const b of boxes){

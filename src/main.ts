@@ -48,6 +48,7 @@ import {WildBoard} from './wildBoard'
 import {wildID} from './habitats'
 import {contactSheet,liveView} from './wildPrint'
 
+import {islandEntry,mailboxes} from './isle'
 type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'|'outfit'|'cinema'|'strip'
 type Dialog=Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'
 const query=new URLSearchParams(location.search)
@@ -303,6 +304,11 @@ class Application{
    this.net.connect()
    if(kind==='rooftops'&&this.ui.roof>=0){
     this.g.startJob('roofs',this.ui.roof)
+   }else if(kind==='island'||kind==='beach'||kind==='cable'){
+    const target=kind==='cable'?0:kind==='beach'?4:this.ui.island<0?3:this.ui.island
+    this.g.hour=target===12?15.42:target===11?17.88:target===10?16.33:target===4?15.48:target===3?17.61:17.89;this.g.wet=.17
+    if(target>=10)this.g.launchWing(target-10,false)
+    else this.g.goIsland(target)
    }else if(kind==='spiral'){
     this.g.hour=18.996;this.g.wet=.684;this.g.visitClub(-1);this.g.clubIntro=4.62
    }else if(kind==='dragon'){
@@ -352,6 +358,7 @@ class Application{
   if(tab==='jobs'&&this.g.tide)this.ui.jumpTo('9')
   if(tab==='jobs'&&this.g.wild)this.ui.jumpTo('10')
   if(tab==='jobs'&&this.g.touring)this.ui.jumpTo('9')
+  if(tab==='jobs'&&(this.g.soar||this.g.cable||this.g.holiday))this.ui.jumpTo('14')
   if(tab==='jobs'&&(this.g.lab||this.g.atClub))this.ui.jumpTo('13')
  }
  private dialog(panel:Dialog){
@@ -373,9 +380,9 @@ class Application{
   this.ui.fromTitle=false
   this.switchState('title')
  }
- private photo(){
+ private photo(scope=-1){
   if(!this.director)return
-  this.director.open(this.g);this.switchState('photo')
+  this.director.open(this.g,scope);this.switchState('photo')
  }
  private saveDrag(){
   if(this.started)this.persist()
@@ -446,6 +453,30 @@ class Application{
   if(id==='park'&&this.state==='play'&&g.dragon){
    if(this.park.control(raw,g)==='leave'){g.stopJob();this.snap=true;this.resume()}
    this.process();return
+  }
+  if(a==='island'){this.start(a);return}
+  if(id==='soar'||id==='solo'||id==='soarfree'||a==='wingExit'||a==='wingBack'||a==='wingBook'){
+   if(a==='wingExit'||a==='wingBack'||a==='wingBook'){
+    if(!g.landWing(a!=='wingBack'))return
+    if(a==='wingBook'){g.open('island');this.process();return}
+   }else if(!g.launchWing(n,id!=='soar',id==='soarfree'))return
+   this.hud.clearDialogue();this.snap=true;this.resume();this.process();return
+  }
+  if(a==='guidebook'){
+   if(g.inRun||g.online){ui.info('请在单人漫游时打开星沙手册。');return}
+   g.open('island');this.process();return
+  }
+  if(id==='islego'||id==='snack'||id==='gondola'||id==='islepin'||a==='skipcable'||a==='retreat'){
+   if(a==='skipcable'||a==='retreat')g.cableExit(a==='skipcable')
+   else if(g.inRun||g.online)return
+   else if(id==='islepin'){
+    const b=mailboxes.find(v=>v.id===n)
+    if(!b)return
+    g.routeTo(b);g.notice('去盖章 · '+b.name,'走近红邮筒　·　按 E 盖章')
+   }else if(id==='gondola'){if(!g.boardSky(n))return}
+   else if(id==='snack'){if(!g.goSnack(n))return}
+   else if(!g.goIsland(n))return
+   this.hud.clearDialogue();this.resume();this.process();return
   }
   if(a==='spiral'){this.start(a);return}
   if(id==='club'||id==='clubdeck'||id==='drive'||id==='clubwalk'||id==='clubshop'||id==='clubdrive'||id==='clubmeal'||id==='clubfood'||id==='showcar'){
@@ -672,7 +703,7 @@ class Application{
   if(a==='zoomIn'||a==='zoomOut'){ui.map.zoomBy(a==='zoomIn'?1.3:1/1.3);return}
   if(a==='center'){ui.map.focus(g.p);return}
   if(a==='fit'){ui.map.reset(g);ui.mapInfo();return}
-  if(id==='filter'){ui.map.filter=raw;ui.mapInfo();return}
+  if(id==='filter'){ui.map.filter=raw;if(raw==='star')ui.map.islandOverview();else if(raw==='all')ui.map.reset(g);ui.mapInfo();return}
   if(a==='unpin'){g.routeTo(null);ui.map.selection=null;ui.mapInfo();return}
   if(a==='warp'&&g.waypoint){if(g.arrive(g.waypoint))this.resume();return}
   if(id==='travel'){if(g.travel(n))this.resume();return}
@@ -753,6 +784,10 @@ class Application{
  private drag(dx:number,dy:number){
   if(this.state==='play'&&this.g.clubIntro>0)this.g.clubIntro=0
   if(this.state==='play'&&this.g.home){this.house.drag(this.g.home,dx,dy);return}
+  if(this.state==='play'&&this.g.soar){
+   const a=this.g.soar
+   a.angle+=dx*.0041;a.tilt=clamp(a.tilt+dy*.0032,-.754,1.124);a.orbit=2.213;return
+  }
   const seat=this.g.rail?.aboard?this.g.rail:this.g.ride
   if(this.state==='play'&&this.g.wild){this.wildlife.drag(this.g.wild,dx,dy);return}
   if(this.state==='play'&&seat){
@@ -768,6 +803,7 @@ class Application{
  }
  private readChessLink(){
   this.ui.studio=location.hash==='#home'
+  this.ui.island=islandEntry(location.hash)
   this.ui.spiral=location.hash==='#spiral'
   this.ui.dragon=location.hash==='#dragon'
   this.ui.score=decodeScore(location.hash)
@@ -887,8 +923,8 @@ class Application{
    return
   }
   if(this.state==='modal'){
-   if(this.modal==='spiral'||this.modal==='result'&&g.result.job==='spiral'){
-    const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>('.spCard button:not(:disabled)'))
+   if(this.modal==='island'||this.modal==='spiral'||this.modal==='result'&&g.result.job==='spiral'){
+    const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>('.spCard button:not(:disabled),.ssBook button:not(:disabled)'))
     const i=buttons.findIndex(b=>b===document.activeElement)
     if(k.startsWith('Arrow')&&buttons.length){
      const n=i<0?0:(i+(k==='ArrowUp'||k==='ArrowLeft'?-1:1)+buttons.length)%buttons.length
@@ -917,11 +953,12 @@ class Application{
   if(this.state==='photo'&&this.director){
    const d=this.director
    if(k==='KeyP'||k==='Escape')this.resume()
+   if(d.scope>=0&&(k==='KeyW'||k==='KeyS'))d.zoom(k==='KeyW'?-180:180)
    if(k==='KeyH'){d.hidden=!d.hidden;show('photo',!d.hidden)}
    if(k==='Enter'||k==='Space')this.action(k==='Space'&&d.viewId>=0?'stamp':'snap')
    if(k==='KeyT')d.focus(g)
    if(k==='KeyV')this.action('filter')
-    if(k==='KeyF')this.action('iris')
+    if(k==='KeyF'&&d.scope<0)this.action('iris')
    return
   }
   if(this.state!=='play'||!this.city)return
@@ -959,8 +996,8 @@ class Application{
   if(k==='KeyF')g.toggleVehicle()
   if(k==='KeyX'&&g.roofs)g.roofs.crouch()
   else if(k==='KeyX'&&g.rail)g.waitForTrain()
-  else if(k==='KeyX'&&!g.roofs&&!g.ride&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.p.crouch=!g.p.crouch
-  if(k==='KeyJ'&&!g.canWave)g.pulse()
+  else if(k==='KeyX'&&!g.roofs&&!g.ride&&!g.soar&&!g.cable&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.p.crouch=!g.p.crouch
+  if(k==='KeyJ'&&!g.soar&&!g.canWave)g.pulse()
   if(k==='KeyE'&&g.p.mode!=='heli'){
    this.controls.usingObject=!!this.controls.get('KeyE')&&g.p.mode==='foot'&&!!(g.chase?.onFoot||g.interact)
    g.use()
@@ -975,6 +1012,15 @@ class Application{
   }
   if(k==='KeyN')this.radio()
   if(k==='KeyV'){
+   if(g.soar){
+    const a=g.soar
+    a.orbit=0;a.view=(a.view+1)%3
+    g.notice(['跟随伞翼','头盔视角','空中跟拍'][a.view],'拖动环视');return
+   }
+   if(g.cable){
+    g.cable.view=(g.cable.view+1)%3;c.cam.lookTime=0
+    g.notice(['跟随车厢','靠窗座 · 拖动环视','海峡远景'][g.cable.view]);return
+   }
    if(g.rail?.aboard){
     const a=g.rail
     a.view=(a.view+1)%railViews.length;a.look=a.tilt=0
@@ -1004,13 +1050,14 @@ class Application{
    c.cam.lookTime=0;g.notice([g.lab&&!g.lab.race?'泊车跟随':'跟随视角',g.lab&&!g.lab.race?'上方视角':'远景视角',g.p.bike?'头盔视角':'驾驶视角'][c.cam.view])
   }
   if(k==='KeyZ'&&g.inRun)g.notice('此时不能回溯','挑战和追逐期间暂停回溯')
-  if(k==='Space'&&!g.roofs&&!g.flight&&!g.ride&&!g.rail?.aboard&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.sound('jump')
+  if(k==='Space'&&!g.soar&&!g.roofs&&!g.flight&&!g.ride&&!g.cable&&!g.rail?.aboard&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.sound('jump')
   this.process()
  }
  private process(){
   const g=this.g
   if(g.chess?.changed)g.saveTable()
   for(const e of g.events){
+   if(e.scope!==undefined)this.photo(e.scope)
    if(e.sound)this.audio.cue(e.sound)
    if(e.raid)this.audio.raid(e.raid)
    if(e.sample!==undefined)void this.audio.deck?.play([e.sample],true)
@@ -1137,7 +1184,7 @@ class Application{
   }else if(this.prefs.hud||g.cab)this.hud.update(g,city,this.touch)
   if(this.state==='play'&&g.cab)cabTalk(g.cab,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
-  const touchMode=g.rail?'rail'+[g.rail.aboard,g.rail.waiting,g.rail.request].join():g.flight?(g.flight.opened?'chute':'flight'):p.deck|| (g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':p.bike?'bike':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode)
+  const touchMode=g.soar?'wing'+[g.soar.pilot,g.soar.go,g.soar.free,g.soar.finished].join():g.cable?'cable':g.rail?'rail'+[g.rail.aboard,g.rail.waiting,g.rail.request].join():g.flight?(g.flight.opened?'chute':'flight'):p.deck|| (g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':p.bike?'bike':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode)
   const currentMode=touchMode+(g.lab?'lab'+g.lab.id:'')+(g.canWave?'-wave':g.heat?'-chase':'')
   if(!g.roofs&&this.lastMode!==currentMode){this.lastMode=currentMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball,!!g.job?.rescue)}
   this.frames++
@@ -1201,7 +1248,7 @@ class Application{
   }else if(this.state==='photo'&&this.director){
    const d=this.director
    d.lookY=clamp(d.lookY+dt*(this.controls.get('KeyE')-this.controls.get('KeyQ'))*6,-2,71)
-   d.angle+=dt*(this.controls.get('ArrowRight')-this.controls.get('ArrowLeft'))
+   d.angle+=dt*(d.scope>=0?d.fov/52:1)*(this.controls.get('ArrowRight')-this.controls.get('ArrowLeft'))
    d.pitch=clamp(d.pitch+dt*(this.controls.get('ArrowDown')-this.controls.get('ArrowUp')),-.31,1.44)
    this.director.draw(this.g,dt)
   }
