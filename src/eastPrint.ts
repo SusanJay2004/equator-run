@@ -1,3 +1,4 @@
+import {playbill,curtain} from './pearlDesk'
 import {poolDesk,medalSheet} from './poolDesk'
 import {seedMenu} from './seedMenu'
 import {rallyDesk,matchSheet} from './rallyMenu'
@@ -109,6 +110,8 @@ export function heatMeters(a:Service){
 }
 export function eastPrint(g:Game){
  const e=g.east
+ if(e.page==='pearl')return playbill(g)
+ if(e.page==='curtain'&&e.review)return curtain(g)
  if(e.page==='pool')return poolDesk(g)
  if(e.page==='medal'&&e.poolCard)return medalSheet(g)
  if(e.page==='seeds')return seedMenu(g)

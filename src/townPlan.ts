@@ -1,4 +1,5 @@
 import {abs,cos,sin} from './math'
+import {stageVolumes} from './pearlPlan'
 import {bathVolumes,terraceSeats} from './bathPlan'
 import {marketVolumes} from './nightMenu'
 import {precincts,Precinct} from './katong'
@@ -252,6 +253,7 @@ for(const q of lodges){
  const r=lodgePlan(q).r
  underCanopy(q,0,0,r*1.579,r*1.579)
 }
+underCanopy(stageEast,0,1.644,37.628,26.538)
 underCanopy(baths,0,20.429,8.873,3.049)
 underCanopy(baths,0,-18.943,34.764,7.072)
 for(const z of terraceSeats)underCanopy(baths,-13.471,z,6.122,7.285)
@@ -326,6 +328,7 @@ export function townVolumes(place:Place){
 }
 export function landmarkVolumes(c:Centre,place:Place){
  const q=location(c,place),{w,d,h}=c
+ if(c.kind==='stage')return stageVolumes(q)
  if(c.kind==='baths')return bathVolumes(q)
  if(c.kind==='pavilion'){
   const {modern,r,columns,seats}=lodgePlan(c)

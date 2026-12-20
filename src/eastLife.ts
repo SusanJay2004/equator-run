@@ -1,4 +1,6 @@
 import {beachLife} from './marinePark'
+import {blocks,chairWidth} from './pearlPlan'
+import {stageEast} from './townPlan'
 import {terraceSeats} from './bathPlan'
 import {baths,lodges,lodgePlan,town,postPitch,lineAt,peony,rivoli,garageEast} from './townPlan'
 import {dist2,abs,at,clamp,heading,mix,mod,P,sin,smooth} from './math'
@@ -109,6 +111,27 @@ function sideStreet(eye:P,range:number,t:number,hour:number,rain:number,put:Put)
   }
  }
  if(quiet)return
+ if(dist2(stageEast,eye)<(range+39)**2){
+  const place=(x:number,z:number,s:number,activity:Activity)=>local(lineAt(stageEast,x,z),.186,0,s,activity)
+  const full=hour>18.1&&hour<22.79
+  for(const {x,z,row,h} of blocks){
+   if(!full||row===4&&rain>.55)continue
+   for(let j=-3;j<=3;j++){
+    const seed=(1731+13*j+row*391+h*1171)*2549
+    if(seed%10<5||rain>.54&&seed%3>0)continue
+    const v=place(x+j*chairWidth,z,seed,seed%11===0?'sip':seed%9===0?'text':'chat')
+    v.sit=.474;v.yaw=.047*x+.08*sin(t*.561+seed)
+    put(v)
+   }
+  }
+  for(const s of [-1,1]){
+   const v=place(s*17.41,-24.868,52695+s*10,'serve')
+   v.yaw=Math.PI;put(v)
+   put(place(s*9.823,-23.484,62881+s*1164,'camera'))
+   const d=place(s*14.551,6.418,93468+s*334,'text')
+   d.yaw=Math.PI;put(d)
+  }
+ }
  if(dist2(baths,eye)<(range+31)**2&&hour<22.3){
   const {x,z}=baths
   put(local(at(x+.39,z-18.054),.226,.2,67961,'chat'))

@@ -1,7 +1,7 @@
 import type {UV} from './geometry'
 
 // The west half of the 3072 square texture remains reserved for Bussorah.
-// The lower three sevenths of uAds contain three 2:3 paintings.
+// The next three tenths of uAds hold three film paintings. The bottom three hold the stage drop.
 // v=0 is the boundary with the existing billboard sheet.
 export const filmUV=(i:number):UV=>[i/3+.003,-.744,(i+1)/3-.003,-.006]
 export const addressUV=(n:number):UV=>{

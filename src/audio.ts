@@ -10,6 +10,8 @@ import {launches,launchTime} from './pyro'
 import {dedication} from './dedication'
 import {activeTrains,Train,trackHeight} from './rail'
 import type {ShellSound} from './shellMatch'
+import {stageEast} from './townPlan'
+import type {BanSound,PearlShow} from './pearlShow'
 import type {WaterCue} from './shortCourse'
 import type {RallySound} from './rally'
 import type {Game,Sound} from './game'
@@ -536,6 +538,110 @@ export class Soundscape{
    this.note(hz(n),t+.01,step*(k===0?6:4),.132,jazz?'sine':'triangle',m,undefined,.03,true)
   }
  }
+ private puppet?:PearlShow
+ private phrase=-1
+ private plaque=-1
+ private foyer=-1
+ private operaAccent(voice:'metal'|'drum',t:number,dest:AudioNode,k:number){
+  if(voice==='drum'){
+   this.note(158,t,.411,.423*k,'sine',dest,69,.004)
+   this.note(232,t,.215,.182*k,'sine',dest,151,.003)
+   this.burst(t,.087,.31*k,761,'bandpass',dest)
+   this.burst(t,.032,.151*k,2712,'bandpass',dest)
+  }else{
+   this.burst(t,.327,.251*k,6218,'highpass',dest)
+   this.burst(t,.618,.162*k,3236,'bandpass',dest)
+   for(const [i,f] of [713,1160,1553,2258,2953].entries()){
+    this.note(f,t,.667/(1+i*.457),.057*k/(1+i*.366),'sine',dest,f*1.023,.003)
+   }
+  }
+ }
+ drum(s:BanSound){
+  if(!this.ctx||this.muted)return
+  const t=this.ctx.currentTime
+  if(s==='bad'){this.note(193,t,.116,.071,'sine',undefined,82);return}
+  if(s==='good'){this.note(1537,t,.181,.034,'sine',undefined,1596);return}
+  if(s==='blaze'||s==='end'){
+   this.operaAccent('metal',t,this.fx,.719)
+   for(const [j,f] of [392,493.88,587.33,783.99].entries())this.note(f,t+j*.059,.456,.078,'sine',undefined,f*.992,.008,true)
+   if(s==='end')for(let j=0;j<10;j++)this.burst(t+.145+j*.069,.137,.082,j%2?1231:2544)
+   return
+  }
+  this.operaAccent(s,t,this.fx,1)
+ }
+ // Eight steps to a bar. Pluck positions, rests and short passing tones are
+ // composed separately from the player's drum pattern.
+ private arias=[
+  [[0,-1,2,4,5,-1,4,2],[1,0,-1,1,2,-1,-1,4],[5,6,5,-1,4,2,1,-1],[2,4,-1,1,0,-1,-1,-1]],
+  [[2,4,5,-1,6,5,4,2],[1,2,4,1,0,-1,1,2],[4,2,1,0,1,2,4,5],[4,-1,2,1,0,-1,0,-1]],
+  [[5,6,7,6,5,-1,4,2],[4,5,4,2,1,0,1,2],[4,2,1,0,2,4,2,1],[0,1,2,-1,0,-1,4,5]]
+ ]
+ private silkNote(id:number,i:number,u:number,d:number,speaker:boolean){
+  const m=this.live,k=i%8,bar=floor(i/8),span=(floor(bar/4)+id)%4
+  const g=this.arias[id][bar%4][k]
+  const hz=[293.665,261.626,329.628][id]
+  const pitch=(q:number)=>hz*2**((floor(q/5)*12+[0,2,4,7,9][q%5])/12)
+  if(k===0||k===4){
+   const root=[0,3,4,0][bar%4]
+   const f=pitch(root)*(k?.5:.25)
+   this.note(f,u,d*4.207,.156,'triangle',m,f*.989,.014,false,456)
+   this.note(f*2,u+.007,d*2.371,.114,'sine',m,undefined,.013)
+   if(k===0)this.operaAccent('drum',u,m,.429)
+   if(k===0&&bar%4===3)this.operaAccent('metal',u,m,.393)
+  }
+  if(k%2===0||k===7&&id){
+   const h=k===0?1046:785
+   this.note(h,u,.082,k?.089:.123,'sine',m,h*.78,.002)
+   this.burst(u,.057,.092,2431,'bandpass',m)
+  }
+  if(g<0)return
+  const f=pitch(g+(span===2?1:0)),glide=.044+.009*sin(i)
+  if(k===0&&bar%2){
+   this.note(f*.892,u,.104,.071,'triangle',m,f*.996,.004)
+  }
+  const shift=k===0&&bar%2?glide:0
+  this.note(f*1.011,u+shift,d*2.933,.152,'triangle',m,f*.998,.006,true,3380)
+  this.note(f*2,u+.003+shift,d*.847,.054,'sine',m,undefined,.004)
+  this.note(f*3.015,u+.005+shift,d*.476,.036,'sine',m,undefined,.001)
+  this.burst(u+shift,.028,.104,3167,'bandpass',m)
+  if((span||id)&&k%2===0){
+   const h=f*(span===3?1:2)
+   this.note(h*.981,u+.008,d*2.491,.081,'sine',m,h*1.012,.063)
+   this.note(h*1.99,u+.021,d*1.763,.026,'sine',m,h*2.011,.034)
+  }
+  if(speaker&&k===6&&bar%2)this.operaAccent('metal',u,m,.251)
+ }
+ private sing(game:Game,t:number,paused:boolean){
+  const a=game.pearl
+  if(!a)this.puppet=undefined
+  if(paused||!this.ctx||this.ctx.state!=='running')return 0
+  if(a){
+   if(!a.playing)return 0
+   if(a!==this.puppet||a.sequence!==this.phrase){
+    this.puppet=a;this.phrase=a.sequence;this.plaque=a.free?0:-8
+   }
+   const step=a.beat*.5
+   while(this.plaque<a.act.bars*8&&this.plaque*step<a.clock+.133){
+    const i=this.plaque++,delta=i*step-a.clock
+    if(delta<-.064)continue
+    const u=t+max(.003,delta)
+    if(i<0){
+     if(i%2===0)this.note(i===-2?1046:784,u,.171,.163,'sine',this.live,undefined,.003)
+    }else this.silkNote(a.id,i,u,step,false)
+   }
+   return .391+.491*this.prefs.songs
+  }
+  if(game.inRun||game.hour<8.214||game.hour>=23.72)return 0
+  const level=1-smooth(13,67,dist(game.p,stageEast))
+  if(!level)return 0
+  const step=30/94
+  const n=floor((game.t+.08)/step)
+  if(n!==this.foyer){
+   this.foyer=n
+   this.silkNote(0,n%96,t+max(.002,n*step-game.t),step,true)
+  }
+  return level*.44*this.prefs.songs
+ }
  private soundtrack(show:Concert,t:number){
   // Anchor every scheduled sixteenth to the same playhead used for judgement.
   // After a dropped frame, skip stale events without moving the scoring window.
@@ -940,12 +1046,12 @@ export class Soundscape{
   this.deck?.update()
   param(this.main.gain,this.muted?0:this.prefs.volume,t)
   param(this.fx.gain,paused?.06:game.bay?.171:.74,t)
-  const show=game.concert,bay=game.bay
+  const show=game.concert,bay=game.bay,silk=this.sing(game,t,paused)
   this.operation(game,t,paused)
   const blend=Math.max(smooth(.01,.33,this.reception(game,t,paused)),smooth(.032,.413,this.nightShift(game,t,paused)),game.home&&game.sleeve>=0?1-smooth(7.927,8.297,game.t-game.playAt):0)
-  this.turntable?.update(game,vinyl&&!game.wild&&!this.deck?.playing&&!bay&&!show,paused,blend)
-  param(this.music.gain,fm&&!show&&!bay&&!this.deck?.playing?this.prefs.songs*(paused?.32:.67)*(1-blend):0,t,.12)
-  param(this.live.gain,show&&!paused?.35+this.prefs.songs*.38:bay?.playing&&!paused?.51:0,t,.046)
+  this.turntable?.update(game,vinyl&&!game.wild&&!this.deck?.playing&&!bay&&!show&&!game.pearl,paused,blend)
+  param(this.music.gain,fm&&!game.pearl&&!show&&!bay&&!this.deck?.playing?this.prefs.songs*(paused?.32:.67)*(1-blend):0,t,.12)
+  param(this.live.gain,show&&!paused?.35+this.prefs.songs*.38:bay?.playing&&!paused?.51:silk,t,.046)
   param(this.orchestra.gain,bay?.playing&&!paused?this.prefs.songs*1.03:0,t,.072)
   if(bay?.playing&&!paused&&c.state==='running')this.accompaniment(bay,t)
   if(!bay)this.lights=undefined

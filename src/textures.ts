@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {RNG,lerp,clamp} from './math'
+import pearl from '../assets/pearl-tide.webp'
 import films from '../assets/rivoli.webp'
 import posters from '../assets/posters.webp'
 import cloudSky from '../assets/sky.webp'
@@ -94,10 +95,10 @@ export function noiseTexture(){
 }
 export function loadPosters(){
  const c=document.createElement('canvas')
- c.width=1536;c.height=1792
+ c.width=1536;c.height=2560
  const t=new T.CanvasTexture(c);t.anisotropy=4
  const g=c.getContext('2d')!
- for(const [src,y,h] of [[posters,0,1024],[films,1024,768]] as const){
+ for(const [src,y,h] of [[posters,0,1024],[films,1024,768],[pearl,1792,768]] as const){
   const img=new Image()
   img.onload=()=>{g.drawImage(img,0,y,1536,h);t.needsUpdate=true}
   img.src=src

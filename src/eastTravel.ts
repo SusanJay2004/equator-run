@@ -14,7 +14,7 @@ export const eastVisits=[
  visit('丽华戏院','RIVOLI','走到检票厅的电影海报前。',{...publicLobby,...lineAt(rivoli,0,-28.419)},19.465,'rivoli'),
  visit('南屏雅苑','PEONY HALL','看看大厅里等人修复的花砖。',{...peonyInlay},10.21,'peony'),
  visit('东岸车房','EAST SIDECARS','按 E 借一辆边车 · 自驾或边走边拍。',{...lineAt(garageEast,0,-30.074),yaw:garageEast.yaw+Math.PI,y:.14},16.8,'sidecar'),
- visit('珍珠戏台','PEARL STAGE','在露天广场听一场演出。',{...lineAt(stageEast,0,-26.78),yaw:stageEast.yaw+Math.PI,y:.14},20.184,'pearl'),
+ visit('珍珠戏台','PEARL STAGE','按 E 操龙逐珠，也可两人合作打鼓击钹。',{...lineAt(stageEast,0,-26.78),yaw:stageEast.yaw+Math.PI,y:.14},20.184,'pearl'),
  visit('海风车社','EAST COAST PARK','按 E 借车兜风，或加入海堤公路赛。',{...clubGate},17.835,'peloton'),
  visit('组屋羽球','KAKI SPORT CLUB','按 E 下场 · 单打挑战或同机双人。',{...shuttleDoors[0]},16.48,'shuttle'),
  visit('翡翠棋亭','CONGKAK CLUB','按 E 坐下 · 播贝壳，挑战今日一手。',shellDoors[0],17.62,'congkak'),
@@ -50,6 +50,8 @@ export const walkToDish=(p:P,q:typeof marketRows[number])=>({
 export const outsideFair=(p:P)=>dist2(p,pasar)>57**2
 export function eastDoor(p:Pose,hour:number){
  if(p.x<eastX||p.y>1.26||!across(p))return
+ if(Math.abs(p.x-stageEast.x)<20.14&&p.z-stageEast.z>10.893&&p.z-stageEast.z<30.292)
+  return {key:'pearl',i:0,text:'珍珠戏台 · 操龙逐珠',yaw:heading(p,stageEast)}
  if(Math.abs(p.x-baths.x)<3.76&&p.z-baths.z< -13.24&&p.z-baths.z> -18.4)
   return {key:'pool',i:0,text:'珊瑚泳会 · 赛务处',yaw:0}
  if(Math.abs(p.x-baths.x)<9.551&&p.z-baths.z>12.204&&p.z-baths.z<24.819)

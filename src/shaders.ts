@@ -451,7 +451,7 @@ void main(){
   rgb=c*glow;
  #ifndef ER_PROP
  }else if(id==19||id==20||id==21||id==30){
-  vec3 tex=id==19?texture2D(uAds,vec2(uv.x,(3.+4.*uv.y)/7.)).rgb:texture2D(uSigns,uv).rgb;
+  vec3 tex=id==19?texture2D(uAds,vec2(uv.x,(6.+4.*uv.y)*.1)).rgb:texture2D(uSigns,uv).rgb;
   rgb=tex*(id==30?.77+.25*uDay:id==21?.6+.37*uDay:1.02+.16*night);
  }else if(id==55){
   vec2 f=fract(uv*13.5)-.5;
@@ -717,7 +717,7 @@ void main(){
   vec2 cell=vec2(mod(tile,3.),1.-floor(tile/3.));
   float shrink=.934+.043*cos(fract(time)*3.14159);
   vec2 sampleCoord=(cell+.5+(uv-.5)*shrink)/vec2(3.,2.);
-  rgb=texture2D(uAds,vec2(sampleCoord.x,(3.+4.*sampleCoord.y)/7.)).rgb;
+  rgb=texture2D(uAds,vec2(sampleCoord.x,(6.+4.*sampleCoord.y)*.1)).rgb;
   float sweep=1.-smoothstep(.0,.116,abs(fract(time)*1.29-uv.y-.135));
   float scan=.88+.129*cos(uv.y*490.)*(1.-smoothstep(21.,79.,dist));
   rgb*=scan*(1.07+.38*night);
@@ -883,6 +883,11 @@ void main(){
   vec3 lead=vec3(.12,.077,.044)*light+.107*env(r);
   vec3 pane=c*(light*.546+.34+night*.48)+.115*env(r);
   rgb=mix(pane,lead,rib);
+ }else if(id==107){
+  vec3 art=texture2D(uAds,vec2(uv.x,.3*uv.y)).rgb;
+  float fold=sin(uv.x*107.)*.023+cos(uv.x*41.)*.033;
+  float rim=.086*sin(uv.x*3.14159);
+  rgb=art*(.875+rim+fold+.061*light+.047*lamps);
  }else if(id==106){
   // A warm paper diffuser with close bamboo ribs and a dark brass crown.
   float core=.48+.52*sqrt(max(0.,1.-n.y*n.y));

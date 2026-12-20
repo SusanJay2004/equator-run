@@ -14,6 +14,7 @@ import {coralClub} from './coralClub'
 import {openPavilion} from './lodge'
 import {racketCourts} from './racketCourts'
 import {pandanWorkshop} from './pandanWorkshop'
+import {pearlStage} from './pearlStage'
 import {cinema} from './rivoliHall'
 import {town} from './townPlan'
 import {porcelainRow} from './porcelainRow'
@@ -93,6 +94,7 @@ export function buildEasternQuarter(world:World,p:Precinct,sc:StreetBuilder){
  const plan=town[p.n],t=works()
  cityEstate(plan,sc,t)
  easternParks(t,sc,p.n)
+ if(p.n===5)pearlStage(t,sc)
  if(p.n===8)cinema(t,sc)
  if(p.n===10)peonyHouse(sc,t)
  if(p.n===4)nightMarket(sc,t)
