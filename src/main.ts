@@ -9,6 +9,7 @@ import {Rewind} from './rewind'
 import {Panels,Tab,button} from './panels'
 import {HUD,el,html,show} from './hud'
 import {Soundscape,stationsFM} from './audio'
+import {frequency,hasMaster} from './midnight'
 import {Controls} from './input'
 import {tapeLines,tapes} from './content'
 import {views} from './postcards'
@@ -26,6 +27,7 @@ import {RoofHUD} from './roofHUD'
 import {roofId,rooftopRoutes,stairs} from './roofs'
 import {gelamGate} from './gelam'
 import {landing} from './liner'
+import {RaidBoard} from './raidBoard'
 import {heading,turn,decay} from './math'
 import {DeckBoard} from './deckBoard'
 import {cabId,cabPoster,cabTalk} from './cabUI'
@@ -64,6 +66,7 @@ class Application{
  roofHUD=new RoofHUD()
  decks=new DeckBoard()
  private roofActive=false
+ private raidBoard=new RaidBoard()
  outfit=new Fitting()
  theatre=new Cinema()
  private filmFrom:State='title'
@@ -100,6 +103,8 @@ class Application{
  private cameraDirty=false
  private pauseGuard=0
  constructor(){
+  if(this.prefs.radio===frequency&&!hasMaster(this.g))this.prefs.radio=1
+  el('city').addEventListener('pointerdown',e=>{if(this.state==='play'&&this.g.tide)this.raidBoard.pick(e)})
   this.controls=new Controls(k=>this.hotkey(k),(dx,dy)=>this.drag(dx,dy),delta=>{
    if(this.state==='photo')this.director?.zoom(delta)
    if(this.state==='garage')this.ui.zoom=clamp(this.ui.zoom*Math.exp(-delta*.0012),.71,2.83)
@@ -108,7 +113,7 @@ class Application{
   })
   this.ui.invite=this.invite?.name||'';this.ui.dash=!!this.dash
   this.ui.cab=cabId(location.hash)
-  this.ui.roof=roofId(location.hash);this.ui.gelam=location.hash==='#gelam';this.ui.liner=location.hash==='#liner'
+  this.ui.roof=roofId(location.hash);this.ui.gelam=location.hash==='#gelam';this.ui.liner=location.hash==='#liner';this.ui.tide=location.hash==='#tide'
   this.ui.letter=!!this.letter;this.ui.title(!!this.initial)
   window.addEventListener('hashchange',()=>{
    this.letter=decodeBay(location.hash)
@@ -116,7 +121,7 @@ class Application{
    this.invite=challengeFrom(location.hash,this.g.courses)
    this.dash=readDash(location.hash);this.ui.dash=!!this.dash
    this.ui.cab=cabId(location.hash)
-   this.ui.roof=roofId(location.hash);this.ui.gelam=location.hash==='#gelam';this.ui.liner=location.hash==='#liner'
+   this.ui.roof=roofId(location.hash);this.ui.gelam=location.hash==='#gelam';this.ui.liner=location.hash==='#liner';this.ui.tide=location.hash==='#tide'
    this.ui.invite=this.invite?.name||''
    if(this.state==='title')this.ui.title(this.started||!!this.initial)
   })
@@ -170,7 +175,7 @@ class Application{
  syncTouch(){
   this.touch=this.prefs.touch||matchMedia('(pointer:coarse)').matches
   document.body.classList.toggle('touching',this.touch)
-  show('controls',this.state==='play'&&this.touch&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs)
+  show('controls',this.state==='play'&&this.touch&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide)
  }
  private persist(){
   if(!this.started)return
@@ -210,9 +215,9 @@ class Application{
   this.relayHUD.active(next==='play'&&!!this.g.relay)
   this.roofActive=!!this.g.roofs
   this.roofHUD.active(next==='play'&&this.roofActive)
-  if(next!=='play')this.decks.hide()
+  if(next!=='play'){this.decks.hide();this.raidBoard.hide()}
   if(next!=='play'||!this.g.cab)cabTalk(undefined,this.touch)
-  const freeHUD=next==='play'&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs
+  const freeHUD=next==='play'&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide
   show('loading',next==='loading');show('hud',freeHUD&&(this.prefs.hud||!!this.g.cab))
   show('controls',freeHUD&&this.touch);show('menu',next==='menu')
   show('modal',next==='modal');show('garage',next==='garage')
@@ -273,6 +278,8 @@ class Application{
    this.net.connect()
    if(kind==='rooftops'&&this.ui.roof>=0){
     this.g.startJob('roofs',this.ui.roof)
+   }else if(kind==='tide'){
+    this.g.startJob('tide')
    }else if(kind==='liner'){
     this.g.arrive(landing)
    }else if(kind==='gelam'){
@@ -302,6 +309,7 @@ class Application{
   if(this.ui.fromTitle&&!['guide','options'].includes(tab))tab='options'
   this.switchState('menu');this.ui.drawTab(tab)
   if(tab==='jobs'&&this.g.roofs)this.ui.jumpTo('8')
+  if(tab==='jobs'&&this.g.tide)this.ui.jumpTo('9')
   if(tab==='jobs'&&this.g.touring)this.ui.jumpTo('9')
  }
  private dialog(panel:Dialog){
@@ -343,7 +351,7 @@ class Application{
   this.ui.setupCar();this.switchState('garage')
  }
  private radio(){
-  this.prefs.radio=(this.prefs.radio+1)%stationsFM.length
+  this.prefs.radio=(this.prefs.radio+1)%(hasMaster(this.g)?stationsFM.length:frequency)
   this.hud.radioChange(this.g);this.storage.setOptions(this.prefs);this.audio.cue('click')
  }
  private bayAction(id:string){
@@ -380,7 +388,7 @@ class Application{
   if(this.state==='loading')return
   const [id,raw]=a.split('-'),n=Number(raw)
   const g=this.g,ui=this.ui,d=this.director
-  if(g.online&&['job','race','reel','resumeStory','retryStage','replay','again','fare','eaves','stroll','ladder'].includes(id)){
+  if(g.online&&['job','race','reel','resumeStory','retryStage','replay','again','fare','eaves','stroll','ladder','undertow'].includes(id)){
    ui.info('正在联机比赛，先按 L 进入车队页面退赛。');return
   }
   if(id==='net'){
@@ -388,12 +396,25 @@ class Application{
    if(a==='net-leave'&&g.online){g.stopJob();g.online=false}
    return
   }
-  if(a==='story'||a==='free'||a==='challenges'||a==='letter'||a==='cinema'||a==='dash'||a==='nightcab'||a==='rooftops'||a==='gelam'||a==='liner'){this.start(a);return}
+  if(a==='story'||a==='free'||a==='challenges'||a==='letter'||a==='cinema'||a==='dash'||a==='nightcab'||a==='rooftops'||a==='gelam'||a==='liner'||a==='tide'){this.start(a);return}
   if(id==='dispatch'){ui.jumpTo(raw);return}
   if(a==='listening'){ui.drawTab('collection');el('fieldMixer').scrollIntoView({block:'center'});return}
+  if((a==='tuneIn'||a==='saveMaster')&&hasMaster(g)){
+   if(!this.audio.turntable){
+    const label=document.getElementById(this.state==='modal'?'endNeedle':'masterLabel')
+    if(label)label.textContent='当前浏览器无法播放音频'
+    return
+   }
+   if(a==='saveMaster'){void this.audio.turntable.save();return}
+   this.prefs.radio=frequency;this.storage.setOptions(this.prefs)
+   this.hud.radioChange(g);this.resume();return
+  }
   if(['mixPlay','mixStop','mixSave','stem'].includes(id)){
    if(!this.audio.deck){ui.info('当前浏览器无法播放音频。');return}
    this.audio.deck.handle(id,n,g.profile.roofCards);return
+  }
+  if(a==='undertow'){
+   this.hud.clearDialogue();g.startJob('tide');this.resume();this.process();return
   }
   if(a==='wharf'||a==='skipToRecord'){
    if(!g.inRun){
@@ -527,7 +548,9 @@ class Application{
   if(a==='import'){el('import').click();return}
   if(a==='loadOK'&&this.imported){
    this.initial=this.imported;this.storage.save(this.imported)
-   this.g=new Game(this.world,this.imported,this.prefs);ui.g=this.g;this.imported=undefined;this.home();return
+   this.g=new Game(this.world,this.imported,this.prefs);ui.g=this.g
+   if(this.prefs.radio===frequency&&!hasMaster(this.g)){this.prefs.radio=1;this.storage.setOptions(this.prefs)}
+   this.imported=undefined;this.home();return
   }
   if(a==='zoomIn'||a==='zoomOut'){ui.map.zoomBy(a==='zoomIn'?1.3:1/1.3);return}
   if(a==='center'){ui.map.focus(g.p);return}
@@ -683,7 +706,8 @@ class Application{
    if(k==='Escape'||k==='Tab')this.menu('jobs')
    return
   }
-  if(k==='KeyK'){this.action('mute');return}
+  // The pulser countermeasure shares K with the normal drive mute key.
+  if(k==='KeyK'&&!(this.state==='play'&&(g.tide?.phase==='fight'||g.tide?.phase==='chase'))){this.action('mute');return}
   if(this.state==='title'){
    if(['ArrowUp','KeyW','ArrowDown','KeyS'].includes(k)){this.ui.selectTitle(this.ui.selected+(['ArrowUp','KeyW'].includes(k)?-1:1));this.audio.cue('click')}
    if(k==='Enter'||k==='Space')this.action((el('modes').children[this.ui.selected] as HTMLElement).dataset.action!)
@@ -741,6 +765,8 @@ class Application{
   if(this.state!=='play'||!this.city)return
   const c=this.city
   if(this.decks.key(k))return
+  if(this.raidBoard.key(k,g,c))return
+  if(g.tide&&!['Escape','Tab','KeyM','KeyL'].includes(k)&&g.tide.key(g.p,k))return
   if(k==='KeyU'&&g.touring){g.lead();return}
   if(g.roofs?.free){
    const map=this.roofHUD.atlas
@@ -816,6 +842,7 @@ class Application{
   const g=this.g
   for(const e of g.events){
    if(e.sound)this.audio.cue(e.sound)
+   if(e.raid)this.audio.raid(e.raid)
    if(e.sample!==undefined)void this.audio.deck?.play([e.sample],true)
    if(e.snap){this.snap=true;this.rewind.clear()}
    if(e.panel){
@@ -831,7 +858,7 @@ class Application{
  }
  private play(dt:number){
   const city=this.city!,g=this.g,p=g.p
-  if(this.decks.open&&!g.online)return
+  if((this.decks.open||this.raidBoard.open)&&!g.online)return
   const active=this.rewind.apply(g,!!this.controls.get('KeyZ'),dt)
   if(!active){
    const input=this.controls.input(g,city,dt)
@@ -856,8 +883,9 @@ class Application{
   }
   if(document.pointerLockElement&&p.mode!=='foot')document.exitPointerLock()
   const light=g.state
-  if(g.guide?.active&&city.cam.lookTime<=0){
-   const q=g.guide.next
+  const pilot=g.tide?.pilot||g.guide
+  if(pilot?.active&&city.cam.lookTime<=0){
+   const q=pilot.next
    city.cam.yaw=turn(city.cam.yaw,heading(p,q),7.12,dt)
    const angle=(q.y-p.y)/max(2.41,Math.hypot(q.x-p.x,q.z-p.z))
    city.cam.pitch=decay(city.cam.pitch,.137-clamp(angle,-.415,.417)*.548,5.3,dt)
@@ -875,13 +903,23 @@ class Application{
    light.rain=0;light.wet=.69;light.flash=0;light.damage=r.shake
    light.boost=r.focusing?.19:0
   }
+  if(g.tide){
+   const r=g.tide
+   light.hour=r.hour;light.wet=.698;light.rain=0;light.flash=0
+   light.alert=r.phase==='fight'&&r.fight?.danger||r.chase?.lock?1:0
+   light.damage=r.hit
+   if(r.phase==='chase'&&r.chase?.flash)light.flash=r.chase.flash*.28
+  }
   if(active){light.filter=2;light.boost=.47}
   this.net.draw(city.display,dt)
   city.people.friends=this.net.walkers
   this.ui.map.remote=this.net.remote
   this.decks.before(g,city,this.prefs.hud)
   city.draw(p,g.traffic,g.parked,light,dt,this.snap,false,g);this.snap=false
-  if(g.roofs){
+  this.raidBoard.update(g,city,this.touch)
+  if(g.tide){
+   show('hud',false);show('controls',false)
+  }else if(g.roofs){
    this.roofHUD.update(g,city,this.touch)
    show('hud',false);show('controls',false)
   }else if(g.relay){
@@ -928,7 +966,7 @@ class Application{
  }
  private frame=(now:number)=>{
   const dt=clamp((now-this.last)/1000,0,.092);this.last=now
-  this.controls.pollPad(this.state==='play',!!this.g.concert,!!this.g.duel)
+  this.controls.pollPad(this.state==='play',!!this.g.concert,!!this.g.duel,this.g.tide?.phase)
   if(this.started&&this.state!=='title'&&this.state!=='loading'){
    this.net.update(this.g,now,this.state==='play',()=>{
     this.hud.clearDialogue();this.ui.fromTitle=false;this.modal=undefined;this.switchState('play')

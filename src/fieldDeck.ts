@@ -36,6 +36,7 @@ async function prepare(){
    }
    w.onerror=e=>{e.preventDefault();reject()}
    w.onmessageerror=()=>reject()
+   w.postMessage('field')
   })
  }catch{
   // Some browsers do not allow blob workers when playing the offline file.

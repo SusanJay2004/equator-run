@@ -1,4 +1,4 @@
-import {clamp,dist,floor,heading,hypot,lerp,max,min,mod,P,RNG,sin,smooth,TAU} from './math'
+import {clamp,dist,floor,heading,hypot,lerp,max,min,P,RNG,sin,smooth} from './math'
 import {airlinerAt,hall} from './airfield'
 import {beat,Concert,leadIn} from './concert'
 import {BayShow} from './bay'
@@ -10,12 +10,15 @@ import type {Preferences} from './save'
 import {FieldDeck} from './fieldDeck'
 import {berth,decks,onLiner} from './liner'
 import {sleeves} from './vinyl'
+import {Turntable,frequency} from './midnight'
+import type {RaidCue} from './tide'
 
 export const stationsFM=[
  {name:'电台关闭',freq:'OFF',tag:'仅保留环境音',bpm:0,track:''},
  {name:'WAVE',freq:'98.6',tag:'合成器流行',bpm:108,track:'After the Rain'},
  {name:'KOPI',freq:'87.9',tag:'深夜爵士',bpm:82,track:'Kaya at Dawn'},
- {name:'RUSH',freq:'105.4',tag:'鼓打贝斯',bpm:166,track:'Signal Red'}
+ {name:'RUSH',freq:'105.4',tag:'鼓打贝斯',bpm:166,track:'Signal Red'},
+ {name:'TIDE',freq:'100.1',tag:'深夜黑胶',bpm:96,track:'凌晨一分'}
 ]
 const hz=(note:number)=>440*2**((note-69)/12)
 type Timbre=OscillatorType
@@ -28,6 +31,9 @@ const maps=[
 function param(p:AudioParam,value:number,t:number,speed=.05){p.setTargetAtTime(value,t,speed)}
 export class Soundscape{
  deck?:FieldDeck
+ turntable?:Turntable
+ private undertow!:GainNode
+ private raidAt=-1
  ctx?:AudioContext
  private main!:GainNode
  private music!:GainNode
@@ -62,7 +68,7 @@ export class Soundscape{
  private nextShow=-16
  private live!:GainNode
  private noise!:AudioBuffer
- private next=0;private tick=0;private fm=-1;private lastStep=0;private lastBeat=0
+ private next=0;private tick=0;private fm=-1;private lastStep=0
  private rand=new RNG(149)
  muted=false;active=false
  constructor(public prefs:Preferences){}
@@ -88,6 +94,8 @@ export class Soundscape{
    limiter.connect(c.destination)
    this.main=this.gain(limiter,this.prefs.volume);this.fx=this.gain(this.main,.73)
    this.deck=new FieldDeck(c,this.main)
+   this.turntable=new Turntable(c,this.main)
+   this.undertow=this.gain(this.main)
    this.music=this.gain(this.main,.34)
    this.live=this.gain(this.main)
    this.orchestra=this.gain(this.main)
@@ -137,7 +145,7 @@ export class Soundscape{
  }
  private note(h:number,when:number,dur:number,amp:number,type:Timbre='sine',output?:AudioNode,end?:number,attack=.008,echo=false,cut=0){
   if(!this.ctx)return
-  const c=this.ctx,g=this.gain(output||this.fx),out=cut?this.filter(g,cut,'lowpass',.79):g
+  const g=this.gain(output||this.fx),out=cut?this.filter(g,cut,'lowpass',.79):g
   const osc=this.osc(out,type,h)
   g.gain.setValueAtTime(.00001,when)
   g.gain.linearRampToValueAtTime(amp,when+min(dur*.28,attack))
@@ -224,6 +232,85 @@ export class Soundscape{
   if(s==='enter'||s==='exit'){this.burst(t,.116,.48,465);this.note(129,t+.088,.25,.42,'triangle',undefined,48)}
   if(s==='thunder'){this.burst(t+.4,3.7,1.1,144,'lowpass');this.note(51,t+.38,2.7,.55,'sine',undefined,24,.18)}
   if(s==='snap'){this.burst(t,.107,.19,3650);this.burst(t+.072,.13,.13,1352)}
+ }
+ raid(s:RaidCue){
+  if(!this.ctx||this.muted)return
+  const t=this.ctx.currentTime+.004
+  const glass=(notes:number[],gap:number,dur:number,v:number)=>notes.forEach((n,i)=>{
+   this.note(hz(n),t+i*gap,dur,v,'sine')
+   this.note(hz(n+12)*1.007,t+i*gap,dur*.33,v*.21,'triangle')
+  })
+  if(s==='step'||s==='orient'||s==='note')glass(s==='step'?[79,86]:s==='orient'?[64,69]:[74,81,86],.035,.33,.098)
+  if(s==='mark')glass([72,76,81],.05,.46,.134)
+  if(s==='take'||s==='chord')glass(s==='take'?[50,57,64,69,74,76,81]:[55,62,66,69,74],.083,1.79,.187)
+  if(s==='radar'||s==='lock'){
+   for(let i=0;i<(s==='lock'?4:2);i++)this.note(912+i*28,t+i*.133,.106,.133,'square',this.fx,772,.008,false,1770)
+  }
+  if(s==='alarm'||s==='mistake'){
+   this.note(254,t,.37,.167,'sawtooth',this.fx,105,.018,false,730)
+   if(s==='alarm')for(let i=0;i<3;i++)this.note(443,t+i*.34,.29,.188,'triangle',this.fx,847,.058)
+  }
+  if(s==='laser'){
+   this.note(1417,t,.183,.132,'triangle',this.fx,94,.002)
+   this.note(429,t,.192,.141,'sawtooth',this.fx,58,.003,false,1450)
+   this.burst(t,.093,.144,2285)
+  }
+  if(s==='cell'||s==='parry'){
+   this.burst(t,.528,.241,4470,'highpass')
+   this.note(s==='parry'?311:146,t,.37,.212,'sine',this.fx,1407,.069)
+   if(s==='parry')glass([74,77,81,89],.036,.732,.189)
+  }
+  if(s==='hit'||s==='flare'){
+   this.burst(t,.172,.246,s==='flare'?1274:2937)
+   this.note(306,t,.213,.24,'triangle',this.fx,92)
+   if(s==='flare')for(let i=0;i<5;i++)this.burst(t+i*.046,.417,.142,2300+i*590)
+  }
+  if(s==='down'||s==='hurt'||s==='rocket'||s==='breach'||s==='lift'||s==='cut'){
+   const big=s==='breach'||s==='lift',crash=s==='hurt'||s==='down'
+   this.note(big?92:167,t,big?1.886:.656,big?.583:.342,'sine',this.fx,29,.011)
+   this.burst(t,big?1.784:.716,.624,crash?542:234,'lowpass')
+   if(crash)this.burst(t+.075,.452,.233,2517)
+   if(!crash)this.note(97,t,.679,.211,'sawtooth',this.fx,big?467:277,.132,false,972)
+  }
+ }
+ // Keep the bass pulse locked to the ship's floor. A held-down radio
+ // key or a rough frame must not enqueue an entire bar of late notes.
+ private operation(game:Game,t:number,paused:boolean){
+  const r=game.tide,f=r?.phase,m=this.undertow
+  const active=!!r&&!paused&&this.ctx!.state==='running'&&this.prefs.songs>0&&
+   !['floor','groove','service','wire','tune','down','clear','finale'].includes(f!)
+  const drive=f==='chase'||f==='fight',rise=f==='exit'||f==='array'||f==='prologue'
+  param(m.gain,active?this.prefs.songs*(drive?.759:rise?.621:.508):0,t,.172)
+  if(!active){this.raidAt=-1;return}
+  const v=game.t*8
+  if(this.raidAt<v-.69||this.raidAt>v+3)this.raidAt=Math.ceil(v)
+  while(this.raidAt<=v+1.4){
+   const i=this.raidAt++,j=i%16,bar=floor(i/16)%8
+   const at=t+.014+max(0,(i-v)*.125)
+   const root=[38,38,34,34,31,31,33,33][bar],h=hz(root)
+   if(!j||drive&&[3,6,10,12,15].includes(j)||rise&&[6,12].includes(j)){
+    this.note(h,at,drive?.488:1.54,.298,'triangle',m)
+    this.note(h*.501,at,drive?.312:1.6,.254,'sine',m)
+   }
+   if(j===0){
+    const chord=[[53,60,64],[53,57,62],[50,57,60],[52,57,62],[53,58,62],[53,57,62],[52,58,62],[52,58,61]][bar]
+    for(const n of chord){
+     this.note(hz(n),at,2.93,.114,'triangle',m,undefined,.372)
+     this.note(hz(n)*1.003,at+.016,2.73,.068,'sawtooth',m,undefined,.48,false,drive?1160:675)
+    }
+   }
+   if(drive&&[0,3,8,10].includes(j)||rise&&!(j%8))this.note(161,at,.296,.608,'sine',m,39,.003)
+   if(drive&&j%8===4){
+    this.burst(at,.223,.349,1900,'bandpass',m)
+    this.note(218,at,.187,.234,'triangle',m,112)
+   }
+   if(drive&&j%2===0||rise&&j%4===2)this.burst(at,j===10?.256:.084,.104,7539,'highpass',m)
+   if(j===2||j===10||drive&&[5,7,13,15].includes(j)){
+    const n=[69,74,77,76,69,74,81,77][(floor(i/2)+bar)%8]-(bar===7?1:0)
+    this.note(hz(n),at,.417,.091,'triangle',m)
+    this.note(hz(n),at+.375,.422,.029,'sine',m)
+   }
+  }
  }
  private sequence(fm:number,t:number,i:number){
   const bpm=stationsFM[fm].bpm,step=15/bpm,k=i%16,bar=floor(i/16)%32
@@ -377,7 +464,8 @@ export class Soundscape{
  private reception(game:Game,t:number,paused:boolean){
   const p=game.p,d=dist(p,berth),dz=Math.abs(p.y-decks[2])
   const q=onLiner(p)&&p.mode==='foot'
-  const nearby=d<127&&!game.bay&&!game.concert&&(q||d<95)
+  const nearby=d<127&&!game.bay&&!game.concert&&(q||d<95)&&
+   (!game.tide||['floor','groove','wire','service','tune'].includes(game.tide.phase))
   const close=(1-smooth(8,41,d))*(1-smooth(1.2,6,dz))
   const volume=nearby?(q?.381+.267*close:.291*(1-smooth(32,95,d))):0
   const lead=game.sleeve,press=game.t-game.playAt
@@ -474,13 +562,16 @@ export class Soundscape{
  update(game:Game,paused:boolean,cameraYaw=game.p.yaw){
   const c=this.ctx
   if(!c)return
-  const p=game.p,t=c.currentTime,fm=this.prefs.radio
+  const p=game.p,t=c.currentTime,vinyl=this.prefs.radio===frequency
+  const fm=vinyl||game.tide||game.pausedFor==='result'&&game.result.take?0:this.prefs.radio
   if(game.roofs?.free)void this.deck?.prepare()
   this.deck?.update()
   param(this.main.gain,this.muted?0:this.prefs.volume,t)
   param(this.fx.gain,paused?.06:game.bay?.171:.74,t)
   const show=game.concert,bay=game.bay
+  this.operation(game,t,paused)
   const blend=smooth(.01,.33,this.reception(game,t,paused))
+  this.turntable?.update(game,vinyl&&!this.deck?.playing&&!bay&&!show,paused,blend)
   param(this.music.gain,fm&&!show&&!bay&&!this.deck?.playing?this.prefs.songs*(paused?.32:.67)*(1-blend):0,t,.12)
   param(this.live.gain,show&&!paused?.35+this.prefs.songs*.38:bay?.playing&&!paused?.51:0,t,.046)
   param(this.orchestra.gain,bay?.playing&&!paused?this.prefs.songs*1.03:0,t,.072)

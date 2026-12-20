@@ -8,6 +8,14 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[潮汐行动 · 今夜 23:47](https://susanjay2004.github.io/equator-run/#tide)**　按 Enter 登船。零点拍卖会之前，你得从九架护航机眼皮底下取回一张黑胶。舞池和航海图室里各有一条路。
+
+![午夜舞会开场，游戏实时画面](docs/screens/midnight.webp)
+
+| 在甲板上反弹来弹 | 从西港飞向滨海湾 |
+|:---:|:---:|
+| ![相位盾挡下护航机的来弹](docs/screens/parry.webp) | ![释放诱饵甩掉追踪机](docs/screens/overthebay.webp) |
+
 **[南岸客运码头 · 登上潮汐号](https://susanjay2004.github.io/equator-run/#liner)**　按 Enter 开始，U 带路，E 收藏第一张黑胶，T 展开甲板图。
 
 约上同一局域网的同学，在派单页进邮轮，按 T 选 7，按 U 集合。领航员会给每个人分配舞池里的不同位置。按 E 换舞步，伙伴们能看到你的动作，节拍跟随各自设备里的现场音乐。
@@ -83,6 +91,24 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 潮汐行动 · 凌晨一分
+
+[从序幕开始](https://susanjay2004.github.io/equator-run/#tide)，也可以在单人游戏中按 Tab，选「邮轮」里的「潮汐行动」。全程在城市里的三层邮轮上进行，最后一程离船前往西港或滨海湾。按 E 可跳过片头、取盘特写和片尾。
+
+![舞池和舷窗，选择潜入方式](docs/screens/invitation.webp)
+
+1. **登船**　按 1 去玻璃舞厅，或按 2 走航海图室。按 T 看甲板图，U 让领航员带路，按住 Shift 跑，方向键随时接管。靠近目标按 E。
+2. **取得通行权**　舞池里等音符到金线按方向键或 WASD。踩中十二步里的八步就能延长护盾。走另一条路时，按 X 蹲下，再按住 W 穿过两束红光。到海图桌按 E，等白针进入金色区域再按 E，连续锁定三圈。成功潜入可让弹匣从六发扩到八发。失手也能继续。
+3. **夺回母盘**　在 C 层展开阵列。按住 J 连射，Q 换目标，也可点选机身。X 蹲进掩体，V 切视角。提示变红时按 K 反弹。挡住三波后，穿过船头的门，到金色唱机前按 E。
+4. **离开现场**　按 1 选快艇，从海上穿过十道浮标。按 2 选直升机，翻过九道空中光环。跟着路线走，按 F 登乘。按 U 请副驾驶接管转向和高度，自己按 W 前进，Shift 加速，留意红色预警，按 K 放诱饵。可以随时按 U 切回手动。按 R 回检查点会多计 4 秒。
+5. **凌晨一分**　两种潜入方式与两条撤离路线组成四个结局，每次首次达成一个新结局另奖 S$ 750。第一趟成功后按 N 能切到 TIDE 100.1，或按 M 再按 3，在「夜航档案」里保存完整的 [原创器乐曲](https://github.com/SusanJay2004/equator-run/releases/download/v2.2.0/One-Minute-Past-Midnight.wav)。原声时长 100 秒，40 小节，96 BPM，44.1 kHz 立体声。
+
+| 玻璃舞厅 · 领舞暗号 | 航海图室 · 声纹校准 |
+|:---:|:---:|
+| ![跟随舞步](docs/screens/lead.webp) | ![跟着转盘锁定三次](docs/screens/tuner.webp) |
+| **驾驶台 · 取回母盘** | **西港外海 · 分散追踪机** |
+| ![林岚和黑胶母盘](docs/screens/wax.webp) | ![快艇在海面留下航迹](docs/screens/pursuit.webp) |
 
 ## 潮汐号 · 南岸的舞会
 
@@ -243,6 +269,7 @@ cd equator-run
 | 步行、奔跑、跳跃、潜行 | WASD、Shift、空格、X |
 | 进入试衣间、摆姿势、保存海报、确认穿着 | I、空格、P、Enter |
 | 西港脉冲、取证 | J、E |
+| 潮汐行动领航、切目标、相位盾或诱饵 | U、Q、K |
 | 擂台冲拳、侧踢、格挡、闪身、蓄满推掌 | J、K、空格、Shift、E |
 | 球场瞄准、蓄力投篮、两次点按投篮 | A / D、空格、E |
 | 直升机爬升、下降、横移、降落 | 空格、X、Q / E、F |
@@ -273,10 +300,14 @@ npm run verify
 npm run test:invite
 npm run test:roofs
 npm run test:liner
+npm run test:tide
+npm run test:room
 npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+`npm run test:tide` 使用 Chrome 断网运行正式版。从标题界面开始，只读取屏幕提示并发送输入。检查舞步或声纹校准、反弹、诱饵、金牌、WAV 下载和重载后的电台选择。要走遍四种路线，可用 `node tools/check-tide.mjs index.html 11,12,21,22 endings`。末尾加一个 `touch` 参数可以用 Chrome 的多点触控模拟。
 
 `npm run test:liner` 用正式版离线测试邮轮登船、领航接管、六张唱片、三种舞步、快艇与直升机往返和重新读档。截图在 `output/liner`。传入一个解压后的 HTML 文件路径可测试分发包，也可以传入网页版的 HTTPS 链接。
 

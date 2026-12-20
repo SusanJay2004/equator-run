@@ -25,7 +25,7 @@ export const bikeModel=9
 export const modelsForSale=[0,bikeModel,2,1,4,3,5,7]
 export const boatName='Mako 38',heliName='Swift H6'
 export type Mode='car'|'foot'|'boat'|'heli'
-export type Input={gas:number,steer:number,strafe:number,lift:number,brake:boolean,boost:boolean,jump:boolean,view:number}
+export type Input={gas:number,steer:number,strafe:number,lift:number,brake:boolean,boost:boolean,jump:boolean,view:number,fire?:boolean}
 export const neutral=():Input=>({gas:0,steer:0,strafe:0,lift:0,brake:false,boost:false,jump:false,view:0})
 export type CarPose=Pose & {model:number;color:number;finish?:number;dents?:Dent}
 export function modelRadius(model:number){return model===coachModel?1.33:model===bikeModel?.493:model===7?1.28:model===1?1.16:1.02}

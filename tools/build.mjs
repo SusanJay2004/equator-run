@@ -21,7 +21,7 @@ const tapes=serve?await context(tapeWorker):null
 const read=path=>readFile(path,'utf8')
 async function compile(){
  const [bundle,html,css,licenses,background,recordings]=await Promise.all([
-   ctx?ctx.rebuild():build(config),read('src/shell.html'),Promise.all(['ui','hud','menu'].map(a=>read('src/'+a+'.css'))).then(a=>a.join('\n')),
+   ctx?ctx.rebuild():build(config),read('src/shell.html'),Promise.all(['ui','hud','menu','tide'].map(a=>read('src/'+a+'.css'))).then(a=>a.join('\n')),
    Promise.all(['three','@fontsource/barlow-condensed','@fontsource/space-grotesk'].map(async p=>p+'\n'+await read('node_modules/'+p+'/LICENSE'))),
    blocks?blocks.rebuild():build(worker),
    tapes?tapes.rebuild():build(tapeWorker)

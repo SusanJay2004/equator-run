@@ -33,7 +33,7 @@ import {fares} from './fares'
 const ankle=new T.Object3D()
 const down=new T.Vector3(0,-1,0),forearm=new T.Vector3(),undo=new T.Quaternion()
 const root=new T.Object3D(),hip=new T.Object3D(),joint=new T.Object3D(),child=new T.Object3D()
-function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,hand:((m:T.Matrix4,s:number)=>void)|null,duck=0,sport?:CourtSession,cheer=0,umbrella=false,caseGrip=false,swim=0,sitting=0,strap=false,runRoof?:import('./relay').Relay|import('./rooftopRun').Rooftops,style=-1,props?:StreetProps,activity?:Activity,gaze=0,fold=sitting?1:0,reachDoor=0,dance=0){
+function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,hand:((m:T.Matrix4,s:number)=>void)|null,duck=0,sport?:CourtSession,cheer=0,umbrella=false,caseGrip=false,swim=0,sitting=0,strap=false,runRoof?:import('./relay').Relay|import('./rooftopRun').Rooftops,style=-1,props?:StreetProps,activity?:Activity,gaze=0,fold=sitting?1:0,reachDoor=0,dance=0,aim?:import('./wardens').Wardens,platter=0){
  const run=clamp((speed-1.5)/4),move=clamp(speed/.85),amt=cos(phase)*move
  const cable=runRoof?.lift||0,dive=runRoof?.leapArc||0,slide=runRoof?.slide||0
  const runUp=runRoof&&'vault' in runRoof?runRoof:null
@@ -73,12 +73,16 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
   hip.position.y-=swim*(1.135-.252*move+.038*sin(time*3.91))
   hip.rotation.set(-swim*(.23+move*1.08),0,.278*swim*amt)
  }
+ if(aim)hip.rotation.set(-.058-.296*duck-.041*run+.082*aim.kick,.139,.072*amt)
+ if(platter)hip.rotation.y+=.078
  hip.updateMatrix();hip.matrix.premultiply(root.matrix);cast.write(0,hip.matrix)
  joint.position.set(0,.534,-.014);joint.rotation.set(.024+.062*run+.36*duck,.128*amt+.14*sin(time*.8)*(1-move),-.026*amt)
  joint.rotation.x+=.87*move*swim
  if(fitting)joint.rotation.set((style===3?-.117:.025)+.022*sway,-.108+.056*sin(time*.87),style===3?.211:style===2?.106:.041)
  if(activity)props?.face(activity,time,joint)
  if(dance)joint.rotation.set(.166*low,.19*groove,-.173*groove)
+ if(aim)joint.rotation.set(.082+.297*duck+aim.lift*.66,-.138,-.062*amt)
+ if(platter)joint.rotation.x=-.222
  joint.rotation.y+=gaze
  if(slide)joint.rotation.set(-.546,.084,0)
  if(cable)joint.rotation.x=.419
@@ -171,6 +175,21 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
     child.rotation.set(.378+.582*up,0,-s*.23)
    }
   }
+  if(aim){
+   const up=aim.lift+.297*duck+.051*run
+   const vent=aim.charge>0?sin(Math.PI*clamp(aim.charge/1.235)):0
+   if(s>0){
+    joint.rotation.set(1.284+up-.251*aim.kick-.927*vent,-.11,.093)
+    child.rotation.set(.785+.471*aim.kick+.606*vent,0,-.202)
+   }else{
+    const guard=clamp(aim.shield*6)
+    joint.rotation.set(.725+up+.469*guard,.17,-.091-.439*guard)
+    child.rotation.set(1.48-.148*vent,-.145,.957-.876*guard)
+   }
+  }else if(platter){
+   joint.rotation.set(1.42-.32*platter,0,.181*s)
+   child.rotation.set(.237+1.121*platter,0,-s*.383)
+  }
   joint.updateMatrix();joint.matrix.premultiply(hip.matrix);cast.write(bone+2,joint.matrix)
   child.updateMatrix();child.matrix.premultiply(joint.matrix);cast.write(bone+3,child.matrix)
   if(hand)hand(child.matrix,s)
@@ -234,6 +253,9 @@ function fightPose(actor:Fighter,cast:Cast,scale:number,t:number,rest:number){
  }
 }
 export class People{
+ gripPoint=new T.Vector3()
+ otherHand=new T.Vector3()
+ private followHand=(m:T.Matrix4,s:number)=>{(s===1?this.gripPoint:this.otherHand).set(0,-.283,0).applyMatrix4(m)}
  friends:Member[]=[]
  private bags:T.InstancedMesh
  private grip=new T.Vector3()
@@ -309,8 +331,9 @@ export class People{
    fightPose(duel.foe,cast,[1.044,.987,1.083][duel.level],t+.8,bow)
   }else if(visible||head!==undefined){
    cast.player(kit,0,p.y,p.speed,head!==undefined)
-   const body=head===undefined?p.yaw:head+.433*sin(p.yaw-head)*clamp(p.speed/3)
-   pose(cast,p.x,p.y,p.z,body,1,p.step,p.speed,p.air,t,null,p.duck,sport,0,false,false,p.swim,0,false,game?.roofs||game?.relay,game?.fitting?.pose,this.props,greeting<2.12?'wave':undefined,0,0,0,game?.dance)
+   const a=game?.tide,weapon=a?.phase==='fight'?a.fight:undefined,platter=a?.phase==='needle'?clamp((a.age-2.007)*.823):0
+   const body=weapon||head===undefined?p.yaw:head+.433*sin(p.yaw-head)*clamp(p.speed/3)
+   pose(cast,p.x,p.y,p.z,body,1,p.step,p.speed,p.air,t,weapon||platter?this.followHand:null,p.duck,sport,0,false,false,p.swim,0,false,game?.roofs||game?.relay,game?.fitting?.pose,this.props,greeting<2.12?'wave':undefined,0,0,0,game?.dance,weapon,platter)
   }
   if(game&&!game.fitting)for(const q of this.friends){
    if(dist2(q,eye)>123**2||dist2(q,p)<.212&&abs(q.y-p.y)<1.5)continue
@@ -415,7 +438,7 @@ export class People{
     }
    }):null,0,undefined,0,umbrella,false,a.swim,a.sit,a.grip,undefined,-1,this.props,doing,gaze,a.sit?1:0,0,a.dance)
   }
-  reception(cam,t,show)
+  reception(cam,t,show,game?.tide?.reactive?1:0,game?.tide?.phase==='groove')
   if(!game?.relay)commuters(game?.railTime??t,cam,range,show)
   if(cam.y<22){
    gelamCrowd(cam,t,rain,show)

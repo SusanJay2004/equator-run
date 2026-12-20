@@ -16,7 +16,7 @@ const grade=(k:number)=>'ABC'[k]
 const sections=['星潮大堂','环景甲板','玻璃舞厅']
 const mark=[['舷 侧 步 道','星 潮 大 堂','观 潮 甲 板'],['飞 行 甲 板','环 景 步 道','天 际 泳 池'],['烟 囱 平 台','舞 厅','驾 驶 台']]
 
-class ArrowTrail{
+export class ArrowTrail{
  private mesh:T.InstancedMesh
  private o=new T.Object3D()
  private tint=new T.Color()
@@ -65,7 +65,7 @@ function trace(ctx:Ctx,path:Step[],level:number){
  }
  ctx.stroke()
 }
-function overview(canvas:HTMLCanvasElement,g:Game,route:Step[],slot:number){
+export function overview(canvas:HTMLCanvasElement,g:Game,route:Step[],slot:number){
  const ctx=canvas.getContext('2d')!,p=g.p
  const floor=storey(p)
  ctx.clearRect(0,0,canvas.width,canvas.height)
@@ -99,6 +99,7 @@ function overview(canvas:HTMLCanvasElement,g:Game,route:Step[],slot:number){
   }
   trace(ctx,route,k)
   for(const [i,q] of destinations.entries()){
+   if(g.tide)continue
    if(storey(q.p)!==k)continue
    const x=q.p.x-berth.x,z=max(-23.68,q.p.z-berth.z)
    const found=q.slot>=0&&g.profile.sleeves.includes(q.slot)
@@ -109,6 +110,13 @@ function overview(canvas:HTMLCanvasElement,g:Game,route:Step[],slot:number){
    ctx.fillStyle=found||active?'#131e2b':'#fff9f3'
    ctx.font='bold 3.477px "Microsoft YaHei",sans-serif';ctx.textAlign='center'
    ctx.fillText(found&&!active?'✓':q.badge,x,z+.123)
+  }
+  const goal=g.tide?.goal
+  if(goal&&storey(goal.p)===k){
+   const x=goal.p.x-berth.x,z=goal.p.z-berth.z
+   ctx.fillStyle=beige;ctx.beginPath();ctx.arc(x,z,4.217,0,TAU);ctx.fill()
+   ctx.font='bold 3.54px "Microsoft YaHei",sans-serif';ctx.textAlign='center';ctx.fillStyle='#102029'
+   ctx.fillText('★',x,z+.141)
   }
   if(k===floor){
    ctx.translate(p.x-berth.x,max(-25,p.z-berth.z));ctx.rotate(p.yaw)

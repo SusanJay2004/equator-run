@@ -20,8 +20,10 @@ import {collection} from './wardrobe'
 import {fares} from './fares'
 import {cabList,receiptHTML} from './cabUI'
 import {roofCards,rooftopRoutes} from './roofs'
+import {finale,approach,getaway} from './undertow'
 import {roofPar} from './rooftopRun'
 import {mixerPanel} from './fieldDeck'
+import {albumArt,frequency,hasMaster} from './midnight'
 
 export type Tab='atlas'|'jobs'|'collection'|'options'|'guide'|'network'
 const tabs:[Tab,string,Icon][]=[['atlas','城市地图','map'],['jobs','任务电台','radio'],['collection','夜航档案','trophy'],['options','设置','settings'],['guide','操作指南','book'],['network','联机','wave']]
@@ -42,6 +44,8 @@ function range(id:string,name:string,value:number){
  return '<label class="setting"><span>'+name+'</span><input type="range" data-setting="'+id+'" value="'+round(value*100)+'" min="0" max="100"></label>'
 }
 export const howTo:[string,string[][]][]=[
+ ['潮汐行动',[['Tab','进入「邮轮」页，选「潮汐行动」'],['1 / 2','选择潜入和撤离路线'],['E','互动 / 跳过过场 / 复位后继续'],['T / U','甲板图 / 自动领航'],['方向键','踩舞步，踩中八步延长护盾'],['X','蹲下穿过红外线，E 校准声纹'],['J / Q','长按连射 / 切换目标'],['K','预警变红时反弹或释放诱饵'],['F','发动快艇 / 直升机'],['U','副驾驶接管转向，按 W 前进'],['R','回到检查点，计时加 4 秒'],['N','通关后可收听 TIDE 100.1']]],
+ ['行动 · 手柄',[['方向键','选择路线、踩舞步'],['A','确认选择、跳跃或升高'],['X / B','互动、校音 / 登乘'],['右摇杆','环视，按下切换潜行或下降'],['RT','按住射击 / 油门'],['RB','步行领航 / 反弹 / 诱饵'],['十字键上','战斗中切换目标 / 驾驶中接管转向'],['十字键下','回到检查点'],['LB / Y','切换视角 / 奔跑或加速']]],
  ['屋脊电台',[['Tab','选择「屋脊」，逛甘榜格南或参加挑战'],['V','步行时按两次进入第一人称'],['Y','锁定鼠标环视，再按释放'],['E','上下爬梯 / 抓住滑索'],['W','向前跑，开启辅助会沿标记转弯'],['Shift','冲刺，跨越宽巷'],['Space','跳过风箱，踩橙色跳板跨巷'],['X','滑铲穿过横梁'],['R','回到最近的检查点，计时加 2.8 秒']]],
  ['夜班来客',[['Tab','选「来客」接一位乘客'],['E','在黄格附近减速到 21 km/h 以内，靠边停稳'],['1 / 2','直接送达或绕道停靠'],['R','车位附近调头，载客时有扣分'],['V','切换跟随、远景、驾驶和车厢视角'],['结算','把本次车票保存为图片']]],
  ['港湾车行',[['G','进入车行，选车换漆'],['T','切换动力与外观工坊'],['拖动','绕车查看，滚轮变焦'],['V','切换工场与三处街景'],['P','保存车辆海报'],['J','免费试驾，直线对决'],['Enter','确认并驾驶']]],
@@ -94,6 +98,7 @@ export class Panels{
  roof=-1
  gelam=false
  liner=false
+ tide=false
  invite=''
  title(hasSave:boolean){
   const options:[string,string,string,Icon][]=[['story',hasSave?'继续故事':'开始故事',hasSave?'CONTINUE':'STORY','play'],['free','自由漫游','FREE ROAM','compass'],['challenges','街头挑战','CHALLENGES','flag']]
@@ -103,6 +108,7 @@ export class Panels{
   if(this.cab>=0)options.unshift(['nightcab','接 '+fares[this.cab].name,'NIGHT TAXI','car'])
   if(this.roof>=0)options.unshift(['rooftops',rooftopRoutes[this.roof].title,'ROOFTOPS','flag'])
   if(this.liner)options.unshift(['liner','登上潮汐号','TIDELINE','compass'])
+  if(this.tide)options.unshift(['tide','潮汐行动','UNDERTOW','play'])
   if(this.gelam)options.unshift(['gelam','逛甘榜格南','KAMPONG GELAM','compass'])
   el('modes').innerHTML=options.map(([a,title,small,symbol],i)=>'<button type="button" class="mode" data-action="'+a+'" data-index="'+i+'">'+icon(symbol)+'<span>'+title+'</span><span class="titleCaption">'+small+'</span><span class="end">'+key('Enter')+icon('next')+'</span></button>').join('')
   this.selectTitle(0)
@@ -208,6 +214,7 @@ export class Panels{
     return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car','trophy','speed','star','bolt'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
    }).join('')+'</div>'+
    dial('9')+section('潮汐号','TIDELINE')+
+   '<button class="undertow" data-action="undertow"'+(g.online?' disabled':'')+'><i></i><span><small>UNDERTOW　/　午夜行动</small><strong>潮汐行动</strong><em>夺回母盘　·　四个结局　'+a.tideBest.filter(Boolean).length+' / 4</em></span>'+icon('play',34)+'</button>'+
    '<div class="tideCard"><i></i><div><small>南岸码头　/　航次 01</small><h3>玻璃舞厅的六张黑胶</h3>'+
    '<p>穿过星潮大堂，去找墙上的六幅画。靠近按 E 听唱片，抵达顶层舞池后按 E 换舞步。船尾可换乘快艇和直升机。</p>'+
    '<b>已收藏 '+a.sleeves.length+' / 6　·　T 甲板图　U 步行领航</b></div></div>'+
@@ -248,7 +255,7 @@ export class Panels{
  private collection(){
   const g=this.g,a=g.profile
   return '<div class="statStrip">'+[[meters(a.distance),'总里程'],[a.top+' km/h','最高车速'],[round(a.jump)+' m','最远飞跃'],[String(a.escapes),'摆脱追捕'],[String(a.drift),'漂移纪录'],[Math.floor(a.time/60)+' min','在线时长']].map(([value,k])=>'<div><small>'+k+'</small><b>'+value+'</b></div>').join('')+'</div>'+
-   mixerPanel(a.roofCards)+
+   albumArt(hasMaster(g))+mixerPanel(a.roofCards)+
    section('城市明信片　'+a.pictures.filter(Boolean).length+' / '+views.length,'POSTCARDS')+
    '<div class="models">'+button('gallery','参观莲花影廊','camera','secondary',g.inRun)+button('poster','导出明信片合集','save','secondary',!a.pictures.some(Boolean))+'</div>'+
    '<div class="album">'+views.map((v,i)=>'<button data-action="view-'+i+'" class="postcard">'+(a.pictures[i]?'<img alt="'+v.name+'" src="'+a.pictures[i]+'">':icon('camera',25))+'<span><b>'+pad(i+1)+'　'+v.name+'</b><small>'+v.subtitle+'</small></span></button>').join('')+'</div>'+
@@ -274,7 +281,7 @@ export class Panels{
    '<label class="setting"><span>城市时间　<b id="setTime">'+clock(this.g.hour)+'</b></span><input type="range" data-setting="hour" min="0" max="1439" value="'+Math.floor(this.g.hour*60)+'"></label>'+
    check('shake','镜头震动',p.shake)+check('assist','道路引导、屋顶辅助与滑翔准星',p.assist)+check('hud','显示仪表和导航',p.hud)+check('touch','显示触屏按键',p.touch)+
    '</article><article>'+section('声音','AUDIO')+range('volume','主音量',p.volume)+range('songs','电台音量',p.songs)+
-   setting('radio','车载电台',p.radio,stationsFM.map(a=>a.name+' '+a.freq))+
+   setting('radio','车载电台',p.radio,stationsFM.slice(0,hasMaster(this.g)?stationsFM.length:frequency).map(a=>a.name+' '+a.freq))+
    '<div class="saveBox">'+section('本地进度','SAVE DATA')+'<p>自动保存在当前浏览器。移动 HTML 文件或换浏览器前，可将进度导出为 JSON。</p>'+
    '<div class="hgroup">'+button('export','导出','save')+button('import','导入','enter')+'</div></div>'+
    '<div class="hgroup">'+button('full','切换全屏','full','simple')+button('mute','切换静音','sound','simple')+'</div></article>'
@@ -376,6 +383,15 @@ export class Panels{
    content=section(r.name,r.win?'ON AIR':'ROOFTOPS')+'<p>'+(r.copy||'超出配送时限，再跑一遍试试。')+'</p>'+(r.pay?chip('奖金 + '+cash(r.pay)):'')+
     button('again','再来一次','retry','primary')+button('eaves-'+next,'下一条 · '+rooftopRoutes[next].title,'flag','secondary')+
     button('eaves-0','自由探索屋顶','music','secondary')+button('resume','回到布索拉街','compass','simple')
+  }
+  if(panel==='result'&&r.take){
+   const t=r.take,i=t.index,e=finale[i]
+   content='<div class="tideEnding e'+(i%2)+'"></div>'+section(e[0],approach[i>>1]+'　×　'+getaway[i%2])+
+    '<p>'+e[1]+'</p><div class="tideReceipt"><strong>'+t.medal+'牌　'+t.value+' 分</strong><strong>+ '+cash(r.pay)+'</strong></div>'+
+    '<p class="fine">'+t.status+'　·　'+t.accuracy+'　·　反弹 '+t.parries+' 次<br>穿心 '+t.centre+'/'+t.total+'　·　拦截 '+t.dodges+' 次　·　复位 '+t.resets+' 次<br>'+fmtTime(t.time)+'　·　'+(t.claim?'首次完成 +750 已计入':'个人最佳 '+g.profile.tideBest[i])+'</p>'+
+    '<p class="rRelease">沈雁　·　凌晨一分　　<span id="endNeedle">TIDE 100.1</span></p>'+
+    '<div class="rListen">'+button('tuneIn','继续收听','music')+button('saveMaster','保存 WAV','save')+'</div>'+
+    button('again','重返舞会　·　结局 '+g.profile.tideBest.filter(Boolean).length+' / 4','retry','primary')+button('resume','回到南岸码头','compass','simple')
   }
   if(panel==='result'&&r.receipt){
    const next=(r.track+1)%fares.length

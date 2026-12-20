@@ -31,6 +31,7 @@ import {Shopfront} from './boutique'
 import {ServiceStations} from './workshop'
 import {CabView} from './cabView'
 import {LightLetters,bayClock} from './lightletters'
+import {TideView} from './tideView'
 
 export class City{
  display:Display
@@ -56,6 +57,7 @@ export class City{
  private cabs:CabView
  private relay?:RelayView
  private roofs?:RooftopView
+ tide?:TideView
  private letters?:LightLetters
  effects:Effects
  private vegetation:Greenery
@@ -125,7 +127,7 @@ export class City{
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
   const run=g?.quarter
   const head=!photo&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
-   !p.rail?.aboard&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball
+   !p.rail?.aboard&&!g?.tide?.locksCamera&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball
   let hide=run?run.view===2&&!run.completed:photo?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
   if(this.cabs.draw(g,photo))hide=false
   if(g?.basketball&&!photo)this.sport.camera(g.basketball)
@@ -161,11 +163,16 @@ export class City{
    this.roofs??=new RooftopView(this.display)
    this.roofs.update(g.roofs,p,this.scenery,photo,g.prefs.assist)
   }else if(this.roofs)this.roofs.group.visible=false
+  if(g?.tide){
+   this.tide??=new TideView(this)
+   this.tide.update(g,g.tide,dt,photo)
+  }else this.tide?.hide()
   const rivals=g?.job?.rivals
   this.actors.kit=g?.profile.kit||0
   this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
   this.cabs.cabin(g,this.actors.body,photo)
   this.people.update(p,t.people,light.time,g?.basketball,light.rain,g,head?this.cam.yaw:undefined)
+  if(g?.tide)this.tide?.weapon(g)
   this.yard.update(g)
   if(g)this.effects.update(g,photo&&!run?0:dt,photo,light.rain)
   else this.effects.hide()

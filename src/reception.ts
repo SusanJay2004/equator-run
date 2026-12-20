@@ -72,7 +72,7 @@ const strolls:[number,number,number,number,number,number,number][]=[
 ]
 export const partySize=staticGuests.length+strolls.reduce((n,q)=>n+q[5],0)+16
 // All clocks are absolute so spectators and LAN guests see the same dancers.
-export function reception(cam:P,t:number,show:(a:Walker)=>void,alert=0){
+export function reception(cam:P,t:number,show:(a:Walker)=>void,alert=0,spotlight=false){
  if(dist2(cam,berth)>257**2)return
  for(const a of staticGuests)show(a)
  let serial=201
@@ -85,6 +85,7 @@ export function reception(cam:P,t:number,show:(a:Walker)=>void,alert=0){
    let step=clamp(f/duration)
    const moving=step<1
    if(returning)step=1-step
+   if(alert&&k===2&&v===-3.04)continue
    const a=person(id,lerp(u,to,step),lerp(v,at,step),k,yaw+(returning?Math.PI:0)+clamp((f-duration-2.651)*1.673)*Math.PI)
    a.speed=moving?vel:0
    a.step=vel*1.83*f*Math.PI
@@ -99,8 +100,10 @@ export function reception(cam:P,t:number,show:(a:Walker)=>void,alert=0){
   const left=i%2===0,n=i>>1,x=(n%3-1)*4.137+(left?-.964:.964),z=(n<3?-2.143:2.143)
   const time=t*TAU/barTime+i*1.71,style=1+(n+i%3)%3
   const pose=person(380+i,x+.149*sin(time),z+.178*cos(time*.68),2,(left?east:west)+.183*sin(time),undefined)
+  if(spotlight)pose.z+=Math.sign(z)*(abs(x)<2?2.066:.951)
   pose.step=time+i
-  pose.dance=style
+  if(alert){pose.activity=i%3?'call':'text';pose.yaw=east}
+  else pose.dance=style
   show(pose)
  }
  for(let i=0;i<4;i++){

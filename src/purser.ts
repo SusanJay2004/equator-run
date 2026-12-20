@@ -27,6 +27,9 @@ export class Purser{
   const goal=destinations[slot].p
   const a=(guest%2)*Math.PI+(guest>>1)*TAU/8
   const target=slot===6&&guest>=0?{...goal,x:goal.x+1.824*cos(a),z:goal.z+1.266*sin(a)}:goal
+  return this.leadTo(p,target,slot)
+ }
+ leadTo(p:Driver,target:Step,slot=0){
   const path=this.tree.route(p,target)
   if(!path.length)return -1
   this.path=path;this.ix=path.length>1?1:0

@@ -2,6 +2,18 @@ import {abs,clamp,max} from './math'
 import {Input,neutral} from './vehicles'
 import {Game} from './game'
 import {City} from './scene'
+import type {Phase} from './undertow'
+
+// Xbox order. Never let the shield button fall through to global mute.
+export function tideButton(phase:Phase,i:number){
+ const map:Record<number,string>={0:'Space',1:'KeyF',2:'KeyE',4:'KeyV',5:'KeyU',8:'KeyT',9:'Escape',11:'KeyX',12:'KeyQ',13:'KeyR'}
+ if(phase==='invite'||phase==='choice')Object.assign(map,{0:'Enter',14:'ArrowLeft',15:'ArrowRight'})
+ if(phase==='groove')Object.assign(map,{12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'})
+ if(phase==='chase'||phase==='fight')map[5]='KeyK'
+ if(phase==='chase')map[12]='KeyU'
+ if(phase==='fight')map[7]='KeyJ'
+ return map[i]
+}
 export class Controls{
  keys=new Set<string>()
  touch=new Map<number,string>()
@@ -35,7 +47,7 @@ export class Controls{
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(evt,()=>this.prevMouse=undefined)
   surface.addEventListener('contextmenu',e=>e.preventDefault())
   surface.addEventListener('wheel',e=>{e.preventDefault();this.zoom(e.deltaY)},{passive:false})
-  for(const container of ['controls','sparBoard','relayBoard','roofBoard'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
+  for(const container of ['controls','sparBoard','relayBoard','roofBoard','raid'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
    const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-key],[data-spar],[data-relay]')
    if(!b)return
    e.preventDefault()
@@ -64,7 +76,7 @@ export class Controls{
   this.keys.clear();this.touch.clear();this.pressJump=false;this.prevMouse=undefined;this.steering=0
   document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))
  }
- pollPad(playing:boolean,concert=false,duel=false){
+ pollPad(playing:boolean,concert=false,duel=false,tide?:Phase){
   try{this.pad=Array.from(navigator.getGamepads?.()||[]).find((g):g is Gamepad=>!!g)}catch{return}
   const pad=this.pad
   if(!pad)return
@@ -73,6 +85,10 @@ export class Controls{
     if(!playing){
      const k:Record<number,string>={0:'Enter',1:'Escape',9:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}
      if(k[i])this.hotkey(k[i])
+    }else if(tide){
+     const key=tideButton(tide,i)
+     if(key==='Space'&&tide!=='fight'&&tide!=='chase')this.pressJump=true
+     if(key)this.hotkey(key)
     }else if(duel){
      const key:Record<number,string>={0:'Space',1:'KeyK',2:'KeyJ',3:'KeyE',4:'ShiftLeft',5:'ShiftRight',9:'Escape',13:'KeyR'}
      if(key[i])this.hotkey(key[i])
@@ -92,18 +108,18 @@ export class Controls{
  input(g:Game,city:City,dt:number):Input{
   const pad=this.pad,button=(i:number)=>pad?.buttons[i]?.value||0
   const axis=(i:number)=>{const a=pad?.axes[i]||0;return Math.sign(a)*clamp((abs(a)-.16)/.84)}
-  const gas=clamp(max(this.get('KeyW'),this.get('ArrowUp'),button(7))-max(this.get('KeyS'),this.get('ArrowDown'),button(6)),-1,1)
+  const gas=clamp(max(this.get('KeyW'),this.get('ArrowUp'),g.tide?.phase==='fight'?0:button(7))-max(this.get('KeyS'),this.get('ArrowDown'),button(6)),-1,1)
   const steer=clamp(max(this.get('KeyD'),this.get('ArrowRight'))-max(this.get('KeyA'),this.get('ArrowLeft'))+axis(0),-1,1)
   const space=max(this.get('Space'),button(0)),shift=!!(this.get('ShiftLeft')||this.get('ShiftRight')||button(3))
   const ctrl=max(this.get('ControlLeft'),this.get('ControlRight'),this.get('KeyX'),button(11))
   const touchE=Array.from(this.touch.values()).includes('KeyE')
   const lift=space-max(ctrl,touchE&&g.p.mode==='heli'?1:0)
   const strafe=(touchE||g.stealth?.copying?0:this.get('KeyE'))-this.get('KeyQ')
-  if(g.p.mode==='foot'&&(!g.roofs||strafe<0))city.cam.yaw+=strafe*dt*2.52
+  if(g.p.mode==='foot'&&(g.tide?!g.tide.locksCamera&&g.tide.phase!=='fight'&&strafe<0:!g.roofs||strafe<0))city.cam.yaw+=strafe*dt*2.52
   if(abs(axis(2))>.05||abs(axis(3))>.05)city.cam.orbit(axis(2)*680*dt,axis(3)*470*dt)
   city.cam.reverse=this.keys.has('KeyC')
   const jump=this.pressJump
-  return {gas:g.duel||g.relay||g.roofs?clamp(gas-axis(1),-1,1):gas,steer,lift,strafe,brake:!!space&&g.p.mode!=='heli',boost:shift,jump,view:city.cam.yaw}
+  return {fire:!!(this.get('KeyJ')||g.tide?.phase==='fight'&&button(7)),gas:g.duel||g.relay||g.roofs||g.tide?clamp(gas-axis(1),-1,1):gas,steer,lift,strafe,brake:!!space&&g.p.mode!=='heli',boost:shift,jump,view:city.cam.yaw}
  }
  // A render frame can be shorter than a simulation step on a high-refresh
  // monitor. Keep the edge until physics has actually read it.
