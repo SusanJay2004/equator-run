@@ -1,3 +1,4 @@
+import type {Souvenir} from './outing'
 import type {Game} from './game'
 import {dist2} from './math'
 import {Inlay,murals} from './inlay'
@@ -7,13 +8,14 @@ import {plates} from './nightMenu'
 import {counterAt,eastDoor,findDish} from './eastTravel'
 import {marketRows,onShift} from './nightOut'
 
-export type EastPage='guide'|'menu'|'meal'|'kitchen'|'film'|'inlay'
+export type EastPage='guide'|'menu'|'meal'|'kitchen'|'film'|'inlay'|'ride'|'album'
 export class EastDesk{
  page:EastPage='guide'
  id=0
  visit=0
  service?:Service
  inlay?:Inlay
+ roll?:Souvenir
  receipt=''
  turn(g:Game,q:NonNullable<ReturnType<typeof eastDoor>>){
   g.p.yaw=q.yaw

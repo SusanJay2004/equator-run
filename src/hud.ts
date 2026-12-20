@@ -248,6 +248,8 @@ export class HUD{
    html('shotMeter','<b>'+(h.fly?(h.hint||'出手！'):touch?'左右调准　·　按住投篮后松开':'A / D 调准　·　按住空格蓄力，松开投篮')+'</b>'+
     '<div><small>方向</small><span><i style="left:'+(50-h.aimBand*50)+'%;width:'+h.aimBand*100+'%"></i><em style="left:'+offset+'%"></em></span></div>'+
     '<div><small>力量</small><span><i style="left:'+(center-range)+'%;width:'+2*range+'%;background:var(--gold)"></i><em style="left:'+h.power*100+'%"></em></span></div>')
+  }else if(j?.trip){
+   html('timer',icon('camera',18)+' '+j.trip.index+' / 4<small>'+j.score+' 分</small>')
   }else if(j?.cab){
    const a=j.cab
    show('timer',!a.locked)
@@ -262,6 +264,7 @@ export class HUD{
    g.rail?(g.rail.aboard?key('V')+' 换座　'+key('E')+' 下车　':key('X')+' 快进上车　'+key('F')+' 换方向　')+key('R')+' 出站':
    g.ride?key('V')+' 换座　'+key('E')+' 按铃 / 下车　'+key('R')+' 返回上一站':
    p.deck?key('W A S D')+(p.swim>.4?' 游泳':' 移动')+'　'+key('Shift')+' 加速　'+key('P')+' 拍照　'+key('R')+' 下楼':
+   j?.trip?key('E')+(j.trip.auto?' 手动接管　':' 领航　')+key('V')+' 视角　'+key('R')+' 回正　'+key('F')+' 结束行程':
    j?.cab?key('W S')+' 油门 / 刹车　'+key('E')+' 靠边停车　'+key('V')+' 视角　'+key('R')+' 回正':
    j?.bus?key('W S')+' 油门 / 刹车　'+key('E')+' 开门　'+key('V')+' 视角　'+key('R')+' 重置':
    j?.sea?key('Shift')+' 加速　'+key('空格')+' 急减速　'+key('A D')+' 转向':
@@ -275,6 +278,6 @@ export class HUD{
    j?.bike?key('W X')+' 抬前轮　'+key('X')+' 空中特技　'+key('空格')+' 后刹　'+key('R')+' 回正':
    p.bike?key('W X')+' 抬前轮　'+key('空格')+' 后刹　'+key('Shift')+' 氮气　'+key('V')+' 视角':
    (t-this.introStart<11?key('W S')+' 油门 / 刹车　'+key('A D')+' 转向　'+key('Shift')+' 氮气　'+key('空格')+' 手刹':key('F')+' 下车　'+key('V')+' 视角　'+key('N')+' 电台　'+key('M')+' 地图　'+key('Esc')+' 暂停')
-  html('hint',hint);show('hint',!touch&&!h&&(!!ski||!!wing||!!g.cable||!!g.lab||!!g.rail||!!g.flight||!!g.ride||!!p.deck||!!yard||!!j?.bike||!!g.heat||t<this.hintUntil))
+  html('hint',hint);show('hint',!touch&&!h&&(!!ski||!!wing||!!g.cable||!!g.lab||!!g.rail||!!g.flight||!!g.ride||!!g.trip||!!p.deck||!!yard||!!j?.bike||!!g.heat||t<this.hintUntil))
  }
 }

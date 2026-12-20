@@ -14,6 +14,7 @@ import {inbox,signature} from './timecard'
 import {restoreHome,type Address} from './address'
 import {readSlide} from './playground'
 import {readChess,type ChessLog} from './teaHouse'
+import {readOutings,type OutingLog} from './filmRoute'
 import {readCeramics,type Mosaic} from './inlay'
 import {readService,type ServiceBook} from './hawker'
 import {readJournal,type Journal} from './fieldwork'
@@ -35,6 +36,7 @@ export interface Profile{
  fieldbook:Journal
  chaseBest:number[]
  ceramics:Mosaic[]
+ outing:OutingLog
  night:ServiceBook
  wakes:WakeBook[]
  skies:SkyRecord[]
@@ -55,7 +57,7 @@ export const defaultOptions=():Preferences=>({quality:3,volume:.62,radio:1,songs
 export function cleanProfile():Profile{
  return {version:1,money:1600,chapter:0,stage:0,ending:-1,time:0,hour:18.42,story:true,model:0,
   unlocked:[0],kit:0,closet:owned(null),colors:cars.map(c=>c.color),tune:cars.map(()=>0),found:[],awards:[],pictures:readPictures(null),
-  finishes:cars.map(()=>0),reels:['','',''],inbox:[],callsign:'林岚',fieldbook:readJournal(),chess:readChess(),slide:readSlide(),flat:restoreHome(),spiral:readBook(),passport:0,flavors:0,skies:skyRecords(),night:readService(),ceramics:readCeramics(),wakes:wakeRecords(),chaseBest:[0,0,0,0,0],
+  finishes:cars.map(()=>0),reels:['','',''],inbox:[],callsign:'林岚',fieldbook:readJournal(),chess:readChess(),slide:readSlide(),flat:restoreHome(),spiral:readBook(),passport:0,flavors:0,skies:skyRecords(),outing:readOutings(),night:readService(),ceramics:readCeramics(),wakes:wakeRecords(),chaseBest:[0,0,0,0,0],
   stripTimes:Array(30).fill(0),stripGold:[],cabs:Array(12).fill(0),roofCards:[],roofBest:[0,0,0],sleeves:[],tideBest:[0,0,0,0],
   servings:foodRecords(),tasted:foodRecords(),vaults:0,quiet:0,yardBest:0,baskets:courtStats(),
   seaBest:0,seaWins:0,rescueBest:0,rescues:0,
@@ -70,6 +72,7 @@ export function readProfile(data:string):Profile{
  p.spiral=readBook(obj.spiral)
  p.skies=skyRecords(obj.skies)
  p.ceramics=readCeramics(obj.ceramics)
+ p.outing=readOutings(obj.outing)
  p.night=readService(obj.night);p.wakes=wakeRecords(obj.wakes)
  p.passport=Math.floor(number(obj.passport,0,511))
  p.flavors=Math.floor(number(obj.flavors,0,255))

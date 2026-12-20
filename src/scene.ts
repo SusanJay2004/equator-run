@@ -262,7 +262,7 @@ export class City{
    this.beacons.update(g,photo)
   }else if(this.beacons)this.beacons.root.visible=false
   this.actors.kit=g?.profile.kit||0
-  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.wild||!!g?.wake||!!g?.soar||!!g?.cable||!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
+  this.actors.update(p,t,parked,light.time,hide||!!g?.trip?.aim,rivals,!!g?.wild||!!g?.wake||!!g?.soar||!!g?.cable||!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
   this.cabs.cabin(g,this.actors.body,photo)
   this.people.update(p,t.people,light.time,g?.basketball,light.rain,g,head?this.cam.yaw:undefined)
   this.reserve.update(light.time,g)

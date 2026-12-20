@@ -1,3 +1,4 @@
+import {cameraDesk,contactSheet} from './scooterMenu'
 import {inlayPrint} from './inlayPrint'
 import {cash} from './hud'
 import {icon} from './icons'
@@ -23,7 +24,7 @@ function guide(g:Game){
  return '<div class="eeGuide"><div class="eeCover" style="background-image:url(&quot;'+cover+'&quot;)"><div><b>EAST<br>COAST</b><small>01° 18′ N　•　SINGAPORE</small></div></div><div class="eeSheet">'+
  eeHeading('EAST COAST　/　'+clock(g.hour),'加东慢游')+
  '<div class="eeLocations">'+eastVisits.map((q,i)=>'<div><button data-action="ee-to'+i+'"><b>'+String(i+1).padStart(2,'0')+'</b><span><strong>'+q.name+'</strong><small>'+q.area+'</small></span><span>'+meters(dist(q,g.p))+'　'+icon('next',13)+'</span></button><button class="eePin" data-action="ee-pin'+i+'" aria-label="导航至'+q.name+'">'+icon('pin',18)+'</button></div>').join('')+'</div>'+
- '<footer>点地名直达　·　点图钉导航'+eeButton('menu','六味夜市 '+flavorsOf(g.profile.night)+'/6','eeSmall')+'</footer></div></div>'
+ '<footer>点图钉导航'+eeButton('ride','边车摄影','eeSmall')+eeButton('menu','六味夜市 '+flavorsOf(g.profile.night)+'/6','eeSmall')+'</footer></div></div>'
 }
 function fairMenu(g:Game){
  const s=g.profile.night
@@ -104,6 +105,8 @@ export function heatMeters(a:Service){
 }
 export function eastPrint(g:Game){
  const e=g.east
+ if(e.page==='ride')return cameraDesk(g)
+ if(e.page==='album'&&e.roll)return contactSheet(g)
  if(e.page==='inlay')return inlayPrint(g)
  if(e.page==='menu')return fairMenu(g)
  if(e.page==='meal')return meal(g)
