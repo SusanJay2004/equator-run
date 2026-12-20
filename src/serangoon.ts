@@ -3,7 +3,7 @@ import {abs,cos,offset,RNG,sin,TAU} from './math'
 import {markUV} from './marks'
 import {arches,Arch,bazaar,displayStand,standDepth} from './flowerLane'
 import type {Building} from './world'
-import type {Scenery} from './roads'
+import type {StreetBuilder} from './roads'
 import {DETAIL,FINE} from './render'
 
 const gold=0xfaba43,cream=0xffedb1,plum=0x811e4c,pink=0xf35098,sea=0x046261,bronze=0x735036
@@ -92,7 +92,7 @@ function swags(b:Batch,x:number,z:number,yaw:number,n:number){
   }
  })
 }
-export function flowerStreet(sc:Scenery){
+export function flowerStreet(sc:StreetBuilder){
  for(const a of arches){
   const b=new Batch(),near=new Batch()
   arch(b,near,a)

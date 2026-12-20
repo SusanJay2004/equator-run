@@ -13,15 +13,16 @@ import {plaqueUV} from './eastIndex'
 import {wordmarkUV} from './wayfinding'
 import {atPlatform} from './line'
 import {stationHalls} from './stations'
-import {DepthShell,depthMaterial,depthShell} from './prepass'
+import {DepthCut,DepthShell,depthMaterial,depthShell} from './prepass'
 
 const ice=0xb8ffff,orange=0xffb25f,metal=0x84919c,steel=0x596574,black=0x242837,white=0xf5e7d3,amber=0xfeb933,red=0xff4538
 type Sector=P&{mesh:T.Mesh,range:number,layer:number,box:T.Box3,mask?:number,occluder?:DepthShell}
+export const solidLayer=(layer:number)=>layer===0||layer===GROUND||layer===DETAIL||layer===SMALL
 export type LightingMap=Pick<Scenery,'glow'|'shade'>
-export type StreetRole='trunk'|'leaf'|'awning'
+export type StreetRole='trunk'|'leaf'|'awning'|'sea'|'skyGlass'|'shadow'
 export type Seat=P & {yaw:number;seed:number;cover:boolean}
 export type StreetBuilder=LightingMap & {
- attach(b:Batch,layer:number,range:number,x:number,z:number,role?:StreetRole):void
+ attach(b:Batch,layer?:number,range?:number,x?:number,z?:number,role?:StreetRole):void
  placeBench?(a:Seat):void
 }
 export class Scenery{
@@ -61,14 +62,14 @@ export class Scenery{
   if(!b.count)return
   return this.addGeometry(b.geometry(true),layer,range,x,z)
  }
- addGeometry(g:T.BufferGeometry,layer:number,range:number,x:number,z:number,animated=false){
+ addGeometry(g:T.BufferGeometry,layer:number,range:number,x:number,z:number,animated=false,cut?:DepthCut){
   const m:T.Mesh=new T.Mesh(g,this.display.mat);m.layers.set(layer);m.matrixAutoUpdate=false
   if(layer===GROUND)m.renderOrder=5
   this.display.scene.add(m)
   if(isFinite(range)){
-   g.computeBoundingBox()
-   const opaque=!animated&&(layer===0||layer===GROUND||layer===DETAIL||layer===SMALL)
-   const occluder=opaque?depthShell(g,this.solid,FINE):undefined
+   if(!g.boundingBox)g.computeBoundingBox()
+   const opaque=!animated&&solidLayer(layer)
+   const occluder=opaque?depthShell(g,this.solid,FINE,cut):undefined
    if(occluder)m.add(occluder.mesh)
    this.sectors.push({mesh:m,x,z,range,layer,box:g.boundingBox!,occluder})
   }
@@ -106,7 +107,7 @@ export class Scenery{
   }
  }
 }
-export function buildRoads(world:World,sc:Scenery){
+export function buildCoast(world:World,sc:StreetBuilder){
  const ground=new Batch(),coast=new Batch()
  starCoast(ground,sc)
  foreshore(sc)
@@ -149,8 +150,10 @@ export function buildRoads(world:World,sc:Scenery){
    for(const dx of [-4.57,4.57])coast.box(dx,1.52,6.8,.19,3.53,.25,steel)
   })
  }
- const sea=sc.attach(ground,GROUND);if(sea)sea.renderOrder=9
+ sc.attach(ground,GROUND,Infinity,0,0,'sea')
  sc.attach(coast)
+}
+export function buildRoads(world:World,sc:StreetBuilder){
  const net=world.road
  const batches=new Map<string,{surface:Batch,props:Batch,lines:Batch,small:Batch,x:number,z:number}>()
  function sector(p:P){
@@ -314,7 +317,6 @@ export function buildRoads(world:World,sc:Scenery){
   for(let i=0;i<16;i++)detail.cyl(p.x+15*sin(i*TAU/16),.5,p.z+15*cos(i*TAU/16),.18,.2,ice,S.neon,5)
  }
  sc.attach(detail)
- metro(sc)
 }
 
 function streetSurface(e:Edge,b:Batch){
@@ -443,7 +445,7 @@ function bayBridge(b:Batch,q:Batch,e:Edge,pt:(u:number,x:number,y?:number)=>V){
   q.place(...p,e.yaw,()=>gantry(q,[48,50]))
  }
 }
-function metro(sc:Scenery){
+export function metro(sc:StreetBuilder){
  const b=new Batch()
  for(const z of [-290,670]){
   for(const s of [-1,1]){

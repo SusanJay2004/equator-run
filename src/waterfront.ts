@@ -1,8 +1,8 @@
 import {add,Batch,between,Ink,S,V} from './geometry'
 import {abs,at,clamp,cos,dist,dist2,floor,lerp,max,min,offset,P,RNG,sin,TAU} from './math'
 import {DETAIL,FINE,SMALL} from './render'
-import type {Scenery} from './roads'
-import {Greenery,shrub} from './greenery'
+import type {StreetBuilder} from './roads'
+import {plantStreet,shrub} from './greenery'
 import type {palm} from './architecture'
 import {markUV} from './marks'
 import {trees,kiosks,cafes,seats,westEnd,eastEnd,quayEdge,marquee,sentinel,showSpot} from './quay'
@@ -11,7 +11,7 @@ import {mealTable} from './market'
 import {booths} from './quay'
 const brass=0xce9855,bronze=0x794036,ink=0x192e31,iron=0x2e484b,ivory=0xf3d9ad,pale=0xffefd9,wood=0x975237,teal=0x127478
 const pi=Math.PI,side=[-1,1]
-function slab(sc:Scenery,b:Batch,f:Batch){
+function slab(sc:StreetBuilder,b:Batch,f:Batch){
  b.tile(-156.426,.158,0,16.747,150,0xc7bdab,S.quay)
  b.tile(-156.426,.158,160,16.747,112,0xd7c8b7,S.quay)
  const left=-164.79
@@ -48,7 +48,7 @@ function slab(sc:Scenery,b:Batch,f:Batch){
   }
  }
 }
-function refreshments(b:Batch,f:Batch,flowers:Batch,sc:Scenery,rng:RNG){
+function refreshments(b:Batch,f:Batch,flowers:Batch,sc:StreetBuilder,rng:RNG){
  const span=3.41
  for(const [i,q] of kiosks.entries()){
   const c=booths[i].accent,yaw=-pi/2
@@ -130,7 +130,7 @@ function refreshments(b:Batch,f:Batch,flowers:Batch,sc:Scenery,rng:RNG){
  }
  for(const [j,a] of cafes.entries())mealTable(b,a.x,a.z,true,j%2?teal:0xca4b32)
 }
-function signs(b:Batch,f:Batch,sc:Scenery){
+function signs(b:Batch,f:Batch,sc:StreetBuilder){
  b.place(marquee.x,.17,marquee.z,pi/2,()=>{
   b.box(0,.154,0,3.681,.307,1.014,ivory,S.ivory)
   b.box(0,1.754,0,3.572,2.917,.842,ink,S.paint)
@@ -174,7 +174,7 @@ function streetscape(b:Batch,f:Batch){
   for(let j=0;j<3;j++)b.box(0,.627+j*.156,.292,2.51,.136,.085,wood,S.teak)
  })
 }
-export function waterfront(sc:Scenery,green:Greenery,palmTree:typeof palm){
+export function waterfront(sc:StreetBuilder,palmTree:typeof palm){
  const base=new Batch(),mid=new Batch(),f=new Batch(),bot=new Batch()
  const rng=new RNG(67139)
  slab(sc,base,f)
@@ -192,5 +192,5 @@ export function waterfront(sc:Scenery,green:Greenery,palmTree:typeof palm){
  sc.attach(base,0,833,-148,67)
  sc.attach(mid,SMALL,381,-148,65)
  sc.attach(f,DETAIL,335,-148,65)
- green.plantBlock(new Batch(),bot,new Batch(),-149,64)
+ plantStreet(sc,new Batch(),bot,new Batch(),-149,64)
 }

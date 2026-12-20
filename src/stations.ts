@@ -2,7 +2,7 @@ import {Batch,S} from './geometry'
 import {at} from './math'
 import {DETAIL,FINE} from './render'
 import {carriageDoors,coachGap,depots,platformHeight as floor,routeColors,stations} from './rail'
-import type {Scenery} from './roads'
+import type {StreetBuilder} from './roads'
 import {wordmarkUV} from './wayfinding'
 
 const enamel=0xd2dedc,iron=0x334455,navy=0x162331,bronze=0x99654c,pearl=0xfff8e0,ice=0xa9ffe6
@@ -173,7 +173,7 @@ function platform(b:Batch,l:Batch,n:Batch,p:typeof stations[number],s:number,ink
   }
  }
 }
-export function stationHalls(sc:Scenery){
+export function stationHalls(sc:StreetBuilder){
  const b=new Batch()
  for(const p of stations){
   const l=new Batch(),n=new Batch(),ink=routeColors[p.line]

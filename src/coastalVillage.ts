@@ -7,9 +7,9 @@ import {pennant,umbrella} from './shorefront'
 import {clubUV} from './marks'
 import {wordmarkUV} from './wayfinding'
 import {palm} from './architecture'
-import type {Scenery} from './roads'
+import type {StreetBuilder} from './roads'
 import {DETAIL,SMALL,FINE,GROUND} from './render'
-import {shrub,type Greenery} from './greenery'
+import {shrub} from './greenery'
 
 const white=0xfff3d4,stone=0xd2b993,black=0x12242a,slate=0x39474b,timber=0x5e3822
 const red=0xe6361b,board=0x9e6939,sea=0x28e2ed,grass=0x3c7137,leaf=0x6c914e,orange=0xff762c,light=0xffd991
@@ -30,7 +30,7 @@ function hipRoof(f:Strip,w:number,d:number,y:number,h:number,c:number){
  }
  b.box(0,y+h,0,w*.622,.239,.313,tone(c,.716))
 }
-function lodge(sc:Scenery,i:number,blocks:number[]){
+function lodge(sc:StreetBuilder,i:number,blocks:number[]){
  const [x,z,w,d,h]=blocks,p=at(x,z),f=makeStrip(),{b,m,d:trim,c}=f
  const r=new RNG(9531+i*435)
  const modern=i>=16&&i<24,villa=i>=8&&i<13
@@ -138,7 +138,7 @@ function lodge(sc:Scenery,i:number,blocks:number[]){
  sc.shade(p,w*1.631,d*1.75,.631)
  commit(sc,f,p)
 }
-function arcade(sc:Scenery,i:number,shop:number[]){
+function arcade(sc:StreetBuilder,i:number,shop:number[]){
  const [x,z,w,d,h,sign]=shop
  const a=makeStrip(),{b,m,d:e,c}=a
  const color=[blue,0xcc4125,red,0x6981b4,lagoon,orange,0x425150,lagoon][sign-116]||0x395456
@@ -227,7 +227,7 @@ function dSide(b:Batch,x:number,accent:number){
  b.box(x,.216,-.486,.422,.217,.463,stone)
  b.box(x,3.075,-.556,.261,.451,.204,light,S.strip)
 }
-export function coastalVillage(sc:Scenery){
+export function coastalVillage(sc:StreetBuilder){
  for(const [i,h] of islets.entries())lodge(sc,i,h)
  for(const [i,q] of shacks.entries())arcade(sc,i,q)
 }

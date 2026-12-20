@@ -2,8 +2,8 @@ import {Batch,S,V,Ink,add,between,scale,sub,tone,unit} from './geometry'
 import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,sin,smooth,TAU} from './math'
 import {BAY,Block,Building,World,district,helipads,hotelX,island,supertrees,water,wheel} from './world'
 import {Display,GROUND,SMALL,DETAIL,FINE} from './render'
-import {LightingMap,Scenery,StreetBuilder} from './roads'
-import {Greenery,rainTree,shrub} from './greenery'
+import {LightingMap,StreetBuilder} from './roads'
+import {plantStreet,rainTree,shrub} from './greenery'
 import {waterfront} from './waterfront'
 import {brand} from './retail'
 import {murals} from './postcards'
@@ -13,7 +13,6 @@ import {courtyards} from './voidDeck'
 import {markets} from './market'
 import {cargo,logistics} from './port'
 import {stallNear} from './food'
-import {atrium} from './atrium'
 import {airport} from './airport'
 import {orchardFront} from './streets'
 import {frontage,orchardStreet} from './orchard'
@@ -21,7 +20,6 @@ import {atPlatform} from './line'
 import {shelters} from './busstop'
 import {skypark} from './skypark'
 import {financial} from './cbd'
-import {LotusGallery} from './gallery'
 import {flowerStreet,shopDisplay} from './serangoon'
 import {spiralBlock} from './spiral'
 import {guildBlock} from './guild'
@@ -31,9 +29,7 @@ import {buildMasjid} from './finial'
 import {palmSites} from './gelam'
 import {buildShops} from './kampong'
 import {roofscape} from './roofscape'
-import {timberSails} from './sails'
 import {skyRibbon} from './ropeway'
-import {buildLiner} from './vessel'
 const white=0xe4ded3,black=0x1f2933,steel=0x697481,silver=0x9aa9b3,aqua=0x56e6ed,amber=0xffb263,red=0xfe3924,roof=0xb44932
 const stems=[0x5e4b3a,0x86735b,0x685345],leafColors=[0x529440,0x30724a,0x428550,0x395e3f,0x6f9a38,0x5d904c]
 const storefront=[0xc4ddc6,0xe0ab68,0xefc6cb,0xd4d0b3,0x7ad0c3,0xd5a562,0xe68d76,0xb8d8d3,0xeac682]
@@ -132,26 +128,26 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
   if(!park&&(zone==='estate'||zone==='coast'))communityCourt(mid,near,sc,block)
   if(zone==='estate')courtyards(block,mid,near,sc,branches,flowers,crowns)
   if(zone==='chinatown'&&!park)lanterns(mid,block)
-  sc.attach(branches,DETAIL,427,x,z,'trunk')
-  sc.attach(crowns,DETAIL,423,x,z,'leaf')
-  sc.attach(flowers,DETAIL,227,x,z,'leaf')
+  plantStreet(sc,branches,crowns,flowers,x,z)
   sc.attach(base,0,1640,x,z);sc.attach(mid,DETAIL,415,x,z);sc.attach(near,FINE,212,x,z);sc.attach(ground,GROUND,750,x,z)
 }
-export function buildDistricts(world:World,sc:Scenery,vegetation:Greenery){
+export function buildGardens(sc:StreetBuilder){
  skyline(sc)
- skyRibbon(sc,vegetation)
- skypark(sc,vegetation,palm)
+ skyRibbon(sc)
+ skypark(sc,palm)
+}
+export function buildCentre(sc:StreetBuilder){
  markets(sc)
  orchardStreet(sc)
  flowerStreet(sc)
  buildGuild(sc)
- waterfront(sc,vegetation,palm)
+ waterfront(sc,palm)
  shelters(sc)
- atrium(sc,vegetation)
+}
+export function buildHarbour(world:World,sc:StreetBuilder){
  const port=new Batch()
  // Leave the strait between the two islands navigable. Moor bulk carriers
  // off the southern shipping lane and the approaches to the eastern port.
- timberSails(sc)
  const fleet=new Batch()
  for(const [x,z,a,c,k] of [
   [-1187,2638,1.15,2,.81],[-1017,2687,1.07,0,1.24],[-764,3111,.97,0,1],
@@ -165,7 +161,6 @@ export function buildDistricts(world:World,sc:Scenery,vegetation:Greenery){
  airport(sc)
  sc.attach(port,0,2530,541,150)
  shoreline(world,sc)
- buildLiner(sc,palm)
  const walls=new Batch()
  murals.forEach((p,i)=>{
   const u=i%2*.5,v=1-floor(i/2)*.5
@@ -181,7 +176,6 @@ export function buildDistricts(world:World,sc:Scenery,vegetation:Greenery){
   })
  })
  sc.attach(walls,SMALL)
- return new LotusGallery(sc,vegetation)
 }
 function tower(base:Batch,mid:Batch,near:Batch,plants:Batch,p:Building,r:RNG,sc:LightingMap){
  const {x,z,w,d,h,style}=p
@@ -468,7 +462,7 @@ function shelter(b:Batch,r:RNG){
  b.poster(2.15,1.91,.137,2.51,2.67,0,r.int(6))
  bench(b,-1.4,-.4,0)
 }
-function skyline(sc:Scenery){
+function skyline(sc:StreetBuilder){
  let b=new Batch(),d=new Batch()
  function finish(x:number,z:number){
   sc.attach(b,0,1980,x,z);sc.attach(d,DETAIL,823,x,z)
@@ -585,7 +579,7 @@ function ship(b:Batch,x:number,z:number,a:number,type=0,size=1){
   box(0,19.87,-64,.853,.69,.745,0xffd894,S.lamp)
  })
 }
-function shoreline(world:World,sc:Scenery){
+function shoreline(world:World,sc:StreetBuilder){
  const b=new Batch(),r=new RNG(165)
  for(const [x,z,yaw,len] of [[-147,-81,Math.PI,518],[-147,-81,Math.PI/2,733],[-147,437,Math.PI/2,733],[582,-82,Math.PI,203],[582,246,Math.PI,193]]){
   for(let i=0;i<len;i+=16.6){

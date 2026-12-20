@@ -2,7 +2,7 @@ import {eastWater} from './seaWall'
 import {Batch,S,unit,V} from './geometry'
 import {abs,at,clamp,cos,floor,hypot,lerp,max,min,sin,smooth,TAU} from './math'
 import {DETAIL,GROUND} from './render'
-import type {Scenery} from './roads'
+import type {StreetBuilder} from './roads'
 import {beachLine,spanY,centre,contourX,drives,east,first,lanes,last,north,radius,south,starLand,west} from './star'
 
 const amber=0xfcc348,linen=0xfff1d9,sky=0x84e9eb,ink=0x2b333b,asphalt=0x434c50
@@ -69,7 +69,7 @@ function slope(x:number,z:number):V{
 }
 
 type Vertex={x:number,z:number,v:V,n:V}
-function heightField(sc:Scenery){
+function heightField(sc:StreetBuilder){
  const chunks=new Map<string,{b:Batch,x:number,z:number}>()
  const sector=(x:number,z:number)=>{
   x=floor(x/235)*235+117;z=floor(z/235)*235+117
@@ -105,7 +105,7 @@ function heightField(sc:Scenery){
  for(const a of chunks.values())sc.attach(a.b,GROUND,1980,a.x,a.z)
 }
 
-function paving(sc:Scenery){
+function paving(sc:StreetBuilder){
  for(const s of [-1,1]){
   const b=new Batch(),trim=new Batch()
   const x0=s<0?west:east
@@ -151,7 +151,7 @@ function paving(sc:Scenery){
   sc.attach(trim,DETAIL,690,x0+s*105,centre)
  }
 }
-function promenades(sc:Scenery){
+function promenades(sc:StreetBuilder){
  const b=new Batch()
  const tile=(x:number,z:number,w:number,d:number)=>{
   b.box(x,.019,z,w,.235,d,0xaca895,S.concrete,0,false)
@@ -219,7 +219,7 @@ export function causeway(b:Batch,d:Batch){
   }
  }
 }
-export function starCoast(ground:Batch,sc:Scenery){
+export function starCoast(ground:Batch,sc:StreetBuilder){
  seaFloor(ground)
  heightField(sc)
  paving(sc)

@@ -1,6 +1,6 @@
 import {Batch,Ink,S,V} from './geometry'
 import {jetStand,runwayX} from './airfield'
-import {Scenery} from './roads'
+import {StreetBuilder} from './roads'
 import {DETAIL,FINE,GROUND,SMALL} from './render'
 import {markUV} from './marks'
 import {at,cos,offset,RNG,sin,TAU} from './math'
@@ -78,7 +78,7 @@ function stairs(b:Batch,x:number,z:number,a:number){
  })
 }
 
-function tower(b:Batch,m:Batch,s:Scenery){
+function tower(b:Batch,m:Batch,s:StreetBuilder){
  const x=875,z=-538
  b.cyl(x,24,z,7.13,48,0xb0b4ad,0,20,4.55)
  b.cyl(x,3.539,z,11.36,7.011,0x415c67,S.glass,24,10.61)
@@ -116,7 +116,7 @@ function tower(b:Batch,m:Batch,s:Scenery){
  print(m,47,872,8.49,-765.63,13.37,2.764,pi)
 }
 const night=0x1d343b
-export function airport(sc:Scenery){
+export function airport(sc:StreetBuilder){
  const b=new Batch(),m=new Batch(),f=new Batch(),g=new Batch(),r=new RNG(81067)
  tower(b,m,sc)
  const x=runwayX

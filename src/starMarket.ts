@@ -1,7 +1,7 @@
 import {Batch,Ink,S,tone,V} from './geometry'
 import {abs,at,clamp,cos,lerp,max,min,offset,P,RNG,sin,TAU} from './math'
 import {DETAIL,FINE,GROUND,SMALL} from './render'
-import type {Scenery} from './roads'
+import type {StreetBuilder} from './roads'
 import {courtTrees,plaza,shopfronts} from './isleLots'
 import {wordmarkUV} from './wayfinding'
 import {clubUV} from './marks'
@@ -23,7 +23,7 @@ export function fit(f:Strip,x:number,z:number,yaw:number,fn:()=>void,y=0){
  const {b,m,d,c}=f
  b.place(x,y,z,yaw,()=>m.place(x,y,z,yaw,()=>d.place(x,y,z,yaw,()=>c.place(x,y,z,yaw,fn))))
 }
-export function commit(sc:Scenery,f:Strip,p:P,extra=0){
+export function commit(sc:StreetBuilder,f:Strip,p:P,extra=0){
  sc.attach(f.b,0,1350+extra,p.x,p.z)
  sc.attach(f.m,SMALL,512+extra,p.x,p.z)
  sc.attach(f.d,DETAIL,269+extra,p.x,p.z)
@@ -202,7 +202,7 @@ function shop(a:Strip,p:Shop,back:boolean,floorY:number){
   }
  }
 }
-function house(sc:Scenery,a:Strip,p:Shop){
+function house(sc:StreetBuilder,a:Strip,p:Shop){
  const {b,m,d}=a
  const [wall,trim,accent]=schemes[p.style],h=4.21+(p.floors-1)*3.83
  sc.shade(p,29,46,.767)
@@ -273,7 +273,7 @@ function gable(a:Strip,p:Shop,side:number){
   m.box(0,h+.934,-.057,2.946,.518,.213,trim,S.shutter)
  })
 }
-function houseRows(sc:Scenery){
+function houseRows(sc:StreetBuilder){
  for(const [start,n] of [[0,6],[6,6],[12,6],[18,6],[24,9],[33,9]]){
   const row=shopfronts.slice(start,start+n),a=makeStrip()
   for(const p of row)house(sc,a,p)
@@ -284,7 +284,7 @@ function houseRows(sc:Scenery){
   commit(sc,a,row[n>>1],n>=9?41:19)
  }
 }
-function marketWalks(sc:Scenery){
+function marketWalks(sc:StreetBuilder){
  const b=new Batch(),m=new Batch()
  const x=147.5,z=1585
  b.tile(x,.145,z,203.2,253.481,0xe1d1b3,S.cobbles)
@@ -334,7 +334,7 @@ function marketWalks(sc:Scenery){
   commit(sc,f,at(x,z+i*100))
  }
 }
-function stalls(sc:Scenery){
+function stalls(sc:StreetBuilder){
  for(const k of kitchens){
   const f=makeStrip()
   const {b,m,d,c}=f
@@ -368,7 +368,7 @@ function stalls(sc:Scenery){
   fit(a,p.x,p.z,p.yaw,()=>gardenSeat(a))
   sc.shade(p,6.341,2.591,.464)
  }
- sc.benches.push(...seating)
+ for(const seat of seating)sc.placeBench?.(seat)
  commit(sc,a,plaza,39)
 }
 const inkMetal=0x616267
@@ -383,7 +383,7 @@ export function gardenSeat({b,m,d}:Strip){
  for(let i=0;i<3;i++)m.box(0,.849+i*.152,.316,2.415,.131,.089,0xa9562c,S.teak)
 }
 
-function marketGarlands(sc:Scenery){
+function marketGarlands(sc:StreetBuilder){
  const f=makeStrip(),{b,m,d,c}=f
  const rope=(a:V,h:V,sag:number,n:number,phase:number)=>{
   const at=(t:number):V=>[lerp(a[0],h[0],t),lerp(a[1],h[1],t)-sag*4*t*(1-t),lerp(a[2],h[2],t)]
@@ -422,7 +422,7 @@ function marketGarlands(sc:Scenery){
  }
  commit(sc,f,plaza,96)
 }
-function gardenWalk(sc:Scenery){
+function gardenWalk(sc:StreetBuilder){
  const {b,m,d,c}=makeStrip()
  const r=new RNG(75741)
  for(const [i,p] of courtTrees.entries()){
@@ -454,7 +454,7 @@ function gardenWalk(sc:Scenery){
  sc.attach(d,DETAIL,293,plaza.x,plaza.z)
  sc.attach(c,FINE,219,plaza.x,plaza.z)
 }
-export function shellVillage(sc:Scenery){
+export function shellVillage(sc:StreetBuilder){
  houseRows(sc)
  marketWalks(sc)
  stalls(sc)

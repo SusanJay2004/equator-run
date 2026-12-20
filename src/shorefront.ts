@@ -1,7 +1,7 @@
 import {Batch,S,V} from './geometry'
 import {abs,at,cos,floor,lerp,max,RNG,sin,TAU} from './math'
 import {DETAIL,FINE,SMALL} from './render'
-import type {Scenery} from './roads'
+import type {StreetBuilder} from './roads'
 import {beachHuts,parasols} from './isleLots'
 import {south,starLand} from './star'
 import {wordmarkUV} from './wayfinding'
@@ -80,7 +80,7 @@ export function board(m:Batch,d:Batch,c:number){
  }
  d.tri([-.06,.344,-.031],[.023,.178,-.276],[.034,.711,-.028],ink)
 }
-function lounger(sc:Scenery,p:Parasol){
+function lounger(sc:StreetBuilder,p:Parasol){
  const {far:b,mid:m,near:d}=row(p.x,p.z)
  const c=colors[p.style],night=p.id%3===0
  b.place(p.x,p.y,p.z,p.yaw,()=>m.place(p.x,p.y,p.z,p.yaw,()=>d.place(p.x,p.y,p.z,p.yaw,()=>{
@@ -119,7 +119,7 @@ export function pennant(b:Batch,length:number,height:number,c:number,other:numbe
   for(const j of [0,.5])b.quad(corner(u,j),corner(v,j),corner(v,j+.5),corner(u,j+.5),j?c:other,S.flag,[u,j,v,j+.5])
  }
 }
-function watch(sc:Scenery,x:number,i:number){
+function watch(sc:StreetBuilder,x:number,i:number){
  const z=south(x)-54,y=starLand(x,z)
  const {far:b,mid:m,near:d}=row(x,z)
  b.place(x,y,z,Math.PI,()=>m.place(x,y,z,Math.PI,()=>d.place(x,y,z,Math.PI,()=>{
@@ -202,7 +202,7 @@ function shells(){
   })
  }
 }
-export function shorefront(sc:Scenery){
+export function shorefront(sc:StreetBuilder){
  for(const p of parasols)lounger(sc,p)
  for(const [i,x] of beachHuts.entries())watch(sc,x,i)
  floats()

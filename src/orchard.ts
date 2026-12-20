@@ -1,7 +1,7 @@
 import {Batch,S,V,Ink,add,between,tone} from './geometry'
 import {at,abs,clamp,cos,floor,max,min,offset,RNG,sin,TAU} from './math'
 import {Building} from './world'
-import {Scenery,LightingMap} from './roads'
+import {StreetBuilder,LightingMap} from './roads'
 import {plant,shrub} from './greenery'
 import {wordmarkUV} from './wayfinding'
 import {brand} from './retail'
@@ -161,7 +161,7 @@ function petals(b:Batch,x:number,z:number,a:number,n:number){
  }
  b.oval(x,n,z,.41,.41,.41,gold,S.neon,10,5)
 }
-export function orchardStreet(sc:Scenery){
+export function orchardStreet(sc:StreetBuilder){
  const b=new Batch(),m=new Batch(),z=-465
  for(const [i,x] of crosswalks.entries()){
   bridge(b,m,x,i)

@@ -3,8 +3,8 @@ import {abs,at,cos,sin,TAU} from './math'
 import {markUV} from './marks'
 import {bays,gateCorners,galleryLine,guild,ringRadius} from './guild'
 import {lampion} from './market'
-import {Scenery} from './roads'
-import {DETAIL,FINE,SHADE} from './render'
+import {StreetBuilder} from './roads'
+import {DETAIL,FINE} from './render'
 
 const clay=0xa63227,red=0xc4261b,maroon=0x671f1b,teal=0x137474,green=0x0b4d4c,gold=0xe8aa52,ivory=0xffe2b0,bronze=0x9c6b33
 const granite=0xa8a196,pearl=0xe6d8ba,dark=0x281d1b,roof=0x4a5556,black=0x232123
@@ -232,7 +232,7 @@ function wing(b:Batch,m:Batch,f:Batch,k:number){
   m.cyl(a,5.09,z,1.151,.665,teal,0,4,.198)
  }
 }
-export function buildGuild(sc:Scenery){
+export function buildGuild(sc:StreetBuilder){
  const b=new Batch(),m=new Batch(),f=new Batch()
  b.place(guild.x,0,guild.z,0,()=>m.place(guild.x,0,guild.z,0,()=>f.place(guild.x,0,guild.z,0,()=>{
   grandHall(b,m,f)
@@ -299,6 +299,6 @@ export function buildGuild(sc:Scenery){
  sc.glow(guild,22,0xffd594,.65)
  sc.shade(at(guild.x,guild.z-44),69,47,.76)
  sc.attach(b,0,1292,guild.x,guild.z)
- sc.attach(m,DETAIL,518,guild.x,guild.z)?.layers.enable(SHADE)
+ sc.attach(m,DETAIL,518,guild.x,guild.z,'shadow')
  sc.attach(f,FINE,188,guild.x,guild.z)
 }

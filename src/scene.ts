@@ -1,14 +1,9 @@
 import {Display,Lighting} from './render'
 import {HomeView,closeToBlock} from './homeView'
-import {strandParks} from './strandParks'
-import {coastalVillage} from './coastalVillage'
 import {RainBell} from './rainBell'
 import {EastBeacon} from './eastBeacon'
-import {hotels} from './resort'
 import {Fountain} from './fountain'
-import {shellVillage} from './starMarket'
 import {waterClub} from './waterClub'
-import {shorefront} from './shorefront'
 import {IslandGrove} from './isleGrove'
 import {PostRoute,postal} from './postRoute'
 import {Skyline} from './skycab'
@@ -18,8 +13,11 @@ import {Sight} from './sight'
 import {RooftopView} from './rooftopView'
 import {prepareWorkshop} from './workshop'
 import {Actors,ChaseCam} from './actors'
-import {buildDistricts} from './architecture'
-import {buildRoads,Scenery} from './roads'
+import {palm} from './architecture'
+import {Scenery} from './roads'
+import {timberSails} from './sails'
+import {buildLiner} from './vessel'
+import {atrium} from './atrium'
 import {Driver,CarPose} from './vehicles'
 import {Traffic} from './traffic'
 import {World} from './world'
@@ -39,7 +37,7 @@ import {Dockside} from './dockside'
 import {Canopy} from './canopy'
 import {Aerial} from './aerial'
 import {Greenery} from './greenery'
-import {packetCount} from './katong'
+import {sceneryCount} from './cityPlan'
 import {BlockLoader} from './blockLoader'
 import {SparView} from './sparView'
 import {nearShellTable,ShellTable} from './shellTable'
@@ -121,6 +119,9 @@ export class City{
   }
   try{
    if(__DEV__)performance.mark('city.start')
+   progress(19,'测绘海岸与车道')
+   await loader.started()
+   if(__DEV__)performance.mark('city.workers')
    const display=new Display(canvas)
    display.sight=new Sight(world)
    const scenery=new Scenery(display)
@@ -128,18 +129,20 @@ export class City{
    if(__DEV__)performance.mark('city.shaders')
    display.prepare()
    prepareWorkshop(display)
-   await stage(23,'铺设跨湾大桥与环岛高架')
-   buildRoads(world,scenery)
-   if(__DEV__)performance.mark('city.roads')
-   await stage(32,'搭建天际线与海湾花园')
-   const gallery=buildDistricts(world,scenery,vegetation)
+   await stage(23,'搭建跨海大桥与滨海花园')
+   atrium(scenery,vegetation)
+   timberSails(scenery)
+   await stage(32,'安装游轮舷窗与甲板标识')
+   buildLiner(scenery,palm)
+   await stage(36,'挂起展厅灯光')
+   const gallery=new LotusGallery(scenery,vegetation)
    if(__DEV__)performance.mark('city.landmarks')
    await stage(39,'调度车流与航班')
    const city=new City(display,scenery,gallery,vegetation,world)
    display.prepareStreet(city.people.cast.mat)
    if(__DEV__)performance.mark('city.models')
    landmarks=true
-   blocks(installed,packetCount(world))
+   blocks(installed,sceneryCount(world))
    await loader.install(city.scenery,city.vegetation,city.people.cast)
    if(__DEV__)performance.mark('city.blocks')
    city.blocks={workers:loader.workers,built:loader.completedInWorkers}
@@ -151,14 +154,9 @@ export class City{
   this.scenery=scenery
   this.islandGrove=new IslandGrove(scenery,vegetation)
   this.skyline=new Skyline(display)
-  shorefront(scenery)
   waterClub(scenery)
-  hotels(scenery)
-  coastalVillage(scenery)
-  strandParks(scenery,vegetation)
   this.bell=new RainBell(display)
   this.lighthouse=new EastBeacon(scenery)
-  shellVillage(scenery)
   this.fountain=new Fountain(scenery)
   postal(scenery);this.postRoute=new PostRoute(display)
   this.cam=new ChaseCam(this.display,world)

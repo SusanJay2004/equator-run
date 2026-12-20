@@ -2,7 +2,7 @@ import {Batch,S,V} from './geometry'
 import {lerp,min,sin} from './math'
 import {eastSpan,highFeet,lowFeet,eastX,limitX,sunrise} from './katong'
 import {DETAIL,GROUND,SMALL} from './render'
-import type {Scenery} from './roads'
+import type {StreetBuilder} from './roads'
 
 const sea=-1.73,slate=0x4e6471,white=0xf8efd6,amber=0xffa652,aqua=0x7bffdb
 const up:V=[0,1,0]
@@ -22,7 +22,7 @@ export function eastWater(b:Batch,z0:number,z1:number,far:number){
  }
 }
 
-export function foreshore(sc:Scenery){
+export function foreshore(sc:StreetBuilder){
  const f=new Batch(),wall=new Batch()
  for(let j=1;j<sunrise.length;j++){
   const [x,n,a,s]=sunrise[j-1],[u,m,b,t]=sunrise[j]
@@ -65,7 +65,7 @@ export function foreshore(sc:Scenery){
 
 // One gateway faces the dragon boats. The other is seen from the
 // speedboat course: two clear reaches in front of the cable towers.
-export function eastCrossing(sc:Scenery,z:number){
+export function eastCrossing(sc:StreetBuilder,z:number){
  const north=z<0
  const steel=new Batch(),lamp=new Batch(),fine=new Batch()
  const h=(x:number)=>eastSpan((x-1020)/534,north)

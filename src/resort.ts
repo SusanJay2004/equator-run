@@ -1,5 +1,5 @@
 import {Batch,Ink,S,tone,V} from './geometry'
-import type {Scenery} from './roads'
+import type {StreetBuilder} from './roads'
 import {DETAIL,FINE,GROUND,SMALL} from './render'
 import {abs,at,clamp,cos,dist,dist2,floor,hypot,lerp,max,min,offset,P,RNG,sin,smooth,TAU} from './math'
 import {palmsAtPool,resorts,resortAxis,baths,court} from './isleLots'
@@ -50,7 +50,7 @@ function letters(b:Batch,size:number){
  stroke(1.2,-.605,1.681,.606);stroke(1.68,.606,2.173,-.606)
  stroke(1.4,-.21,1.993,-.21)
 }
-function wing(sc:Scenery,id:number){
+function wing(sc:StreetBuilder,id:number){
  const hotel=resorts[id],ori=id===0,n=id?15:25,skin=ori?0x659aa6:id===1?0x458584:0x42616f
  const fence=ori?0x699799:0x709389,clad=id===2?0xd8a56c:pearl
  const fitout=[10,12,0,8,9,17,23,4,0,22,8,12,10,9]
@@ -216,7 +216,7 @@ function doors(a:Strip,x:number,y:number,z:number,w:number,height:number){
   b.tile(0,.059,-3.73,4.414,2.274,0xa3332a,S.cloth)
  },y)
 }
-function roofDeck(sc:Scenery){
+function roofDeck(sc:StreetBuilder){
  const a=makeStrip(),{b,m,d,c}=a,r=new RNG(841379)
  const Y=reef.y
  const p=(i:number,y:number,dr=0):V=>[reef.x+(reef.w+dr)*cos(i*TAU/96),Y+y,reef.z+(reef.d+dr)*sin(i*TAU/96)]
@@ -281,7 +281,7 @@ function roofDeck(sc:Scenery){
  doors(a,poolCabana.x,Y,poolCabana.z,poolCabana.w,4.31)
  commit(sc,a,reef)
 }
-function lobby(sc:Scenery){
+function lobby(sc:StreetBuilder){
  for(const [id,hotel] of resorts.entries()){
   const a=makeStrip(),{b,m,d}=a
   for(const s of [-1,1]){
@@ -310,7 +310,7 @@ function lobby(sc:Scenery){
   commit(sc,a,hotel)
  }
 }
-function motorCourt(sc:Scenery){
+function motorCourt(sc:StreetBuilder){
  const a=makeStrip(),{b,m,d,c}=a
  const ground=new Batch(),x=court.x,z=court.z
  ground.tile(x,.161,1585,24,253.63,0x827867,S.sandstone)
@@ -391,7 +391,7 @@ function motorCourt(sc:Scenery){
  sc.attach(ground,GROUND,1491,304,1525)
  commit(sc,a,court,119)
 }
-function ponds(sc:Scenery){
+function ponds(sc:StreetBuilder){
  for(const [i,p] of baths.entries()){
   const {x,z,w,d}=p,y=starLand(x,z)
   const a=makeStrip(),b=a.b,m=a.m,n=a.d
@@ -425,7 +425,7 @@ function ponds(sc:Scenery){
   commit(sc,a,p,36)
  }
 }
-export function hotels(sc:Scenery){
+export function hotels(sc:StreetBuilder){
  motorCourt(sc)
  ponds(sc)
  for(let i=0;i<resorts.length;i++)wing(sc,i)

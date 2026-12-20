@@ -1,4 +1,4 @@
-import {bakeBlock} from './blockData'
+import {bakeBlock,landmarks} from './blockData'
 import {World} from './world'
 import {castPattern,tailorBuffers} from './silhouette'
 
@@ -9,7 +9,8 @@ self.onmessage=(event:MessageEvent<number[]>)=>{
  for(const id of event.data){
   const result=bakeBlock(world,id)
   const buffers=result.meshes.flatMap(({data})=>[data.coords.buffer,data.indices.buffer,data.dirs.buffer,data.tags.buffer])
-  const suit=castPattern(id)
+  for(const {cut} of result.meshes)if(cut)buffers.push(cut.indices.buffer)
+  const suit=id>=landmarks.length?castPattern(id-landmarks.length):undefined
   if(suit){
    const data=tailorBuffers(suit[1])
    result.costume=[suit[0],data]

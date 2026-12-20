@@ -1,6 +1,6 @@
 import {add,Batch,between,cross,Ink,scale,S,sub,unit,V} from './geometry'
 import {abs,clamp,cos,floor,hypot,lerp,max,min,sin,TAU} from './math'
-import type {Scenery} from './roads'
+import type {StreetBuilder} from './roads'
 import {DETAIL,SMALL} from './render'
 import {sentinel} from './quay'
 
@@ -174,7 +174,7 @@ function crown(b:Batch,m:Batch){
  b.oval(0,10.086,-1.999,.352,.43,.212,gold,S.celadon,16,10)
  b.oval(0,10.123,-2.082,.272,.319,.185,jade,S.celadon,16,10)
 }
-export function kirin(sc:Scenery){
+export function kirin(sc:StreetBuilder){
  const b=new Batch(),fine=new Batch(),q=sentinel
  b.place(q.x,q.y,q.z,q.yaw,()=>fine.place(q.x,q.y,q.z,q.yaw,()=>{
   plinth(b,fine);trunk(b,fine);paws(b,fine);crown(b,fine)

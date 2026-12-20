@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {S} from './geometry'
+import {BatchData,S} from './geometry'
 import {cityVertex} from './shaders'
 
 // These materials punch holes in the depth buffer. Include only triangles
@@ -16,9 +16,9 @@ export function depthMaterial(){
 }
 
 export type DepthShell={mesh:T.Mesh;far:number;near:number}
-export function depthShell(g:T.BufferGeometry,material:T.Material,layer:number):DepthShell|undefined{
- const id=g.attributes.surface,xyz=g.attributes.position,base=g.index?.array
- if(!id||!xyz||!base)return
+export type DepthCut={indices:Uint16Array|Uint32Array,far:number}|null
+type Source={getX:(i:number)=>number,getY:(i:number)=>number,getZ:(i:number)=>number}
+function select(base:ArrayLike<number>,xyz:Source,id:Pick<Source,'getX'>,vertices:number):DepthCut{
  const near:number[]=[],far:number[]=[]
  for(let i=0;i<base.length;i+=3){
   const a=base[i],b=base[i+1],j=base[i+2]
@@ -30,14 +30,30 @@ export function depthShell(g:T.BufferGeometry,material:T.Material,layer:number):
   if(area4>80**2)far.push(a,b,j)
   else if(area4>5.6**2)near.push(a,b,j)
  }
- if(near.length+far.length<16)return
+ const n=near.length+far.length
+ if(n<16)return null
+ const indices=vertices>65535?new Uint32Array(n):new Uint16Array(n)
+ indices.set(far);indices.set(near,far.length)
+ return {indices,far:far.length}
+}
+
+export function packDepth({coords,tags,indices}:BatchData):DepthCut{
+ const xyz={getX:(i:number)=>coords[5*i],getY:(i:number)=>coords[5*i+1],getZ:(i:number)=>coords[5*i+2]}
+ return select(indices,xyz,{getX:i=>tags[4*i+3]},coords.length/5)
+}
+
+export function depthShell(g:T.BufferGeometry,material:T.Material,layer:number,prepared?:DepthCut):DepthShell|undefined{
+ const id=g.attributes.surface,xyz=g.attributes.position,base=g.index?.array
+ if(!id||!xyz||!base)return
+ const cut=prepared===undefined?select(base,xyz,id,xyz.count):prepared
+ if(!cut)return
  // Reference the original position buffer. The only extra GPU storage is
  // a short index list with the biggest triangles at the beginning.
  const mask=new T.BufferGeometry()
  mask.setAttribute('position',xyz)
- mask.setIndex(far.concat(near))
+ mask.setIndex(new T.BufferAttribute(cut.indices,1))
  mask.boundingSphere=g.boundingSphere
  const mesh=new T.Mesh(mask,material)
  mesh.layers.set(layer);mesh.matrixAutoUpdate=false;mesh.renderOrder=-1000
- return {mesh,near:near.length+far.length,far:far.length}
+ return {mesh,near:cut.indices.length,far:cut.far}
 }

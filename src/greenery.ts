@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Batch,Ink,S,UV,V} from './geometry'
-import {Scenery} from './roads'
+import {Scenery,StreetBuilder} from './roads'
 import {DETAIL,SHADE} from './render'
 import {RNG,cos,sin,TAU} from './math'
 import leaves from '../assets/plants.webp'
@@ -65,6 +65,11 @@ export function shrub(b:Batch,x:number,z:number,r:RNG,kind=4+r.int(4),size=1,y=.
  for(let i=-1;i<=1;i++){
   plant(b,x,y,z,size*1.47,h*r.range(.894,1.13),a+i*1.047,kind,r.range(-.29,.29))
  }
+}
+export function plantStreet(sc:StreetBuilder,branches:Batch,plants:Batch,beds:Batch,x:number,z:number){
+ sc.attach(branches,DETAIL,427,x,z,'trunk')
+ sc.attach(plants,DETAIL,423,x,z,'leaf')
+ sc.attach(beds,DETAIL,227,x,z,'leaf')
 }
 export class Greenery{
  material:T.ShaderMaterial

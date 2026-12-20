@@ -1,12 +1,12 @@
 import {Batch,Ink,S,V} from './geometry'
 import {abs,at,cos,lerp,max,min,RNG,sin,TAU} from './math'
 import {DETAIL,FINE,GROUND} from './render'
-import type {Scenery} from './roads'
+import type {StreetBuilder} from './roads'
 import {stationX as x} from './star'
 import {cabins,spans,hanger,floorAt,ropeWidth} from './cable'
 import {wordmarkUV} from './wayfinding'
 import {clubUV} from './marks'
-import {shrub,type Greenery} from './greenery'
+import {shrub,plantStreet} from './greenery'
 
 const navy=0x192e35,coral=0xfd6336,ivory=0xffecd4,sea=0x00a299,silver=0x788b90
 const black=0x162628,dark=0x323c38,yellow=0xffbe46,aqua=0x77ffdc,white=0xfff0c4
@@ -63,7 +63,7 @@ function pylons(b:Batch,d:Batch,id:number){
   }
  }
 }
-function terminal(sc:Scenery,garden:Greenery,i:number){
+function terminal(sc:StreetBuilder,i:number){
  const s=cabins[i],b=new Batch(),d=new Batch(),f=new Batch(),beds=new Batch(),c=new Batch()
  const l=i===1?12.7:7.7,k=i===1?sea:i===0?coral:0xe19d38
  const r=new RNG(18812+i)
@@ -169,11 +169,11 @@ function terminal(sc:Scenery,garden:Greenery,i:number){
  sc.attach(b,0,1160,x,s.z)
  sc.attach(d,DETAIL,518,x,s.z)
  sc.attach(f,FINE,171,x,s.z)
- garden.plantBlock(c,new Batch(),beds,x,s.z)
+ plantStreet(sc,c,new Batch(),beds,x,s.z)
 }
-export function skyRibbon(sc:Scenery,green:Greenery){
+export function skyRibbon(sc:StreetBuilder){
  for(let i=0;i<3;i++){
-  terminal(sc,green,i)
+  terminal(sc,i)
   if(i===2)break
   const b=new Batch(),d=new Batch()
   pylons(b,d,i)

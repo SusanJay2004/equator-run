@@ -3,11 +3,11 @@ import {at,offset,TAU} from './math'
 import {stops} from './line'
 import {wordmarkUV} from './wayfinding'
 import {DETAIL,FINE,GROUND} from './render'
-import type {Scenery} from './roads'
+import type {StreetBuilder} from './roads'
 
 const gray=0x546466,slate=0x182632,steel=0xc9ccbf,glass=0x3a555b,white=0xffffee,amber=0xffbc28,lime=0xc4dd32
 const half=Math.PI/2
-export function shelters(sc:Scenery){
+export function shelters(sc:StreetBuilder){
  for(const [i,s] of stops.entries()){
   const p=s.platform,b=new Batch(),f=new Batch(),mark=new Batch()
   const sign=(q:Batch,x:number,y:number,z:number,w:number,h:number,id:number,a=half)=>q.panel(x,y,z,w,h,a,0xffffff,S.lit,wordmarkUV(id))

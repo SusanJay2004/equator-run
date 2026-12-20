@@ -1,5 +1,5 @@
 import {Batch,Ink,S,V,between} from './geometry'
-import {Scenery} from './roads'
+import {StreetBuilder} from './roads'
 import {DETAIL,FINE,SMALL} from './render'
 import {abs,at,cos,offset,RNG,sin,TAU} from './math'
 import {stalls,counter,Stall} from './food'
@@ -139,7 +139,7 @@ function gate(b:Batch,x:number,z:number){
   }
  })
 }
-export function markets(sc:Scenery){
+export function markets(sc:StreetBuilder){
  for(const [i,s] of stalls.entries()){
   const b=new Batch(),m=new Batch(),q=counter(s)
   b.tile(s.x,.217,s.z,i===0?20:9.88,i===0?79:10.5,0xb7a88f,S.concrete)

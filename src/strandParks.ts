@@ -7,9 +7,9 @@ import {bulb,commit,fit,gardenSeat,makeStrip} from './starMarket'
 import {pennant,board,umbrella} from './shorefront'
 import {clubUV} from './marks'
 import {wordmarkUV} from './wayfinding'
-import type {Scenery} from './roads'
+import type {StreetBuilder} from './roads'
 import {DETAIL,SMALL,FINE,GROUND} from './render'
-import {shrub,type Greenery} from './greenery'
+import {shrub} from './greenery'
 
 const white=0xfff3d4,stone=0xd2b993,black=0x12242a,slate=0x39474b,timber=0x5e3822
 const red=0xe6361b,wood=0x9e6939,sea=0x28e2ed,grass=0x3c7137,leaf=0x6c914e,orange=0xff762c,light=0xffd991
@@ -105,7 +105,7 @@ function lamp(f:Strip,high=false){
   d.beam([.207*sin(a),h-.064,.207*cos(a)],[.274*sin(a),h+.437,.274*cos(a)],.04,lagoon)
  }
 }
-function lookouts(sc:Scenery,green:Greenery,high:boolean){
+function lookouts(sc:StreetBuilder,high:boolean){
  const f=makeStrip(),{b,m,d,c}=f,plants=new Batch()
  const r=new RNG(high?44751:78373)
  const p=high?at(-397,1331):at(895,1531)
@@ -209,11 +209,10 @@ function lookouts(sc:Scenery,green:Greenery,high:boolean){
   fit(f,q.x,q.z,0,()=>shelter(f,[lagoon,0x933722,0x21647a,0x994531][i]),y)
   sc.glow(q,19,0xffcc6a,.92)
  }
- const trees=sc.attach(plants,DETAIL,310,p.x,p.z)
- if(trees)trees.material=green.material
+ sc.attach(plants,DETAIL,310,p.x,p.z,'leaf')
  commit(sc,f,p)
 }
-function beachWalk(sc:Scenery,green:Greenery){
+function beachWalk(sc:StreetBuilder){
  const r=new RNG(38784)
  for(let j=0;j<10;j++){
   const left=westEnd+j*120,x=left+60,z=promenadeZ(x),f=makeStrip(),{b,m,d,c}=f,greenery=new Batch()
@@ -260,8 +259,7 @@ function beachWalk(sc:Scenery,green:Greenery){
    if(q.z<1750||q.x<left||q.x>=left+120)continue
    fit(f,q.x,q.z,pi+Math.atan((promenadeZ(q.x+1)-promenadeZ(q.x-1))*.5),()=>gardenSeat(f),starLand(q.x,q.z)-.083)
   }
-  const greenBed=sc.attach(greenery,DETAIL,223,x,z)
-  if(greenBed)greenBed.material=green.material
+  sc.attach(greenery,DETAIL,223,x,z,'leaf')
   commit(sc,f,{x,z})
  }
  for(const [i,q] of shacks.entries()){
@@ -329,8 +327,8 @@ function beachWalk(sc:Scenery,green:Greenery){
  commit(sc,f,{x:-384.75,z:1773})
 }
 
-export function strandParks(sc:Scenery,green:Greenery){
- lookouts(sc,green,true)
- lookouts(sc,green,false)
- beachWalk(sc,green)
+export function strandParks(sc:StreetBuilder){
+ lookouts(sc,true)
+ lookouts(sc,false)
+ beachWalk(sc)
 }

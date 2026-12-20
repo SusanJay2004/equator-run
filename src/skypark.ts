@@ -1,11 +1,10 @@
-import * as T from 'three'
 import {Batch,Ink,S,V,between} from './geometry'
 import {abs,at,cos,dist,dist2,heading,hypot,max,min,mix,offset,P,RNG,sin,TAU} from './math'
 import {balcony,bridges,club,crowns,halfSpan,launch,lifts,order,palms,pool,roof,roofY,seats,spanDistance,supertrees,walkY} from './decks'
-import {Scenery} from './roads'
+import {StreetBuilder} from './roads'
 import {DETAIL,FINE} from './render'
 import {markUV} from './marks'
-import {Greenery,plant,shrub} from './greenery'
+import {plantStreet,plant,shrub} from './greenery'
 import type {palm} from './architecture'
 
 const gold=0xc59857,warm=0xffdb91,steel=0x493f43,white=0xfff1d4,ink=0x10232b,sea=0x26d5be
@@ -68,7 +67,7 @@ function sunbed(b:Batch,x:number,z:number,i:number){
   }
  })
 }
-function skyPool(sc:Scenery,vegetation:Greenery,palmTree:typeof palm){
+function skyPool(sc:StreetBuilder,palmTree:typeof palm){
  const b=new Batch(),m=new Batch(),f=new Batch(),panes=new Batch()
  const trees=new Batch(),leaves=new Batch(),pots=new Batch()
  const Y=roofY,x0=roof.x,z0=roof.z,n=224,r=new RNG(933882)
@@ -146,12 +145,11 @@ function skyPool(sc:Scenery,vegetation:Greenery,palmTree:typeof palm){
   m.beam([launch.x+1.455*s,Y+.084,v],[launch.x,Y+.084,v+.617],.326,0xffbd56,S.strip,.03)
  }
  sc.attach(b,0,1610,x0,z0);sc.attach(m,DETAIL,782,x0,z0);sc.attach(f,FINE,371,299,-190)
- vegetation.plantBlock(trees,leaves,pots,x0,z0)
- const glass=sc.attach(panes,DETAIL,591,x0,z0)
- if(glass)glass.material=new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,color:0x7ee2ef,opacity:.128})
+ plantStreet(sc,trees,leaves,pots,x0,z0)
+ sc.attach(panes,DETAIL,591,x0,z0,'skyGlass')
 }
 
-function skyTrees(sc:Scenery,vegetation:Greenery){
+function skyTrees(sc:StreetBuilder){
  const colors=[0xfa6193,0xc175ff,0x4aebf7,0xee67f6,0xff995f,0xa396fd,0x6cf4b1]
  for(const [i,p] of supertrees.entries()){
   const b=new Batch(),d=new Batch(),f=new Batch(),climbers=new Batch(),leaves=new Batch(),small=new Batch()
@@ -251,11 +249,11 @@ function skyTrees(sc:Scenery,vegetation:Greenery){
   }
   sc.shade(p,30,30,.616);sc.glow(p,36,c,1.03)
   sc.attach(b,0,1422,x,z);sc.attach(d,DETAIL,495,x,z);sc.attach(f,FINE,189,x,z)
-  vegetation.plantBlock(climbers,leaves,small,x,z)
+  plantStreet(sc,climbers,leaves,small,x,z)
  }
 }
 
-function walkway(sc:Scenery,path:P[],id:number){
+function walkway(sc:StreetBuilder,path:P[],id:number){
  const b=new Batch(),m=new Batch(),d=new Batch(),Y=walkY
  const a=path[0],z=path[path.length-1]
  const edge=(i:number,side:number,y:number):V=>{
@@ -292,8 +290,8 @@ function walkway(sc:Scenery,path:P[],id:number){
  const mid=path[Math.floor(path.length/2)]
  sc.attach(b,0,895,mid.x,mid.z);sc.attach(m,DETAIL,364,mid.x,mid.z);sc.attach(d,FINE,218,mid.x,mid.z)
 }
-export function skypark(sc:Scenery,vegetation:Greenery,palmTree:typeof palm){
- skyPool(sc,vegetation,palmTree)
- skyTrees(sc,vegetation)
+export function skypark(sc:StreetBuilder,palmTree:typeof palm){
+ skyPool(sc,palmTree)
+ skyTrees(sc)
  bridges.forEach((ps,i)=>walkway(sc,ps,i))
 }
