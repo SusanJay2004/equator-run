@@ -642,6 +642,66 @@ void main(){
   float wet=uWet*(.465+.535*smoothstep(.14,.624,wear));
   rgb=mix(rgb,sheen,.036+wet*(.253+.487*fres));
   rgb*=1.-.59*ao;
+ }else if(id==85||id==86){
+  vec2 tc=vec2(vWorld.x+vWorld.z,h);
+  float weld=line(fract(tc.x*.124-.08*floor(h))-.5,.0016);
+  float run=texture2D(uNoise,tc*vec2(.149,.019)).b;
+  float fleck=.95+.065*run-.071*weld*(1.-smoothstep(8.,35.,dist));
+  vec3 view=env(r);
+  float sheen=.045+.39*fres+.021*uWet;
+  float sea=1.-smoothstep(-1.63,1.14,h);
+  float dab=mod(tc.x+175.,8.)-4.;
+  float wash=(1.-smoothstep(0.,3.913,abs(dab)))*(.13+.41*smoothstep(1.,6.21,h));
+  wash*=night*(1.-smoothstep(7.,12.,h));
+  vec3 flood=vec3(.97,.689,.341)*wash;
+  rgb=mix(c*(light+vec3(.181,.205,.297)*night+flood)*fleck,view,sheen)+uLight*spec*.76;
+  rgb+=vec3(.043,.139,.145)*sea*(.8+.36*sin(vWorld.x*1.81+h*2.3+uTime*2.9));
+  if(id==86){
+   vec2 cell=vec2(uv.x,uv.y);
+   float rad=length(fract(cell)-.5);
+   float on=hash(floor(cell));
+   float edge=clamp(.006+.63*fwidth(rad),.006,.16);
+   float lit=smoothstep(.32,.405,on);
+   vec3 suite=mix(vec3(.036,.071,.113),vec3(1.54,1.28,.76)*(.55+.64*on),lit*(.412+.65*night));
+   vec3 rim=mix(vec3(.027,.04,.067),vec3(.97,.813,.571)*(.52+.23*night),step(fract(cell.y),.47));
+   rgb=mix(rgb,rim,1.-smoothstep(.294-edge,.294+edge,rad));
+   rgb=mix(rgb,suite+.24*view,1.-smoothstep(.254-edge,.254+edge,rad));
+  }
+ }else if(id==87){
+  vec2 d=vWorld.xz-vec2(-175.,947.);
+  vec2 u=vec2(d.x+d.y,d.y-d.x)*.39;
+  vec2 q=abs(fract(u)-.5);
+  float cut=line(max(q.x,q.y)-.493,.0037);
+  vec3 ve=texture2D(uNoise,u*vec2(.19,.063)).rgb;
+  float veins=smoothstep(.71,.82,.77*ve.y+.23*ve.x);
+  float variation=.879+.138*ve.z+.065*hash(floor(u))-.23*veins;
+  vec3 base=mix(c*variation,vec3(.82,.585,.283),cut*(1.-smoothstep(14.,43.,dist)));
+  vec2 image=fract((d+r.xz*7./max(.32,r.y))*vec2(.133,.175))-.5;
+  float glint=1.-smoothstep(.015,.19,length(image));
+  float pool=1.-smoothstep(.13,.63,length(fract(d*vec2(.135,.159))-.5));
+  vec3 glow=vec3(.24,.13,.032)*glint+vec3(.17,.11,.035)*pool;
+  rgb=base*(light*.74+vec3(.424,.361,.304))+glow+.06*env(r)+fres*vec3(.269,.196,.118);
+ }else if(id==88){
+  vec2 u=(vWorld.xz-vec2(-175.,947.))*1.17;
+  vec2 tile=floor(u)+.5;
+  float a=length(tile)*.66-uTime*1.85;
+  float value=.5+.5*cos(a+tile.y*.4);
+  vec2 f=abs(fract(u)-.5);
+  float cut=smoothstep(.448,.504,max(f.x,f.y));
+  vec3 band=mix(vec3(.937,.132,.216),vec3(.023,.698,1.),.5+.5*sin(a*.51+tile.x*.18));
+  rgb=(.18+.67*value)*band*(1.-cut*.73)+vec3(.081,.063,.115)+env(r)*(.048+.26*fres);
+ }else if(id==89){
+  float ref=dot(env(r),vec3(.36,.49,.15));
+  float stripe=.57+.37*cos(13.*r.y+3.*r.x)+.076*sin(73.*r.y);
+  float gilt=.72*ref+.55*stripe+.284+.32*fres+night*.18;
+  rgb=c*(gilt+light*.242)+vec3(1.,.811,.419)*(.16*pow(stripe,7.)+2.37*spec);
+ }else if(id==90){
+  float edge=.5+.5*cos((vWorld.x+vWorld.z)*51.);
+  float groove=mix(.62+.38*edge,.85,smoothstep(7.,33.,dist));
+  float rail=mod(h-.34,6.);
+  float bounce=1.-smoothstep(.13,1.75,min(rail,6.-rail));
+  rgb=c*(.68*light+vec3(.397,.266,.231)+bounce*vec3(.85,.42,.19))*groove;
+  rgb+=env(r)*(.048+.181*fres);
  }else if(id==84){
   vec2 q=vec2(vWorld.x+vWorld.z,h)*2.95;
   vec2 f=fract(q)-.5;

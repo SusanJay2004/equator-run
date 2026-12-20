@@ -120,6 +120,7 @@ export function buildRoads(world:World,sc:Scenery){
   for(let j=0;j<n;j++){
    const a=mix(at(x,z),at(x2,z2),j/n),q=mix(at(x,z),at(x2,z2),(j+1)/n)
    if(x===-148&&x2===-148&&a.z<73&&q.z> -72)continue
+   if(z===b&&z2===b&&a.x< -170&&q.x> -180)continue
    if(docks.some(d=>dist(mix(a,q,.5),d.land)<20)||world.road.nearest(a,true).d<13||world.road.nearest(q,true).d<13)continue
    rail.beam([a.x,.27,a.z],[q.x,.27,q.z],.48,0xddd3c4,S.matte,.62)
    rail.beam([a.x,.65,a.z],[q.x,.65,q.z],.08,j%4?0xfcc986:0x59cfd0,S.strip)

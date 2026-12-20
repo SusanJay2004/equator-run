@@ -93,6 +93,7 @@ export class Panels{
  cab=-1
  roof=-1
  gelam=false
+ liner=false
  invite=''
  title(hasSave:boolean){
   const options:[string,string,string,Icon][]=[['story',hasSave?'继续故事':'开始故事',hasSave?'CONTINUE':'STORY','play'],['free','自由漫游','FREE ROAM','compass'],['challenges','街头挑战','CHALLENGES','flag']]
@@ -101,6 +102,7 @@ export class Panels{
   if(this.dash)options.unshift(['dash','直线赛战书','402 M','flag'])
   if(this.cab>=0)options.unshift(['nightcab','接 '+fares[this.cab].name,'NIGHT TAXI','car'])
   if(this.roof>=0)options.unshift(['rooftops',rooftopRoutes[this.roof].title,'ROOFTOPS','flag'])
+  if(this.liner)options.unshift(['liner','登上潮汐号','TIDELINE','compass'])
   if(this.gelam)options.unshift(['gelam','逛甘榜格南','KAMPONG GELAM','compass'])
   el('modes').innerHTML=options.map(([a,title,small,symbol],i)=>'<button type="button" class="mode" data-action="'+a+'" data-index="'+i+'">'+icon(symbol)+'<span>'+title+'</span><span class="titleCaption">'+small+'</span><span class="end">'+key('Enter')+icon('next')+'</span></button>').join('')
   this.selectTitle(0)
@@ -133,7 +135,7 @@ export class Panels{
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
   const filters=[['all','全部'],['race','计时赛'],['cab','来客'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场'],['spar','擂台'],['bay','演出'],['shop','洋服']]
-  filters.splice(3,0,['gelam','老街'],['roofs','屋脊'])
+  filters.splice(3,0,['liner','邮轮'],['gelam','老街'],['roofs','屋脊'])
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
@@ -156,6 +158,7 @@ export class Panels{
     (a?.kind==='race'?button('race-'+a.id,'开始计时赛','flag','primary',g.inRun):'')+
     (a?.kind==='cab'?'<p>'+fares[a.id].title+'　·　'+fares[a.id].profession+'</p>'+button('fare-'+a.id,'出车接客','car','primary',g.inRun||g.online):'')+
     (a?.kind==='garage'?button('garage','进入车行','car','primary',g.inRun):'')+
+    (a?.kind==='liner'?button('wharf','南岸登船口','compass','primary',g.inRun):'')+
     (a?.kind==='gelam'?button('stroll','逛布索拉街','compass','primary',g.inRun):'')+
     (a?.kind==='roofs'?button('ladder-'+a.id,'前往爬梯 · 按 E 上楼','map','primary',g.inRun):'')+
     (a?.kind==='shop'?button('tryOn','进入试衣间','play','primary',g.inRun)+button('boutique','到店门口','map','secondary',g.inRun):'')+
@@ -184,8 +187,8 @@ export class Panels{
   const g=this.g,a=g.profile
   const c=g.chapter,job=g.job
   const dial=(id:string)=>'<div class="dial" id="dial'+id+'"></div>'
-  const channels=['主线','竞速','委托','来客','滑翔','观光','街球','夜市','屋脊']
-  return '<nav id="dispatchBar">'+[0,1,2,8,3,4,5,6,7].map(i=>button('dispatch-'+i,channels[i],undefined,'jumpJob')).join('')+'</nav>'+
+  const channels=['主线','竞速','委托','来客','滑翔','观光','街球','夜市','屋脊','邮轮']
+  return '<nav id="dispatchBar">'+[0,1,2,9,8,3,4,5,6,7].map(i=>button('dispatch-'+i,channels[i],undefined,'jumpJob')).join('')+'</nav>'+
    '<div class="jobsLeft">'+dial('0')+section('任务电台','DISPATCH')+
    '<article class="storyCard"><div class="storyHead"><div class="portrait" style="background-position:'+portrait(c?.stages[a.stage]?.voice[0]??2)+'"></div><div><small>'+(c?'CHAPTER '+pad(g.storyIndex)+'　/　08':'EPILOGUE')+'</small><h3>'+(c?.name||finales[a.ending]?.name||'日出之后')+'</h3></div></div>'+
    '<p>'+(c?.summary||'故事已完结。重玩会从第一章开始，并保留车库、收集品和个人纪录。')+'</p>'+
@@ -204,6 +207,11 @@ export class Panels{
     const record=v.id==='relay'&&a.relayBest?'　最佳 '+a.relayBest+' 分':v.id==='bike'&&a.bikeBest?'　最佳 '+a.bikeBest+' 分':v.id==='spar'&&a.sparBest?'　最佳 '+a.sparBest+' 分':v.id==='bus'&&a.busBest?'　★ '+(a.busBest/10).toFixed(1):v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
     return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car','trophy','speed','star','bolt'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
    }).join('')+'</div>'+
+   dial('9')+section('潮汐号','TIDELINE')+
+   '<div class="tideCard"><i></i><div><small>南岸码头　/　航次 01</small><h3>玻璃舞厅的六张黑胶</h3>'+
+   '<p>穿过星潮大堂，去找墙上的六幅画。靠近按 E 听唱片，抵达顶层舞池后按 E 换舞步。船尾可换乘快艇和直升机。</p>'+
+   '<b>已收藏 '+a.sleeves.length+' / 6　·　T 甲板图　U 步行领航</b></div></div>'+
+   '<div class="models">'+button('wharf','南岸登船口','compass','secondary',g.inRun)+button('skipToRecord',a.sleeves.length<6?'找下一张唱片':'去玻璃舞厅','music','secondary',g.inRun)+'</div>'+
    dial('8')+section('屋脊电台　'+a.roofCards.length+' / '+roofCards.length,'KAMPONG GELAM')+
    '<div class="models">'+button('stroll','逛布索拉街','compass','secondary',g.inRun&&!g.roofs)+button('eaves-0','上屋顶拾录音卡','music','secondary',g.online)+'</div>'+
    '<p class="fine">沿布索拉街走向金顶，在哈芝巷寻找壁画。按两次 V 切到第一人称。走到青色梯子前按 E 上楼，在店屋之间听一听街坊的声音。</p>'+

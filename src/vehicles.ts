@@ -6,6 +6,7 @@ import {galleryLand,lotus} from './lotus'
 import {atQuay,shoreStop} from './quay'
 import {Dent,deform,factory} from './finish'
 import {platformBounds,platformHeight,RailTrip} from './rail'
+import {deckStep,shipHit} from './liner'
 
 export const paint=['#ff621e','#1be2cf','#d8ed43','#f3eee3','#e83254','#697aff','#25273a','#f297cb','#a6b8c2','#e0ac41','#2557bc','#48a4f2']
 export const cars=[
@@ -227,7 +228,7 @@ export class Driver implements Pose{
   this.x+=this.vx*dt;this.z+=this.vz*dt
   this.odometer+=dist(this,prev)
   if(mode==='boat'){
-   if(!water(this.x,this.z)||abs(this.x)>1520||abs(this.z)>1380||road.d<11&&road.y<1.1||this.x<-930&&w.inside(this,1.98,0)){
+   if(!water(this.x,this.z)||abs(this.x)>1520||abs(this.z)>1380||road.d<11&&road.y<1.1||this.x<-930&&w.inside(this,1.98,0)||shipHit(this)){
     this.x=prev.x;this.z=prev.z;this.hit(abs(this.speed)*.65)
     this.vx*=-.36;this.vz*=-.36;this.speed*=-.36
    }
@@ -244,6 +245,7 @@ export class Driver implements Pose{
    this.grounded=this.y<.6&&!water(this.x,this.z)
    return
   }
+  if(mode==='foot'&&this.z>881&&this.z<971&&deckStep(this,prev,dt))return
   const nearest=w.road.nearest(this,true)
   if(atQuay(prev))shoreStop(this)
   if(mode==='foot'&&galleryLand(prev.x,prev.z)&&water(this.x,this.z)){

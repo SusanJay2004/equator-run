@@ -26,6 +26,10 @@ import {Relay,relayStart,finalPickup} from './relay'
 import {Rooftops,roofPar} from './rooftopRun'
 import {nearStairs,roofCards,roofSpawn,rooftopRoutes,stairs} from './roofs'
 import {gelamGate} from './gelam'
+import {onFloor,rhythms} from './reception'
+import {onVoyage,sleeveNear,sleeves,destinations} from './vinyl'
+import {Purser} from './purser'
+import {landing,aboard,shipTransfer,flightPad,flightDoor,skiff,aftBoat} from './liner'
 import {outside,atBoutique,runway,dress} from './atelier'
 import {collection} from './wardrobe'
 import {factory,validFinish} from './finish'
@@ -127,6 +131,42 @@ export class Game{
  }
  get relay(){return this.job?.relay}
  get roofs(){return this.job?.roofs}
+ dance=0
+ guestId=-1
+ guide?:Purser
+ lead(){
+  if(!this.touring||this.p.air)return
+  this.guide??=new Purser()
+  const v=this.guide
+  if(v.active){v.cancel();this.sound('click');return}
+  const i=v.toggle(this.p,this.deckPin,this.profile.sleeves,this.guestId)
+  if(i<0){this.notice('请先走到平整的甲板上');return}
+  this.deckPin=i;this.dance=0
+  this.sound('click')
+ }
+ deckPin=-1
+ sleeve=-1
+ playAt=-30
+ get touring(){return !this.job&&onVoyage(this.p)}
+ deckSelect(i:number){
+  if(!this.touring||!destinations[i])return
+  this.guide?.cancel()
+  this.deckPin=i===this.deckPin?-1:i
+  this.sound('click')
+ }
+ private listen(i:number){
+  this.guide?.cancel()
+  const a=this.profile,first=!a.sleeves.includes(i)
+  const v=sleeves[i]
+  this.playAt=this.t;this.sleeve=i
+  if(this.deckPin===i)this.deckPin=-1
+  if(first){
+   a.sleeves.push(i)
+   this.collect(a.sleeves.length===6?880:160,a.sleeves.length===6?'收齐六张黑胶唱片':v.name+'  '+a.sleeves.length+' / 6')
+   this.save()
+  }else this.sound('click')
+ }
+ get canDance(){return !this.job&&this.p.mode==='foot'&&!this.p.air&&onFloor(this.p)}
  get bay(){return this.job?.bay}
  get duel(){return this.job?.spar}
  get concert(){return this.job?.concert}
@@ -212,6 +252,7 @@ export class Game{
    ...lifts.map((p,i)=>add(p,p.name,'lift',i)),
    add(showSpot,'滨海来信 · 水上光影秀','bay',0),
    add(gelamGate,'甘榜格南 · 布索拉街','gelam',0),
+   add(landing,'南岸客运码头 · 潮汐号','liner',0),
    ...stairs.map((q,i)=>add(q,'屋脊电台 · 爬梯','roofs',i)),
    add(pier,'莲花影廊','gallery',0),
    add(outside,'潮线洋服 · 乌节路','shop',0),
@@ -249,6 +290,8 @@ export class Game{
   this.p.finish=this.profile.finishes[this.p.model];this.p.dents=factory();this.p.durability=this.p.boost=100
  }
  private warp(dest:Pose,mode:Driver['mode']='car'){
+  this.guide?.cancel()
+  this.dance=0
   this.repair=0
   this.p.mode=mode;this.p.move(dest)
   if(mode==='car'||mode==='foot'){this.p.safe=dest;this.p.lastRoad=dest}
@@ -314,6 +357,11 @@ export class Game{
  arrive(place:P){
   if(this.inRun){this.notice('当前无法快移','先结束挑战或摆脱追捕');return false}
   if(dist2(place,outside)<.25)return this.tailor(false)
+  if(dist2(place,landing)<.25){
+   this.warp(landing,'foot');this.waypoint=null;this.navigate()
+   this.notice('潮汐号 · 南岸客运码头','T 查看甲板图　·　U 步行领航')
+   return true
+  }
   const ladder=nearStairs(place)
   if(ladder>=0||dist2(place,gelamGate)<.25){
    this.warp(stairs[ladder]||gelamGate,'foot');this.waypoint=null;this.navigate()
@@ -445,8 +493,30 @@ export class Game{
   const p=this.p
   return docks.find(d=>dist(p,p.mode==='boat'?d.sea:d.land)<(p.mode==='boat'?36:25))
  }
+ private boardShip(){
+  if(this.job||this.stageTimer>0)return false
+  const op=shipTransfer(this.p)
+  if(!op)return false
+  if(op==='lift'){
+   this.warp({...flightPad,y:flightPad.y+.29,yaw:-Math.PI*.5},'heli')
+   this.notice('飞离潮汐号','按住空格升高　·　靠近机坪按 F 降落')
+  }else if(op==='launch'){
+   this.warp(skiff,'boat')
+   this.notice('驶离潮汐号','W 加速　·　回到船尾按 E 登船')
+  }else{
+   this.warp(op==='land'?{...flightDoor,yaw:Math.PI*.5}:{...aftBoat,yaw:-.33},'foot')
+   this.notice('登上潮汐号',op==='land'?'B　飞行甲板':'A　船尾廊台')
+  }
+  this.sound(op==='lift'||op==='launch'?'enter':'exit');this.navigate()
+  return true
+ }
  get interact(){
   const p=this.p
+  if(this.canDance)return this.dance?rhythms[this.dance-1]+' · 换舞步 / 移动离开':'加入舞池'
+  const song=!this.job?sleeveNear(p):-1
+  if(song>=0)return (this.profile.sleeves.includes(song)?'重听':'收藏唱片')+' · '+sleeves[song].name
+  const ship=!this.job&&this.stageTimer<=0&&shipTransfer(p)
+  if(ship)return {lift:'驾驶直升机',launch:'登上接驳快艇',board:'登上潮汐号',land:'降落 · 潮汐号'}[ship]
   if(this.rail)return this.rail.prompt
   if(this.ride)return this.ride.canExit?'下车 · '+stops[this.ride.exit].name:this.ride.requested?'已按铃 · 取消下车':'按铃 · 下一站下车'
   if(this.job?.bus)return this.job.bus.prompt(p)
@@ -561,6 +631,13 @@ export class Game{
  }
  use(){
   const p=this.p,s=this.stage,d=this.dock()
+  const song=!this.job?sleeveNear(p):-1
+  if(song>=0){this.listen(song);return}
+  if(this.canDance){
+   this.dance=this.dance%3+1;p.crouch=false;this.sound('click')
+   return
+  }
+  if(this.boardShip())return
   if(this.roofs){this.roofs.request();return}
   if(!this.inRun&&!this.online&&p.mode==='foot'&&nearStairs(p)>=0){this.startJob('roofs');return}
   if(this.cab){
@@ -708,6 +785,7 @@ export class Game{
  }
  toggleVehicle(){
   const p=this.p
+  if(this.boardShip())return
   if(this.job?.bike){this.notice('表演期间请留在车上');return}
   if(this.flight){this.use();return}
   if(this.rail){this.switchPlatform();return}
@@ -1473,6 +1551,22 @@ export class Game{
  update(k:Input,dt:number){
   if(this.pausedFor)return
   const p=this.p
+  if(this.guide?.active){
+   if(!this.touring)this.guide.cancel()
+   else{
+    const steer=this.guide.input(p,k,dt)
+    if(steer==='lost')this.notice('领航已暂停','走出窄处，按 U 重新领航')
+    else if(steer==='arrived'){
+     const slot=this.guide.slot,song=sleeves[slot]
+     this.guide.cancel()
+     if(song){
+      p.yaw=song.p.yaw;this.emit({sound:'bell',snap:true})
+     }else if(slot===6&&this.guestId>=0){
+      p.yaw=heading(p,destinations[slot].p);this.emit({snap:true})
+     }
+    }else k=steer
+   }
+  }
   this.t+=dt;this.profile.time+=dt;this.cooldown-=dt;this.impactCd-=dt
   this.damage=decay(this.damage,0,3.2,dt);this.climate(dt)
   if(!this.online)this.fleet.update(dt,this.t,p,this.ride?.bus||null,this.traffic)
@@ -1497,6 +1591,14 @@ export class Game{
    this.profile.distance+=p.odometer-last
    if(p.drowned){this.recover('落水救援');return}
    if(!boost&&p.boosting)this.sound('boost')
+  }
+  if(this.dance&&(!this.canDance||k.gas||k.steer||k.jump||p.crouch))this.dance=0
+  if(!this.touring){this.sleeve=this.deckPin=-1}
+  else if(!this.guide?.active&&this.deckPin>=sleeves.length){
+   const q=destinations[this.deckPin].p
+   if(dist2(p,q)<2.313**2&&abs(p.y-q.y)<1.19){
+    this.notice('已抵达 · '+destinations[this.deckPin].name);this.deckPin=-1;this.sound('gate')
+   }
   }
   this.boost=decay(this.boost,p.boosting?1:0,6,dt);this.braking=k.brake||p.speed*k.gas<0?1:0
   this.trafficClock=this.online||this.job?.bike?0:this.trafficClock+dt

@@ -80,6 +80,7 @@ export class Multiplayer{
   }
  }
  update(g:Game,now:number,playing:boolean,showRace:()=>void){
+  g.guestId=this.connected?this.id:-1
   if(!this.available)return
   if(!this.connected){
    if(now>this.reconnectAt)this.connect()
@@ -88,7 +89,7 @@ export class Multiplayer{
    return
   }
   if(now-this.sent>(playing||this.racing?58:780)){
-   this.sent=now;this.send({type:'pose',state:packet(g.p,g.profile.kit)})
+   this.sent=now;this.send({type:'pose',state:packet(g.p,g.profile.kit,g.dance)})
   }
   const race=this.race
   this.points=race?g.courses[race.track].points:[]
@@ -112,7 +113,7 @@ export class Multiplayer{
     else g.job.elapsed=max(.001,(now-this.deadline)/1000)
    }
   }else if(this.racing){
-   if(g.pausedFor==='result'){this.send({type:'pose',state:packet(g.p,g.profile.kit)})}
+   if(g.pausedFor==='result'){this.send({type:'pose',state:packet(g.p,g.profile.kit,g.dance)})}
    else this.send({type:'leave'})
    this.finished=this.started;this.started=0;g.online=false
   }

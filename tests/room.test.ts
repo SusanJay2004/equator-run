@@ -79,3 +79,14 @@ test('Foot traffic carries only equipped clothing, bounded limb motion and a tim
  for(let i=1;i<45;i++)r.tick(10+i*66)
  assert.equal(r.tick(3010).states[0].emote,0)
 })
+test('Ballroom steps are forwarded for avatars, validated and dropped on leaving the floor',()=>{
+ const r=new Room(),id=r.enter(),p=r.tick(0).states[0]
+ for(const dance of [3,1,2,0]){
+  const state=packet({...p,mode:'foot'},4,dance)
+  assert.ok(validState(state))
+  r.message(id,{type:'pose',state},10)
+  assert.equal(r.tick(15).states[0].dance,dance||undefined)
+ }
+ for(const dance of [-1,4,'3',1.3,NaN,{},null])assert.equal(validState({...p,dance}),false)
+ assert.ok(!('dance' in packet({...p,mode:'boat'},2,2)))
+})

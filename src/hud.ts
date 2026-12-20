@@ -9,6 +9,7 @@ import {stationsFM} from './audio'
 import {districtNames,water} from './world'
 import {streetOf} from './streets'
 import {laneTitle,onBlock} from './gelam'
+import {aboard,roomName} from './liner'
 import {stops} from './line'
 import {railNames,stations as metroStations} from './rail'
 import {doorSeconds} from './bus'
@@ -64,7 +65,7 @@ export class HUD{
  clearDialogue(){this.voices=[];this.newsUntil=this.lineUntil=this.titleUntil=0}
  update(g:Game,c:City,touch:boolean){
   const p=g.p,j=g.job,o=g.current,s=g.stage,t=g.t
-  const loc=districtNames[g.location]
+  const loc=g.touring||aboard(p)?['潮汐号 · '+(p.z<884?'南岸码头':roomName(p)),'TIDELINE  /  SOUTH PIER']:districtNames[g.location]
   if(t>=this.mapAt||!this.prevZone){
    const a=g.w.road.nearest(p,true),st=onBlock(p)?['Kampong Gelam',laneTitle(p)]:a.d<18&&p.y<4?streetOf(a.e):null
    const zone=p.deck==='roof'?'云舟 · '+(p.swim>.5?'天际泳池':'空中花园'):p.deck?'滨海花园 · 树冠步道':st&&st[1]!==loc[0]?loc[0]+'  ·  '+st[1]:loc[0]
@@ -184,6 +185,7 @@ export class HUD{
   if(p.air)html('combo',round(p.jumpDistance)+' m　腾空')
   else if(g.driftTime>0)html('combo','漂移　'+round(g.drift)+'　×'+g.chain.toFixed(1))
   const prompt=g.interact
+  if(g.touring&&!g.current&&!g.stage)show('mission',false)
   const viewpoint=g.inRun?-1:viewNear(p)
   const tip=yard?.copying?'取证中 · '+Math.floor(yard.copy/copyTime*100)+'%':prompt?(touch?'':key('E'))+prompt:foot&&(!yard||j?.index===3)&&g.parked.some(a=>dist(a,p)<6)?(touch?'':key('F'))+'驾驶车辆':viewpoint>=0&&!g.profile.pictures[viewpoint]?key('P')+'取景 · '+views[viewpoint].name:!g.inRun&&g.nearbyTape?'♫　附近有隐藏磁带':''
   const call=g.flight?(g.flight.ready?(touch?'点开伞':key('空格')+' 开伞'):g.flight.opened&&p.y<4.37&&!g.flight.used?(touch?'点拉平':key('空格')+' 拉平'):''):r?.canLock(p)?(touch?'点悬停':key('F'))+(r.home?'降落交接':'放下吊篮'):air&&prompt?key('F')+prompt:j?.sea?'':tip

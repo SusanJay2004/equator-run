@@ -8,6 +8,12 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[南岸客运码头 · 登上潮汐号](https://susanjay2004.github.io/equator-run/#liner)**　按 Enter 开始，U 带路，E 收藏第一张黑胶，T 展开甲板图。
+
+约上同一局域网的同学，在派单页进邮轮，按 T 选 7，按 U 集合。领航员会给每个人分配舞池里的不同位置。按 E 换舞步，伙伴们能看到你的动作，节拍跟随各自设备里的现场音乐。
+
+![从滨海街道看潮汐号](docs/screens/tideline.webp)
+
 **[逛甘榜格南](https://susanjay2004.github.io/equator-run/#gelam)**　·　**[第一跳 · 黄昏急件](https://susanjay2004.github.io/equator-run/#roofs=1)**　·　[屋顶找录音卡](https://susanjay2004.github.io/equator-run/#roofs=0)
 
 | 布索拉街 · 雨后 | 哈芝巷 · 布庄壁画 |
@@ -77,6 +83,21 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 潮汐号 · 南岸的舞会
+
+从莱佛士坊一直往南，穿过海边公路，在两棵棕榈树之间踏上红毯。[也可以直接从南岸登船口开始](https://susanjay2004.github.io/equator-run/#liner)。离线游玩时按 Tab，选「邮轮」。这是一艘原创的 200 米长客轮。三层甲板、六段楼梯都能步行通过，船停泊在南岸。
+
+| A 层 · 星潮大堂 | B 层 · 露天泳池 |
+|:---:|:---:|
+| ![大堂双楼梯](docs/screens/grand.webp) | ![悬在海上的泳池](docs/screens/pooldeck.webp) |
+| **回声乐室 · 黑胶收藏** | **C 层 · 玻璃舞厅** |
+| ![第二张唱片的封面](docs/screens/singer.webp) | ![舞伴和镜球](docs/screens/ballroom.webp) |
+
+- **逛船**　T 看甲板图，点一个地点或按数字键。沿金色箭头走，也可以按 U 让领航员带路，Shift 加快脚步。随时按一个方向键接管。再按 T 选择同一地点可取消导航。
+- **六张唱片**　按 U 依次找没收集的画。靠近按 E 就能听到八秒旋律和下一张的线索。前五张各得 S$ 160，最后一张得 S$ 880。收藏保存在本机，回到画框旁可以重听。
+- **舞池和泳池**　按 T 再按 7，前往玻璃舞厅，按 E 在碎步、摇摆和转身之间切换。按 T 再按 8，走入 B 层船头的水池游泳。
+- **水陆空换乘**　按 T 再按 9 找直升机，按 0 找接驳艇。登乘用 F。驾驶直升机时按住空格升高，Ctrl 降低。返回机坪上方 32 米以下时按 F 离机。快艇回到船尾南侧的接驳台，按 E 登船。
 
 ## 金顶下的街区
 
@@ -251,10 +272,13 @@ npm run dev
 npm run verify
 npm run test:invite
 npm run test:roofs
+npm run test:liner
 npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+`npm run test:liner` 用正式版离线测试邮轮登船、领航接管、六张唱片、三种舞步、快艇与直升机往返和重新读档。截图在 `output/liner`。传入一个解压后的 HTML 文件路径可测试分发包，也可以传入网页版的 HTTPS 链接。
 
 `npm run test:cab` 在 Chrome 断网环境用正式版跑完整单。测试从标题开始，用键盘驾驶、制动和交谈，按车速和目标距离决定停车时机，检查结局和车票文件，接第二位乘客。截图保存在 `output/cab`。
 

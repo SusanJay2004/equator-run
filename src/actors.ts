@@ -17,6 +17,8 @@ import {CabDoor} from './cabDoor'
 import {decodeFinish} from './finish'
 import {pilotSeat} from './saloon'
 import {platformHeight} from './rail'
+import {aboard,flightPad,skiff,walkFloor} from './liner'
+import {sleeveNear} from './vinyl'
 
 export type Parked=CarPose&{id:number}
 const v=new T.Vector3()
@@ -63,10 +65,14 @@ export class Actors{
   for(const p of docks){
    const o=this.boat.clone();o.position.set(p.sea.x,-1.62,p.sea.z);o.rotation.y=-p.yaw;this.sea.push(o);display.scene.add(o)
   }
+  const tender=this.boat.clone()
+  tender.position.set(skiff.x,skiff.y,skiff.z);tender.rotation.y=-skiff.yaw;this.sea.push(tender);display.scene.add(tender)
   this.boat.add(speedboatPilot().mesh(mat))
   for(const p of helipads){
    const o=this.heli.clone();o.position.set(p.x,.41,p.z);o.rotation.y=.61;this.air.push(o);display.scene.add(o)
   }
+  const swift=this.heli.clone()
+  swift.position.set(flightPad.x,flightPad.y+.07,flightPad.z);swift.rotation.y=flightPad.yaw;this.air.push(swift);display.scene.add(swift)
   for(const obj of [this.boat,this.heli])obj.traverse(o=>o.layers.set(PLAYER))
   const b=new Batch()
   b.box(0,0,0,4.33,2.87,6.34,0xe5e6d7,S.paint)
@@ -172,8 +178,9 @@ export class Actors{
    const shader=this.shadow.material as T.ShaderMaterial
    shader.uniforms.person.value=walk?1:0
    this.shadow.rotation.set(-Math.PI/2+(walk?0:this.car.rotation.x),-p.yaw,0,'YXZ')
-   const base=p.rail?platformHeight:p.deck?deckY(p.deck):this.w.ground(p)
-   this.shadow.position.set(p.x,walk?Math.min(base+.036,p.y+.019):base+.09,p.z)
+   const onBoard=aboard(p)
+   const base=p.rail?platformHeight:p.deck?deckY(p.deck):onBoard?walkFloor(p,p.x,p.z):this.w.ground(p)
+   this.shadow.position.set(p.x,onBoard?base+.096:walk?Math.min(base+.036,p.y+.019):base+.09,p.z)
    this.shadow.visible=!walk||Math.abs(p.y-base)<1.25
    if(walk)this.shadow.scale.set(.321,.175,1)
    else if(p.bus)this.shadow.scale.set(1.28,2.427,1)
@@ -181,10 +188,10 @@ export class Actors{
    else this.shadow.scale.setScalar(p.mode==='heli'?1.4:1)
   }
   for(let i=0;i<this.sea.length;i++){
-   const o=this.sea[i];o.visible=p.mode!=='boat'||dist2(p,docks[i].sea)>100
+   const o=this.sea[i];o.visible=p.mode!=='boat'||dist2(p,docks[i]?.sea||skiff)>144
    o.position.y=-1.62+.094*sin(1.4*t+i);o.rotation.z=.036*sin(1.01*t+i)
   }
-  this.air.forEach((o,i)=>o.visible=p.mode!=='heli'||dist2(p,helipads[i])>196)
+  this.air.forEach((o,i)=>o.visible=p.mode!=='heli'||dist2(p,helipads[i]||flightPad)>196)
   let count=0
   const range=[170,247,335][this.display.quality]
   this.roadside.reset()
@@ -226,7 +233,7 @@ export class ChaseCam{
  }
  update(p:Driver,dt:number,t:number,snap=false,head=false,bob=true,roofs?:Rooftops,assist=true){
   const cam=this.d.camera,walk=p.mode==='foot',air=p.mode==='heli',boat=p.mode==='boat',dash=this.view===2&&!walk&&!air
-  if(snap||p.mode!==this.prevMode){this.yaw=p.yaw;this.lookTime=0;this.pitch=head?.015:.143;this.prevMode=p.mode;snap=true}
+  if(snap||p.mode!==this.prevMode){this.yaw=p.yaw;this.lookTime=0;this.pitch=walk&&sleeveNear(p)>=0?head?-.231:-.049:head?.015:.143;this.prevMode=p.mode;snap=true}
   this.lookTime=max(0,this.lookTime-dt)
   if(roofs){
    if(snap){this.pitch=head?.09:.296;this.roofLevel=p.y}

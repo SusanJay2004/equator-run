@@ -29,6 +29,7 @@ import {buildMasjid} from './finial'
 import {palmSites} from './gelam'
 import {buildShops} from './kampong'
 import {roofscape} from './roofscape'
+import {buildLiner} from './vessel'
 const white=0xe4ded3,black=0x1f2933,steel=0x697481,silver=0x9aa9b3,aqua=0x56e6ed,amber=0xffb263,red=0xfe3924,roof=0xb44932
 const stems=[0x5e4b3a,0x86735b,0x685345],leafColors=[0x529440,0x30724a,0x428550,0x395e3f,0x6f9a38,0x5d904c]
 const storefront=[0xc4ddc6,0xe0ab68,0xefc6cb,0xd4d0b3,0x7ad0c3,0xd5a562,0xe68d76,0xb8d8d3,0xeac682]
@@ -146,6 +147,7 @@ export function buildDistricts(world:World,sc:Scenery,vegetation:Greenery){
  airport(sc)
  sc.attach(port,0,2010,60,150)
  shoreline(world,sc)
+ buildLiner(sc,palm)
  const walls=new Batch()
  murals.forEach((p,i)=>{
   const u=i%2*.5,v=1-floor(i/2)*.5

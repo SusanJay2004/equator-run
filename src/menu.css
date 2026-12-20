@@ -662,6 +662,13 @@ input:focus-visible+.switch{outline:2px solid var(--gold)}
 #dispatchBar button{flex:1;color:#c0d9de;min-width:0;font-size:.98em;white-space:nowrap;border-radius:4px;line-height:1}
 #dispatchBar button.dialOn,#dispatchBar button:hover{background:#184553;color:var(--sea)}
 #dispatchBar button:nth-child(4){color:var(--gold)}
+.tideCard{display:flex;align-items:center;gap:1.15em;background:linear-gradient(108deg,#103f48,#1a2936);border:1px solid #efc48353;border-radius:11px;margin:0 0 .8em;padding:1.07em}
+.tideCard i{width:26%;max-width:164px;aspect-ratio:1;background:var(--sleeves) 0 0/300% 200%;display:block;flex-shrink:0;box-shadow:0 7px 17px #081b24b0;border-radius:3px}
+.tideCard small,.tideCard b{color:#ffe4b3;font-size:.81em}
+.tideCard h3{font-size:1.23em;margin-top:.16em;color:#fff1db}
+.tideCard p{font-size:.9em;color:#c1d6de;margin:.32em 0;line-height:1.63}
+.tideCard b{color:var(--sea)}
+@media(max-width:520px){.tideCard{padding:.714em;align-items:flex-start;gap:.702em}.tideCard i{margin-top:.287em;width:22%}.tideCard h3{font-size:1em}.tideCard p{font-size:.83em}}
 .roofCard b{color:var(--gold);margin-top:auto;font-size:.87em}
 .roofCard small{letter-spacing:.08em}
 .roofCard span{font-size:.87em;color:#bcd7d9}

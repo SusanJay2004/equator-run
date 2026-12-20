@@ -3953,7 +3953,7 @@ var validFinish = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 
 var calls = ["赤隼", "海燕", "云豹", "鲸鲨", "金鸢", "青鹭", "白鹳", "黑鳍"];
 var version = 2;
 var carTypes = ["car", "foot", "boat", "heli"];
-function packet(p, kit = p.kit ?? 0) {
+function packet(p, kit = p.kit ?? 0, dance = p.dance ?? 0) {
   const state = { x: p.x, y: p.y, z: p.z, yaw: wrap(p.yaw), mode: p.mode, model: p.model, color: p.color, speed: p.speed };
   if (p.mode === "car" && p.model === 9) {
     state.roll = p.roll || 0;
@@ -3971,11 +3971,12 @@ function packet(p, kit = p.kit ?? 0) {
     state.duck = p.duck || 0;
     state.swim = p.swim || 0;
     state.air = !!p.air;
+    if (dance) state.dance = dance;
   }
   return state;
 }
 function validState(v) {
-  return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 10 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.roll, v.pitch, v.wheelie].every((n) => n === void 0 || typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 1) && (v.kit === void 0 || Number.isInteger(v.kit) && v.kit >= 0 && v.kit < 8) && (v.air === void 0 || typeof v.air === "boolean") && (v.step === void 0 || Number.isFinite(v.step) && Math.abs(v.step) <= 3.142) && (v.finish === void 0 || validFinish(v.finish)) && (v.dents === void 0 || Array.isArray(v.dents) && v.dents.length === 4 && [0, 1, 2, 3].every((i) => Number.isFinite(v.dents[i]) && v.dents[i] >= 0 && v.dents[i] <= 1)) && [v.swim, v.duck].every((n) => n === void 0 || Number.isFinite(n) && n >= 0 && n <= 1) && [v.x, v.y, v.z, v.yaw, v.speed].every((n) => typeof n === "number" && Number.isFinite(n)) && Math.abs(v.x) < 1600 && Math.abs(v.z) < 1500 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
+  return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 10 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.roll, v.pitch, v.wheelie].every((n) => n === void 0 || typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 1) && (v.kit === void 0 || Number.isInteger(v.kit) && v.kit >= 0 && v.kit < 8) && (v.air === void 0 || typeof v.air === "boolean") && (v.step === void 0 || Number.isFinite(v.step) && Math.abs(v.step) <= 3.142) && (v.dance === void 0 || Number.isInteger(v.dance) && v.dance >= 0 && v.dance <= 3) && (v.finish === void 0 || validFinish(v.finish)) && (v.dents === void 0 || Array.isArray(v.dents) && v.dents.length === 4 && [0, 1, 2, 3].every((i) => Number.isFinite(v.dents[i]) && v.dents[i] >= 0 && v.dents[i] <= 1)) && [v.swim, v.duck].every((n) => n === void 0 || Number.isFinite(n) && n >= 0 && n <= 1) && [v.x, v.y, v.z, v.yaw, v.speed].every((n) => typeof n === "number" && Number.isFinite(n)) && Math.abs(v.x) < 1600 && Math.abs(v.z) < 1500 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
 }
 
 // src/food.ts
@@ -4835,6 +4836,199 @@ var rooftopRoutes = [
   }
 ];
 
+// src/liner.ts
+var berth2 = at(-175, 947);
+var decks = [6.34, 12.34, 18.34];
+var landing = { x: berth2.x, z: 876, y: 0.14, yaw: Math.PI };
+var shipPoint = (u, v) => at(berth2.x + u, berth2.z + v);
+var position = (u, v, floor2 = 0, yaw = 0) => ({ ...shipPoint(u, v), y: decks[floor2], yaw });
+var aftBoat = position(-85.22, 14.84, 0, 2.81);
+var skiff = { ...shipPoint(-86.52, 27.18), y: -1.65, yaw: -Math.PI * 0.518 };
+var flightPad = position(-71.11, 0, 1, Math.PI * 0.5);
+var flightDoor = position(-68.33, 2.56, 1, Math.PI * 0.25);
+var skyPool = position(69.63, 0, 1);
+var fittings = [];
+function fit(style, x2, z, floor2, w2, d, h2) {
+  fittings.push({ style, x: x2, z, floor: floor2, w: w2, d, h: h2 });
+}
+for (const s of [-1, 1]) {
+  for (const x2 of [81.821, 88.891]) fit("winch", x2, 6.335 * s, 0, 3.12, 3.219, 1.547);
+  for (const x2 of [-86.45, 76.47, 91.431]) fit("bitt", x2, 9.374 * s, 0, 2.523, 1.241, 0.911);
+  for (const x2 of [-77.333, 72.16]) fit("brace", x2, 12.96 * s, 0, 1.036, 1.231, 5.84);
+  for (const x2 of [-54, 54]) fit("brace", x2, 6.54 * s, 1, 1.127, 0.651, 5.81);
+  for (const x2 of [64.669, 67.748, 72.11, 75.184]) {
+    fit("lazy", x2, 12.164 * s, 1, 1.113, 3.123, 0.827);
+  }
+  for (const x2 of [66.139, 73.643]) fit("parasol", x2, 12.79 * s, 1, 0.551, 0.551, 3.014);
+  for (const k of [-1, 1]) {
+    for (const x2 of [26.382, 41.561, 60.27]) fit("ring", x2 * k, s * 20.97, 0, 1.389, 0.361, 1.819);
+    for (const x2 of [21.564, 54.13]) fit("plant", x2 * k, s * 3.537, 0, 1.269, 1.294, 1.56);
+    for (const x2 of [20.833, 61.269]) fit("plant", x2 * k, s * 7.087, 1, 1.474, 1.496, 1.666);
+    fit("plant", 15.592 * k, 7.15 * s, 2, 1.571, 1.571, 1.7);
+    fit("plant", 10.702 * k, 11.729 * s, 1, 1.186, 1.21, 1.16);
+  }
+  for (const x2 of [-79.941, 76.771]) fit("sofa", x2, s * 5.392, 0, 4.681, 1.546, 1.089);
+}
+fit("spar", 100.173, 0, 0, 0.601, 0.601, 14.85);
+fit("spar", -92.478, 0, 0, 0.601, 0.601, 13.71);
+var gang = { start: 884, end: 925.49, w: 9.826 };
+var terminal = [-1, 1].flatMap((s) => [
+  { u: s * 5.904, z: 882.19, w: 0.865, d: 1.23, h: 7.23, kind: "arch" },
+  { u: s * 8.92, z: 875.78, w: 4.36, d: 2.85, h: 3.71, kind: "desk" },
+  { u: s * 15.547, z: 875.78, w: 3.84, d: 3.84, h: 1, kind: "tree" },
+  { u: s * 25.832, z: 875.78, w: 3.84, d: 3.84, h: 1, kind: "tree" },
+  { u: s * 34.225, z: 875.78, w: 3.84, d: 3.84, h: 1, kind: "tree" },
+  { u: s * 20.821, z: 875.78, w: 4.67, d: 1.75, h: 1.14, kind: "seat" },
+  { u: s * 29.964, z: 875.78, w: 3.5, d: 1.75, h: 1.14, kind: "seat" },
+  { u: s * 10.281, z: 882.469, w: 0.636, d: 0.632, h: 9.13, kind: "banner" },
+  { u: s * 21.32, z: 882.469, w: 0.636, d: 0.632, h: 9.13, kind: "banner" },
+  { u: s * 32.244, z: 882.469, w: 0.636, d: 0.632, h: 9.13, kind: "banner" }
+]);
+var gangHeight = (z) => lerp(0.14, decks[0], clamp((z - gang.start) / (gang.end - gang.start)));
+var hull = [
+  [-94.6, 10.94],
+  [-93.74, 14.33],
+  [-91.31, 17.79],
+  [-87.41, 20.13],
+  [-81.02, 21.351],
+  [-69, 21.6],
+  [-24, 21.6],
+  [20, 21.6],
+  [58, 21.6],
+  [70, 21.06],
+  [78, 19.54],
+  [83.6, 18.018],
+  [89, 15.6],
+  [94.85, 12.376],
+  [99, 8.98],
+  [102.84, 4.21],
+  [105.4, 0.38]
+];
+function beam(u) {
+  if (u < hull[0][0]) return -1;
+  for (let i = 1; i < hull.length; i++) {
+    const [x2, w2] = hull[i];
+    if (x2 >= u) {
+      const [a, r2] = hull[i - 1];
+      return lerp(r2, w2, (u - a) / (x2 - a));
+    }
+  }
+  return -1;
+}
+var opening = { w: 20.56, d: 8.48 };
+var stairA = { from: 7.06, to: opening.w, z: 0, width: 5.44 };
+var stairB = { from: 27.32, to: 40.82, z: 10.69, width: 3.64 };
+var flights = [];
+for (const s of [-1, 1]) {
+  flights.push({ ...stairA, level: 0, sign: s });
+  for (const t of [-1, 1]) flights.push({ ...stairB, z: stairB.z * t, level: 1, sign: s });
+}
+var widthB = (u) => abs(u) <= 83 ? min(18.45, beam(u) - 1.112, 18.45 - 0.261 * max(0, abs(u) - 72)) : 0;
+var widthC = (u) => u >= -58.5 && u <= 64.5 ? min(14.31, 14.31 - 0.33 * max(0, u - 58, -u - 52)) : 0;
+var deckWidth = (u, k) => k === 0 ? beam(u) : k === 1 ? widthB(u) : widthC(u);
+var plates = [];
+for (const [k, breaks] of [
+  hull.map(([u]) => u),
+  [-83, -72, -opening.w, opening.w, 72, 83],
+  [-58.5, -52, -stairB.to, -stairB.from, stairB.from, stairB.to, 58, 64.5]
+].entries()) {
+  for (let i = 1; i < breaks.length; i++) {
+    const a = breaks[i - 1], b = breaks[i], u = abs(a + b) * 0.5;
+    let inner = k === 1 && u < opening.w ? opening.d : 0;
+    if (k === 2 && u > stairB.from && u < stairB.to) {
+      const p = stairB.z - stairB.width * 0.5;
+      plates.push({ k, a, b, inner, m: p, n: p });
+      inner = p + stairB.width;
+    }
+    plates.push({ k, a, b, inner, m: deckWidth(a, k), n: deckWidth(b, k) });
+  }
+}
+var partitions = [];
+var registry = [[], [], []];
+function wall(floor2, x2, z, w2, d, finish, h2 = 5.66) {
+  const part = { x: x2, z, w: w2, d, floor: floor2, h: h2, finish, id: partitions.length };
+  partitions.push(part);
+  registry[floor2].push(part);
+  return part;
+}
+var doors = [];
+function entrance(floor2, x2, z, length, turn, width, finish) {
+  const d = (length - width) / 2, u = (length + width) / 4;
+  for (const s of [-1, 1]) {
+    if (turn) wall(floor2, x2, z + s * u, 0.23, d, finish);
+    else wall(floor2, x2 + s * u, z, d, 0.23, finish);
+  }
+  doors.push({ x: x2, z, turn, width, floor: floor2, height: floor2 === 0 && length > 30 ? 4.77 : 3.72 });
+}
+for (const s of [-1, 1]) {
+  entrance(0, 0, s * 12.65, 49.92, false, 8.62, "window");
+  for (const u of [-51.47, -33.79, 33.79, 51.47]) {
+    const a = abs(u) < 40;
+    entrance(0, u, 3.81 * s, 17.68, false, 4.16, a ? "teak" : "cabin");
+    if (a) entrance(0, u, 12.65 * s, 17.68, false, 4.47, "window");
+    else wall(0, u, 12.65 * s, 17.68, 0.24, "cabin");
+  }
+  for (const u of [-60.31, -42.63, -24.95, 24.95, 42.63, 60.31]) wall(0, u, 8.23 * s, 0.23, 8.84, "teak");
+  for (const u of [-49, -32.76, 32.76, 49]) entrance(1, u, 6.79 * s, 16.24, false, 4.31, "window");
+  entrance(1, 0, 12.65 * s, 49.36, false, 6.23, "window");
+  entrance(2, 0, s * 8.71, 27.33, false, 7.85, "window");
+  entrance(2, 53.04, s * 8.813, 15.38, false, 3.76, "window");
+}
+for (const side of [-1, 1]) {
+  for (const u of [24.64, 40.88, 57.12]) entrance(1, side * u, 0, 13.58, true, 5.13, "teak");
+  entrance(2, side * 13.665, 0, 17.42, true, 5.97, "window");
+}
+entrance(2, 45.35, 0, 17.63, true, 5.32, "panel");
+wall(2, 60.73, 0, 0.36, 17.63, "window");
+var stacks = [-40.32, -23.73];
+for (const x2 of stacks) wall(2, x2, 0, 8.04, 8.31, "lacquer", 2.24);
+var pilasters = [-1, 1].flatMap((sign) => [-20.54, -5, 5, 20.54].map((x2) => ({ x: x2, z: 8.46 * sign })));
+for (const p of pilasters) wall(0, p.x, p.z, 0.631, 0.631, "brass", 11.71);
+var booths = [-1, 1].flatMap((s) => [0.5, 1.5, 2.5, 3.5].map((i) => ({ x: (i - 2) * 9.18, z: 10.75 * s })));
+for (const b of booths) wall(0, b.x, b.z, 5.87, 1.954, "velvet", 1.264);
+for (const side of [-1, 1]) {
+  wall(0, 64.41, 5.73 * side, 2.395, 5.451, "suede", 1.25);
+  wall(0, -67.82, side * 6.19, 1.833, 6.65, "screen", 1.23);
+  for (const u of [-51.45, -33.82, 33.82, 51.45]) {
+    const x2 = u + (u < 0 ? -5.47 : 5.47);
+    wall(0, x2, side * 8.23, 2.36, 5.88, "suede", 1.054);
+  }
+  for (const u of [-49, -32.76, 32.76, 49]) for (const dir of [-1, 1]) {
+    wall(1, u + dir * 4.93, side * 4.81, 4.44, 2.08, "velvet", 1.12);
+  }
+  for (const s of [-1, 1]) wall(2, s * 8.12, side * 5.97, 6.71, 1.83, "velvet", 1.36);
+  wall(2, 58.32, side * 4.81, 1.34, 4.39, "screen", 1.281);
+}
+function shipVolumes(add) {
+  for (const p of terminal) add(berth2.x + p.u, p.z, p.w, p.d, p.h);
+  for (const p of fittings) add(berth2.x + p.x, berth2.z + p.z, p.w, p.d, p.h + decks[p.floor], decks[p.floor] - 0.08);
+  add(berth2.x, 882.19, 13.26, 1.51, 7.231, 5.024);
+  add(aftBoat.x, berth2.z + 22.149, 2.023, 0.27, decks[0] + 0.14);
+  add(aftBoat.x, berth2.z + 22.621, 6.913, 3.366, -0.41);
+  for (let i = 1; i < hull.length; i++) {
+    const [a, m] = hull[i - 1], [b, n] = hull[i];
+    add(berth2.x + (a + b) * 0.5, berth2.z, b - a + 4e-3, n + m, decks[0] - 0.19);
+  }
+  for (const f of partitions) if (f.h > 0) {
+    const base = decks[f.floor];
+    add(berth2.x + f.x, berth2.z + f.z, f.w, f.d, base + f.h, base - 0.11);
+  }
+  for (const u of stacks) add(berth2.x + u, berth2.z, 8.61, 8.31, decks[2] + 13.2, decks[2] - 0.3);
+  add(berth2.x + 52.86, berth2.z, 18.76, 23.82, decks[2] + 6.19, decks[2] + 5.54);
+  add(berth2.x + 49, berth2.z, 1.75, 1.92, decks[2] + 23.4, decks[2] + 5.96);
+  add(berth2.x, berth2.z, 27.1, 17.74, decks[2] + 12.9, decks[2] + 5.45);
+  for (const { a, b, inner, m, n, k } of plates) if (k) {
+    const w2 = (m + n) * 0.5;
+    if (inner === 0) add(berth2.x + (a + b) * 0.5, berth2.z, b - a, 2 * w2, decks[k], decks[k] - 0.29);
+    else for (const s of [-1, 1]) add(berth2.x + (a + b) * 0.5, berth2.z + s * (w2 + inner) * 0.5, b - a, w2 - inner, decks[k], decks[k] - 0.29);
+  }
+  for (let i = 0; i < 10; i++) {
+    const f = gang.start + (i + 0.5) * (gang.end - gang.start) / 10;
+    add(berth2.x, f, gang.w, (gang.end - gang.start) / 10 + 4e-3, gangHeight(f) + 0.012);
+  }
+  for (const u of [-4.28, -2.583, -0.86, 0.86, 2.583, 4.28]) add(berth2.x + u, gang.start - 2.38, 0.24, 0.24, 0.93);
+}
+
 // src/world.ts
 var X = [-900, -705, -520, -350, -175, 0, 200, 400, 610, 825, 1020];
 var Z = [-820, -635, -465, -290, -110, 90, 275, 465, 670, 855];
@@ -5120,6 +5314,7 @@ var World = class {
     serviceVolumes(this.fixture.bind(this));
     gelamVolumes(this.fixture.bind(this));
     roofVolumes(this.fixture.bind(this));
+    shipVolumes(this.fixture.bind(this));
   }
   near(p) {
     return this.grid.get(cell(p.x, p.z)) || [];

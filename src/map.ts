@@ -5,12 +5,13 @@ import {badges,Member} from './link'
 import {linePoints} from './line'
 import {masjid,lots,lotBounds} from './gelam'
 import {bridges,roof,pool} from './decks'
+import {berth,gang,hull,flightPad,skyPool,skiff} from './liner'
 const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
  bus:['B','#c5f053'],
  cab:['T','#ffc447'],
- gelam:['巷','#ff986d'],roofs:['⇧','#5fffd2'],
+ liner:['船','#ffdb96'],gelam:['巷','#ff986d'],roofs:['⇧','#5fffd2'],
  lift:['↑','#e3abff'],
  gallery:['展','#ffbea3'],bay:['演','#fc96be'],spar:['拳','#ff805e'],shop:['衣','#ffbd73'],
  garage:['G','#ff8660'],heli:['H','#e5e6ff'],tape:['♫','#ffcd68'],metro:['M','#f77287'],race:['⚑','#ff785a'],dock:['⚓','#73d8ff'],trap:['»','#ad93fa'],view:['◎','#a8dae3'],food:['食','#f7b06c'],hoops:['球','#ff9145']
@@ -95,6 +96,17 @@ export class Navigator{
   ctx.beginPath();ctx.moveTo(left,top)
   for(const [x,z] of [[right,top],[right,122],[BAY.right,122],[BAY.right,BAY.top],[BAY.left,BAY.top],[BAY.left,BAY.bottom],[BAY.right,BAY.bottom],[BAY.right,245],[right,245],[right,bottom],[left,bottom]])ctx.lineTo(x,z)
   ctx.closePath();ctx.stroke()
+  ctx.save()
+  ctx.fillStyle='#a28454';ctx.fillRect(berth.x-gang.w*.5,gang.start,gang.w,gang.end-gang.start)
+  ctx.beginPath()
+  for(const dir of [-1,1])for(const [x,z] of dir<0?hull:[...hull].reverse())ctx.lineTo(berth.x+x,berth.z+z*dir)
+  ctx.closePath();ctx.fillStyle='#38535b';ctx.strokeStyle='#ebc395';ctx.lineWidth=2.3;ctx.fill();ctx.stroke()
+  ctx.fillStyle='#63777b';ctx.fillRect(berth.x-56,berth.z-14,116,28)
+  disc(ctx,flightPad.x,flightPad.z,10,'#afb59b')
+  disc(ctx,flightPad.x,flightPad.z,8,'#304f5b')
+  disc(ctx,berth.x,berth.z,9,'#ffe3af');disc(ctx,skiff.x,skiff.z,3,'#ffe3af')
+  ctx.fillStyle='#58cbe4';ctx.fillRect(skyPool.x-7,skyPool.z-8,14,16)
+  ctx.restore()
   for(const a of w.blocks){
    ctx.fillStyle=a.park?'#174b41':a.zone==='port'?'#3a3b46':'#2b3e47';ctx.fillRect(a.x-a.w/2,a.z-a.d/2,a.w,a.d)
   }

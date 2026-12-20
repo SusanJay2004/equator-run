@@ -8,6 +8,8 @@ import {activeTrains,Train,trackHeight} from './rail'
 import type {Game,Sound} from './game'
 import type {Preferences} from './save'
 import {FieldDeck} from './fieldDeck'
+import {berth,decks,onLiner} from './liner'
+import {sleeves} from './vinyl'
 
 export const stationsFM=[
  {name:'电台关闭',freq:'OFF',tag:'仅保留环境音',bpm:0,track:''},
@@ -51,6 +53,12 @@ export class Soundscape{
  private revision=-1
  private lastLaunch=-1
  private orchestra!:GainNode
+ private ballroom!:GainNode
+ private doorway!:BiquadFilterNode
+ private dancerStep=-1
+ private pickup!:GainNode
+ private spindle=-1
+ private needlePos=-1
  private nextShow=-16
  private live!:GainNode
  private noise!:AudioBuffer
@@ -83,6 +91,9 @@ export class Soundscape{
    this.music=this.gain(this.main,.34)
    this.live=this.gain(this.main)
    this.orchestra=this.gain(this.main)
+   this.doorway=this.filter(this.main,9900,'lowpass',.72)
+   this.ballroom=this.gain(this.doorway)
+   this.pickup=this.gain(this.main)
    this.delay=c.createDelay(1);this.delay.delayTime.value=.39;this.echo=this.gain(this.music,.16);this.delay.connect(this.echo)
    const feedback=this.gain(this.delay,.3)
    this.delay.connect(this.filter(feedback,2800,'lowpass'))
@@ -361,6 +372,81 @@ export class Soundscape{
   }
   this.lastLaunch=show.t
  }
+ // A 120 BPM arrangement heard through the deck above. Drive the score
+ // from simulation time so a paused session comes back on the same beat.
+ private reception(game:Game,t:number,paused:boolean){
+  const p=game.p,d=dist(p,berth),dz=Math.abs(p.y-decks[2])
+  const q=onLiner(p)&&p.mode==='foot'
+  const nearby=d<127&&!game.bay&&!game.concert&&(q||d<95)
+  const close=(1-smooth(8,41,d))*(1-smooth(1.2,6,dz))
+  const volume=nearby?(q?.381+.267*close:.291*(1-smooth(32,95,d))):0
+  const lead=game.sleeve,press=game.t-game.playAt
+  const vinyl=lead>=0&&press>=0&&press<8
+  param(this.pickup.gain,vinyl&&!paused?this.prefs.songs*.823:0,t,.092)
+  if(vinyl&&!paused&&this.ctx!.state==='running'){
+   const v=sleeves[lead],step=press*8
+   if(this.spindle!==game.playAt||this.needlePos<step-1.21||this.needlePos>step+3){
+    this.needlePos=Math.round(step);this.spindle=game.playAt
+    this.burst(t,.822,.091,3800,'bandpass',this.pickup)
+   }
+   while(this.needlePos<=step+1.19&&this.needlePos<64){
+    const i=this.needlePos++,j=i%16,bar=floor(i/16)
+    const m=this.pickup,time=t+.016+max(0,(i-step)*.125)
+    const root=[45,41,38,40][bar]
+    if(j===0||j===6||j===12)this.note(hz(root),time,.881,.28,'triangle',m)
+    if(j===2||j===8||j===14){
+     this.burst(time,.127,.066,7130,'highpass',m)
+     for(const rel of [0,7,14])this.note(hz(root+12+rel),time,.387,.069,'sine',m)
+    }
+    if([0,3,4,7,9,10,12,15].includes(j)){
+     const p=[0,3,4,7,9,10,12,15].indexOf(j),last=bar===3&&p>5
+     const n=v.notes[(p+(bar===1?2:0))%8]+(bar===2?7:last?-12:0)
+     const muted=v.patch===2
+     this.note(hz(n),time,muted?.363:.872,.237,muted?'sawtooth':v.patch===3?'triangle':'sine',m,hz(n)*.994,v.patch===1?.079:.012,false,muted?1362:0)
+     this.note(hz(n+12),time,.246,.069,'sine',m,undefined,.007)
+     this.note(hz(n),time+.338,.391,.057,'triangle',m)
+    }
+   }
+  }
+  param(this.ballroom.gain,volume*this.prefs.songs*(paused?.087:vinyl?.117:1),t,.163)
+  param(this.doorway.frequency,lerp(737,14040,close)+(q?827:0),t,.157)
+  if(!nearby||paused||this.ctx!.state!=='running'||this.prefs.songs===0){
+   this.dancerStep=-1
+   return volume
+  }
+  const seq=game.t*8
+  if(this.dancerStep<seq-.77||this.dancerStep>seq+3)this.dancerStep=Math.ceil(seq)
+  while(this.dancerStep<seq+1.43){
+   const i=this.dancerStep++,idx=i%16,bar=floor(i/16)%32,part=bar%8
+   const at=t+.016+max(0,(i-seq)*.125)+(idx%2?.012:0),m=this.ballroom
+   const chords=[[41,57,60,64,67],[40,55,59,62,67],[36,52,55,59,62],[38,53,57,60,64],[34,53,57,60,62],[33,52,55,60,64],[38,53,57,60,65],[36,52,58,62,67]]
+   const chord=chords[part],root=chord[0]
+   if(idx%4===0){
+    this.note(154,at,.243,.672,'sine',m,38,.003)
+    this.burst(at,.038,.097,2640,'bandpass',m)
+   }
+   if(idx===4||idx===12){
+    this.burst(at,.151,.212,2860,'highpass',m);this.burst(at+.027,.143,.183,1100,'bandpass',m)
+    this.note(243,at,.109,.129,'triangle',m,156)
+   }
+   if(idx%2===0||bar%4===3)this.burst(at,idx%4===2?.126:.04,idx%4===2?.098:.044,7250,'highpass',m)
+   if([0,3,6,9,10,14,15].includes(idx)){
+    const f=hz(root+(idx===9||idx===3?12:idx===14?7:idx===15?10:0))
+    this.note(f,at,.348,.33,'triangle',m,undefined,.01)
+    this.note(f*2,at,.142,.136,'sawtooth',m,undefined,.014,false,409)
+   }
+   if([2,7,10,13].includes(idx)){
+    for(let k=1;k<5;k++)this.note(hz(chord[k]),at+(k-1)*.008,idx===7?.48:.223,.083,'triangle',m,undefined,.014)
+   }
+   if(bar%16<12&&[0,3,6,7,10,14].includes(idx)){
+    const h=hz(chord[1+((idx>>1)+part*3)%4]+(idx===6||idx===10?12:0))
+    this.note(h,at,.474,.126,'sine',m,h*.993,.012)
+    this.note(h*2.003,at,.126,.052,'sine',m)
+    this.note(h,at+.381,.33,.037,'triangle',m)
+   }
+  }
+  return volume
+ }
  private railway(game:Game,cameraYaw:number,t:number){
   const p=game.p,seat=game.rail?.aboard||!!game.relay
   let nearest:Train|undefined=game.relay?.train??(seat?game.rail?.train:undefined)
@@ -394,7 +480,8 @@ export class Soundscape{
   param(this.main.gain,this.muted?0:this.prefs.volume,t)
   param(this.fx.gain,paused?.06:game.bay?.171:.74,t)
   const show=game.concert,bay=game.bay
-  param(this.music.gain,fm&&!show&&!bay&&!this.deck?.playing?this.prefs.songs*(paused?.32:.67):0,t,.12)
+  const blend=smooth(.01,.33,this.reception(game,t,paused))
+  param(this.music.gain,fm&&!show&&!bay&&!this.deck?.playing?this.prefs.songs*(paused?.32:.67)*(1-blend):0,t,.12)
   param(this.live.gain,show&&!paused?.35+this.prefs.songs*.38:bay?.playing&&!paused?.51:0,t,.046)
   param(this.orchestra.gain,bay?.playing&&!paused?this.prefs.songs*1.03:0,t,.072)
   if(bay?.playing&&!paused&&c.state==='running')this.accompaniment(bay,t)
@@ -445,7 +532,7 @@ export class Soundscape{
    else this.burst(t,.146,.21,374)
   }
   if(this.fm!==fm){this.tick=0;this.next=t+.045;this.fm=fm}
-  if(fm&&!show&&!bay&&c.state==='running'){
+  if(fm&&!show&&!bay&&blend<1&&c.state==='running'){
    if(this.next<t-.08)this.next=t+.005
    while(this.next<t+.22){this.sequence(fm,this.next,this.tick++);this.next+=15/stationsFM[fm].bpm}
   }
