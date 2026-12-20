@@ -2,7 +2,8 @@ import {abs,clamp,cos,dist2,polyLength,sin} from './math'
 import type {P} from './math'
 import {bicycleCorner,beachVolumes} from './marinePark'
 import {greeneryPlan,gardenVolumes} from './eastGroves'
-import {arcadeShelter,townFootprints,townVolumes} from './townPlan'
+import {withinDeck,surround} from './bathPlan'
+import {baths,arcadeShelter,townFootprints,townVolumes} from './townPlan'
 import {koonZ,precincts} from './katong'
 
 export type Place=(x:number,z:number,w:number,d:number,h:number,clearance?:number)=>void
@@ -105,6 +106,7 @@ export function koonLane(p:P,margin=0){
  return abs(p.z-koonZ)<4.53+margin||abs(p.x-alleyX)<3.41+margin
 }
 export function eastFloor(p:P){
+ if(p.x>2170&&withinDeck(p,baths))return surround
  if(koonLane(p))return .023
  const a=terraceAt(p)
  if(!a)return

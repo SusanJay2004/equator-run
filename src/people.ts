@@ -24,7 +24,8 @@ import {quayCrowd} from './quay'
 import {guild,guildVisitors,ringRadius} from './guild'
 import {gelamCrowd} from './gelamPeople'
 import {fairPeople} from './nightOut'
-import {lodges} from './townPlan'
+import {SwimClub} from './swimClub'
+import {baths,lodges} from './townPlan'
 import {RacketHall} from './rallyCourt'
 import {supporters} from './eastRiders'
 import {eastLife} from './eastLife'
@@ -295,6 +296,7 @@ export class People{
  private matrix=new T.Matrix4()
  cast:Cast
  props:StreetProps
+ swimClub?:SwimClub
  hall?:RacketHall
  private tint=new T.Color()
  constructor(public d:Display,public world:World,private benches:Seat[]=[]){
@@ -334,8 +336,10 @@ export class People{
   cast.begin(t);this.props.begin()
   const foot=p.mode==='foot',eye=this.d.camera.position,duel=game?.duel
   if(eye.x>1820&&eye.x<2400)this.hall??=new RacketHall(this.d)
+  if(!this.swimClub&&dist2(eye,baths)<68**2)this.swimClub=new SwimClub(this.d)
+  this.swimClub?.draw(cast,p,game?.swimRace,t,game?.hour??11)
   this.hall?.paint(cast,this.props,p,game?.rally,t,game?.hour??16)
-  const visible=foot&&!game?.congkak&&!game?.rally&&!game?.soar&&(!game?.home||game.home.showBody)&&!(game?.cable?.seated&&game.cable.view===1)&&!game?.wild&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
+  const visible=foot&&!game?.swimRace&&!game?.congkak&&!game?.rally&&!game?.soar&&(!game?.home||game.home.showBody)&&!(game?.cable?.seated&&game.cable.view===1)&&!game?.wild&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
   const kit=game?.home?.displayKit??game?.fitting?.kit??game?.profile.kit??0
   const greeting=game?.canWave&&!game.fitting?game.t-game.greeting:100
   const cab=game?.cab

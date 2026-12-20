@@ -194,6 +194,11 @@ export class Cast{
   this.slot(1200+(foe?foe+256:kit),()=>mainLook(kit,foe),foe?contestants[foe-1]:selection(kit).swatch,119+foe,y,speed,0,2)
   if(head)this.data[this.start+47*4+3]=-1
  }
+ swimmer(id:number,color:number,speed:number){
+  const femme=id===0||id===2||id===3
+  const swatch=[color,0xfff3df,0x40edfa,0x102030,0x1a2b44,0xac513e,0x221e1d,[0xc88458,0xb77247,0xe3a67e,0xe59862,0xf7be8a,0xb56b45][id],0xb63a2f,0x182126]
+  this.slot(2120+(femme?1:0),()=>({design:44,style:0,top:0,player:true,fight:false,level:2,femme}),swatch,8755+id*91,.19,speed,0,2)
+ }
  badminton(id:number,y:number,speed:number,near:boolean){
   const swatches=[
    [0x14716f,0xfff5d5,0xc6f351,0x1a3744,0x152436,0xffede1,0x231c26,0xe2a175,0xb7404b,0xe97824],

@@ -15,6 +15,8 @@ import {deckStep,shipHit} from './liner'
 import {inGrounds,onHelix,camSlope,protect,inTower,levelSurface} from './spiral'
 import {offLimits} from './habitats'
 import {koonLane} from './eastLots'
+import {baths} from './townPlan'
+import {immersed} from './bathPlan'
 import {atRope,waterline,swimmers,ridingLine} from './marinePark'
 import {eastPier,eastSea} from './katong'
 import {beachDepth,coastFoot,starSeaLimit,swimmingZone} from './star'
@@ -272,6 +274,10 @@ export class Driver implements Pose{
    return
   }
   if(mode==='foot'&&this.z>881&&this.z<971&&deckStep(this,prev,dt))return
+  if(mode==='foot'&&this.z<611&&this.z>353&&(this.swim>0||this.x>2172)){
+   this.swim=decay(this.swim,this.air?0:immersed(this,baths),10.256,dt)
+   if(this.swim<.001)this.swim=0
+  }
   if(mode==='foot'&&this.z>665&&this.z<887&&this.x>1502){
    if(atRope(prev)&&waterline(prev)>0&&!atRope(this)){
     this.x=prev.x;this.z=prev.z;this.vx=this.vz=0

@@ -85,6 +85,7 @@ export class Display{
    uTime:{value:0},uDay:{value:.5},uDusk:{value:1},uWet:{value:.45},uRain:{value:0},uFlash:{value:0},
    uShow:{value:new T.Vector4()},
    uSwell:{value:new T.Vector4(0,0,0,0)},uWake:{value:Array.from({length:4},()=>new T.Vector4())},
+   uLaneTrail:{value:Array.from({length:6},()=>new T.Vector4())},
    uWakePower:{value:new T.Vector4(0,0,0,0)},
    uGimbal:{value:new T.Vector4(0,0,0,0)},uAim:{value:new T.Vector4()},uAxisEnd:{value:v3()},
    uWatchA:{value:new T.Vector4(0,0,0,0)},uWatchB:{value:new T.Vector4(0,0,0,0)},uPulse:{value:new T.Vector4(0,0,0,0)},

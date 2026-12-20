@@ -127,6 +127,7 @@ uniform sampler2D uGalleria,uPaving,uWay,uFestival,uGelam;
 uniform mat4 uMirrorVP;
 uniform float uMirrorOn,uMirrorY,uMirrorPass,uShadows,uBrake,uBoost,uFog,uAlert;
 uniform vec3 uCar,uHeading,uPaint,uUnderglow;
+uniform vec4 uLaneTrail[6];
 uniform float uDownwash,uBike;
 uniform vec4 uSwell;
 varying vec3 vWorld,vNormal,vTint,vShadow;
@@ -490,7 +491,7 @@ void main(){
   vec2 at=vWorld.xz;
   float rings=length(nearCar.xz);
   float pulse=sin(14.*rings-6.37*uTime)*.5+.5;
-  float ripple=(1.-smoothstep(.6,3.4,rings))*pulse;
+  float ripple=(1.-smoothstep(.6,3.4,rings))*pulse*(uv.x>49.?.156:1.);
   vec3 a=texture2D(uNoise,at*vec2(.086,.377)+vec2(.031,.0043)*uTime).rgb;
   vec3 b=texture2D(uNoise,at*vec2(.187,.092)-uTime*vec2(.003,.045)).rgb;
   vec2 drift=(a.gb+b.gb-1.)*.22+ripple*.071;
@@ -501,6 +502,66 @@ void main(){
   rgb=mix(bottom,ref,.21+fres*.655)+uLight*spec*.35+vec3(.08,.19,.21)*ripple;
   float rim=abs(uv.y-.5);
   rgb+=vec3(.03,.3,.42)*smoothstep(.39,.5,rim);
+  if(uv.x>49.){
+   // Refracted submerged lane lines and caustic cells. These UVs are local
+   // metres, so the markings stay in place as the camera changes.
+   vec2 spot=vec2(uv.x-50.,uv.y)-vec2(7.5,12.5);
+   vec2 f=spot+drift*.43;
+   float lane=abs(mod(f.x,2.5)-1.25);
+   float edge=12.5-abs(f.y);
+   float longitudinal=(1.-smoothstep(.084,.143,lane))*smoothstep(1.803,1.988,edge);
+   float tee=(1.-smoothstep(.078,.146,abs(edge-2.01)))*(1.-smoothstep(.414,.528,lane));
+   float stripe=max(tee,longitudinal);
+   vec2 q=spot*.817;
+   float wave=uTime*.931;
+   q+=sin(q.yx*1.62+wave)*.336+cos(q*2.014-wave*.636)*.273;
+   vec2 fold=vec2(sin(q.x*3.327+q.y*1.377+wave)+cos(q.y*4.081-wave),cos(q.y*2.7+q.x*1.481-wave)+sin(q.x*4.827+wave*.568));
+   float causticLine=1.-smoothstep(.012,.278,min(abs(fold.x),abs(fold.y)));
+   float highlight=(.127+.253*causticLine)*(.37+.613*caustic);
+   float depth=smoothstep(0.,1.447,min(7.5-abs(f.x),edge));
+   vec3 water=mix(vec3(.012,.731,.816),vec3(.009,.354,.467),depth);
+   water=mix(water,vec3(.006,.072,.162),stripe*.939);
+   water+=vec3(.29,.83,.89)*highlight*(1.-stripe*.813);
+   water*=.952+.048*step(.042,min(tile.x,tile.y));
+   water*=mix(vec3(1.),vec3(.216,.569,.811),night);
+   vec3 shine=skyColor(normalize(r+vec3(drift.x,.1*drift.y,drift.y)));
+   float shadow=1.-smoothstep(.019,.088,abs(lane-1.25+.141+drift.x*.318));
+   rgb=mix(water,shine,.142+.756*fres)+uLight*spec*.338+lamps*.223+vec3(.24,.39,.43)*ripple;
+   rgb*=1.-.139*shadow;
+   rgb+=vec3(.327,.719,.788)*exp(-12.*abs(edge))*.434;
+   // Local coordinates for one lane. The swimmer renders above water,
+   // while refraction, a submerged shadow and a broken wake travel below.
+   vec4 wakes=uLaneTrail[int(clamp(floor((uv.x-50.)*.4),0.,5.))];
+   if(abs(wakes.y)>.1){
+    float side=mod(uv.x-50.,2.5)-1.25;
+    float along=(vWorld.z-wakes.x)*wakes.y;
+    vec2 trail=vec2(side,along);
+    float fade=smoothstep(-1.1,-.217,along)*(1.-smoothstep(1.1,3.832,along));
+    float spread=.184+.186*max(along,0.);
+    float wobble=sin(wakes.w*3.25-along*5.461)*.083;
+    vec2 fluid=trail+vec2(.09*sin(7.*along+wave),.088*cos(side*16.-wave))+drift*.628;
+    float plume=abs(side+wobble-.34*drift.y);
+    float crest=1.-smoothstep(.028,.173,abs(abs(fluid.x)-.22-.272*along));
+    float skirt=(1.-smoothstep(.189,.392,abs(plume-.457-.16*along)));
+    float froth=1.-smoothstep(.153,spread+.134,plume);
+    float shape=froth*fade+skirt*.4*fade;
+    vec2 atHand=fluid-vec2(.341*sign(sin(wakes.w)),.36*cos(wakes.w)-.462);
+    float drop=1.-smoothstep(.087,.379,length(atHand));
+    float foot=1.-smoothstep(.133,.578,length((fluid-vec2(.0,.943))*vec2(1.732,1.)));
+    float churn=(foot*.829+drop*.729+shape*.603+crest*fade*.464)*wakes.z;
+    vec2 current=fluid*vec2(1.15,.736)-vec2(.156*wave,1.422*uTime);
+    vec3 fizz=texture2D(uNoise,current*.453).rgb;
+    vec2 air=fract(current*18.19+.99*fizz.rg)-.5;
+    float ring=1.-smoothstep(.051,.17,abs(length(air)-.274));
+    float speck=smoothstep(.27,.81,fizz.g+fizz.b*.44);
+    float bubbles=clamp(churn*(.458*ring+speck)*speck,0.,.91);
+    float mass=1.-smoothstep(.58,1.12,length(vec2((fluid.x-.048)*3.29,fluid.y*1.067)));
+    float arm=1.-smoothstep(.084,.193,length(fluid-vec2(-.298*sign(sin(wakes.w)),.417*cos(wakes.w)-.412)));
+    rgb*=1.-(.638*mass+.39*arm)*clamp(wakes.z*2.,0.,1.);
+    rgb+=vec3(.083,.218,.211)*crest*fade*(.291+speck*.61)*wakes.z;
+    rgb=mix(rgb,vec3(.78,.996,1.)*(.83+.17*uDay),bubbles);
+   }
+  }
  #endif
  }else if(id==60){
   vec2 at=vWorld.xz*vec2(.36,4.95);

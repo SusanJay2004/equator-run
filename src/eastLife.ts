@@ -1,5 +1,6 @@
 import {beachLife} from './marinePark'
-import {lodges,lodgePlan,town,postPitch,lineAt,peony,rivoli,garageEast} from './townPlan'
+import {terraceSeats} from './bathPlan'
+import {baths,lodges,lodgePlan,town,postPitch,lineAt,peony,rivoli,garageEast} from './townPlan'
 import {dist2,abs,at,clamp,heading,mix,mod,P,sin,smooth} from './math'
 import type {Activity,Walker} from './promenade'
 import {eastFloor,eastShelter,gate,point,terraces,threshold} from './eastLots'
@@ -108,6 +109,19 @@ function sideStreet(eye:P,range:number,t:number,hour:number,rain:number,put:Put)
   }
  }
  if(quiet)return
+ if(dist2(baths,eye)<(range+31)**2&&hour<22.3){
+  const {x,z}=baths
+  put(local(at(x+.39,z-18.054),.226,.2,67961,'chat'))
+  for(const j of [-1,1]){
+   put(local(at(x+3.047*j,z+19.524),.223,Math.PI-.16*j,7763+126*j,'text'))
+   put(local(at(x+9.957*j,z+8.104),.221,j<0?Math.PI*.516:-Math.PI*.514,9537+j*352,'camera'))
+  }
+  for(const [i,u] of terraceSeats.entries())for(let k=0;k<7;k++){
+   const row=k%3,v=u+(k-3)*.862
+   const p=local(at(x-11.432-row*1.776,z+v),.129+.395*row,Math.PI*.5,83351+k*13+i*691,(k+i)%3?'chat':'sip')
+   p.sit=.469;put(p)
+  }
+ }
  for(const c of lodges)if(dist2(c,eye)<(range+17)**2){
   for(const [k,p] of lodgePlan(c).seats.entries()){
    if(k===1||k===2&&hour<17.3)continue

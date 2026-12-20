@@ -1,4 +1,5 @@
 import {abs,cos,sin} from './math'
+import {bathVolumes,terraceSeats} from './bathPlan'
 import {marketVolumes} from './nightMenu'
 import {precincts,Precinct} from './katong'
 import type {Awning,Lot,Place} from './eastLots'
@@ -170,7 +171,7 @@ function design(a:LanePlan){
    flat('condo',132,42,47,48,17,1,2)
    flat('condo',36,124,33,43,12,2,1)
    flat('condo',141,124,33,43,12,2,1)
-   special('baths',87,115,43,51,6.71,2)
+   special('baths',87,115,43,51,7.25)
    plaza(86,111,62,83)
    break
   case 16:
@@ -219,6 +220,8 @@ export const studioDesk={...lineAt(garageEast,0,-6.571),yaw:garageEast.yaw+Math.
 export const courtsEast=town.flatMap(q=>q.centres.filter(c=>c.kind==='court'))
 export const courtShift=9.754
 export const shuttleDoors=courtsEast.map(a=>({...lineAt(a,3.511,7.921),y:.196,yaw:-.493}))
+export const baths=town[15].centres[0]
+export const bathDoor={x:baths.x,y:.22,z:baths.z+22.391,yaw:0}
 export const lodges=[town[16].centres[0],town[19].centres[0]]
 export const shellDoors=lodges.map(a=>({x:a.x,y:.196,z:a.z+2.751,yaw:0}))
 export function lodgePlan(c:Centre){
@@ -249,6 +252,9 @@ for(const q of lodges){
  const r=lodgePlan(q).r
  underCanopy(q,0,0,r*1.579,r*1.579)
 }
+underCanopy(baths,0,20.429,8.873,3.049)
+underCanopy(baths,0,-18.943,34.764,7.072)
+for(const z of terraceSeats)underCanopy(baths,-13.471,z,6.122,7.285)
 underCanopy(rivoli,0,-16.45,34.705,18.177)
 underCanopy(peony,0,0,51.987,34.134)
 underCanopy(pasar,0,0,97.631,83.327)
@@ -320,6 +326,7 @@ export function townVolumes(place:Place){
 }
 export function landmarkVolumes(c:Centre,place:Place){
  const q=location(c,place),{w,d,h}=c
+ if(c.kind==='baths')return bathVolumes(q)
  if(c.kind==='pavilion'){
   const {modern,r,columns,seats}=lodgePlan(c)
   q(0,0,r*1.578,r*1.578,h,modern?5.652:4.516)

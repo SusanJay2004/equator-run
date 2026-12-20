@@ -1,0 +1,149 @@
+/* Coral Swim Club • perforated meet ticket and stopwatch */
+.aqDesk{width:min(847px,95vw);display:grid;grid-template-columns:32% minmax(0,1fr)}
+.aqDesk>aside{background:linear-gradient(153deg,#114965,#07334b 54%,#002237);display:flex;flex-direction:column;gap:.87em;justify-content:center;padding:1.57em;color:#fff5cf;position:relative}
+.aqDesk>aside:after{content:"";position:absolute;right:0;top:0;height:100%;border-right:3px dashed #ffedcf70}
+.aqDesk>aside svg{width:100%;max-height:min(25dvh,12em);margin-bottom:.4em}
+.aqDesk>aside small{color:#6af3e4}.aqDesk>aside p{color:#d5f4f1}.aqDesk>aside p:last-child{color:#ffe196;line-height:2}
+.aqList{display:flex;flex-direction:column;gap:.63em}
+.aqList button{display:flex;text-align:left;align-items:stretch;gap:0;padding:0;border:1px solid #10425730;background:#fffbec;color:#123953;border-radius:6px;overflow:hidden;font-size:1em}
+.aqList button>b{display:flex;align-items:center;justify-content:center;width:5.41em;flex:none;font-size:1.15em;color:#fff8d8;background:repeating-linear-gradient(115deg,#fff1 0 3px,transparent 3px 11px),#0a928c}
+.aqList button:nth-child(2)>b{background-color:#c44728}.aqList button:last-child>b{background-color:#134574}
+.aqList button>span{display:grid;align-content:center;flex:1;text-align:left;padding:.742em 1em;line-height:1.55}
+.aqList strong{display:block;font-size:1.23em}
+.aqList button:hover{background:#ffde8b;color:#041e2c}
+.aqCard{width:min(638px,95vw)}
+.aqRoster{display:grid;grid-template-columns:1.12fr 1fr;gap:1em;color:#123a46;line-height:1.54}
+.aqRoster>div>div,.aqRoster aside{background:#fff9e4;border:1px solid #61493217}
+.aqRoster>div>div{display:flex;align-items:center;gap:.81em;padding:.34em .81em;border-bottom:0;font-size:1.09em;font-variant-numeric:tabular-nums}
+.aqRoster>div>div:last-child{border-bottom:1px solid #61493217}
+.aqRoster>div>.aqYou{background:#113754;color:#fff3ad}
+.aqRoster b:first-child{opacity:.67}
+.aqRoster i{width:.759em;aspect-ratio:1;border-radius:1em 1em 0 0;border:1px solid #00141940}
+.aqRoster span{flex:1;font-weight:700}
+.aqRoster aside{display:flex;flex-direction:column;justify-content:center;gap:.52em;padding:.61em .92em}
+.aqRoster p{display:flex;justify-content:space-between;border-bottom:1px dotted #85684166;line-height:1.51}
+.aqCard footer>div{display:flex;gap:.53em}
+@media(max-width:691px){
+ .aqDesk{display:flex;flex-direction:column}
+ .aqDesk>aside{padding:.86em 1.22em;gap:.35em;padding-right:28%}
+ .aqDesk>aside svg{position:absolute;right:3.5%;width:20%;top:50%;transform:translateY(-50%)}
+ .aqDesk>aside:after{border:none}
+ .aqDesk>aside p:last-child{line-height:1.7}
+ .aqDesk>aside h2{font-size:1.49em}
+ .aqList button>b{font-size:1.14em;width:4.76em}
+ .aqList button>span{padding:.473em .778em;line-height:1.418}
+ .aqRoster{gap:.56em}.aqRoster>div>div{gap:.34em;padding:.39em .51em;font-size:1em}.aqRoster aside{padding:.42em .71em}
+}
+@media(max-height:544px) and (min-width:516px){
+ .aqDesk{display:grid;grid-template-columns:29.5% 1fr}
+ .aqDesk>aside{padding:.95em;gap:.37em}
+ .aqDesk>aside h2{font-size:1.422em}
+ .aqDesk>aside svg{max-height:19dvh;position:static;transform:none;width:100%}
+ .aqDesk>aside p{font-size:.9em;line-height:1.44}
+ .aqDesk>aside p:last-child{line-height:1.69}
+ .aqDesk .eeSheet{gap:.35em;padding:.71em 1em}
+ .aqDesk .eeSheet>p{display:none}
+ .aqList{gap:.31em}.aqList button>span{padding:.3em .69em;line-height:1.31}.aqList strong{font-size:1.061em}
+ .aqList p{font-size:.89em;line-height:1.32}
+ .aqList button>b{width:4.31em}
+ .aqCard .aqRoster>div>div{padding:.23em .71em}.aqCard .aqRoster aside{gap:.23em}
+}
+@media(max-width:398px){
+ .aqRoster{grid-template-columns:1.16fr 1fr;gap:.36em}.aqRoster>div>div{font-size:.92em;padding:.48em .49em}.aqRoster i{width:.61em}
+ .aqRoster aside{padding:.4em .61em}.aqRoster p{font-size:.91em}
+ .aqCard footer{gap:.41em}.aqCard footer>div{gap:.28em}.aqCard footer button{padding:.68em .81em}
+}
+#poolBoard{--aq:#07293ef2;--gold:#ffce4d;--lime:#61f7bb;--edge:max(1.72vh,env(safe-area-inset-top));--hor:max(1.45vw,env(safe-area-inset-left));position:absolute;inset:0;z-index:8;pointer-events:none;font-size:clamp(13px,1.127vw,19px);color:#fffbea;font-weight:700;line-height:1.26;user-select:none;font-variant-numeric:tabular-nums}
+#poolBoard small{display:block;color:#c2e2eb;letter-spacing:.01em;font-size:.84em;white-space:nowrap}
+#poolBoard button{pointer-events:auto;touch-action:none;color:#fffde9;line-height:1.21;white-space:nowrap;gap:.315em;border:1px solid #c4e9eb59;border-radius:.38em;background:var(--aq);min-height:2.83em;padding:.47em .67em;box-shadow:0 2px 5px #00324130;font-size:.88em;font-weight:800}
+#poolBoard kbd{color:var(--lime);font:bold .93em Arial;padding:.16em .29em;border:0;line-height:1.13;box-shadow:none;border-radius:.22em;background:#fff1}
+#poolBoard.aqTouch kbd{display:none}
+#poolBoard>header{display:flex;align-items:stretch;position:absolute;top:var(--edge);left:50%;transform:translateX(-50%);border-radius:.46em;overflow:hidden;background:var(--aq);box-shadow:0 5px 12px #00131936}
+#poolBoard>header>strong{background:var(--gold);color:#082b3f;min-width:2.24em;font-size:1.777em;line-height:1;text-align:center;display:grid;align-content:center;gap:.161em}
+#poolBoard>header>strong:after{content:attr(data-desc);font-size:.434em;font-weight:700}
+#poolBoard>header>section{min-width:10.93em;padding:.57em 1em;display:grid;gap:.34em}
+#poolBoard>header>aside{display:grid;gap:.18em;align-content:center;text-align:right;background:#00162367;min-width:6.06em;padding:.33em .84em}
+#aqTime{font-size:1.47em;letter-spacing:.031em}
+.aqPath{display:grid;gap:1px}
+.aqPath div{height:2px;background:#e4fbff25}
+.aqPath i,#aqTank{display:block;background:var(--cap);height:100%;transform-origin:left}
+.aqPath div.aqMine{height:5px}
+.aqNav{position:absolute;display:flex;gap:.346em;top:var(--edge);left:var(--hor)}
+.aqPower{position:absolute;right:max(1.45vw,env(safe-area-inset-right));top:var(--edge);display:grid;gap:.39em;background:var(--aq);padding:.59em .79em;border-radius:.43em;min-width:9.88em}
+.aqPower>aside{display:flex;align-items:center;justify-content:space-between;gap:1.14em}
+.aqPower>div{height:.41em;border-radius:9px;overflow:hidden;background:#ffffff2c}
+#aqTank{background:var(--lime)}
+#poolBoard #aqEffort{min-height:2.42em;background:#ffffff0b}
+#poolBoard #aqEffort.aqOn{color:var(--gold);border-color:var(--gold)}
+#poolBoard #aqEffort:disabled{opacity:.7}
+#aqBill{position:absolute;top:24%;left:50%;transform:translateX(-50%);color:var(--gold);text-align:center;text-shadow:0 3px 19px #032430,0 2px 2px #032430}
+#aqBill strong{font-size:clamp(35px,3.8vw,78px);letter-spacing:-.025em;white-space:nowrap;font-style:italic}
+#poolBoard #aqInfo{width:max-content;margin:.46em auto 0;padding:.375em .924em;color:white;letter-spacing:.044em;background:var(--aq);border-radius:.266em;font-size:.93em}
+#poolBoard [data-mood=go]{color:var(--lime)}
+#poolBoard [data-mood=bad]{color:#ff8d64}
+#poolBoard>footer,#aqLaunch{position:absolute;left:50%;bottom:max(2.18vh,env(safe-area-inset-bottom));transform:translateX(-50%);height:5.1em}
+#poolBoard>footer{display:flex;gap:.44em}
+#poolBoard>footer button,#poolBoard #aqPush{font-size:1.13em;flex-direction:column;width:5.56em;border-width:2px;gap:.42em}
+#poolBoard #aqPush{width:10.6em;flex-direction:row;gap:.81em;height:100%}
+#aqTrack{min-width:13.7em;padding:.48em 1em;background:var(--aq);color:white;display:grid;grid-template-rows:1fr .64em 1fr;align-items:center;gap:.28em;text-align:center;border-radius:.45em}
+#aqTrack strong{font-size:1.19em}
+#aqTrack.aqFlag strong{color:var(--lime)}
+.aqStrip{height:100%;position:relative;background:#ffffff38;border-radius:1em}
+.aqStrip i{position:absolute;inset:0 0 0 78.6%;border-radius:0 .47em .47em 0;background:var(--lime)}
+.aqStrip b{position:absolute;top:50%;height:1.06em;transform:translate(-50%,-50%);width:.29em;border-radius:.2em;background:#fff;border:1px solid #002a3d6e;box-shadow:0 0 4px #00192666}
+#poolBoard.aqStart>footer{bottom:calc(max(2.18vh,env(safe-area-inset-bottom)) + 3.66em);height:4.72em}
+#poolBoard.aqStart>footer>button,#poolBoard.aqDone>footer{display:none}
+#aqLaunch{height:3.35em}
+#poolBoard button.aqNext{color:var(--gold);border-color:var(--gold);background:#102e3cf7}
+#poolBoard button.aqNext kbd{color:inherit}
+#poolBoard button.aqHot{color:#092733;border-color:#00344a;background:var(--lime)}
+#poolBoard button.aqHot kbd{background:#001a281a;color:inherit}
+#poolBoard button:active,#poolBoard button.held{color:#002439;background:var(--gold);border-color:#002439;transform:translateY(2px)}
+#poolBoard button.held kbd{color:inherit}
+#poolBoard.aqTouch>footer{width:min(92vw,34em);justify-content:space-between}
+#poolBoard.aqTouch.aqStart>footer{justify-content:center}
+@media(max-width:983px){
+ .aqNav{display:grid;grid-template-columns:1fr 1fr}
+ .aqPower{min-width:9.28em;padding:.576em}
+}
+@media(max-width:615px){
+ #poolBoard{--hor:max(2.76vw,env(safe-area-inset-left))}
+ #poolBoard>header{min-width:min(83vw,25em)}
+ #poolBoard>header>section{flex:1;min-width:0}
+ .aqPower,.aqNav{top:calc(var(--edge) + 5.21em)}
+ .aqPower{right:max(2.76vw,env(safe-area-inset-right))}
+ #poolBoard>footer:not(:empty){width:95vw;max-width:29em}
+ #poolBoard>footer button{width:23%;gap:.31em}
+ #aqTrack{min-width:0;flex:1;padding:.4em .81em}
+ #poolBoard.aqStart>footer #aqTrack{max-width:16.51em;margin:auto;height:100%}
+ #aqBill{top:32%}
+}
+@media(max-height:517px){
+ #poolBoard{--edge:max(1.94vh,env(safe-area-inset-top))}
+ .aqPower,.aqNav{top:var(--edge)}
+ #poolBoard>header{min-width:0}
+ #poolBoard>header>section{min-width:9.71em;padding:.39em .67em}
+ #poolBoard>header>strong{font-size:1.52em}
+ #poolBoard>header>aside{min-width:5.24em;padding:.33em .56em}
+ .aqPower{gap:.263em;min-width:9em;padding:.41em .58em}
+ #aqTime{font-size:1.23em}
+ #poolBoard>footer:not(:empty){height:4.25em;width:min(76vw,29.84em)}
+ #poolBoard #aqTrack{min-width:0;flex:1;gap:.18em;padding:.29em .86em;grid-template-rows:1fr .49em 1fr}
+ #poolBoard #aqTrack strong{font-size:1.072em}
+ #poolBoard>footer button{padding:.29em .62em;width:21%;gap:.14em}
+ #poolBoard.aqStart>footer:not(:empty){width:13.5em;bottom:calc(max(2.18vh,env(safe-area-inset-bottom)) + 3.43em)}
+ #aqLaunch{height:3.05em}
+ #aqBill{top:21%}
+ #aqBill strong{font-size:29px}
+}
+@media(max-height:517px) and (max-width:690px){
+ #poolBoard kbd{display:none}
+ #poolBoard>header>section{min-width:8.4em}
+ .aqNav{gap:.25em}
+ .aqPower{min-width:7.61em}
+ .aqPower>aside{gap:.41em}
+}
+@media(max-width:491px) and (max-height:517px){
+ .aqPower,.aqNav{top:calc(var(--edge) + 4.55em)}
+ #aqBill{top:37%}
+}

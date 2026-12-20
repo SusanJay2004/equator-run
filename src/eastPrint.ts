@@ -1,3 +1,4 @@
+import {poolDesk,medalSheet} from './poolDesk'
 import {seedMenu} from './seedMenu'
 import {rallyDesk,matchSheet} from './rallyMenu'
 import {veloDesk,podium} from './veloMenu'
@@ -108,6 +109,8 @@ export function heatMeters(a:Service){
 }
 export function eastPrint(g:Game){
  const e=g.east
+ if(e.page==='pool')return poolDesk(g)
+ if(e.page==='medal'&&e.poolCard)return medalSheet(g)
  if(e.page==='seeds')return seedMenu(g)
  if(e.page==='court')return rallyDesk(g)
  if(e.page==='award'&&e.match)return matchSheet(g)

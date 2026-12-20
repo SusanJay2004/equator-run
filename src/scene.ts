@@ -43,6 +43,7 @@ import {packetCount} from './katong'
 import {BlockLoader} from './blockLoader'
 import {SparView} from './sparView'
 import {nearShellTable,ShellTable} from './shellTable'
+import {SwimClub} from './swimClub'
 import {RacketHall} from './rallyCourt'
 import {CycleStage} from './pelotonView'
 import {StuntStage} from './stuntStage'
@@ -184,7 +185,7 @@ export class City{
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game,manualLens=false){
   const run=g?.quarter
   const head=!photo&&!g?.soar&&!g?.cable&&!g?.home&&!g?.dragon&&!g?.chess&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
-   !p.rail?.aboard&&!g?.tide?.locksCamera&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball&&!g?.congkak&&!g?.rally
+   !p.rail?.aboard&&!g?.tide?.locksCamera&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball&&!g?.swimRace&&!g?.congkak&&!g?.rally
   let hide=run?run.view===2&&!run.completed:photo||g?.soar||g?.wake?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
   if(g&&g.clubIntro>0&&!photo){clubArrival(this.display,g);hide=false}
   if(g?.lab&&!g.lab.race&&!photo&&this.cam.view!==2&&!this.cam.reverse&&this.cam.lookTime<=0){
@@ -213,6 +214,10 @@ export class City{
    this.cowries!.lens(g.congkak);hide=false
   }
   this.cowries?.draw(g?.congkak)
+  if(g?.swimRace&&!photo){
+   this.people.swimClub??=new SwimClub(this.display)
+   this.people.swimClub.camera(g.swimRace,g.prefs.shake);hide=false
+  }
   if(g?.rally&&!photo){
    this.people.hall??=new RacketHall(this.display)
    this.people.hall.camera(g.rally,g.prefs.shake)
@@ -279,7 +284,7 @@ export class City{
    this.beacons.update(g,photo)
   }else if(this.beacons)this.beacons.root.visible=false
   this.actors.kit=g?.profile.kit||0
-  this.actors.update(p,t,parked,light.time,hide||!!g?.trip?.aim,rivals,!!g?.wild||!!g?.wake||!!g?.soar||!!g?.cable||!!g?.ride||!!g?.flight||!!g?.congkak||!!g?.rally||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
+  this.actors.update(p,t,parked,light.time,hide||!!g?.trip?.aim,rivals,!!g?.wild||!!g?.wake||!!g?.soar||!!g?.cable||!!g?.ride||!!g?.flight||!!g?.swimRace||!!g?.congkak||!!g?.rally||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
   this.cabs.cabin(g,this.actors.body,photo)
   this.people.update(p,t.people,light.time,g?.basketball,light.rain,g,head?this.cam.yaw:undefined)
   this.reserve.update(light.time,g)

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Batch} from './geometry'
 import {Variant,material as M,lining,piping,belt} from './seams'
 import {collection,cuts,selection} from './wardrobe'
+import {aquaKit} from './aquaKit'
 import {portrait} from './portrait'
 import {tailoring} from './tailor'
 import {streetwear} from './streetwear'
@@ -11,7 +12,7 @@ import {guestLook,personal} from './guests'
 // point texture holds all twelve affine transforms and ten palette slots.
 // Crowd density therefore has no effect on draw calls for a given cut.
 export function tailorBuffers(q:Variant){
- const {body,legs,arms,head}=q.level===2?{...tailoring(q),head:portrait(q)}:streetwear(q)
+ const {body,legs,arms,head}=q.design===44?aquaKit(q):q.level===2?{...tailoring(q),head:portrait(q)}:streetwear(q)
  if(q.design>=24&&q.design<30)personal(body,head,q.design-24)
  if(q.design===21)patrolVest(body,head,q.level)
  if(q.design===18){

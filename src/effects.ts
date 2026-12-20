@@ -253,7 +253,7 @@ export class Effects{
   this.shore.update(p,t,dt>0)
   const sand=!p.deck&&p.y<1&&onSand(p)
   if(p.mode==='foot'&&p.swim>.17){
-   const pace=clamp(p.speed/2.8),y=p.deck?p.y+.068:-1.676
+   const pace=clamp(p.speed/2.8),y=p.deck?p.y+.068:p.y>-.143?p.y+.027:-1.676
    for(const side of [-1,1]){
     const phase=p.step+(side===1?0:Math.PI),hand=offset(p,p.yaw,.233+.373*cos(phase),side*.473)
     const strength=pace*(.5+.5*sin(phase))**2*p.swim

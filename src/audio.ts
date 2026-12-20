@@ -10,6 +10,7 @@ import {launches,launchTime} from './pyro'
 import {dedication} from './dedication'
 import {activeTrains,Train,trackHeight} from './rail'
 import type {ShellSound} from './shellMatch'
+import type {WaterCue} from './shortCourse'
 import type {RallySound} from './rally'
 import type {Game,Sound} from './game'
 import type {Preferences} from './save'
@@ -358,6 +359,33 @@ export class Soundscape{
    this.note(tone*3.134,u,.027,.037,'sine',undefined,tone*2.895,.001)
    this.burst(u,.032,.081,2896)
   }
+ }
+ pool(s:WaterCue){
+  if(!this.ctx||this.muted)return
+  const t=this.ctx.currentTime
+  if(s==='set'||s==='go'){
+   const go=s==='go'
+   this.note(go?1004:502,t,go?.404:.107,.094,'sine',undefined,undefined,.003)
+   if(go)this.note(2008,t,.315,.025)
+   return
+  }
+  if(s==='end'){
+   for(const [i,f] of [880,1108,1319,1760].entries())this.note(f,t+.104*i,.327,.065)
+   return
+  }
+  if(s==='miss'){this.note(219,t,.096,.051,'triangle',undefined,113);return}
+  if(s==='turn'){this.note(740,t,.11,.079);this.note(988,t+.078,.12,.071);return}
+  const dive=s==='dive',wall=s==='length'
+  const at=dive?t+.282:t
+  if(dive||wall)this.note(134,t,.163,.132,'sine',undefined,49)
+  const f=1+.095*Math.sin(t*9.47)
+  for(let i=0;i<(dive?5:2);i++){
+   const u=at+i*.057
+   this.burst(u,dive?.291:.189,dive?.156:.096,762*f+i*257)
+   this.burst(u+.023,.251,.082,(2877-i*254)*f)
+   this.note((191+i*41)*f,u+.029,.099,.063,'sine',undefined,(347+i*24)*f,.004)
+  }
+  if(s==='catch')this.note(1568*f,t+.012,.129,.029,'sine',undefined,1213*f)
  }
  volley(s:RallySound){
   if(!this.ctx||this.muted)return
