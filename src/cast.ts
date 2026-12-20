@@ -194,6 +194,16 @@ export class Cast{
   this.slot(1200+(foe?foe+256:kit),()=>mainLook(kit,foe),foe?contestants[foe-1]:selection(kit).swatch,119+foe,y,speed,0,2)
   if(head)this.data[this.start+47*4+3]=-1
  }
+ badminton(id:number,y:number,speed:number,near:boolean){
+  const swatches=[
+   [0x14716f,0xfff5d5,0xc6f351,0x1a3744,0x152436,0xffede1,0x231c26,0xe2a175,0xb7404b,0xe97824],
+   [0xde4a27,0xffad31,0xf8f4cd,0x173656,0x202742,0xf0e5c9,0x262537,0xd3905b,0xa94c43,0xe9dbb7],
+   [0x6c388f,0xa45cac,0x8ffffa,0x26374a,0x273246,0xf7ffda,0x342034,0xf3ba8b,0xae4348,0xc4e957],
+   [0x2e50b1,0x5c99dd,0xffcd20,0x182831,0x211f35,0xabe9d5,0x191d23,0x985133,0x83352e,0xbbe06a]
+  ]
+  this.slot(2010+id+(near?0:4),()=>({femme:id===0||id===2,style:[1,0,2,0][id],top:4,player:near,fight:false,level:near?2:1,design:id}),
+   swatches[id],5923+id*77,y,speed,id===1?.052:0,near?2:1)
+ }
  passenger(id:number,swatch:number[],y:number,speed:number,speaking=0){
   this.slot(1500+id,()=>guestLook(id),swatch,317+id*13,y,speed,0,2)
   this.data[this.start+47*4+3]=speaking

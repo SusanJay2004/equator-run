@@ -216,6 +216,9 @@ export const scooterStands=[
  {x:-6.631,z:-3.684,angle:-.591,lift:.231,color:7}
 ]
 export const studioDesk={...lineAt(garageEast,0,-6.571),yaw:garageEast.yaw+Math.PI,y:.14}
+export const courtsEast=town.flatMap(q=>q.centres.filter(c=>c.kind==='court'))
+export const courtShift=9.754
+export const shuttleDoors=courtsEast.map(a=>({...lineAt(a,3.511,7.921),y:.196,yaw:-.493}))
 export const stageEast=town[5].centres[0]
 export const pasar=town[4].centres[0]
 export const films=['JADE TIDE','RED LINE','MALAM'] as const
@@ -299,7 +302,21 @@ export function townVolumes(place:Place){
 }
 export function landmarkVolumes(c:Centre,place:Place){
  const q=location(c,place),{w,d,h}=c
- if(c.kind==='court')return
+ if(c.kind==='court'){
+  for(const u of [-courtShift,0,courtShift]){
+   q(u,0,6.252,.073,1.783)
+   for(const s of [-1,1]){
+    q(u+s*3.092,0,.237,.424,1.851)
+    q(u,9.044*s,7.977,.173,1.679)
+   }
+  }
+  for(const j of [-1,1])for(const s of [-1,1]){
+   q(j*4.881,3.852*s,.824,2.752,1.141)
+   q(j*14.579,s*7.866,.431,.431,7.531)
+  }
+  q(-4.861,0,.879,1.161,2.921)
+  return
+ }
  if(c.kind==='garage'){
   q(0,8.247,w,16.511,9.81)
   q(0,-9.084,w,18.172,9.77,5.217)

@@ -1,3 +1,4 @@
+import {rallyDesk,matchSheet} from './rallyMenu'
 import {veloDesk,podium} from './veloMenu'
 import {cameraDesk,contactSheet} from './scooterMenu'
 import {inlayPrint} from './inlayPrint'
@@ -106,6 +107,8 @@ export function heatMeters(a:Service){
 }
 export function eastPrint(g:Game){
  const e=g.east
+ if(e.page==='court')return rallyDesk(g)
+ if(e.page==='award'&&e.match)return matchSheet(g)
  if(e.page==='velo')return veloDesk(g)
  if(e.page==='podium'&&e.lastRace)return podium(g)
  if(e.page==='ride')return cameraDesk(g)

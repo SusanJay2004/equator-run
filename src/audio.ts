@@ -9,6 +9,7 @@ import {BayShow} from './bay'
 import {launches,launchTime} from './pyro'
 import {dedication} from './dedication'
 import {activeTrains,Train,trackHeight} from './rail'
+import type {RallySound} from './rally'
 import type {Game,Sound} from './game'
 import type {Preferences} from './save'
 import {FieldDeck} from './fieldDeck'
@@ -337,6 +338,36 @@ export class Soundscape{
   if(s==='enter'||s==='exit'){this.burst(t,.116,.48,465);this.note(129,t+.088,.25,.42,'triangle',undefined,48)}
   if(s==='thunder'){this.burst(t+.4,3.7,1.1,144,'lowpass');this.note(51,t+.38,2.7,.55,'sine',undefined,24,.18)}
   if(s==='snap'){this.burst(t,.107,.19,3650);this.burst(t+.072,.13,.13,1352)}
+ }
+ volley(s:RallySound){
+  if(!this.ctx||this.muted)return
+  const t=this.ctx.currentTime
+  if(s==='review'){this.note(717,t,.245,.054,'sine',undefined,268);return}
+  if(s==='score'||s==='ace'){
+   const win=s==='ace'
+   for(let i=0;i<(win?9:4);i++){
+    const u=t+i*.04+(i%3)*.039
+    this.burst(u,.081,.056,1357+i*93)
+    this.burst(u+.011,.066,.078,804)
+   }
+   this.note(659.25,t,.27,.057)
+   this.note(win?987.76:880,t+.097,.256,.062)
+   return
+  }
+  if(s==='out'||s==='bounce'||s==='hitNet'){
+   this.burst(t,.068,.103,s==='hitNet'?1788:954)
+   this.note(246.2,t,.086,.064,'sine',undefined,113,.002)
+   if(s==='out')this.note(874,t+.07,.133,.035,'sine',undefined,612)
+   return
+  }
+  const smash=s==='smash',n=smash?1:s==='drop'?.47:.697
+  const pitch=smash?1196:s==='clear'?1029:874
+  this.burst(t,.126,.134*n,2538)
+  this.burst(t+.001,.049,.262*n,4723)
+  this.note(pitch,t,.137,.157*n,'triangle',undefined,pitch*.62,.0004,false,4687)
+  this.note(306,t,.084,.139*n,'sine',undefined,147,.001)
+  this.note(pitch*1.104,t+.036,.114,.047*n,'sine',undefined,pitch*.921,.002)
+  if(smash)this.burst(t+.026,.23,.16,779)
  }
  raid(s:RaidCue){
   if(!this.ctx||this.muted)return

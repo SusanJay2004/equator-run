@@ -3,7 +3,7 @@ import {eastX,inEast,koonSeng} from './katong'
 import {fairEntry,marketRows,onShift} from './nightOut'
 import {clubGate} from './marinePark'
 import {plates} from './nightMenu'
-import {garageEast,studioDesk,lineAt,pasar,peonyInlay,publicLobby,rivoli,screenings,stageEast} from './townPlan'
+import {shuttleDoors,courtsEast,garageEast,studioDesk,lineAt,pasar,peonyInlay,publicLobby,rivoli,screenings,stageEast} from './townPlan'
 
 function visit(name:string,area:string,tip:string,at:Pose,hour:number,slug:string){
  return {...at,name,area,tip,hour,slug}
@@ -15,7 +15,8 @@ export const eastVisits=[
  visit('南屏雅苑','PEONY HALL','看看大厅里等人修复的花砖。',{...peonyInlay},10.21,'peony'),
  visit('东岸车房','EAST SIDECARS','按 E 借一辆边车 · 自驾或边走边拍。',{...lineAt(garageEast,0,-30.074),yaw:garageEast.yaw+Math.PI,y:.14},16.8,'sidecar'),
  visit('珍珠戏台','PEARL STAGE','在露天广场听一场演出。',{...lineAt(stageEast,0,-26.78),yaw:stageEast.yaw+Math.PI,y:.14},20.184,'pearl'),
- visit('海风车社','EAST COAST PARK','按 E 借车兜风，或加入海堤公路赛。',{...clubGate},17.835,'peloton')
+ visit('海风车社','EAST COAST PARK','按 E 借车兜风，或加入海堤公路赛。',{...clubGate},17.835,'peloton'),
+ visit('组屋羽球','KAKI SPORT CLUB','按 E 下场 · 单打挑战或同机双人。',{...shuttleDoors[0]},16.48,'shuttle')
 ]
 export function katongEntry(hash:string){return eastVisits.findIndex(q=>'#'+q.slug===hash)}
 export const across=(p:P)=>inEast(p.x,p.z)
@@ -47,6 +48,9 @@ export const walkToDish=(p:P,q:typeof marketRows[number])=>({
 export const outsideFair=(p:P)=>dist2(p,pasar)>57**2
 export function eastDoor(p:Pose,hour:number){
  if(p.x<eastX||p.y>1.26||!across(p))return
+ for(const [i,r] of courtsEast.entries()){
+  if(Math.abs(p.x-r.x)<14.964&&Math.abs(p.z-r.z)<10.145)return {key:'court',i,text:'邻里球局 · 羽毛球单打 / 双人',yaw:heading(p,r)}
+ }
  if(dist2(clubGate,p)<9.232**2)return {key:'velo',i:0,text:'海风车社 · 借车 / 公路赛',yaw:0}
  const row=counterAt(p)
  if(row)return {key:'meal',i:row.i,text:onShift(row.i,hour)?ticket(row.i)+' '+plates[row.dish][0]+' · 点单 / 帮厨':'休档 · 查看值夜摊位',yaw:heading(p,row.mid)}

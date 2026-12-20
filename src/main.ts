@@ -29,6 +29,8 @@ import {icon} from './icons'
 import {Multiplayer} from './multiplayer'
 import {Scoreboard} from './performance'
 import {inputLane,laneKeys} from './concert'
+import {RallyHUD} from './rallyUI'
+import {rallyKey} from './rallyKeys'
 import {sparKeys} from './spar'
 import {SparHUD} from './sparHUD'
 import {RelayHUD} from './relayHUD'
@@ -81,6 +83,7 @@ class Application{
  hud=new HUD(this.ui.map)
  board=new Scoreboard(i=>this.hotkey('Key'+laneKeys[i]))
  duelHUD=new SparHUD()
+ racketBoard=new RallyHUD()
  relayHUD=new RelayHUD()
  roofHUD=new RoofHUD()
  decks=new DeckBoard()
@@ -206,7 +209,7 @@ class Application{
  syncTouch(){
   this.touch=this.prefs.touch||matchMedia('(pointer:coarse)').matches
   document.body.classList.toggle('touching',this.touch)
-  show('controls',this.state==='play'&&this.touch&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.home&&!this.g.dragon)
+  show('controls',this.state==='play'&&this.touch&&!this.g.rally&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.home&&!this.g.dragon)
  }
  private persist(){
   if(!this.started)return
@@ -244,6 +247,7 @@ class Application{
   if(old==='photo'||old==='garage')this.snap=true
   show('title',next==='title'||!this.started&&next==='menu'||!this.started&&next==='modal')
   this.board.active(next==='play'&&!!this.g.concert)
+  this.racketBoard.active(next==='play'&&!!this.g.rally)
   this.duelHUD.active(next==='play'&&!!this.g.duel)
   this.bayHUD.active(next==='play'&&!!this.g.bay)
   this.relayHUD.active(next==='play'&&!!this.g.relay)
@@ -256,7 +260,7 @@ class Application{
   if(next!=='play'||!this.g.dragon)this.park.hide()
   if(next!=='play'||!this.g.trip?.aim)this.finder.hide()
   if(next!=='play'||!this.g.wild||this.wildlife.reading)this.wildlife.hide()
-  const freeHUD=next==='play'&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.home&&!this.g.dragon
+  const freeHUD=next==='play'&&!this.g.rally&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.home&&!this.g.dragon
   show('loading',next==='loading');show('hud',freeHUD&&(this.prefs.hud||!!this.g.cab))
   show('controls',freeHUD&&this.touch);show('menu',next==='menu')
   show('modal',next==='modal');show('garage',next==='garage')
@@ -457,8 +461,8 @@ class Application{
  private eastAction(s:string){
   const g=this.g,e=g.east
   if(g.inRun||g.online)return
-  if(s==='guide'||s==='menu'||s==='ride'||s==='album'||s==='velo'){
-   e.show(g,s);this.process();return
+  if(s==='guide'||s==='menu'||s==='ride'||s==='album'||s==='velo'||s==='court'){
+   e.show(g,s,s==='court'&&e.page==='award'?e.id:0);this.process();return
   }
   if(/^(?:to|pin|find)\d+$/.test(s)){
    const id=Number(s.replace(/^(?:to|pin|find)/,''))
@@ -480,6 +484,10 @@ class Application{
     })
    }
    return
+  }
+  if((e.page==='court'||e.page==='award')&&/^serve[0-5]$/.test(s)){
+   g.startJob('shuttle',Number(s.slice(-1)))
+   this.hud.clearDialogue();this.snap=true;this.resume();this.process();return
   }
   if(e.page==='velo'||e.page==='podium'){
    if(s.startsWith('kit')){
@@ -532,6 +540,7 @@ class Application{
  }
  private eastKey(k:string){
   const e=this.g.east,a=e.service
+  if(e.page==='court'&&/^(Digit|Numpad)[1-6]$/.test(k)){this.eastAction('serve'+(Number(k.at(-1))-1));return}
   if((e.page==='velo'||e.page==='podium')&&/^(Digit|Numpad)[1-3]$/.test(k)){this.eastAction('bike'+(Number(k.at(-1))-1));return}
   if(e.page==='ride'&&/^(Digit|Numpad)[1-3]$/.test(k)){this.eastAction('roll'+(Number(k.at(-1))-1));return}
   if(e.page==='inlay'&&e.inlay){
@@ -561,6 +570,8 @@ class Application{
    else if(e.page==='meal'||a?.finished)this.eastAction('begin')
    else if(e.page==='guide'||e.page==='album')this.eastAction('back')
    else if(e.page==='ride')this.eastAction('roll0')
+   else if(e.page==='court')this.eastAction('serve'+e.id)
+   else if(e.page==='award')this.eastAction('serve'+(e.id+(e.match?.pair?3:0)))
    else if(e.page==='velo')this.eastAction('bike0')
    else if(e.page==='podium')this.eastAction('bike'+e.id)
    else b.find(q=>!q.classList.contains('eeClose'))?.click()
@@ -985,6 +996,14 @@ class Application{
   const g=this.g
   if(k==='F2'){this.perf=!this.perf;show('perf',this.perf);return}
   if(k==='KeyB'){this.action('full');return}
+  if(this.state==='play'&&g.rally){
+   if(k==='Escape'||k==='Tab'){this.menu('jobs');return}
+   if(k==='KeyF'){g.stopJob();this.snap=true;this.resume();this.process();return}
+   if(k==='KeyP'){this.photo();return}
+   if(k==='KeyR')g.reset()
+   else if(rallyKey(g.rally,k,key=>this.controls.get(key)))this.audio.cue('click')
+   return
+  }
   if(this.state==='play'&&g.trip?.aim){
    if(k==='KeyK'){this.action('mute');return}
    const action=this.finder.key(k,g.trip)
@@ -1251,6 +1270,7 @@ class Application{
    if(e.scope!==undefined)this.photo(e.scope)
    if(e.sound)this.audio.cue(e.sound)
    if(e.raid)this.audio.raid(e.raid)
+   if(e.volley)this.audio.volley(e.volley)
    if(e.sample!==undefined)void this.audio.deck?.play([e.sample],true)
    if(e.snap){this.snap=true;this.rewind.clear()}
    if(e.panel){
@@ -1373,6 +1393,9 @@ class Application{
   }else if(g.bay){
    this.bayHUD.update(g.bay)
    show('hud',false);show('controls',false)
+  }else if(g.rally){
+   this.racketBoard.show(g.rally,this.touch)
+   show('hud',false);show('controls',false)
   }else if(g.duel){
    this.duelHUD.update(g.duel)
    show('hud',false);show('controls',false)
@@ -1411,7 +1434,7 @@ class Application{
  }
  private frame=(now:number)=>{
   const dt=clamp((now-this.last)/1000,0,.092);this.last=now
-  this.controls.pollPad(this.state==='play',!!this.g.concert,!!this.g.duel,this.g.tide?.phase,!!this.g.wild,!!this.g.chess||!!this.g.dragon||!!this.g.home)
+  this.controls.pollPad(this.state==='play',!!this.g.concert,!!this.g.duel,this.g.tide?.phase,!!this.g.wild,!!this.g.chess||!!this.g.dragon||!!this.g.home,!!this.g.rally)
   if(this.started&&this.state!=='title'&&this.state!=='loading'){
    this.net.update(this.g,now,this.state==='play',()=>{
     this.hud.clearDialogue();this.ui.fromTitle=false;this.modal=undefined;this.switchState('play')

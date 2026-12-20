@@ -1,3 +1,4 @@
+import type {MatchCard} from './rally'
 import type {VeloResult} from './peloton'
 import type {Souvenir} from './outing'
 import type {Game} from './game'
@@ -9,7 +10,7 @@ import {plates} from './nightMenu'
 import {counterAt,eastDoor,findDish} from './eastTravel'
 import {marketRows,onShift} from './nightOut'
 
-export type EastPage='guide'|'menu'|'meal'|'kitchen'|'film'|'inlay'|'ride'|'album'|'velo'|'podium'
+export type EastPage='guide'|'menu'|'meal'|'kitchen'|'film'|'inlay'|'ride'|'album'|'velo'|'podium'|'court'|'award'
 export class EastDesk{
  page:EastPage='guide'
  id=0
@@ -17,6 +18,7 @@ export class EastDesk{
  service?:Service
  inlay?:Inlay
  lastRace?:VeloResult
+ match?:MatchCard
  roll?:Souvenir
  receipt=''
  turn(g:Game,q:NonNullable<ReturnType<typeof eastDoor>>){

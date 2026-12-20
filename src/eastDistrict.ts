@@ -10,6 +10,7 @@ import {cityEstate,install,works} from './estates'
 import {buildArcade} from './eastArcade'
 import {peonyHouse} from './peonyHouse'
 import {nightMarket} from './malamHall'
+import {racketCourts} from './racketCourts'
 import {pandanWorkshop} from './pandanWorkshop'
 import {cinema} from './rivoliHall'
 import {town} from './townPlan'
@@ -94,6 +95,7 @@ export function buildEasternQuarter(world:World,p:Precinct,sc:StreetBuilder){
  if(p.n===10)peonyHouse(sc,t)
  if(p.n===4)nightMarket(sc,t)
  if(p.n===12)pandanWorkshop(t,sc)
+ if(p.n===2||p.n===10||p.n===19)racketCourts(t,p.n,sc)
  if(p.n>=16)waterfrontPark(p.n,sc)
  for(const s of plan.strips)buildArcade(sc,t,s)
  for(const f of plan.squares)b.tile(f.x,.163,f.z,f.w,f.d,f.park?0x65924d:0x766f64,f.park?S.grass:S.cobbles)
