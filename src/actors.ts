@@ -11,6 +11,7 @@ import type {Opponent} from './pilot'
 import {COACH,Display,FX,PLAYER,SMALL} from './render'
 import {carShell,wheelSpecs,boat,speedboatPilot,helicopter,rotor} from './models'
 import {caliper,carBody,seatKit,tyre} from './otherCar'
+import {CabDoor} from './cabDoor'
 import {decodeFinish} from './finish'
 import {pilotSeat} from './saloon'
 import {platformHeight} from './rail'
@@ -45,6 +46,7 @@ export class Actors{
  private pilot:T.Mesh
  private sleeves:T.Mesh
  private window!:T.Mesh
+ private cabDoor?:CabDoor
  kit=0
  constructor(public display:Display,public w:World){
   const mat=display.mat
@@ -96,6 +98,7 @@ export class Actors{
   this.body=new T.Mesh(model.shell,this.display.enamel.paint)
   this.window=new T.Mesh(model.glass,this.display.enamel.glass)
   this.window.renderOrder=4
+  this.cabDoor=id===5?new CabDoor(this.body,this.window,this.display.mat):undefined
   this.rider.position.set(...pilotSeat(model.spec))
   this.rider.add(this.pilot,this.sleeves)
   this.body.add(this.window,new T.Mesh(model.cabin,this.display.mat),this.rider)
@@ -113,7 +116,7 @@ export class Actors{
   this.car.traverse(o=>{o.layers.set(PLAYER);o.layers.enable(COACH)})
   this.prevModel=id
  }
- update(p:Driver,traffic:Traffic,parked:CarPose[],t:number,hide=false,rivals?:Opponent[],riding=false,garage=false,closed=false){
+ update(p:Driver,traffic:Traffic,parked:CarPose[],t:number,hide=false,rivals?:Opponent[],riding=false,garage=false,closed=false,door=0){
   this.display.enamel.showroom=garage
   // Keep the most recently driven car at full detail when walking around it.
   let idle:CarPose|undefined
@@ -134,11 +137,13 @@ export class Actors{
   const car=idle?this.idle:p,rim=decodeFinish(car.finish).rim
   if((car.model!==this.prevModel||rim!==this.rim)&&car.model!==bikeModel&&car.mode==='car'&&!car.bus)this.switchCar(car.model,rim)
   if(!this.body)this.switchCar(0)
+  this.cabDoor?.move(door)
   this.car.visible=car.mode==='car'&&(!hide||!!idle)&&!car.bus&&!car.bike;this.boat.visible=p.mode==='boat'&&!hide;this.heli.visible=p.mode==='heli'&&!hide
   this.rider.visible=this.car.visible&&!garage&&!idle
   if(this.rider.visible){
    const who=seatKit(this.kit)
    this.pilot.geometry=who[0];this.sleeves.geometry=who[1]
+   this.sleeves.visible=!this.display.cabLive
    this.pilot.position.y=.019+sin(t*2.2)*.005
    this.pilot.rotation.set(-.043+.024*sin(t*1.65),-.31*p.steering+.043*sin(t*1.91),-.43*p.roll)
   }

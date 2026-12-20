@@ -42,7 +42,7 @@ void main(){
 const fragment=skyCommon+`
 uniform sampler2D uShadowTex,uStreet,uSigns;
 uniform samplerCube uLocalSky;
-uniform vec3 uPaint,uStripe,uPanel;
+uniform vec3 uPaint,uStripe,uPanel,uCar;
 uniform vec4 uFinish;
 uniform float uExposure,uShadows,uBoost,uBrake,uAlert,uBlink,uShowroom;
 varying vec3 localPos,wPt,wNorm,pigment,shadePos;
@@ -227,7 +227,11 @@ void main(){
   outputColor=mix(outputColor,vec3(.32,.337,.358)*lit+sky*.19,low*scuff*min(.91,wear*1.57));
   outputColor*=1.-.21*wear;
  }
- if(id==80)alpha=clamp(alpha+.063,0.,1.);
+ if(id==80){
+  float inside=1.-smoothstep(.6,1.,length(cameraPosition.xz-uCar.xz));
+  inside*=smoothstep(.65,.89,cameraPosition.y-uCar.y)*(1.-smoothstep(1.44,1.78,cameraPosition.y-uCar.y));
+  alpha=mix(clamp(alpha+.063,0.,1.),.094+rim*.234,inside);
+ }
  gl_FragColor=vec4(clamp(outputColor+drop*vec3(.148,.18,.214),0.,16.),alpha);
 }`
 

@@ -1,7 +1,46 @@
-import {abs, along, clamp, dist, dist2, heading, max, min, offset, P, polyLength, wrap} from './math'
+import {abs, along, clamp, cos, dist, dist2, heading, max, min, offset, P, polyLength, sin, wrap} from './math'
 import {Driver, neutral} from './vehicles'
+import type {Game} from './game'
 import {World} from './world'
 import type {Race} from './content'
+
+// Choose a line before steering. Keep the pilot on the left, comparing
+// predicted gaps at the kerb, along the lane divider and near the centre.
+export class Overtake {
+ lane=-4.79
+ choose(g:Game,path:P[]){
+  const p=g.p,v=max(10,p.speed),reach=8.5+v*.51
+  const centre=along(path,reach),end=along(path,reach+5)
+  if(dist2(centre,end)<1||p.mode!=='car')return this.lane
+  const h=heading(centre,end),s=sin(h),c=cos(h)
+  if(abs(wrap(h-p.yaw))>.52)return this.lane
+  const here=(p.x-centre.x)*c+(p.z-centre.z)*s
+  const horizon=clamp(v*1.87+13,29,110),lanes=[-4.79,0,-7.61]
+  const costs=lanes.map((l,i)=>abs(l-this.lane)*.19+abs(l-here)*.063+i*.31)
+  for(const group of [g.traffic.vehicles,g.parked,g.fleet.buses]){
+   for(const a of group){
+    if('visible' in a&&!a.visible||abs(a.y-p.y)>2.8||dist2(p,a)>horizon*horizon)continue
+    const dx=a.x-p.x,dz=a.z-p.z,front=dx*s-dz*c
+    if(front< -3||front>horizon)continue
+    const angle=a.yaw-h,speed='speed' in a?a.speed:0
+    const closing=v-speed*cos(angle)
+    if(closing<=.1)continue
+    const eta=max(0,front/closing)
+    if(eta>2.2)continue
+    const side=dx*c+dz*s+here+speed*eta*sin(angle)
+    const margin=a.model===8?2.89:a.model===7?2.36:2.218
+    for(let j=0;j<3;j++){
+     const gap=abs(lanes[j]-side)
+     const align=clamp((front-3)/max(18,v*.896))
+     const available=abs(here+(lanes[j]-here)*align-side)
+     if(gap<margin)costs[j]+=(1.93+margin-gap)*(1.69-eta*.53)
+     if(available<margin)costs[j]+=(margin-available)*2.41
+    }
+   }
+  }
+  return this.lane=lanes[costs.indexOf(min(...costs))]
+ }
+}
 
 // Compare the car's heading to a point on the desired line. Scan the next
 // 170 m for bends and work backwards from the speed we can take them at.

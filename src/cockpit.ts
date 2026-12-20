@@ -39,7 +39,7 @@ const cabinFragment=`
   col+=vec3(.12,.014,.24)*uAlert*(.5+.5*sin(17.*uTime));
   gl_FragColor=vec4(col,1.);
  }`
-function panel(tex:T.Texture,x:number,y:number,z:number,w:number,h:number,flip=false,side=false){
+export function panel(tex:T.Texture,x:number,y:number,z:number,w:number,h:number,flip=false,side=false){
  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.ShaderMaterial({
   uniforms:{image:{value:tex},mirror:{value:flip?1:0},wing:{value:side?1:0}},
   vertexShader:'varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -58,7 +58,7 @@ function panel(tex:T.Texture,x:number,y:number,z:number,w:number,h:number,flip=f
  m.position.set(x,y,z)
  return m
 }
-function wheel(){
+export function wheel(){
  const b=new Batch()
  const pt=(u:number,v:number,r=.186):V=>[(r+.019*cos(v))*cos(u),(r+.019*cos(v))*sin(u),.021*sin(v)]
  const normal=(u:number,v:number):V=>[cos(v)*cos(u),cos(v)*sin(u),sin(v)]
@@ -101,7 +101,7 @@ function wheel(){
  for(const s of [-1,1])b.beam([s*.027,.012,.03],[0,-.014,.03],.005,0xdffbff,S.chrome)
  return b
 }
-function vent(b:Batch,x:number,y:number,z:number){
+export function vent(b:Batch,x:number,y:number,z:number){
  b.tube([x,y,z-.018],[x,y,z],.053,metal,S.chrome,24)
  b.tube([x,y,z],[x,y,z+.003],.049,black,0,24)
  b.tube([x,y,z+.003],[x,y,z+.005],.045,dark,0,24)
@@ -163,7 +163,7 @@ function shell(){
  b.box(.739,-.052,-.896,.225,.012,.037,stitch,S.paint)
  return b
 }
-function screen(w:number,h:number){
+export function screen(w:number,h:number){
  const image=document.createElement('canvas');image.width=w;image.height=h
  const tex=new T.CanvasTexture(image)
  tex.minFilter=T.LinearFilter;tex.generateMipmaps=false

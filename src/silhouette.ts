@@ -5,12 +5,14 @@ import {collection,cuts,selection} from './wardrobe'
 import {portrait} from './portrait'
 import {tailoring} from './tailor'
 import {streetwear} from './streetwear'
+import {guestLook,personal} from './guests'
 
 // One indexed buffer per silhouette and level. A single row of a floating-
 // point texture holds all twelve affine transforms and ten palette slots.
 // Crowd density therefore has no effect on draw calls for a given cut.
 export function tailorBuffers(q:Variant){
  const {body,legs,arms,head}=q.level===2?{...tailoring(q),head:portrait(q)}:streetwear(q)
+ if(q.design>=24&&q.design<30)personal(body,head,q.design-24)
  if(q.design===18){
   body.box(0,.129,-.14,.294,.53,.026,lining,M.textile)
   body.box(0,.067,-.157,.191,.13,.013,belt,M.textile)
@@ -66,4 +68,5 @@ export function castPattern(index:number):[number,Variant]|undefined{
  index-=collection.length
  if(index<6)return [400+index,staffLook(!!(index%2),Math.floor(index/2))]
  if(index<9)return [1456+index-5,mainLook(0,index-5)]
+ if(index<15)return [1500+index-9,guestLook(index-9)]
 }

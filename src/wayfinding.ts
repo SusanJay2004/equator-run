@@ -107,5 +107,37 @@ export function wayfinding(){
  tile(89,()=>word('S E L A',256,66,126,492,'#ffe6b7','Georgia','normal'))
  tile(90,()=>{word('FITTING  ROOM',256,48,56,479);word('试    衣    间',256,104,29,412,'#ffc968')})
  tile(91,()=>{word('潮   线   洋   服',256,48,57,449);word('S I N G A P O R E     •     1 9 8 2',256,104,24,461,'#ffc968')})
+ // The last strip of the street atlas holds the twelve countdown values
+ // and four phases of the light. The shader keeps the signals in sync.
+ for(let i=0;i<16;i++){
+  g.save();g.translate(128*i,23*128)
+  rect('#081110',0,0,128,128)
+  const ink=i===12?'#ff3524':'#48ffac'
+  if(i<12){
+   word(String(i),64,65,109,105,'#81ffb6','Barlow Condensed','800')
+  }else{
+   const walk=i!==12,pose=i===13?1:i===15?-1:.17
+   g.fillStyle=ink;g.strokeStyle=ink;g.lineCap='round';g.lineJoin='round'
+   const line=(points:number[],width=10)=>{
+    g.beginPath();g.lineWidth=width
+    for(let j=0;j<points.length;j+=2)g.lineTo(points[j],points[j+1])
+    g.stroke()
+   }
+   if(walk){
+    line([71,39,58,67],18)
+    line([68,42,47,49,36,69]);line([69,42,85,62,102,62])
+    line([57,67,47,91,25+20*(1-Math.abs(pose)),111],12)
+    line([61,67,81,83,94-15*(1-Math.abs(pose)),111],12)
+   }else{
+    line([64,40,64,70],24)
+    for(const s of [-1,1]){
+     line([64,41,64+s*21,44,64+s*21,72])
+     line([64+s*7,69,64+s*8,112],12)
+    }
+   }
+   g.beginPath();g.arc(walk?77:64,20,12,0,Math.PI*2);g.fill()
+  }
+  g.restore()
+ }
  const m=new T.CanvasTexture(c);m.anisotropy=5;return m
 }

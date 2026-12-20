@@ -26,6 +26,7 @@ import {Railway} from './railway'
 import {RelayView} from './relayView'
 import {Shopfront} from './boutique'
 import {ServiceStations} from './workshop'
+import {CabView} from './cabView'
 import {LightLetters,bayClock} from './lightletters'
 
 export class City{
@@ -49,6 +50,7 @@ export class City{
  private railway:Railway
  private tailor:Shopfront
  private service:ServiceStations
+ private cabs:CabView
  private relay?:RelayView
  private letters?:LightLetters
  effects:Effects
@@ -111,10 +113,12 @@ export class City{
   this.railway=new Railway(this.display)
   this.tailor=new Shopfront(this.scenery)
   this.service=new ServiceStations(this.display,this.scenery)
+  this.cabs=new CabView(this.display)
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
   const run=g?.quarter
-  const hide=run?run.view===2&&!run.completed:photo?false:this.cam.update(p,dt,light.time,snap)
+  let hide=run?run.view===2&&!run.completed:photo?false:this.cam.update(p,dt,light.time,snap)
+  if(this.cabs.draw(g,photo))hide=false
   if(g?.basketball&&!photo)this.sport.camera(g.basketball)
   this.spar.update(g?.duel,dt,!!g?.prefs.shake)
   if(g?.job?.rescue&&!photo)this.marine.camera(g)
@@ -146,7 +150,8 @@ export class City{
   this.scenery.update(this.display.camera.position)
   const rivals=g?.job?.rivals
   this.actors.kit=g?.profile.kit||0
-  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike)
+  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
+  this.cabs.cabin(g,this.actors.body,photo)
   this.people.update(p,t.people,light.time,g?.basketball,light.rain,g)
   this.yard.update(g)
   if(g)this.effects.update(g,photo&&!run?0:dt,photo,light.rain)

@@ -8,34 +8,56 @@ export interface Walker extends Pose {
 }
 export type Activity='sip'|'text'|'call'|'camera'|'chat'|'eat'|'cook'|'wave'|'serve'
 const pi=Math.PI
+export const walkSlots=16
+export function highStreet(n:P){
+ return n.z===-465||n.x===-520&&n.z<275||n.x===400&&n.z< -110||n.z===-110||n.x===-350&&n.z<=465
+}
+export function crossMask(n:Node){
+ if(!n.signal||n.links.length!==4)return 0
+ const busy=highStreet(n),edge=n.z>90&&(n.x< -705||n.x>600)||n.z<=-635
+ const count=edge?1:busy?4:2
+ let mask=0
+ for(let i=0;i<4*count;i++)if(i<4||((i*31+n.id*23)%7)>0)mask|=1<<i
+ return mask
+}
+export function walkPhase(n:Node,k:number){
+ const horizontal=k%2===1,seed=121+n.id*1069+k*23
+ const rank=k>>2
+ const clock=(n.x+1200)*.012+(n.z+960)*.007+(horizontal?11:0)+22*((seed+rank)%2)
+ const delay=.321+(seed%17)*.065,shift=(k%4<2?-1:1)*(11.391+.721*rank)
+ return {horizontal,seed,clock,delay,shift}
+}
 export function crossing(n:Node,k:number,t:number):Walker{
  // Each trip begins after the parallel signals turn green. At the other
  // kerb, the walker turns round and waits for the next pedestrian phase.
- const horizontal=k%2===1
- const seed=121+n.id*1069+k*23
- const delay=.32+(seed%13)*.102
- const turn=(n.x+1200)*.012+(n.z+960)*.007
- const phase=mod(t+turn+(horizontal?11:0)+22*(seed%2),44)
+ const {horizontal,seed,clock,delay,shift}=walkPhase(n,k)
+ const phase=mod(t+clock,44)
  const dir=phase<22?1:-1,age=mod(phase,22)
  const u=clamp((age-delay)/9.422)
- const pos=dir*lerp(-11.556,11.556,u)
- const shift=(k<2?-1:1)*(12.519+.577*(k>3?1:-1))
- const yaw=(horizontal?pi*.5:pi)+(dir>0?0:pi)+(u>=1?smooth(10.96,12.32,age)*pi:0)
+ // Stagger the walk up to the stop line, then continue across the pavement
+ // after stepping off the crossing. Pedestrian pairs pass on separate tracks.
+ const end=delay+9.422,back=16.3+(seed%8)*.31
+ const stride=1.29+.133*(seed%8)
+ const out=smooth(end,end+2.34,age),into=smooth(back,back+2.98,age)
+ const tail=stride*(out-into)
+ const pos=dir*(lerp(-11.556,11.556,u)+tail)
+ const yaw=(horizontal?pi*.5:pi)+(dir>0?0:pi)+(u>=1?smooth(end+2.46,back-.212,age)*pi:0)
  const v=23.112/9.422
+ const speed=u>0&&u<1?v:stride*(out*(1-out)*2.806+into*(1-into)*2.14)
+ const pace=(u*23.112+(out+into)*stride)*3.561
  return {...at(n.x+(horizontal?pos:shift),n.z+(horizontal?shift:pos)),y:.143*smooth(9.9,10.57,abs(pos)),
-  yaw,step:u*23.112*3.561+seed,speed:u>0&&u<1?v:0,skin:seed%12,seed,panic:0}
+  yaw,step:pace+seed,speed,skin:seed%12,seed,panic:0,bag:seed%5===2,
+  activity:speed===0&&seed%3===0?'text':undefined}
 }
 // A second set of pedestrians occupies the window displays and the overhead walkways.
 // Samples depend on simulation time so there is no per-frame citywide path finding.
-export function promenade(w:World,eye:P,range:number,t:number,put:(p:Walker)=>void){
+export function promenade(w:World,eye:P,range:number,t:number,put:(p:Walker)=>void,hour=18){
+ const late=hour<5.9||hour>=23.6,peak=hour>=7&&hour<10||hour>=16.75&&hour<21.3
  for(const n of w.road.nodes){
-  if(!n.signal||n.links.length!==4||dist2(eye,n)>(range+18)**2)continue
-  if(n.z>90&&n.x< -705||n.z>90&&n.x>600||n.z<=-635)continue
-  for(let i=0;i<4;i++){
-   if((n.id+3*i)%5===0)continue
-   put(crossing(n,i,t))
-   if((n.z===-465||n.x===-520)&&i>1&&n.id%2===0)put(crossing(n,i+2,t))
-  }
+  if(dist2(eye,n)>(range+18)**2)continue
+  const mask=crossMask(n)
+  const slots=late?3:peak?walkSlots:hour>11.1&&hour<14?13:9
+  for(let i=0;i<slots;i++)if(mask&(1<<i))put(crossing(n,i,t))
  }
  if(abs(eye.z+465)>range+36||eye.x>range||eye.x< -900-range)return
  for(let i=0;i<2;i++){

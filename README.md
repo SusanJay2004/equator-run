@@ -8,6 +8,12 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+[夜班来客 · 去小印度接花艺师](https://susanjay2004.github.io/equator-run/#cab=2)。按 Enter 上车。按 W 开向前方黄格，松开油门，按 S 减速到 21 km/h 以内，按 E 靠边接客。妹妹的婚礼就要开始。你是把他直接送到宴会厅，还是绕道去取留给妈妈的那串茉莉？
+
+| 小印度 · 花环街上客 | 车厢视角 · 经过莲花灯 |
+|:---:|:---:|
+| ![乘客打开左侧车门](docs/screens/boarding.webp) | ![车费、下一站和实时后视镜](docs/screens/interior.webp) |
+
 [直线赛战书 · 挑战灯笼街 9.317 秒](https://susanjay2004.github.io/equator-run/#dash=1.1.3.2.4.17f.1h.1fd.95.dx.hd.rt.13j)。打开链接按 Enter，免费驾驶兰影 V12。空格准备，亮绿灯再按发车，转速进入金色区升挡，冲线后指针进入绿色区刹车。点屏幕上的操作按钮也可以完成全部动作。
 
 [打开一封滨海来信，按 Enter 观看 80 秒的水上光影秀](https://susanjay2004.github.io/equator-run/#bay=%E4%BB%8A%E6%99%9A%E6%BB%A8%E6%B5%B7%E6%B9%BE%E8%A7%81~04i0cz0qo1691hf1zs2hl34b3o23tc42q49d4g04jf)。按 T 换上自己的寄语，用数字键 1 至 4 编排烟花，按 C 复制新的在线重播链接。
@@ -59,6 +65,34 @@
 | ![沿街店铺与亮灯的橱窗](docs/screens/sela.webp) | ![林岚在镜子前试穿红色刺绣外套](docs/screens/lookbook.webp) |
 | **牛车水 · 晚饭时间** | **落日前的滨海栈道** |
 | ![美食街上的食客和摊主](docs/screens/dinner.webp) | ![在海湾边拍照的游客](docs/screens/visitors.webp) |
+| **桥南路 · 等候过街** | **雨中行人 · 牛车水** |
+| ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
+| **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
+| ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 夜班来客
+
+单人游玩时，按 Tab 选「来客」，也可以在地图的「来客」分类里选上客点。故事和「夜班德士」短单都可继续玩。各张车票记录这条路的最佳评分。
+
+| 乘客 | 今晚想做的事 | 从这里接客 |
+|---|---|---|
+| [阿莲姐](https://susanjay2004.github.io/equator-run/#cab=1) | 卸下茶室招牌前，给先生做一份早餐 | 牛车水 |
+| [克里希](https://susanjay2004.github.io/equator-run/#cab=2) | 在妹妹结婚的晚上，找回一串茉莉 | 小印度 |
+| [依曼](https://susanjay2004.github.io/equator-run/#cab=3) | 给城市录一段四秒钟的安静 | 滨海栈道 |
+| [许叔](https://susanjay2004.github.io/equator-run/#cab=4) | 把最后一卷胶片送到档案馆 | 丹戎港 |
+| [娜迪雅](https://susanjay2004.github.io/equator-run/#cab=5) | 下夜班，给弟弟过生日 | 莱佛士坊 |
+| [达乌德](https://susanjay2004.github.io/equator-run/#cab=6) | 飞机晚点，琴弦断了，赶去唱安可曲 | 樟宜 |
+
+1. 接近黄色停车格，顺着箭头，时速降到 21 km/h 以内，按 E。越靠近正中，车头越正，停得越稳，越容易拿到精准停靠奖。
+2. 听完乘客的心愿，按 1 直达，按 2 绕道。对话和上下车时暂停计费计时。V 切换跟车、远景、右舵驾驶席和双人车厢。
+3. 沿着指引到站，按 E 送客。绕道时，中途也要停一次。急甩、碰撞、长时间超速和载客后按 R 回正会扣分。错过停车格，在 55 米内按 R 可以重新进站。
+4. 送达后可导出 1080 × 1512 的[纪念车票](docs/screens/ticket.webp)，也能继续下一单。每人有两个结局，全部 12 张车票各有 S$ 280 首次奖励。
+
+| 滨海栈道 · 依曼上车 | 小印度 · 驶入停车格 |
+|:---:|:---:|
+| ![在车厢里听依曼说话](docs/screens/guest.webp) | ![前方是蓝顶德士的停车格](docs/screens/kerb.webp) |
+
+在路口抬头看行人信号和倒计时。城里有 284 辆自动驾驶的小车，另有 8 辆按班次运行的双层巴士。附近司机会在有空间时回应你的喇叭，进路口前观察接下来的车道，等行人通过再开动。
 
 ## 开始游戏
 
@@ -160,6 +194,7 @@ cd equator-run
 |---|---|
 | 油门、制动与倒车，左右转向 | W / S、A / D 或方向键 |
 | 氮气、手刹、鸣笛 | Shift、空格、H |
+| 夜班来客停车、直达、绕道、回正 | E、1、2、R |
 | 摩托起步抬轮、空中特技、后刹 | W + X、X、空格 |
 | 上下车、登艇 / 靠岸、使用地铁或机坪 | F、E |
 | 步行、奔跑、跳跃、潜行 | WASD、Shift、空格、X |
@@ -196,6 +231,8 @@ npm run test:invite
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+`npm run test:cab` 在 Chrome 断网环境用正式版跑完整单。测试从标题开始，用键盘驾驶、制动和交谈，按车速和目标距离决定停车时机，检查结局和车票文件，接第二位乘客。截图保存在 `output/cab`。
 
 已安装 Chrome 时，执行 `npm run test:invite` 可用两份独立存档跑完发战书、应战、回赠和重试。执行 `npm run test:browser` 会在独立的无头浏览器中打开断网测试包，操作菜单和演出，跨越日夜、画质档位和屏幕方向检查 WebGL 帧缓冲区。测试包和截图位于 `output`，不会改动正式版。使用 Edge 时把环境变量 `ER_BROWSER` 设为 `msedge`。
 

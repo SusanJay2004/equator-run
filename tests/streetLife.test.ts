@@ -64,7 +64,7 @@ test('Character packets transferred from block workers match on-demand meshes',(
   if(!slot)continue
   const [key,q]=slot
   assert.ok(!hit.has(key));hit.add(key)
-  if(i%9===0||q.design===18){
+  if(i%9===0||q.design===18||q.design>=24){
    const data=tailorBuffers(q)
    const wire=structuredClone(data,{transfer:Object.values(data).map(a=>a.buffer as ArrayBuffer)})
    assert.equal(data.coords.byteLength,0)
@@ -75,5 +75,6 @@ test('Character packets transferred from block workers match on-demand meshes',(
    a.dispose();b.dispose()
   }
  }
- assert.equal(hit.size,65)
+ assert.equal(hit.size,71)
+ for(let i=0;i<6;i++)assert.ok(hit.has(1500+i),'Missing passenger model '+(i+1))
 })

@@ -15,7 +15,7 @@ export const S={
  curb:50,utility:51,sandstone:52,screenWrap:53,signLight:54,tactile:55,way:56,lit:57,busGlass:58,
  pool:59,teak:60,vine:61,crown:62,festival:63,silk:64,porcelain:65,
  quay:66,celadon:67,ivory:68,terrazzo:69,enamel:70,railSteel:71,
- tread:72,machined:73,workfloor:74,service:75
+ tread:72,machined:73,workfloor:74,service:75,walk:76,casement:77
 } as const
 export const add=(a:V,b:V):V=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
 export const sub=(a:V,b:V):V=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]

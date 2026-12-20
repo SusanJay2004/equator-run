@@ -17,6 +17,8 @@ import {views} from './postcards'
 import {courts} from './hoops'
 import {stalls,Shift,shiftLength,orderTarget} from './food'
 import {collection} from './wardrobe'
+import {fares} from './fares'
+import {cabList,receiptHTML} from './cabUI'
 
 export type Tab='atlas'|'jobs'|'collection'|'options'|'guide'|'network'
 const tabs:[Tab,string,Icon][]=[['atlas','城市地图','map'],['jobs','任务电台','radio'],['collection','夜航档案','trophy'],['options','设置','settings'],['guide','操作指南','book'],['network','联机','wave']]
@@ -37,6 +39,7 @@ function range(id:string,name:string,value:number){
  return '<label class="setting"><span>'+name+'</span><input type="range" data-setting="'+id+'" value="'+round(value*100)+'" min="0" max="100"></label>'
 }
 export const howTo:[string,string[][]][]=[
+ ['夜班来客',[['Tab','选「来客」接一位乘客'],['E','在黄格附近减速到 21 km/h 以内，靠边停稳'],['1 / 2','直接送达或绕道停靠'],['R','车位附近调头，载客时有扣分'],['V','切换跟随、远景、驾驶和车厢视角'],['结算','把本次车票保存为图片']]],
  ['港湾车行',[['G','进入车行，选车换漆'],['T','切换动力与外观工坊'],['拖动','绕车查看，滚轮变焦'],['V','切换工场与三处街景'],['P','保存车辆海报'],['J','免费试驾，直线对决'],['Enter','确认并驾驶']]],
  ['402 米直线赛',[['1–3','换赛道，重新发车'],['Space','准备，亮绿灯后再按起步'],['Space','金色区域升挡，冲线后绿色区域刹车'],['V','追车、车头、驾驶席'],['Tab','暂停 / 继续'],['R','再来一场'],['C','完赛后复制直线赛战书'],['Esc','退出试驾']]],
  ['潮线洋服',[['I','前往乌节路试衣'],['W S','试穿上一套、下一套'],['A D','转身，也可以拖动'],['Space','切换姿势'],['V','全身 / 特写'],['P','保存穿搭海报'],['Enter','购买或穿上'],['Esc','返回店内']]],
@@ -83,12 +86,14 @@ export class Panels{
  }
  letter=false
  dash=false
+ cab=-1
  invite=''
  title(hasSave:boolean){
   const options:[string,string,string,Icon][]=[['story',hasSave?'继续故事':'开始故事',hasSave?'CONTINUE':'STORY','play'],['free','自由漫游','FREE ROAM','compass'],['challenges','街头挑战','CHALLENGES','flag']]
   if(this.letter)options.unshift(['letter','播放滨海来信','LIGHT LETTERS','play'])
   if(this.invite)options.unshift(['cinema','查看追光战书','TIME TRIAL','flag'])
   if(this.dash)options.unshift(['dash','直线赛战书','402 M','flag'])
+  if(this.cab>=0)options.unshift(['nightcab','接 '+fares[this.cab].name,'NIGHT TAXI','car'])
   el('modes').innerHTML=options.map(([a,title,small,symbol],i)=>'<button type="button" class="mode" data-action="'+a+'" data-index="'+i+'">'+icon(symbol)+'<span>'+title+'</span><span class="titleCaption">'+small+'</span><span class="end">'+key('Enter')+icon('next')+'</span></button>').join('')
   this.selectTitle(0)
  }
@@ -113,11 +118,13 @@ export class Panels{
     delete c.dataset.value
    c.innerHTML=tab==='jobs'?this.jobs():tab==='collection'?this.collection():tab==='guide'?this.guide():tab==='network'?this.roomContent():this.options()
    c.scrollTop=0
+   if(tab==='jobs')this.watchJobs(c)
+   else c.onscroll=null
   }
  }
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
-  const filters=[['all','全部'],['race','计时赛'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场'],['spar','擂台'],['bay','演出'],['shop','洋服']]
+  const filters=[['all','全部'],['race','计时赛'],['cab','来客'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场'],['spar','擂台'],['bay','演出'],['shop','洋服']]
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
@@ -138,16 +145,36 @@ export class Panels{
     (a?.kind==='trap'?'<p>个人纪录　'+g.profile.traps[a.id]+' km/h</p>':'')+'</div>'+
    '<div class="stack">'+
     (a?.kind==='race'?button('race-'+a.id,'开始计时赛','flag','primary',g.inRun):'')+
+    (a?.kind==='cab'?'<p>'+fares[a.id].title+'　·　'+fares[a.id].profession+'</p>'+button('fare-'+a.id,'出车接客','car','primary',g.inRun||g.online):'')+
     (a?.kind==='garage'?button('garage','进入车行','car','primary',g.inRun):'')+
     (a?.kind==='shop'?button('tryOn','进入试衣间','play','primary',g.inRun)+button('boutique','到店门口','map','secondary',g.inRun):'')+
     (g.waypoint?button('resume','跟随导航','next','primary')+(a?.kind==='lift'||a?.kind==='view'?'':button('warp','快移到附近道路','bolt','secondary',g.inRun))+button('unpin','清除标记','close','simple'):button('resume','继续游戏','play','primary'))+
    '</div>'
   el('mapInfo').innerHTML=info
  }
+ jumpTo(id:string){
+  const c=el('cards'),d=el('dispatchBar'),anchor=el('dial'+id)
+  if(!d||!anchor)return
+  c.scrollTop+=anchor.getBoundingClientRect().top-d.getBoundingClientRect().bottom-14
+ }
+ private watchJobs(c:HTMLElement){
+  const d=el('dispatchBar'),anchors=Array.from(c.querySelectorAll<HTMLElement>('.dial'))
+  const buttons=Array.from(d.querySelectorAll('button'))
+  const mark=()=>{
+   const bottom=d.getBoundingClientRect().bottom+25
+   let current=anchors[0]
+   for(const a of anchors)if(a.getBoundingClientRect().top<=bottom)current=a
+   if(c.scrollTop+c.clientHeight>c.scrollHeight-4)current=anchors.at(-1)!
+   for(const b of buttons)b.classList.toggle('dialOn',b.dataset.action==='dispatch-'+current.id.slice(4))
+  }
+  c.onscroll=mark;mark()
+ }
  private jobs(){
   const g=this.g,a=g.profile
   const c=g.chapter,job=g.job
-  return '<div class="jobsLeft">'+section('任务电台','DISPATCH')+
+  const dial=(id:string)=>'<div class="dial" id="dial'+id+'"></div>'
+  return '<nav id="dispatchBar">'+['主线','竞速','委托','来客','滑翔','观光','街球','夜市'].map((t,i)=>button('dispatch-'+i,t,undefined,'jumpJob')).join('')+'</nav>'+
+   '<div class="jobsLeft">'+dial('0')+section('任务电台','DISPATCH')+
    '<article class="storyCard"><div class="storyHead"><div class="portrait" style="background-position:'+portrait(c?.stages[a.stage]?.voice[0]??2)+'"></div><div><small>'+(c?'CHAPTER '+pad(g.storyIndex)+'　/　08':'EPILOGUE')+'</small><h3>'+(c?.name||finales[a.ending]?.name||'日出之后')+'</h3></div></div>'+
    '<p>'+(c?.summary||'故事已完结。重玩会从第一章开始，并保留车库、收集品和个人纪录。')+'</p>'+
    (c?'<div class="storyStep">'+icon('pin',17)+'<span>'+c.stages[a.stage].text+'</span></div>':'')+
@@ -155,23 +182,24 @@ export class Panels{
    (g.stage?button('retryStage','重试当前路段','retry','simple'):'')+
    (job?button('stopJob','结束挑战 · '+job.title,'close','secondary'):g.stage?button('stopStory','暂停任务，随意漫游','compass','simple'):'')+'</article>'+
    '<div class="chapterlist">'+chapters.map((ch,i)=>'<div class="'+(i<a.chapter?'done':i===a.chapter?'now':'future')+'"><b>'+pad(i+1)+'</b>'+ch.name+(i<a.chapter?icon('check',14):'')+'</div>').join('')+'</div></div>'+
-   '<div class="jobsRight">'+section('计时赛','TIME TRIALS')+
+   '<div class="jobsRight">'+dial('1')+section('计时赛','TIME TRIALS')+
    '<div class="raceGrid">'+g.courses.map((race,i)=>'<button class="raceCard r'+i+'" data-action="race-'+i+'"><small>'+race.title+'</small><strong>'+race.name+'</strong><p>'+race.description+'</p><div>'+icon('clock',15)+' '+fmtTime(race.par)+'　'+cash(race.reward)+'</div><b>'+(a.records[i]?'最佳 '+fmtTime(a.records[i]):'立即开赛')+' '+icon('next',16)+'</b></button>').join('')+'</div>'+
    '<div class="reelBar">'+g.courses.map((c,i)=>button('reel-'+i,(a.reels[i]?'最佳回放':'追光战书')+'　0'+(i+1),'play','secondary',g.online)).join('')+'</div>'+
    (this.invite?button('reel-invite','查看 '+this.invite+' 的战书','flag','simple',g.online):'')+
    '<p class="fine">看回放、借同款车追影，或去片库粘贴同学的战书链接。完成比赛还能分享自己的战书。</p>'+
-   section('全城委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>{
+   dial('2')+section('全城委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>{
     const best=v.id==='yard'?a.yardBest:v.id==='sea'?a.seaBest:v.id==='rescue'?a.rescueBest:0
     const record=v.id==='relay'&&a.relayBest?'　最佳 '+a.relayBest+' 分':v.id==='bike'&&a.bikeBest?'　最佳 '+a.bikeBest+' 分':v.id==='spar'&&a.sparBest?'　最佳 '+a.sparBest+' 分':v.id==='bus'&&a.busBest?'　★ '+(a.busBest/10).toFixed(1):v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
     return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car','trophy','speed','star','bolt'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
    }).join('')+'</div>'+
+   dial('3')+cabList(g)+
    section('潮线洋服　'+a.closet.length+' / '+collection.length,'SELA  /  ORCHARD')+
    '<div class="models">'+button('tryOn','试衣间 · '+collection[a.kit].name,'play','secondary',g.inRun)+button('boutique','逛逛乌节路','map','secondary',g.inRun)+'</div>'+
    '<p class="fine">沿橱窗走进店里按 E，或按 I 直接试穿。拖动转身，空格摆姿势，按 P 把穿搭拍成海报。</p>'+
-   section('翼装滑翔　'+a.glides.filter(Boolean).length+' / 3','SKY DIVE')+
+   dial('4')+section('翼装滑翔　'+a.glides.filter(Boolean).length+' / 3','SKY DIVE')+
    '<div class="courtGrid">'+glideRoutes.map((s,i)=>'<button class="hoopCard" data-action="flight-'+i+'"><small>'+s.title+'　/　'+cash(s.reward)+'</small><strong>'+s.name+'</strong><span>穿过 '+s.need+' 环并着陆　·　'+(a.glides[i]?a.glides[i]+' 分':'开始')+'</span></button>').join('')+'</div>'+
    '<p class="fine">轻点 A / D 转向。W 俯冲，S 抬头。青色准星表示预计穿过靶心，红色表示偏离。过第 7 环按空格开伞。伞下 W 向前，S 减速。降到 3 米再按空格拉平。V 切换第一视角。</p>'+
-   section('空中花园　·　观景','SKY GARDENS')+
+   dial('5')+section('空中花园　·　观景','SKY GARDENS')+
    '<div class="models">'+button('lift-0','云舟泳池','play','secondary',g.inRun)+button('lift-1','超级树西门','play','secondary',g.inRun)+button('lift-2','兰花台','play','secondary',g.inRun)+button('lift-3','超级树东门','play','secondary',g.inRun)+'</div>'+
    '<p class="fine">登上云舟酒店顶楼游泳，或走过跨越七座树冠的空中步道。P 打开相机。走到电梯前按 E 或随时按 R 下楼。</p>'+
    section('双层巴士　·　观光','LINE 36')+
@@ -180,10 +208,10 @@ export class Panels{
    section('高架地铁　·　观光','ISLAND TRANSIT')+
    (g.rail?button('street','地铁出站','back','secondary'):this.railDiagram('platform'))+
    '<p class="fine">选站进入站台，按 E 排队，或按 X 快进上车。V 在前窗、靠窗、车厢和车外之间切换。E 预约下车，R 出站。中途站按 F 换向。</p>'+
-   section('组屋球场　'+courts.filter((s,i)=>a.baskets[i]>=s.goal).length+' / 3','SHOOTAROUND')+
+   dial('6')+section('组屋球场　'+courts.filter((s,i)=>a.baskets[i]>=s.goal).length+' / 3','SHOOTAROUND')+
    '<div class="courtGrid">'+courts.map((s,i)=>'<button class="hoopCard" data-action="hoop-'+i+'"><small>'+s.label+'　/　'+cash(s.reward)+'</small><strong>'+s.name+'</strong><span>目标 '+s.goal+' 分　·　最佳 '+a.baskets[i]+' 分</span></button>').join('')+'</div>'+
    '<p class="fine">每场 10 投。A / D 把方向调进绿区，按住空格蓄力，指针进入金区时松开。也可按两次 E。三场达标加奖 S$ 1,500。</p>'+
-   section('夜市帮厨　'+a.servings.filter(n=>n>=orderTarget).length+' / 6','HAWKER SHIFT')+
+   dial('7')+section('夜市帮厨　'+a.servings.filter(n=>n>=orderTarget).length+' / 6','HAWKER SHIFT')+
    '<div class="marketGrid">'+stalls.map((s,i)=>'<button data-action="food-'+i+'">'+dish(i)+'<span><small>'+s.district+'</small><b>'+s.dish+'</b><small>'+(a.servings[i]>=orderTarget?'✓ ':'')+(a.servings[i]?'纪录 '+a.servings[i]+' 单':'前往摊位 ↗')+'</small></span></button>').join('')+'</div>'+
    '<p class="fine">步行到摊位按 E。38 秒完成 6 单可得当摊奖金，六摊都达标再获 S$ 1,200。已尝过 '+a.tasted.filter(Boolean).length+' / 6 道招牌菜。</p>'+
    '<p class="fine">开启挑战会保留主线进度。两位电脑车手与个人最佳回放不会碰撞。限时内夺冠另奖 S$ 350，亚军另奖 S$ 150。</p></div>'
@@ -313,6 +341,12 @@ export class Panels{
    content+='<p>按 E 候车或 X 快进上车，V 换视角，R 出站。也可以在下面选站直接到达。</p>'+this.railDiagram('travel')+button('resume','返回街道','back','simple')
   }
   if(panel==='retry'||panel==='result')content=section(r.name,panel==='retry'?'RETRY':r.win?'COMPLETE':'CHALLENGE')+'<p>'+r.copy+'</p>'+(r.pay?chip('奖金 + '+cash(r.pay)):'')+button(panel==='retry'?'retryStage':'again',panel==='retry'?'重试本段':'再来一次','retry','primary')+(panel==='result'&&r.job==='race'&&g.lastRun?button('reel-last','回放 · 发战书','play','secondary'):'')+button(panel==='retry'?'stopStory':'resume','自由漫游','compass','secondary')+button('jobs','任务列表','flag','simple')
+  if(panel==='result'&&r.receipt){
+   const next=(r.track+1)%fares.length
+   content=receiptHTML(r.receipt,r.pay)+button('fare-'+next,'下一位 · '+fares[next].name,'car','primary')+
+    '<div class="fareActions">'+button('again','同一位','retry')+button('ticket','保存车票','camera')+'</div>'+
+    button('resume','回到城市','compass','simple')
+  }
   if(panel==='confirmReplay')content=section('重玩故事','REPLAY')+'<p>主线将回到第一章。车库、现金、成就和个人纪录会保留。</p>'+button('replayOK','从第一章开始','play','primary')+button('jobs','取消','back')
   if(panel==='importOK')content=section('使用导入的进度？','SAVE DATA')+'<p>将替换此浏览器的现有进度。你可以先返回设置导出备份。</p>'+button('loadOK','使用导入存档','save','primary')+button('options','取消','back')
   if(panel==='importFail')content=section('无法读取存档')+'<p>请选择从本游戏导出的 JSON 文件。原来的进度已保留。</p>'+button('options','返回','back')

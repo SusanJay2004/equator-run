@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Game} from '../src/game'
 import {World,docks} from '../src/world'
 import {neutral} from '../src/vehicles'
-import {pilotControls} from '../src/pilot'
+import {pilotControls,Overtake} from '../src/pilot'
 import {P,abs,heading,wrap,clamp,dist,min,max,at} from '../src/math'
 import {chapters} from '../src/content'
 
@@ -13,6 +13,7 @@ import {chapters} from '../src/content'
 test('From the bay crossing to the broadcast using road, foot, sea and air',()=>{
  const w=new World(),g=new Game(w),p=g.p
  const loop=[at(1020,855),at(825,855),at(825,-465),at(1020,-465)]
+ const overtake=new Overtake()
  let corner=0
  function control(){
   const s=g.stage!,a=g.profile,d=dist(p,s)
@@ -65,6 +66,7 @@ test('From the bay crossing to the broadcast using road, foot, sea and air',()=>
   if(s.trigger==='lift'&&d<140){route=[p.pose(),s];lane=0;limit=22}
   if(s.trigger==='launch'||s.trigger==='lift'||following?.trigger==='foot')limit=min(limit,Math.sqrt(16*max(1,d)))
   if(s.trigger==='escape')limit=60
+  if(lane&&dist(p,q)>24)lane=overtake.choose(g,route)
   const drive=pilotControls(p,route,limit,lane)
   drive.boost=s.trigger==='escape'&&dist(p,q)>110
   return drive

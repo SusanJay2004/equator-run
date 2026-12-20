@@ -3,6 +3,7 @@ import {Display,PLAYER,SMALL} from './render'
 import {Variant} from './seams'
 import {contestants,cut,palette,selection,tops} from './wardrobe'
 import {design,mainLook,npcLook,staffLook,Garment} from './silhouette'
+import {guestLook} from './guests'
 
 const stride=48,capacity=384
 const vertex=`
@@ -22,6 +23,10 @@ void main(){
  vec4 config=fetch(46);
  vec3 p=position;
  if(j==1){
+  float jaw=fetch(47).w*(1.-smoothstep(.032,.066,p.y))*(1.-smoothstep(-.11,-.038,p.z));
+  p.y-=jaw*.011;
+  p.z+=jaw*.002;
+  if(kind==10&&p.y<.04&&abs(p.x)<.024)p.y-=jaw*.0046;
   // The lids close against the centre line, with a separate phase per face.
   if(kind==5||kind==13)p.y=.107+(p.y-.107)*config.z;
   if(kind==6)p.y=.107+(p.y-.107)*config.z;
@@ -72,6 +77,8 @@ void main(){
  vec3 light=vec3(.23,.216,.223)+upper*vec3(.219,.293,.373)+uDay*.136+uFlash*.33;
  light+=sun*uLight+key*vec3(.353,.284,.258)+bounce*vec3(.16,.187,.206)+street*.438;
  vec3 diff=col*light;
+ float fill=1.-smoothstep(.74,2.2,d);
+ diff+=fill*col*(vec3(.177,.122,.083)*(.25+.75*ndv)+vec3(.106,.188,.236)*sheen);
  float nearness=1.-smoothstep(6.,15.,d);
  vec3 edge=mix(vec3(.256,.459,.65),vec3(1.,.616,.32),clamp(.53+.57*n.x,0.,1.));
  float glint=max(0.,dot(reflect(-v,n),vec3(-.405,.761,.503)));
@@ -175,6 +182,10 @@ export class Cast{
  }
  player(kit:number,foe:number,y:number,speed:number){
   this.slot(1200+(foe?foe+256:kit),()=>mainLook(kit,foe),foe?contestants[foe-1]:selection(kit).swatch,119+foe,y,speed,0,2)
+ }
+ passenger(id:number,swatch:number[],y:number,speed:number,speaking=0){
+  this.slot(1500+id,()=>guestLook(id),swatch,317+id*13,y,speed,0,2)
+  this.data[this.start+47*4+3]=speaking
  }
  citizen(seed:number,tint:number,distance:number,y:number,speed:number,staff=false){
   if(this.count>=capacity)return false

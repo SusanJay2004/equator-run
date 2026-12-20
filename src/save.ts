@@ -20,6 +20,7 @@ export interface Profile{
  kit:number;closet:number[]
  finishes:number[];reels:string[];inbox:string[];callsign:string
  stripTimes:number[];stripGold:number[]
+ cabs:number[]
  relayBest:number;relayRuns:number;relayClean:number
  bikeBest:number;airTricks:number;quay:number
  sparBest:number;sparWins:number;parries:number
@@ -32,7 +33,7 @@ export function cleanProfile():Profile{
  return {version:1,money:1600,chapter:0,stage:0,ending:-1,time:0,hour:18.42,story:true,model:0,
   unlocked:[0],kit:0,closet:owned(null),colors:cars.map(c=>c.color),tune:cars.map(()=>0),found:[],awards:[],pictures:readPictures(null),
   finishes:cars.map(()=>0),reels:['','',''],inbox:[],callsign:'林岚',
-  stripTimes:Array(30).fill(0),stripGold:[],
+  stripTimes:Array(30).fill(0),stripGold:[],cabs:Array(12).fill(0),
   servings:foodRecords(),tasted:foodRecords(),vaults:0,quiet:0,yardBest:0,baskets:courtStats(),
   seaBest:0,seaWins:0,rescueBest:0,rescues:0,
   concertBest:0,encores:0,busBest:0,riders:0,glides:glideRecord(),relayBest:0,relayRuns:0,relayClean:0,bikeBest:0,airTricks:0,quay:0,sparBest:0,sparWins:0,parries:0,
@@ -59,6 +60,10 @@ export function readProfile(data:string):Profile{
   return ms>=6700&&ms<=45000?ms:0
  })
  p.stripGold=Array.isArray(obj.stripGold)?p.stripTimes.map((_,i)=>i).filter(k=>p.stripTimes[k]&&modelsForSale.includes(k%10)&&obj.stripGold.includes(k)):[]
+ p.cabs=p.cabs.map((_,i)=>{
+  const rating=obj.cabs?.[i]
+  return Number.isInteger(rating)&&rating>=10&&rating<=50?rating:0
+ })
  p.tune=p.tune.map((_,i)=>Math.floor(number(obj.tune?.[i],0,3)))
  p.pictures=readPictures(obj.pictures)
  p.servings=foodRecords(obj.servings);p.tasted=foodRecords(obj.tasted)

@@ -144,6 +144,27 @@ export function seats(b:Batch,m:Spec){
  const [x,y,z]=pilotSeat(m)
  const dashY=belt+(van?.194:.078),seatY=y-.021,seatBase=seatY-.46
  const cabin=0x17222d,edge=0x414856,hide=0x293445
+ if(m.taxi){
+  b.box(0,.259,.15,1.719,.055,2.681,cabin,S.rubber)
+  b.box(0,.607,front+.049,1.701,.801,.051,hide,S.rubber)
+  b.box(0,.612,m.rear-.021,1.69,.807,.061,hide,S.rubber)
+  b.box(0,1.458,.226,1.454,.012,1.122,0x484858,S.cloth)
+  b.box(0,1.449,.218,.181,.024,.123,cabin,S.rubber)
+  b.box(0,1.434,.218,.132,.009,.091,0xffdea6,S.lamp)
+  for(const s of sides){
+   const x=.858*s
+   b.box(x,.657,.82,.058,.727,1.411,hide,S.rubber)
+   b.box(x,.923,.814,.076,.119,1.383,edge,S.rubber)
+   b.box(x-.019*s,.911,.793,.061,.014,1.35,0xf8b55b,S.led)
+   b.box(x-.043*s,.806,.373,.052,.044,.241,alloy,S.chrome)
+   b.box(x-.032*s,.731,.696,.121,.076,.566,cabin,S.rubber)
+   if(s>0)b.box(x,.665,-.407,.075,.684,.966,hide,S.rubber)
+   b.box(x,.602,-.967,.054,.761,.211,hide,S.rubber)
+   b.beam([x,.91,.139],[.735*s,1.427,.131],.062,cabin,S.rubber,.091)
+  }
+  panel(b,[0,.489,.117],.217,.247,.862,.079,cabin,S.rubber)
+  panel(b,[0,.616,.205],.224,.076,.459,.036,edge,S.rubber)
+ }
  panel(b,[0,dashY-.119,front+(van?.411:.334)],1.49,.247,.298,.056,cabin,S.rubber)
  b.box(0,dashY+.014,front+.379,1.512,.023,.034,alloy,S.chrome)
  panel(b,[0,dashY-.018,front+.49],.294,.156,.051,.018,black,S.rubber)

@@ -242,6 +242,30 @@ function tower(base:Batch,mid:Batch,near:Batch,plants:Batch,p:Building,r:RNG,sc:
   })
  }
 }
+// Each house comes from a family of compatible shutters. The reveals
+// slope back towards the casements, keeping relief at grazing angles.
+const fenestration=[
+ [0,0,3,0,0],[0,3,2,0,1],[1,1,1,1,4],[4,2,1,4,0],
+ [3,5,0,2,1],[2,2,2,0,2],[0,4,0,0,1],[2,3,0,2,4]
+]
+function fanlight(b:Batch,x:number,y:number,w:number,id:number,seed:number,trim:Ink){
+ const u=(id%3+.01)/3,v=(id<3?.5:0)+.005
+ const deep=id===1?.048:id===3?.241:.202
+ const frame=id===1?.712:id===3?.47:id===5?.659:.546
+ const tint=((seed%241)<<16)|((76+seed%171)<<8)|128
+ const half=w*.5
+ b.box(x,y,-10.11,w+.138,2.863,.21,trim,0,0,false)
+ const profile=[1,frame,frame-.051,-frame+.051,-frame,-1]
+ const depth=[.584,.483,.483-deep,.483-deep,.483,.584]
+ for(let k=0;k<5;k++){
+  const a=x+profile[k]*half,c=x+profile[k+1]*half
+  const z=-10-depth[k],f=-10-depth[k+1]
+  b.quad([a,y-1.38,z],[c,y-1.38,f],[c,y+1.38,f],[a,y+1.38,z],tint,S.casement,
+   [u+(1-profile[k])*.16333,v,u+(1-profile[k+1])*.16333,v+.49])
+ }
+ b.panel(x-half,y,-10.389,.397,2.783,-Math.PI*.5,trim,S.wall)
+ b.panel(x+half,y,-10.389,.397,2.783,Math.PI*.5,trim,S.wall)
+}
 function shop(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG,sc:LightingMap,india:boolean,world:World){
  const {x,z,h,side}=p,w=side%2?p.d:p.w,d=20,angle=side*Math.PI/2
  const col=r.pick(storefront),ac=r.pick(shutters),sign=india?96+r.int(16):64+r.int(32),trim=r.pick([0xf2e0ce,0xffe9b8,0xe7e0d0])
@@ -264,13 +288,14 @@ function shop(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG,sc:LightingMap,in
   for(let j=0;j<3;j++){
    if(6.84+j*3.5>h-1.25)break
    const y=6.94+j*3.5
+   const seed=p.seed+Math.floor(p.seed/13)*j,family=fenestration[seed%fenestration.length]
    for(let i=-1;i<=1;i++){
     const dx=w*.294*i
-    mid.box(dx,y,-10.13,w*.235,2.68,.29,trim)
-    mid.box(dx,y,-10.37,w*.19,2.35,.19,ac,S.shutter)
-    mid.box(dx,y,-10.5,w*.105,2.12,.1,0x344553,S.window)
+    const id=family[(i+1+Math.floor(seed/9)+j*3)%family.length]
+    fanlight(mid,dx,y,Math.min(3.204,w*.23),id,seed+201*(i+1),trim)
    }
-   mid.box(0,y-1.49,-10.34,w,.26,.85,trim)
+   mid.box(0,y-1.5,-10.34,w,.216,1.066,trim)
+   mid.box(0,y+1.439,-10.291,w-.51,.144,.771,ac)
   }
   for(const s of [-1,1]){
    mid.box(s*(w*.5-.26),2.54,-12.18,.515,4.91,.52,trim)
@@ -283,8 +308,9 @@ function shop(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG,sc:LightingMap,in
      mid.box(0,h-.14,-.15,20.36,.42,.38,ac)
      for(const k of [-1,1]){
       mid.cyl(k*8.56,h*.5,-.118,.102,h,steel,0,5)
-      mid.box(k*5,5.3,-.18,2.68,3,.24,trim)
-      mid.box(k*5,5.31,-.36,2.3,2.75,.2,ac,S.shutter)
+      mid.place(0,0,9.99,0,()=>fanlight(mid,k*5,5.56,2.879,(p.seed+(k>0?1:4))%6,p.seed,trim))
+      mid.box(k*5,4.08,-.381,3.093,.22,.931,trim)
+      mid.box(k*5,7.067,-.361,3.1,.248,.856,trim)
      }
      mid.poster(0,5.16,-.17,4.42,4.42,0,p.seed%6)
     })
@@ -306,7 +332,7 @@ function shop(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG,sc:LightingMap,in
    for(const k of [1.27,w*.382])near.box(s*k,1.76,-10.39,.107,3.12,.2,tile===0?ac:black)
    near.box(s*w*.241,2.82,-10.42,w*.28,.096,.18,accent)
    near.box(s*w*.241,2.94,-10.79,w*.26,.079,.084,light,S.lamp)
-   near.box(s*w*.29,5.55,-10.55,2.6,.08,.42,trim)
+   near.box(s*w*.29,5.51,-10.58,3.108,.089,.62,trim)
    if(!india&&r.chance(.66)){
     const xx=s*w*.39
     near.cyl(xx,2.84,-12,.272,.46,0xed3826,S.strip,8,.318)
@@ -322,10 +348,17 @@ function shop(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG,sc:LightingMap,in
   near.poster(w*.434,1.72,-10.36,w*.074,1.27,0,sign%6)
   near.box(-w*.431,1.61,-10.57,w*.064,2.35,.46,ac,S.shutter)
   near.box(0,5.32,-10.49,w,.135,.41,accent)
-  for(const t of [-1,0,1]){
-   near.box(t*w*.294,7.12,-10.58,.055,2.24,.068,ac)
-   near.box(t*w*.294,7.41,-10.58,w*.111,.063,.068,ac)
+  for(const s of [-1,1]){
+   const dx=s*(w*.5-.274)
+   near.box(dx,4.975,-10.37,.844,.46,.861,trim)
+   near.box(dx,5.198,-10.41,.978,.154,.947,ac)
+   near.box(dx,h-.215,-10.31,.798,.408,.838,trim)
+   near.box(dx,h+.004,-10.39,1.001,.178,.897,accent)
+   near.box(dx,h*.5+2.462,-10.523,.284,h-5.326,.092,tone(ac,.87))
   }
+  near.cyl(w*.447,h*.483,-10.375,.075,h*.963,0x848781,S.matte,5)
+  near.box(w*.447,h-.244,-10.433,.29,.53,.365,steel)
+  near.box(0,h-.128,-10.392,w+.09,.203,.82,trim)
   if(tile===0||tile===6||tile===1){
    const tx=w*.28
    near.cyl(tx,.93,-12.52,.591,.086,0xf2deba,0,10)
@@ -333,7 +366,7 @@ function shop(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG,sc:LightingMap,in
    for(const k of [-1,1])near.cyl(tx+k*.91,.409,-12.59,.21,.48,accent,0,6,.184)
    near.cyl(tx+.16,1.066,-12.36,.09,.18,red,0,5)
   }
-  near.box(w*.293,5.92,-10.56,1.45,.82,.72,0xbfc1b7,S.grate)
+  if(p.seed%3===0)near.box(w*.419,5.989,-10.64,1.028,.79,.82,0xbfc1b7,S.grate)
   if(r.chance(.42)){
    near.box(-3.5,5.83,-11.64,.17,.17,2.82,black)
    near.box(-3.5,5.77,-12.94,.24,2.56,2.1,ac)

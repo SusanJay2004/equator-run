@@ -18,7 +18,15 @@ function panels(b:Batch,m:Spec){
  const knots=points.filter((z,i)=>abs(z)<=L&&(!i||z-points[i-1]>.0008))
  for(const s of sides){
   const sections=knots.map(z=>m.row(z,s))
-  grid(b,sections,body,S.paint)
+  if(taxi){
+   // Open the cabin between the two windscreens, retaining the narrow
+   // painted belt below each window and a continuous bonnet and boot lid.
+   grid(b,sections.map(row=>row.slice(0,11)),body,S.paint)
+   for(const end of [-1,1]){
+    const cap=sections.filter(row=>end<0?row[10][2]<=m.front:row[10][2]>=m.rear)
+    grid(b,cap.map(row=>row.slice(10)),body,S.paint)
+   }
+  }else grid(b,sections,body,S.paint)
   // Recessed wheel wells, painted arch rolls and a separate hard return
   // around the sill. Wheel rotation stays in an independent object.
   grid(b,sections.map(a=>[a[0],add(a[0],[-s*.327,-.027,0])]),black,auto.deep)

@@ -26,11 +26,12 @@ import {tops as outfits} from './wardrobe'
 import {shop} from './atelier'
 import {line,strips} from './quarter'
 import {offset} from './math'
+import {fares} from './fares'
 
 const ankle=new T.Object3D()
 const down=new T.Vector3(0,-1,0),forearm=new T.Vector3(),undo=new T.Quaternion()
 const root=new T.Object3D(),hip=new T.Object3D(),joint=new T.Object3D(),child=new T.Object3D()
-function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,hand:((m:T.Matrix4,s:number)=>void)|null,duck=0,sport?:CourtSession,cheer=0,umbrella=false,caseGrip=false,swim=0,sitting=0,strap=false,runRoof?:import('./relay').Relay,style=-1,props?:StreetProps,activity?:Activity,gaze=0){
+function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,hand:((m:T.Matrix4,s:number)=>void)|null,duck=0,sport?:CourtSession,cheer=0,umbrella=false,caseGrip=false,swim=0,sitting=0,strap=false,runRoof?:import('./relay').Relay,style=-1,props?:StreetProps,activity?:Activity,gaze=0,fold=sitting?1:0,reachDoor=0){
  const run=clamp((speed-1.5)/4),move=clamp(speed/.85),amt=cos(phase)*move
  const cable=runRoof?.lift||0,dive=runRoof?.leapArc||0,slide=runRoof?.slide||0
  root.position.set(x,y,z);root.rotation.set(0,-yaw,0);root.scale.setScalar(height)
@@ -43,7 +44,10 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
   hip.position.x=style===1?.037:.012
   hip.rotation.set(.015+.012*sway,style===1?-.218:-.082,-.038+.018*sway)
  }
- if(sitting){hip.position.y=sitting/height+.065;hip.rotation.x=-.156-.046*sin(.916*time)}
+ if(fold){
+  hip.position.y=lerp(hip.position.y,sitting/height+.065,fold)-.113*duck*fold
+  hip.rotation.x=lerp(hip.rotation.x,-.156-.046*sin(.916*time),fold)-.318*duck*fold
+ }
  if(strap)hip.rotation.z=.045*sin(time*1.921)
  if(cable)hip.rotation.set(.017,.023,.035*sin(cable*4))
  else if(slide){hip.position.y=.268;hip.rotation.set(.494,.05,.036)}
@@ -63,7 +67,7 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
  joint.updateMatrix();joint.matrix.premultiply(hip.matrix);cast.write(1,joint.matrix)
  for(const s of [-1,1]){
   const a=amt*s,bone=s<0?2:6
-  const anchored=!air&&!sitting&&swim<=.001&&!slide&&!cable
+  const anchored=!air&&!fold&&swim<=.001&&!slide&&!cable
   const swing=max(0,-sin(phase)*s)
   const reach=fitting?(s<0?style===1?.127:.086:-.028):a*(.325+.048*run)*(1-duck*.236)
   const drop=pelvis-.117-move*(.115+.24*run)*swing**1.42
@@ -75,13 +79,13 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
   joint.position.set(s*.084+(anchored?hip.position.x:0),anchored?pelvis:0,anchored?.058*duck:0)
   joint.rotation.set(angle,0,(.016+.099*duck)*s)
   if(fitting)joint.rotation.z=(style===1?.084:.036)*s-.022
-  if(sitting)joint.rotation.set(1.592,0,.154*s)
+  if(fold)joint.rotation.set(lerp(angle,1.793,fold)+.667*duck,0,(.016+.138*fold)*s)
   if(slide)joint.rotation.set(s===1?1.291:1.024,0,s*.182)
   if(cable)joint.rotation.set(.11+s*.23*sin(cable*4.72),0,.125*s)
   if(dive)joint.rotation.x+=s*.484*dive
   joint.updateMatrix();joint.matrix.premultiply(anchored?root.matrix:hip.matrix);cast.write(bone,joint.matrix)
   child.position.set(0,-.396,0);child.rotation.set(bend,0,0)
-  if(sitting)child.rotation.x=-1.418+.064*sin(1.137*time)
+  if(fold)child.rotation.x=lerp(bend,-1.418+.064*sin(1.137*time),fold)
   if(slide)child.rotation.x=s===1?-.642:-.199
   if(cable)child.rotation.x=-.588+s*.124*cos(cable*4.72)
   child.updateMatrix();child.matrix.premultiply(joint.matrix);cast.write(bone+1,child.matrix)
@@ -104,7 +108,8 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
   if(cheer){joint.rotation.x+=cheer*2.2;joint.rotation.z+=cheer*.55*s}
   if(umbrella&&s===1)joint.rotation.set(.652,0,.086)
   if(caseGrip&&s===1)joint.rotation.set(-.482,0,.28)
-  if(sitting)joint.rotation.set(.419,0,.04*s)
+  if(fold)joint.rotation.set(lerp(joint.rotation.x,.419,fold),0,.04*s)
+  if(reachDoor&&s===-1)joint.rotation.set(.162+.792*reachDoor,0,-.04-.351*reachDoor)
   if(strap&&s===1)joint.rotation.set(2.515,0,.212)
   if(slide)joint.rotation.set(s===1?.842:-.345,0,s*.539)
   if(cable)joint.rotation.set(2.633,0,.061*s)
@@ -124,7 +129,8 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
   if(cheer)child.rotation.x=.11+cheer*.505
   if(umbrella&&s===1)child.rotation.x=1.879
   if(caseGrip&&s===1)child.rotation.x=.082
-  if(sitting)child.rotation.set(.91,.262*s,-.351*s)
+  if(fold)child.rotation.set(lerp(child.rotation.x,.91,fold),.262*s*fold,-.351*s*fold)
+  if(reachDoor&&s===-1)child.rotation.set(.35+.234*reachDoor,0,.17*reachDoor)
   if(strap&&s===1)child.rotation.x=.483
   if(cable)child.rotation.set(.454,0,0)
   if(slide)child.rotation.x=.312
@@ -242,6 +248,23 @@ export class People{
   const visible=foot&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
   const kit=game?.fitting?.kit??game?.profile.kit??0
   const greeting=game?.canWave&&!game.fitting?game.t-game.greeting:100
+  const cab=game?.cab
+  if(cab){
+   const q=cab.passenger(p),f=cab.fare
+   const talking=cab.line&&cab.t<1.2+cab.line.length*.137&&cab.phase!=='bye'
+   const syllable=talking?(.5+.34*sin(t*26)+.16*sin(t*43))*(.75+.24*cos(t*7.33)):0
+   cast.passenger(cab.n,f.swatch,q.y,q.speed,syllable)
+   if(q.fold<.25)this.props.shadow(q.x,q.y,q.z)
+   pose(cast,q.x,q.y,q.z,q.yaw,lerp(.969,.878,q.fold),q.step,q.speed,false,t,null,q.duck,undefined,0,false,false,0,.619,false,undefined,-1,this.props,q.wave?'wave':undefined,-q.gaze,q.fold,q.reach)
+  }else if(game&&!game.inRun&&!game.online){
+   for(const [i,a] of fares.entries()){
+    const q=a.pick.ped
+    if(dist2(q,eye)>48**2||dist2(q,eye)<.94||dist2(p,q)<(foot?.63:3.2))continue
+    cast.passenger(i,a.swatch,q.y,0)
+    this.props.shadow(q.x,q.y,q.z)
+    pose(cast,q.x,q.y,q.z,q.yaw,.969,0,0,false,t,null,0,undefined,0,false,false,0,0,false,undefined,-1,this.props,dist2(p,q)<34**2?'wave':'text')
+   }
+  }
   if(duel){
    const bow=sin(Math.PI*clamp((duel.intro-.5)/.981))
    cast.player(kit,0,p.y,duel.me.speed)
@@ -326,6 +349,7 @@ export class People{
   if(this.cases.instanceColor)this.cases.instanceColor.needsUpdate=true
   this.bags.count=0
   const show=(a:Walker)=>{
+   if(cab?.locked&&dist2(p,a)<6.4**2)return
    if(abs(a.y-cam.y)>range||dist2(a,cam)>range*range||dist2(a,cam)<(a.sit||a.grip?.255:.636)||abs(a.y-p.y)<2&&dist2(a,p)<(foot?.317:3.8)||hidden(a,a.y))return
    const depth=dist2(a,cam)+(a.y-cam.y)**2
    if(!cast.citizen(a.seed,a.skin,depth,a.y,a.speed,a.activity==='cook'))return
@@ -363,7 +387,7 @@ export class People{
   tourists(cam,range,t,show)
   quayCrowd(cam,range,t,show)
   guildVisitors(cam,t,show)
-  promenade(this.world,cam,range,t,show)
+  promenade(this.world,cam,range,t,show,game?.hour)
   if(game&&!game.online)queueAtStops(game,cam,range,show)
   this.bags.visible=!!this.bags.count
   this.bags.instanceMatrix.needsUpdate=true

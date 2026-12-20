@@ -22,6 +22,7 @@ import {inputLane,laneKeys} from './concert'
 import {sparKeys} from './spar'
 import {SparHUD} from './sparHUD'
 import {RelayHUD} from './relayHUD'
+import {cabId,cabPoster,cabTalk} from './cabUI'
 import {BayHUD,still} from './bayHUD'
 import {BayShow,bayKeys,decodeBay} from './bay'
 import {railViews} from './rail'
@@ -97,12 +98,14 @@ class Application{
    if(this.state==='cinema')this.theatre.zoom(delta)
   })
   this.ui.invite=this.invite?.name||'';this.ui.dash=!!this.dash
+  this.ui.cab=cabId(location.hash)
   this.ui.letter=!!this.letter;this.ui.title(!!this.initial)
   window.addEventListener('hashchange',()=>{
    this.letter=decodeBay(location.hash)
    this.ui.letter=!!this.letter
    this.invite=challengeFrom(location.hash,this.g.courses)
    this.dash=readDash(location.hash);this.ui.dash=!!this.dash
+   this.ui.cab=cabId(location.hash)
    this.ui.invite=this.invite?.name||''
    if(this.state==='title')this.ui.title(this.started||!!this.initial)
   })
@@ -192,8 +195,9 @@ class Application{
   this.duelHUD.active(next==='play'&&!!this.g.duel)
   this.bayHUD.active(next==='play'&&!!this.g.bay)
   this.relayHUD.active(next==='play'&&!!this.g.relay)
+  if(next!=='play'||!this.g.cab)cabTalk(undefined,this.touch)
   const freeHUD=next==='play'&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay
-  show('loading',next==='loading');show('hud',freeHUD&&this.prefs.hud)
+  show('loading',next==='loading');show('hud',freeHUD&&(this.prefs.hud||!!this.g.cab))
   show('controls',freeHUD&&this.touch);show('menu',next==='menu')
   show('modal',next==='modal');show('garage',next==='garage')
   show('outfit',next==='outfit')
@@ -251,7 +255,9 @@ class Application{
    this.ui.g=this.g
    this.rewind.clear();this.hud.reset(this.g);this.started=true
    this.net.connect()
-   if(kind==='letter'&&this.letter){
+   if(kind==='nightcab'&&this.ui.cab>=0){
+    this.g.startJob('cab',this.ui.cab)
+   }else if(kind==='letter'&&this.letter){
     this.g.startJob('bay')
     this.g.job!.bay=new BayShow(this.letter)
    }else this.g.intro()
@@ -350,7 +356,7 @@ class Application{
   if(this.state==='loading')return
   const [id,raw]=a.split('-'),n=Number(raw)
   const g=this.g,ui=this.ui,d=this.director
-  if(g.online&&['job','race','reel','resumeStory','retryStage','replay','again'].includes(id)){
+  if(g.online&&['job','race','reel','resumeStory','retryStage','replay','again','fare'].includes(id)){
    ui.info('正在联机比赛，先按 L 进入车队页面退赛。');return
   }
   if(id==='net'){
@@ -358,7 +364,19 @@ class Application{
    if(a==='net-leave'&&g.online){g.stopJob();g.online=false}
    return
   }
-  if(a==='story'||a==='free'||a==='challenges'||a==='letter'||a==='cinema'||a==='dash'){this.start(a);return}
+  if(a==='story'||a==='free'||a==='challenges'||a==='letter'||a==='cinema'||a==='dash'||a==='nightcab'){this.start(a);return}
+  if(id==='dispatch'){ui.jumpTo(raw);return}
+  if(id==='fare'){
+   this.hud.clearDialogue();g.startJob('cab',n);this.resume();this.process();return
+  }
+  if(id==='ticket'&&g.result.receipt){
+   cabPoster(g.result.receipt).catch(()=>{const b=document.querySelector('[data-action=ticket]');if(b)b.textContent='保存失败，请重试'})
+   return
+  }
+  if(id==='farepick'&&this.state==='play'){
+   g.chooseFare(n?1:0);this.process();return
+  }
+  if(id==='cabskip'&&this.state==='play'&&g.cab?.advance){g.use();this.process();return}
   if(id==='film'){this.filmAction(raw);return}
   if(id==='reel'&&this.city){
    if(this.theatre.open(g,raw==='last'?g.lastRun||0:raw==='invite'?this.invite||0:n,this.invite)){
@@ -677,6 +695,9 @@ class Application{
   if(k==='KeyL'){this.menu('network');return}
   if(k==='Escape'||k==='KeyM'){this.menu('atlas');return}
   if(k==='Tab'){this.menu('jobs');return}
+  if(g.cab?.choosing&&(k==='Digit1'||k==='Digit2'||k==='Numpad1'||k==='Numpad2')){
+   g.chooseFare(k.endsWith('2')?1:0);return
+  }
   if(k==='KeyP'){this.photo();return}
   if(k==='KeyI'){this.action('tryOn');return}
   if(k==='KeyG'){this.garage();return}
@@ -687,7 +708,7 @@ class Application{
   if(k==='KeyE'&&g.p.mode!=='heli')g.use()
   if(k==='KeyR')g.reset()
   if(k==='KeyH'||k==='KeyJ'&&g.canWave){
-   if(!g.greet()&&g.p.mode!=='foot')g.sound('horn')
+   if(!g.greet()&&g.p.mode!=='foot')g.honk()
    this.net.wave()
   }
   if(k==='KeyN')this.radio()
@@ -705,6 +726,10 @@ class Application{
     const ride=g.ride
     ride.view=(ride.view+1)%3;ride.look=0;ride.tilt=0
     g.notice(['上层前排','上层侧窗','车外视角'][ride.view]);return
+   }
+   if(g.cab&&c.cam.view===2){
+    g.cab.wideView=!g.cab.wideView
+    if(g.cab.wideView){g.notice('车厢视角','前排双人镜头');return}
    }
    c.cam.view=(c.cam.view+1)%(g.p.mode==='car'||g.p.mode==='boat'?3:2)
    c.cam.lookTime=0;g.notice(['跟随视角','远景视角',g.p.bike?'头盔视角':'驾驶视角'][c.cam.view])
@@ -773,7 +798,8 @@ class Application{
   }else if(g.concert){
    this.board.active(true);this.board.draw(g.concert)
    show('hud',false);show('controls',false)
-  }else if(this.prefs.hud)this.hud.update(g,city,this.touch)
+  }else if(this.prefs.hud||g.cab)this.hud.update(g,city,this.touch)
+  if(this.state==='play'&&g.cab)cabTalk(g.cab,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
   const touchMode=g.rail?'rail'+[g.rail.aboard,g.rail.waiting,g.rail.request].join():g.flight?(g.flight.opened?'chute':'flight'):p.deck|| (g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':p.bike?'bike':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode)
   const currentMode=touchMode+(g.canWave?'-wave':'')

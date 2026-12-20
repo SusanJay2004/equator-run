@@ -222,6 +222,16 @@ export function buildRoads(world:World,sc:Scenery){
   const {surface,small,lines}=sector(n)
   surface.tile(n.x,.017,n.z,20.12,20.12,0x434853,S.road)
   if(!n.signal)continue
+  const major=n.links.length===4&&(n.z===-465||n.x===-520||n.z===465||n.id%4===1)
+  const fittings=new Batch()
+  if(major)lines.place(n.x,.045,n.z,0,()=>{
+   for(const s of [-1,1]){
+    const gold=0xefba38
+    lines.tile(s*9.11,0,0,.211,18.42,gold,S.mark)
+    lines.tile(0,0,s*9.11,18.42,.211,gold,S.mark)
+    lines.tile(0,0,0,.18,25.59,gold,S.mark,s*Math.PI/4)
+   }
+  })
   for(const e of n.links){
    const dir=heading(n,e.a===n?e.b:e.a)
    lines.place(n.x,.044,n.z,dir,()=>{
@@ -233,7 +243,9 @@ export function buildRoads(world:World,sc:Scenery){
     }
    })
    small.place(n.x,0,n.z,dir,()=>signalPost(small,n,abs(cos(dir))>.66))
+   fittings.place(n.x,0,n.z,dir,()=>walkPost(fittings,n,abs(cos(dir))>.66,major))
   }
+  sc.attach(fittings,FINE,103,n.x,n.z)
  }
  for(const {surface,props,lines,small,x,z} of batches.values()){
   sc.attach(surface,GROUND,1360,x,z);sc.attach(props,0,1390,x,z);sc.attach(lines,GROUND,658,x,z);sc.attach(small,DETAIL,538,x,z)
@@ -316,7 +328,7 @@ function signalPost(b:Batch,n:Node,ns:boolean){
  const x=10.72
  b.box(x,2.16,-10.78,.14,4.32,.14,steel)
  b.box(x,4.25,-10.78,.67,1.94,.42,black)
- const offset=(n.x+1200)*.012+(n.z+960)*.007
+ const offset=Math.round((n.x+1200)*12+(n.z+960)*7)
  const id=streetIndex(n,ns)
  if(id>=0){
   const xx=x+1.747,zz=-10.78
@@ -326,7 +338,36 @@ function signalPost(b:Batch,n:Node,ns:boolean){
  }
  for(let i=0;i<3;i++){
   const y=3.68+.56*i
-  b.panel(x,y,-11.002,.39,.39,0,[0x4affab,0xffae32,0xff3a27][i],ns?S.signalA:S.signalB,[offset,i,offset,i])
+  b.panel(x,y,-11.002,.459,.459,0,[0x4affab,0xffae32,0xff3a27][i],ns?S.signalA:S.signalB,[offset+.014,i+.014,offset+.986,i+.986])
+ }
+}
+function walkPost(b:Batch,n:Node,ns:boolean,major:boolean){
+ const phase=Math.round((n.x+1200)*12+(n.z+960)*7)+(ns?11000:0)
+ const post=0x4c5859,trim=0x283132
+ const draw=(s:number)=>{
+  const x=s*10.879,z=-14.329,y=2.591,yaw=-s*Math.PI/2
+  b.box(x,1.289,z,.105,2.44,.105,post,0,0,false)
+  b.box(x,.333,z,.233,.488,.244,trim)
+  b.box(x,1.157,z,.195,.34,.224,0xf8af32)
+  b.box(x-.118*s,1.139,z,.054,.187,.162,trim)
+  b.box(x-.15*s,1.159,z,.017,.074,.101,0xc8d3ce)
+  b.box(x,y,z,.321,1.331,.73,trim,0,0,false)
+  b.box(x-.19*s,y+.69,z,.73,.058,.79,post,0,0,false)
+  b.panel(x-.165*s,y,z,.617,1.222,yaw,white,S.walk,[phase+.011,0,phase+.989,1])
+  b.tile(x+.49*s,.169,-12.385,1.376,3.074,0xefa943,S.tactile)
+ }
+ draw(1);draw(-1)
+ for(let i=0;i<3;i++)b.box(10.72,3.962+.56*i,-11.17,.572,.057,.47,trim,0,0,false)
+ b.box(10.72,.408,-10.78,.308,.645,.308,post)
+ b.box(10.72,1.2,-10.78,.171,.169,.171,0xffba29,S.strip)
+ if(major){
+  b.box(10.72,5.871,-10.78,.157,1.529,.157,post)
+  b.box(6.991,6.492,-10.78,7.653,.156,.181,post)
+  b.beam([10.72,5.47,-10.78],[8.687,6.49,-10.78],.105,post)
+  b.box(4.691,6.126,-10.78,1.95,.713,.353,trim)
+  b.box(4.691,6.47,-11.071,1.94,.073,.46,post)
+  const offset=phase-(ns?11000:0)
+  for(let i=0;i<3;i++)b.panel(4.691+(1-i)*.574,6.12,-10.966,.514,.514,0,[0x4affab,0xffae32,0xff3a27][i],ns?S.signalA:S.signalB,[offset+.014,i+.014,offset+.986,i+.986])
  }
 }
 function gantry(b:Batch,signs:number[]){

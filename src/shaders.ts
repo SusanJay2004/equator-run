@@ -363,7 +363,7 @@ void main(){
   float pulse=smoothstep(.63,.94,band)*(1.-smoothstep(.94,1.,band));
   rgb=mix(c*vec3(.526,.51,.57),mix(c,vec3(.99,.79,.41),pulse)*(.99+.85*pulse),.27+night*.73);
  }else if(id==63){
-  vec4 ornament=texture2D(uFestival,vec2(uv.x,.5+.5*uv.y));
+  vec4 ornament=texture2D(uFestival,vec2(uv.x,(2.+uv.y)/3.));
   if(ornament.a<.41)discard;
   float powered=step(.5,uv.y);
   float chase=sin(h*1.35+dot(vWorld.xz,vec2(.211,.157))-uTime*2.4);
@@ -383,7 +383,7 @@ void main(){
   rgb=mix(c,gold,.72*gilt*(1.-smoothstep(13.,29.,dist)))*fold*(.365+light*.84+lamps*.54);
   rgb+=gold*(.073*pow(1.+sin(uv.x*21.),2.)+gilt*fres*.16);
  }else if(id==65){
-  vec4 tile=texture2D(uFestival,vec2(uv.x,.5*uv.y));
+  vec4 tile=texture2D(uFestival,vec2(uv.x,(1.+uv.y)/3.));
   if(tile.a<.36)discard;
   vec3 gilt=vec3(.92,.49,.078)*smoothstep(.75,.98,tile.r)*smoothstep(.48,.77,tile.g);
   rgb=tile.rgb*c*(.507+.84*light+.35*lamps+night*.284);
@@ -571,11 +571,40 @@ void main(){
    c*=.72+.28*teeth+.14*(1.-x);
   }
   rgb=(amb*1.13+direct*1.15+vec3(.065,.084,.038))*c*(.69+.31*up);
+ }else if(id==77){
+  vec3 casement=texture2D(uFestival,vec2(uv.x,uv.y/3.)).rgb;
+  vec2 pane=fract(uv*vec2(3.,2.));
+  float inner=(1.-smoothstep(.131,.259,abs(pane.x-.5)))*smoothstep(.04,.25,pane.y)*(1.-smoothstep(.69,.953,pane.y));
+  float warm=smoothstep(.039,.385,casement.g-.433*casement.b)*smoothstep(.032,.413,casement.r-.701*casement.b);
+  float glass=1.-step(.5,uv.y)*step(.34,uv.x)*step(uv.x,.66);
+  float lightOn=step(.642,c.r+.129*night+.09*uDusk);
+  float open=lightOn*glass*inner*(.83*night+.283*uDusk)*(.51+.58*c.g);
+  rgb=casement*(.081+.88*light+lamps*.36);
+  rgb+=vec3(.202,.118,.059)*casement*(night+.558*uDusk)*(c.g+.041);
+  rgb+=vec3(.931,.513,.109)*warm*open;
+  rgb+=skyColor(r)*(.006+inner*.043)*(.23+.737*fres);
+ }else if(id==76){
+  float ph=mod(uTime+floor(uv.x)*.001,22.);
+  bool walk=ph<11.;
+  float glyph=walk?13.+floor(mod(ph*4.5,3.)):12.;
+  float left=walk?ceil(11.-ph):0.;
+  bool timer=uv.y<.5;
+  vec2 cell=vec2(timer?left:glyph,0.);
+  vec2 tile=vec2(fract(uv.x),fract(uv.y*2.))*.936+.032;
+  vec3 diode=texture2D(uWay,(cell+tile)/vec2(16.,24.)).rgb;
+  float dim=timer&&!walk?.012:!timer&&walk&&ph>7.?step(.22,fract(ph*1.69))*.81+.19:1.;
+  rgb=diode*(1.31+.51*night)*dim;
  }else if(id==25||id==26){
-  float ph=mod(uTime+uv.x,22.);
+  float ph=mod(uTime+floor(uv.x)*.001,22.);
   if(id==26)ph=mod(ph+11.,22.);
   float which=ph<9.?0.:ph<11.?1.:2.;
-  rgb=c*(abs(which-uv.y)<.4?1.95:.19);
+  vec2 local=fract(uv)*2.-1.;
+  float rr=dot(local,local);
+  float on=1.-step(.4,abs(which-floor(uv.y)));
+  float lens=1.-smoothstep(.73,1.03,rr);
+  float gridFilter=1.-.14*(1.-smoothstep(4.,15.,dist))*sin(local.x*49.)*cos(local.y*47.);
+  rgb=mix(vec3(.016,.022,.033),c*(.127+on*(1.35+.86*night+.48*max(0.,1.-rr)))*gridFilter,lens);
+  rgb+=vec3(.085,.127,.148)*lens*(1.-on)*max(0.,local.y);
  }else if(id==29)rgb=c;
  else if(id==31||id==32||id==34){
   // Ground bounce, a cool sky key and the warm rim from shop lights give
@@ -602,7 +631,18 @@ void main(){
  else if(id==35)rgb=mix(vec3(.14,.26,.31),vec3(.96,.8,.57),.6+.25*night)*(.57+.43*step(.18,fract(uv.x*.72)));
  else if(id==36)rgb=c*(.65+.7*step(.45,fract(uv.y*.6+abs(uv.x-3.)*.26)));
  else if(id==38)rgb*=.36+.5*step(.4,fract(uv.y*6.));
- else {rgb+=lamps*.6;if(id==24)rgb*=.7+.3*smoothstep(0.,7.,h);}
+ else if(id==24){
+  vec2 wall=vec2(vWorld.x+vWorld.z,h);
+  vec3 stucco=texture2D(uNoise,wall*.22).rgb;
+  vec3 run=texture2D(uNoise,wall*vec2(.047,.012)).rgb;
+  float streak=smoothstep(.51,.77,run.g*.67+.33*run.b);
+  float rainline=(.5+.5*run.g)*(1.-smoothstep(.06,1.86,h));
+  float worn=(.49*streak+.11*rainline+.059*run.b)*(1.-smoothstep(23.,85.,dist));
+  rgb+=lamps*.6;
+  rgb*=1.+(stucco.b-.5)*.22+.176*(stucco.r-.5)+.114*(stucco.g-.5);
+  rgb*=vec3(1.)-vec3(.55,.50,.67)*worn;
+  rgb*=.692+.308*smoothstep(0.,6.3,h);
+ }else rgb+=lamps*.6;
  float density=(.00065+.00032*night+.0003*uDusk+.0014*uRain)*uFog;
  float fog=1.-exp(-max(0.,dist-28.)*density);
  vec3 haze=mix(uHorizon,skyColor(-v),.36);

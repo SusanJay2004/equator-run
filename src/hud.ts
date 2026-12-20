@@ -97,7 +97,7 @@ export class HUD{
   }else{
    html('objectiveBadge',icon(badge,22))
    html('chapter',mission)
-   html('objective',j?.bike&&touch?desc.replace('油门 + X 抬轮','油门 + 抬轮').replace('空中按住 X','空中按住抬轮'):touch&&g.flight?desc.replace('按 W 向前滑翔','点前进 · 向前滑翔').replace('按 S 减速','点减速').replace('按空格开伞','点开伞').replace('按空格拉平','点拉平').replace('按空格　·　拉平','点拉平'):desc)
+   html('objective',g.cab?g.cab.instruction:j?.bike&&touch?desc.replace('油门 + X 抬轮','油门 + 抬轮').replace('空中按住 X','空中按住抬轮'):touch&&g.flight?desc.replace('按 W 向前滑翔','点前进 · 向前滑翔').replace('按 S 减速','点减速').replace('按空格开伞','点开伞').replace('按空格拉平','点拉平').replace('按空格　·　拉平','点拉平'):desc)
    const total=h?attempts:j?j.points.length:s?g.chapter.stages.length:0
    const index=h?h.turns+1:j?j.index+1:s?g.profile.stage+1:0
    html('missionline',Array.from({length:total},(_,i)=>'<i class="'+(i<index?'lit':'')+'"></i>').join(''))
@@ -115,7 +115,7 @@ export class HUD{
    box.querySelector('span')!.textContent=words
    this.lineUntil=t+clamp(words.length*.143+1.42,3.81,8.6);this.pop('talk')
   }
-  show('talk',t<this.lineUntil)
+  show('talk',t<this.lineUntil&&!g.cab)
   show('notice',t<this.newsUntil);show('banner',t<this.titleUntil&&!j);show('saved',t<this.saveUntil)
   const foot=p.mode==='foot',car=p.mode==='car',air=p.mode==='heli'
   if(this.lastMode!==p.mode){this.lastMode=p.mode;this.hintUntil=max(t+12,this.hintUntil)}
@@ -200,6 +200,10 @@ export class HUD{
    html('shotMeter','<b>'+(h.fly?(h.hint||'出手！'):touch?'左右调准　·　按住投篮后松开':'A / D 调准　·　按住空格蓄力，松开投篮')+'</b>'+
     '<div><small>方向</small><span><i style="left:'+(50-h.aimBand*50)+'%;width:'+h.aimBand*100+'%"></i><em style="left:'+offset+'%"></em></span></div>'+
     '<div><small>力量</small><span><i style="left:'+(center-range)+'%;width:'+2*range+'%;background:var(--gold)"></i><em style="left:'+h.power*100+'%"></em></span></div>')
+  }else if(j?.cab){
+   const a=j.cab
+   show('timer',!a.locked)
+   html('timer',a.picking?'TAXI<small>减速 · 按 E</small>':'★ '+(a.rating/10).toFixed(1)+'<small>'+fmtTime(a.seconds)+'</small>')
   }else if(j||g.stageTimer>0){
    const value=j?j.limit&&!timedRace?max(0,j.limit-max(0,j.elapsed)):max(0,j.elapsed):g.stageTimer
    html('timer',icon('clock',18)+' '+fmtTime(value)+(timedRace&&j?'<small>目标 '+fmtTime(j.limit)+'</small>':''))
@@ -208,6 +212,7 @@ export class HUD{
    g.rail?(g.rail.aboard?key('V')+' 换座　'+key('E')+' 下车　':key('X')+' 快进上车　'+key('F')+' 换方向　')+key('R')+' 出站':
    g.ride?key('V')+' 换座　'+key('E')+' 按铃 / 下车　'+key('R')+' 返回上一站':
    p.deck?key('W A S D')+(p.swim>.4?' 游泳':' 移动')+'　'+key('Shift')+' 加速　'+key('P')+' 拍照　'+key('R')+' 下楼':
+   j?.cab?key('W S')+' 油门 / 刹车　'+key('E')+' 靠边停车　'+key('V')+' 视角　'+key('R')+' 回正':
    j?.bus?key('W S')+' 油门 / 刹车　'+key('E')+' 开门　'+key('V')+' 视角　'+key('R')+' 重置':
    j?.sea?key('Shift')+' 加速　'+key('空格')+' 急减速　'+key('A D')+' 转向':
    air?key('空格')+' 上升　'+key('X')+' 降低　'+key('Q E')+' 横移　'+key('F')+(r?' 悬停救援':' 降落'):

@@ -7,6 +7,7 @@ import galleria from '../assets/galleria.webp'
 import paving from '../assets/paving.webp'
 import diwali from '../assets/diwali.webp'
 import porcelain from '../assets/porcelain.webp'
+import fanlights from '../assets/fanlights.webp'
 import murals from '../assets/murals.webp'
 import food from '../assets/food.webp'
 import {businesses} from './retail'
@@ -100,12 +101,12 @@ export function loadPaving(){
  const t=new T.TextureLoader().load(paving);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t
 }
 export function loadFestival(){
- // Both festival sets share a sampler, leaving room for mobile WebGL devices.
+ // All of the small architectural insets share one WebGL texture unit.
  const c=document.createElement('canvas')
- c.width=1536;c.height=2048
+ c.width=1536;c.height=3072
  const t=new T.CanvasTexture(c);t.anisotropy=4
  const g=c.getContext('2d')!
- for(const [i,src] of [diwali,porcelain].entries()){
+ for(const [i,src] of [diwali,porcelain,fanlights].entries()){
   const img=new Image()
   img.onload=()=>{g.drawImage(img,0,i*1024,1536,1024);t.needsUpdate=true}
   img.src=src

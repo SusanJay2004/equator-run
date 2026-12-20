@@ -6,7 +6,7 @@ function neck(b:Batch,q:Variant,n:number){
  const {top,level,femme}=q
  b.cyl(0,.49,0,femme?.055:.061,.159,skin,M.face,n,femme?.046:.052)
  if(top===2||top===7){
-  const coat=top===7?lining:skin
+  const coat=top===7||q.design>=24?lining:skin
   b.quad([-.079,.476,-.087],[.079,.476,-.087],[.057,.393,-.128],[-.057,.393,-.128],coat,M.textile)
   b.tri([-.057,.393,-.128],[.057,.393,-.128],[0,top===7?.253:.348,-.139],coat,M.textile)
   if(!level)return

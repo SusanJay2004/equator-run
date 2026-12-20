@@ -17,7 +17,7 @@ function eyes(b:Batch,q:Variant){
   ]
   const upper:V[]=[lower[0],[.027*s,y+.008,-.1018],[.041*s,y+.01,-.0981],[.054*s,y+.0085,-.089],lower[4]]
   for(let j=0;j<4;j++)b.quad(upper[j],upper[j+1],lower[j+1],lower[j],0xfbe2cf,M.eye,undefined,[s*.36,0,-.94])
-  const x=.036*s
+  const x=(q.design>=24?.039:.036)*s
   b.oval(x,y+.0007,-.0997,.0089,.00915,.00284,0x623b32,M.iris,n,5)
   b.oval(x,y+.0017,-.10203,.00578,.00651,.00195,0x1e141c,M.iris,n,4)
   b.oval(x-.00286,y+.0041,-.10358,.00192,.00181,.0011,white,M.glow,6,3)
@@ -26,10 +26,10 @@ function eyes(b:Batch,q:Variant){
   if(q.player){
    rope(b,upper,.00147,0x2a1719,M.eye)
    b.beam(lower[1],lower[2],.00093,0x994e40,M.eye)
-   b.tube(upper[3],[s*.067,.117,-.079],.002,0x20151a,M.eye,6,.00061)
+   if(q.femme)b.tube(upper[3],[s*.067,.117,-.079],.002,0x20151a,M.eye,6,.00061)
    b.tube([s*.021,.121,-.102],[s*.043,.124,-.094],.001,0x9c4c40,M.cheek,6,.0006)
    b.tube([s*.043,.124,-.094],[s*.062,.12,-.081],.0008,0xb4654c,M.cheek,6,.0003)
-   for(let j=0;j<7;j++)b.tube([s*(.059+.002*j),y+.004+.0011*j,-.083+.00165*j],[s*(.064+.002*j),y+.008+.0016*j,-.084+.0019*j],.00121,0x27151b,M.eye,5,.00024)
+   if(q.femme)for(let j=0;j<7;j++)b.tube([s*(.059+.002*j),y+.004+.0011*j,-.083+.00165*j],[s*(.064+.002*j),y+.008+.0016*j,-.084+.0019*j],.00121,0x27151b,M.eye,5,.00024)
   }
  }
 }
@@ -159,7 +159,7 @@ function crown(b:Batch,q:Variant){
   if(style===3||style===2){
    b.oval(0,.218,.101,.067,.059,.061,hair,M.hair,14,8)
    b.oval(0,.211,.136,.049,.052,.029,piping,M.textile,14,8)
-   if(style===3)for(let i=0;i<12;i++){
+   if(style===3&&q.design!==24)for(let i=0;i<12;i++){
     const a=i*TAU/12,x=.024*sin(a)
     rope(b,[[0,.224,.141],[x,.201,.184],[x,.151,.211+.017*cos(a)],[x*1.245,.032,.225+.028*cos(a)],[x+.026,-.087+.033*sin(i),.262+.015*cos(a)]],.023,hair,M.hair,6,.163)
    }

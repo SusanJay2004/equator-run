@@ -27,6 +27,7 @@ export class Display{
  mat:T.ShaderMaterial
  enamel:Enamel
  parkedDriver:Driver|null=null
+ cabLive=false
  uniforms:any
  private mirrorCam=new T.PerspectiveCamera()
  private lastMirror=-100
@@ -236,7 +237,7 @@ export class Display{
   const car=this.parkedDriver??p
   r.info.reset();this.lighting(car,state)
   this.shadows(p);this.enamel.update(car,state);this.mirror(car)
-  if(this.inCar||this.helmet)this.rearPass(p,state.time)
+  if(this.inCar||this.helmet||this.cabLive)this.rearPass(p,state.time)
   if(this.inCar){
    this.cockpit??=new Cockpit(this)
    this.cockpit.prepare(p,state,this.radio)

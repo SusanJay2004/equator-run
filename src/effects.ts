@@ -322,7 +322,7 @@ export class Effects{
   const p=g.p,o=g.current,cam=this.d.camera.position
   const mat=new T.Matrix4(),t=g.t
   this.guide.count=this.markers.count=0
-  this.gate.visible=!!o&&!photo&&!g.job?.rescue&&!g.flight&&!g.job?.bike
+  this.gate.visible=!!o&&!photo&&!g.job?.rescue&&!g.flight&&!g.job?.bike&&!g.cab
   if(!photo&&o&&!g.job?.rescue&&!g.flight&&!g.job?.bike){
    const gate=this.gate
    gate.position.set(o.x,o.alt|| (p.mode==='boat'?-1.59:this.w.ground(o)+.06),o.z)
@@ -333,7 +333,7 @@ export class Effects{
    this.arrow.position.y=5.73+sin(t*3.2)*.42
    const scale=clamp(dist(p,o)/90,1,3)
    this.arrow.scale.set(scale*gate.scale.y/gate.scale.x,scale,scale)
-   for(const s of [-1,1]){
+   if(!g.cab)for(const s of [-1,1]){
     const q=offset(o,-gate.rotation.y,0,7.58*s*gate.scale.x)
     this.flames.put(q.x,gate.position.y+3.6*gate.scale.y,q.z,7*gate.scale.y,0xffbb43,.7)
    }

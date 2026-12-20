@@ -8,6 +8,7 @@ const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
  bus:['B','#c5f053'],
+ cab:['T','#ffc447'],
  lift:['↑','#e3abff'],
  gallery:['展','#ffbea3'],bay:['演','#fc96be'],spar:['拳','#ff805e'],shop:['衣','#ffbd73'],
  garage:['G','#ff8660'],heli:['H','#e5e6ff'],tape:['♫','#ffcd68'],metro:['M','#f77287'],race:['⚑','#ff785a'],dock:['⚓','#73d8ff'],trap:['»','#ad93fa'],view:['◎','#a8dae3'],food:['食','#f7b06c'],hoops:['球','#ff9145']

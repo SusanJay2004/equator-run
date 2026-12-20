@@ -92,7 +92,7 @@ export class BusFleet{
    Object.assign(bus,new LineBus(mod(s,lapLength),bus.id))
   }
  }
- update(dt:number,t:number,p:Driver,riding:LineBus|null){
+ update(dt:number,t:number,p:Driver,riding:LineBus|null,traffic?:import('./traffic').Traffic){
   for(const bus of this.buses){
    let free=150
    for(const light of this.lights){
@@ -109,6 +109,21 @@ export class BusFleet{
     if(d>0&&abs(right(bus,p))<(p.model===coachModel?2.99:2.53)){
      free=min(free,max(0,d-(p.model===coachModel?15.74:10.88)))
     }
+   }
+   // A turning car can be released just before an express service rounds
+   // the corner. Check its projected path before entering the crossing.
+   if(traffic&&!bus.hold)for(const v of traffic.vehicles){
+    if(!v.visible||v.y>2||dist2(v,bus)>48**2)continue
+    const ahead=front(bus,v)
+    if(ahead<=0)continue
+    const dv=v.yaw-bus.yaw,flow=cos(dv),cross=sin(dv)
+    const side=right(bus,v),span=1.34+.97*abs(flow)+2.22*abs(cross)
+    if(abs(side)>span){
+     if(side*cross>=0||abs(cross)<.36)continue
+     const dt=clamp((ahead-5.83)/max(5,bus.speed-v.speed*flow),0,2.43)
+     if(abs(side+dt*cross*v.speed)>span)continue
+    }
+    free=min(free,max(0,ahead-7.338-2.26*abs(flow)-1.14*abs(cross)))
    }
    bus.advance(dt,free)
    if(free<=.05)bus.speed=0

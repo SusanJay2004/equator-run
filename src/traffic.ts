@@ -1,9 +1,12 @@
-import {abs,at,clamp,cos,decay,dist,dist2,heading,hypot,lerp,max,min,mix,offset,P,Pose,RNG,sin,smooth,turn,wrap} from './math'
-import {Block,Edge,green,height,Node,other,roadPose,World} from './world'
+import {abs,at,clamp,cos,decay,dist,dist2,heading,hypot,max,min,mix,P,Pose,RNG,sin,turn,wrap} from './math'
+import {Block,Edge,Node,other,roadPose,World} from './world'
 import {bikeModel,CarPose,Driver,modelRadius} from './vehicles'
 import {bodyOffsets,coachModel} from './line'
+import {Junctions,Path,updatePose,direction,driveKey,pathFor,place,turnAngle} from './junction'
+export {carPosition,direction} from './junction'
 
 export interface TrafficCar extends CarPose{
+ lane:number;path:Path;key:number;exit:number;granted:boolean;wait:number;crossed:boolean;skew:number;dodge:number;yieldUntil:number
  wheel:number;braking:boolean;bend:number
  id:number;e:Edge;from:Node;next:Edge;s:number;speed:number;maxSpeed:number;stopped:number;flash:number;indicator:number;visible:boolean
 }
@@ -11,23 +14,6 @@ export interface Pedestrian extends Pose{
  step:number;speed:number;skin:number;seed:number;block:Block;s:number;dir:number;panic:number
 }
 export interface Cop extends CarPose{speed:number;vx:number;vz:number;stuck:number;life:number;route:P[];timer:number}
-export function direction(e:Edge,n:Node){return e.a===n?e.yaw:e.yaw+Math.PI}
-function lane(e:Edge,from:Node,d:number){
- const t=clamp(d/e.length)
- return roadPose(e,t,e.a===from,e.kind?6.92:2.55)
-}
-export function carPosition(car:TrafficCar){
- const {e,s,from,next}=car,n=other(e,from),turnDist=min(13,e.length*.29,next.length*.29)
- const a=lane(e,from,s)
- if(s>e.length-turnDist&&e.kind!==2){
-  const b=lane(e,from,e.length-turnDist),c=lane(next,n,turnDist)
-  const t=clamp((s-e.length+turnDist)/(turnDist*2))
-  const control=mix(lane(e,from,e.length),lane(next,n,0),.5)
-  const p=mix(mix(b,control,t),mix(control,c,t),t)
-  return {...p,yaw:b.yaw+wrap(c.yaw-b.yaw)*t,y:lerp(b.y,c.y,t)}
- }
- return a
-}
 function sidewalk(b:Block,d:number){
  const w=b.w+1.1,h=b.d+1.1
  let s=(d%(2*(w+h))+2*(w+h))%(2*(w+h))
@@ -37,13 +23,16 @@ function sidewalk(b:Block,d:number){
  return {x:b.x-w*.5,z:b.z+h*.5-(s-w),yaw:0}
 }
 export class Traffic{
+ private flow=new Junctions()
+ whistle=-10
  rng=new RNG(58409)
+ private response=new RNG(38851)
  vehicles:TrafficCar[]=[]
  people:Pedestrian[]=[]
  police:Cop[]=[]
  spawnDelay=0
  constructor(public world:World){
-  for(let i=0;i<146;i++)this.add(i)
+  for(let i=0;i<284;i++)this.add(i)
   for(const b of world.blocks){
    if(b.zone==='airport'||b.zone==='port')continue
    for(let i=0;i<(b.zone==='chinatown'||b.zone==='india'?16:8);i++){
@@ -52,57 +41,47 @@ export class Traffic{
    }
   }
  }
- choose(e:Edge,n:Node){
-  const paths=n.links.filter(v=>v!==e)
+ choose(e:Edge,n:Node,lane:number){
+  let paths=n.links.filter(v=>v!==e)
+  if(paths.length>1){
+   const suitable=paths.filter(v=>lane?turnAngle(e,n,v)<.48:turnAngle(e,n,v)>-.48)
+   if(suitable.length)paths=suitable
+  }
   const straight=paths.find(v=>abs(wrap(direction(e,other(e,n))-direction(v,n)))<.45)
   return (straight&&this.rng.chance(.56)?straight:this.rng.pick(paths))||e
  }
  private add(id:number){
   const r=this.rng,roads=this.world.road.edges
   let e=r.pick(roads)
-  for(let i=0;i<24;i++){
-   if(e.length>70&&e.kind!==1&&!this.vehicles.some(v=>v.e===e))break
+  for(let i=0;i<30;i++){
+   if(e.length>120&&!e.kind&&!this.vehicles.some(v=>v.e===e))break
    e=r.pick(roads)
   }
-  const from=r.chance(.5)?e.a:e.b,s=e.length*r.range(.15,.8)
+  let from=r.chance(.5)?e.a:e.b,s=e.length*r.range(.21,.74)
+  for(let i=0;i<70;i++){
+   if(e.length>120&&!e.kind&&!this.vehicles.some(v=>v.e===e&&v.from===from&&v.lane===id%2&&abs(v.s-s)<36))break
+   e=r.pick(roads);from=r.chance(.5)?e.a:e.b;s=e.length*r.range(.21,.74)
+  }
   const model=r.pick([0,1,1,2,2,2,3,4,5,5,7]),color=model===5?10:r.pick([0,1,2,3,3,3,4,5,6,6,7,8,9,10,11])
-  this.vehicles.push({id,...lane(e,from,s),e,from,next:this.choose(e,other(e,from)),model,color,s,
+  const lane=id%2,n=other(e,from),next=this.choose(e,n,lane)
+  this.vehicles.push({id,...place(e,from,s,lane),e,from,next,model,color,s,
+    lane,key:driveKey(from,e,lane),exit:driveKey(n,next,lane),path:pathFor(e,n,next,lane),wait:0,granted:false,crossed:false,dodge:0,skew:0,yieldUntil:-1,
     speed:r.range(8,16),maxSpeed:r.range(12,21),stopped:0,flash:0,indicator:0,visible:true,wheel:0,braking:false,bend:0})
  }
- update(dt:number,t:number,p:Driver,heat:number,impact:(v:number)=>void){
-  const lanes=new Map<number,TrafficCar[]>()
+ update(dt:number,t:number,p:Driver,heat:number,impact:(v:number)=>void,parked:CarPose[]=[],parkBrake=false,fleet?:import('./bus').BusFleet){
+  this.flow.prepare(this.vehicles,t,p,this.whistle>t,heat,parked,fleet?.buses)
+  for(const a of this.vehicles)if(a.visible)a.crossed=this.flow.move(a,dt,p)
   for(const a of this.vehicles){
    if(!a.visible)continue
-   const key=a.from.id*512+other(a.e,a.from).id
-   const peers=lanes.get(key)
-   if(!peers)lanes.set(key,[a]);else peers.push(a)
-  }
-  for(const peers of lanes.values())for(const a of peers){
-   const e=a.e,n=other(e,a.from),d=e.length-a.s
-   const far=dist2(a,p)>350**2
-   const bend=wrap(direction(a.next,n)-direction(e,a.from))
-   let limit=e.kind===2?26:a.maxSpeed
-   if(abs(bend)>.55&&d<27)limit=8.6
-   if(d>14.4&&d<48&&!green(n,e,t))limit=min(limit,max(0,(d-17.7)*1.1))
-   for(const b of peers)if(b!==a&&b.s>a.s&&b.s-a.s<28)limit=min(limit,max(0,(b.s-a.s-6.5)*1.1))
-   if(!far&&p.mode!=='boat'&&p.y-a.y<3){
-    const dx=p.x-a.x,dz=p.z-a.z,l=dx*sin(a.yaw)-dz*cos(a.yaw)
-    if(l>1&&l<32&&abs(dx*cos(a.yaw)+dz*sin(a.yaw))<2.3)limit=min(limit,max(0,l-12))
+   if(a.crossed){
+    a.from=a.path.n;a.e=a.next
+    const n=other(a.e,a.from)
+    a.next=this.choose(a.e,n,a.lane)
+    a.key=a.exit;a.exit=driveKey(n,a.next,a.lane);a.path=pathFor(a.e,n,a.next,a.lane)
+    a.granted=false
    }
-   a.stopped=max(0,a.stopped-dt);a.flash=max(0,a.flash-dt)
-   if(a.stopped>0)limit=0
-   a.braking=a.speed>limit+.58||limit<.71
-   a.speed+=clamp(limit-a.speed,-dt*11,dt*4.5)
-   a.indicator=d<27&&abs(bend)>.55?Math.sign(bend):0
-   a.bend=decay(a.bend,abs(d)<12?clamp(bend,-1,1):0,6,dt)
-   a.wheel=(a.wheel+a.speed*dt/(a.model===1||a.model===7?.427:a.model===3?.356:.369))%6.28318530718
-   a.s+=a.speed*dt
-   const tr=min(13,e.length*.29,a.next.length*.29)
-   if(a.s>=e.length+(e.kind===2?0:tr)){
-    a.from=n;a.e=a.next;a.s-=e.length;a.next=this.choose(a.e,other(a.e,n))
-   }
-   Object.assign(a,carPosition(a))
-   if(!far&&p.mode==='car'&&dist2(a,p)<(p.bus?90:23)&&abs(a.y-p.y)<1.8){
+   updatePose(a)
+   if(!parkBrake&&p.mode==='car'&&dist2(a,p)<(p.bus?90:23)&&abs(a.y-p.y)<1.8){
     const v=resolveVehicle(p,a,a.speed)
     // A single collision can last many ticks. Reapplying the stop on every
     // tick used to permanently pin cross traffic against a car's bonnet.
@@ -117,7 +96,10 @@ export class Traffic{
   }
   for(const b of this.people){
    const close=dist2(b,p)<18**2
-   if(close&&p.mode==='car'&&abs(p.y-b.y)<2&&p.kmh>22)b.panic=2
+   if(close&&p.mode==='car'&&abs(p.y-b.y)<2&&(p.kmh>29||this.whistle>t)){
+    const dx=b.x-p.x,dz=b.z-p.z,forward=dx*sin(p.yaw)-dz*cos(p.yaw)
+    if(forward>0&&abs(dx*cos(p.yaw)+dz*sin(p.yaw))<(this.whistle>t?8:3.5))b.panic=1.7
+   }
    b.panic=max(0,b.panic-dt)
    const v=b.speed*(b.panic?3.1:1)
    b.s+=dt*v*b.dir;b.step+=dt*v*(b.panic?2.4:3.65)
@@ -133,13 +115,25 @@ export class Traffic{
   if(!heat){this.police.length=0;this.spawnDelay=0;return}
   this.spawnDelay-=dt
   if(this.police.length<min(5,1+heat)&&this.spawnDelay<=0){
-   const candidates=this.world.road.edges.filter(e=>dist(e.a,p)<210&&dist(e.a,p)>62&&e.length>32)
-   const e=this.rng.pick(candidates)
-   if(e){
-    const car=roadPose(e,.1,true)
+   const candidates:Pose[]=[]
+   for(const e of this.world.road.edges){
+    if(e.length<47||dist2(e.a,p)>347**2)continue
+    const car=roadPose(e,clamp(24/e.length,.122,.415),true)
+    const d=dist(p,car)
+    if(d<128||d>258)continue
+    const front=((car.x-p.x)*sin(p.yaw)-(car.z-p.z)*cos(p.yaw))/d
+    // Bring a unit in from a side road. Avoid popping it into the
+    // windscreen, or letting a freshly placed car instantly spot the player.
+    if(front>.584&&!this.world.inside(mix(p,car,.48),1))continue
+    if(!this.world.canStand(car,1.23)||this.police.some(v=>dist2(v,car)<28**2)||
+     this.vehicles.some(v=>v.visible&&dist2(v,car)<8**2))continue
+    candidates.push(car)
+   }
+   const car=this.response.pick(candidates)
+   if(car){
     this.police.push({...car,model:6,color:3,speed:13,vx:0,vz:0,stuck:0,life:0,route:[],timer:0})
    }
-   this.spawnDelay=2.6
+   this.spawnDelay=car?2.6:.62
   }
   for(const c of this.police){
    c.life+=dt;c.timer-=dt
