@@ -53,7 +53,10 @@ test('Shops preserve per-car editions, reject bad or unaffordable orders, and ne
  assert.equal(new Game(w,b).p.finish,tried.get(5))
  const older=cleanProfile()
  assert.deepEqual(readProfile(JSON.stringify({...a,finishes:undefined})).finishes,older.finishes)
- assert.deepEqual(readProfile(JSON.stringify({...a,finishes:[-7,203,2048,'2',1.5,null,987,5,0,37]})).finishes,[0,203,0,0,0,0,0,5,0,0])
+ assert.deepEqual(readProfile(JSON.stringify({...a,finishes:[-7,203,2048,'2',1.5,null,987,5,0,37]})).finishes,[0,203,0,0,0,0,0,5,0,0,...Array(cars.length-10).fill(0)])
+ // Rentals and the studio loan may be parked, but never get a garage finish.
+ const external=readProfile(JSON.stringify({...a,finishes:cars.map(()=>159)}))
+ assert.deepEqual(external.finishes,cars.map((_,i)=>modelsForSale.includes(i)&&i!==bikeModel?159:0))
 })
 test('All detailed chassis, glazing, wheel and brake meshes have finite vertices and valid indices',()=>{
  const inspect=(b:Batch)=>{

@@ -1,11 +1,12 @@
 import {Batch,S,V,add} from './geometry'
 import {cos,sin,TAU} from './math'
+import {bintangModel} from './vehicles'
 import {wheelSpecs} from './models'
 import {black,shale,coal,grid,sample,sides} from './steel'
 const nickel=0xb8c4cd,graphite=0x464f5b,bronze=0xcc924b
 export function roadWheel(model:number,s:number,rim:number){
  const b=new Batch(),{r}=wheelSpecs(model)
- const tall=model===1||model===7,classic=model===4
+ const tall=model===1||model===7,classic=model===4||model===bintangModel
  const rm=r*(tall?.669:classic?.666:model===3?.8:.757)
  const point=(x:number,u:number,a:number):V=>[s*x,u*cos(a),u*sin(a)]
  const rimStrip=(profile:number[][],ink:number,material:number,n=36)=>{
@@ -37,7 +38,16 @@ export function roadWheel(model:number,s:number,rim:number){
   })
   grid(b,tube,col,S.machined)
  }
- if(rim===0){
+ if(model===bintangModel){
+  rimStrip([[w+.002,r*.83],[w+.006,r*.817],[w+.006,r*.725],[w+.002,r*.711]],0xf6e8ca,S.matte)
+  for(let j=0;j<26;j++)for(const k of sides){
+   const a=j*TAU/26
+   b.tube(point(.142+k*.011,rm*.245,a),point(.138,rm*.96,a+k*.314),.0037,nickel,S.chrome,5,.0029,false)
+  }
+  cylinder(.12,.184,rm*.315,nickel,S.chrome,21)
+  cylinder(.184,.191,rm*.217,coal,S.rubber)
+  for(const i of sides)b.beam(point(.196,.011,0),point(.188,.109,i*1.571),.023,bronze,S.chrome)
+ }else if(rim===0){
   for(let j=0;j<7;j++){
    const a=TAU*j/7
    spoke(a,.294*s,.16,.963,.028,graphite)

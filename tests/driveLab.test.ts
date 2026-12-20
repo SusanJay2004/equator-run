@@ -16,11 +16,12 @@ test('Three open approaches admit every chassis in moving lanes and fourteen dis
  for(const [i,pos] of entries.entries())for(let model=0;model<cars.length;model++){
   const p=new Driver(pos);p.model=model
   const len=[99,91,93][i]
-  for(let j=0;j<1180&&dist(p,pos)<len;j++){
+  // Pedalling from rest takes about 16 s over the 99 m approach.
+  for(let j=0;j<(p.bicycle?90*18:1180)&&dist(p,pos)<len;j++){
    p.update(w,{...neutral(),gas:p.speed>14?0:1},.1,dt)
    assert.equal(p.impact,0)
   }
-  assert.ok(dist(p,pos)>=len)
+  assert.ok(dist(p,pos)>=len,cars[model].name+' approach '+i)
  }
  assert.deepEqual(showroom.map(q=>q.model),modelsForSale)
  for(const q of [...showroom,...deckCars]){

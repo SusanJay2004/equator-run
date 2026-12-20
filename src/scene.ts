@@ -41,6 +41,7 @@ import {sceneryCount} from './cityPlan'
 import {BlockLoader} from './blockLoader'
 import {SparView} from './sparView'
 import {nearShellTable,ShellTable} from './shellTable'
+import {PictureView} from './pictureView'
 import {PearlTheatre,nearStage} from './pearlView'
 import {SwimClub} from './swimClub'
 import {RacketHall} from './rallyCourt'
@@ -60,6 +61,7 @@ import {TeaView} from './teaView'
 import {ChaseMarkers} from './chaseMarkers'
 
 export class City{
+ cinema?:PictureView
  theatre?:PearlTheatre
  cowries?:ShellTable
  postRoute:PostRoute
@@ -185,8 +187,8 @@ export class City{
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game,manualLens=false){
   const run=g?.quarter
   const head=!photo&&!g?.soar&&!g?.cable&&!g?.home&&!g?.dragon&&!g?.chess&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
-   !p.rail?.aboard&&!g?.tide?.locksCamera&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball&&!g?.pearl&&!g?.swimRace&&!g?.congkak&&!g?.rally
-  let hide=run?run.view===2&&!run.completed:photo||g?.soar||g?.wake?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
+   !p.rail?.aboard&&!g?.tide?.locksCamera&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball&&!g?.matinee&&!g?.pearl&&!g?.swimRace&&!g?.congkak&&!g?.rally
+  let hide=run?run.view===2&&!run.completed:photo||g?.soar||g?.wake||g?.matinee?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
   if(g&&g.clubIntro>0&&!photo){clubArrival(this.display,g);hide=false}
   if(g?.lab&&!g.lab.race&&!photo&&this.cam.view!==2&&!this.cam.reverse&&this.cam.lookTime<=0){
    coachCam(this.display,g,this.cam.view===1)
@@ -209,6 +211,8 @@ export class City{
    this.park.render(g.dragon,g.t)
   }else if(this.park)this.park.root.visible=false
   if(this.cabs.draw(g,photo))hide=false
+  if(g?.matinee)this.cinema??=new PictureView(this.display)
+  this.cinema?.show(g?.matinee,p,photo,!!g?.prefs.shake)
   if(g?.pearl||nearStage(this.display.camera.position))this.theatre??=new PearlTheatre(this.display)
   this.theatre?.show(dt,light.time,light.hour,g?.pearl,photo)
   if(g?.congkak||nearShellTable(this.display.camera.position))this.cowries??=new ShellTable(this.display)
@@ -285,8 +289,8 @@ export class City{
    this.beacons??=new ChaseMarkers(this.display)
    this.beacons.update(g,photo)
   }else if(this.beacons)this.beacons.root.visible=false
-  this.actors.kit=g?.profile.kit||0
-  this.actors.update(p,t,parked,light.time,hide||!!g?.trip?.aim,rivals,!!g?.wild||!!g?.wake||!!g?.soar||!!g?.cable||!!g?.ride||!!g?.flight||!!g?.pearl||!!g?.swimRace||!!g?.congkak||!!g?.rally||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
+  this.actors.kit=g?.matinee?.id===1?-1:g?.profile.kit||0
+  this.actors.update(p,t,parked,light.time,hide||g?.matinee?.id===0||!!g?.trip?.aim,rivals,!!g?.wild||!!g?.wake||!!g?.soar||!!g?.cable||!!g?.ride||!!g?.flight||g?.matinee?.id===2||!!g?.pearl||!!g?.swimRace||!!g?.congkak||!!g?.rally||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike||g?.matinee?.id===1,g?.cab?.door)
   this.cabs.cabin(g,this.actors.body,photo)
   this.people.update(p,t.people,light.time,g?.basketball,light.rain,g,head?this.cam.yaw:undefined)
   this.reserve.update(light.time,g)

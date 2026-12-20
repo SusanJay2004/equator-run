@@ -1,6 +1,7 @@
 import {clamp,mod,Pose} from './math'
 import {chapters,tapes,challenges} from './content'
 import {bikeModel,cars,modelsForSale,paint} from './vehicles'
+import {restoreCard,type Card} from './marquee'
 import {readBill,type Playbill} from './pearlShow'
 import {readSwim,type PoolBook} from './shortCourse'
 import {readLedger,type ClubLedger} from './shellMatch'
@@ -41,6 +42,7 @@ export interface Profile{
  fieldbook:Journal
  chaseBest:number[]
  ceramics:Mosaic[]
+ marquee:Card
  bill:Playbill
  aquatic:PoolBook
  cowries:ClubLedger
@@ -67,7 +69,7 @@ export const defaultOptions=():Preferences=>({quality:3,volume:.62,radio:1,songs
 export function cleanProfile():Profile{
  return {version:1,money:1600,chapter:0,stage:0,ending:-1,time:0,hour:18.42,story:true,model:0,
   unlocked:[0],kit:0,closet:owned(null),colors:cars.map(c=>c.color),tune:cars.map(()=>0),found:[],awards:[],pictures:readPictures(null),
-  finishes:cars.map(()=>0),reels:['','',''],inbox:[],callsign:'林岚',fieldbook:readJournal(),chess:readChess(),slide:readSlide(),flat:restoreHome(),spiral:readBook(),passport:0,flavors:0,skies:skyRecords(),bill:readBill(),aquatic:readSwim(),cowries:readLedger(),swings:rallyLog(),rides:readPeloton(),outing:readOutings(),night:readService(),ceramics:readCeramics(),wakes:wakeRecords(),chaseBest:[0,0,0,0,0],
+  finishes:cars.map(()=>0),reels:['','',''],inbox:[],callsign:'林岚',fieldbook:readJournal(),chess:readChess(),slide:readSlide(),flat:restoreHome(),spiral:readBook(),passport:0,flavors:0,skies:skyRecords(),marquee:restoreCard(),bill:readBill(),aquatic:readSwim(),cowries:readLedger(),swings:rallyLog(),rides:readPeloton(),outing:readOutings(),night:readService(),ceramics:readCeramics(),wakes:wakeRecords(),chaseBest:[0,0,0,0,0],
   stripTimes:Array(30).fill(0),stripGold:[],cabs:Array(12).fill(0),roofCards:[],roofBest:[0,0,0],sleeves:[],tideBest:[0,0,0,0],
   servings:foodRecords(),tasted:foodRecords(),vaults:0,quiet:0,yardBest:0,baskets:courtStats(),
   seaBest:0,seaWins:0,rescueBest:0,rescues:0,
@@ -82,6 +84,7 @@ export function readProfile(data:string):Profile{
  p.spiral=readBook(obj.spiral)
  p.skies=skyRecords(obj.skies)
  p.ceramics=readCeramics(obj.ceramics)
+ p.marquee=restoreCard(obj.marquee)
  p.bill=readBill(obj.bill)
  p.aquatic=readSwim(obj.aquatic)
  p.cowries=readLedger(obj.cowries)

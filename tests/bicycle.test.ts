@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Game} from '../src/game'
 import {World} from '../src/world'
-import {neutral,cycleModel,Driver} from '../src/vehicles'
+import {neutral,cars,cycleModel,Driver} from '../src/vehicles'
 import {eastShelter} from '../src/eastLots'
 import {katongEntry} from '../src/eastTravel'
 import {ridingLine,clubGate,bicycleCorner,trailLights} from '../src/marinePark'
@@ -44,7 +44,7 @@ test('club counter has shelter, a walkable central approach and an out-and-back 
  for(let i=0;i<220;i++)g.update(k,1/90)
  assert.ok(p.kmh>11&&p.legs.cadence>61)
  assert.ok(validState(packet(p)))
- assert.ok(!validState({...packet(p),model:12}))
+ assert.ok(!validState({...packet(p),model:cars.length}))
 })
 test('race recovery, dismount, results and retry keep the bike independent of garage ownership',()=>{
  const g=new Game(w),p=g.p

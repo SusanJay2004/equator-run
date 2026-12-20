@@ -12,6 +12,8 @@ import {activeTrains,Train,trackHeight} from './rail'
 import type {ShellSound} from './shellMatch'
 import {stageEast} from './townPlan'
 import type {BanSound,PearlShow} from './pearlShow'
+import type {Matinee,ProductionSound} from './matinee'
+import {noteHz,scoreBeat,scoreStep,type Stroke} from './reelScore'
 import type {WaterCue} from './shortCourse'
 import type {RallySound} from './rally'
 import type {Game,Sound} from './game'
@@ -112,7 +114,7 @@ export class Soundscape{
    const c=this.ctx=new AudioContext({latencyHint:'interactive'})
    const limiter=c.createDynamicsCompressor()
    limiter.threshold.value=-14;limiter.knee.value=13;limiter.ratio.value=5;limiter.attack.value=.004;limiter.release.value=.19
-   limiter.connect(c.destination)
+   limiter.connect(c.destination);this.master=limiter
    this.main=this.gain(limiter,this.prefs.volume);this.fx=this.gain(this.main,.73)
    this.deck=new FieldDeck(c,this.main)
    this.turntable=new Turntable(c,this.main)
@@ -611,6 +613,123 @@ export class Soundscape{
   }
   if(speaker&&k===6&&bar%2)this.operaAccent('metal',u,m,.251)
  }
+ // Feed only the game's post-limiter mix to a local film export.
+ private master?:DynamicsCompressorNode
+ printMix(){
+  if(!this.master||!this.ctx||this.ctx.state==='closed')return
+  const out=this.ctx.createMediaStreamDestination(),from=this.master
+  from.connect(out)
+  return {stream:out.stream,disconnect:()=>from.disconnect(out)}
+ }
+ private production?:Matinee
+ private barSample=0
+ private frameTime=0
+ private gliss(hz:number,t:number,length:number,volume:number,horn:boolean){
+  const c=this.ctx!
+  const g=this.gain(this.live)
+  g.gain.setValueAtTime(.0001,t)
+  g.gain.linearRampToValueAtTime(volume,t+length*.191)
+  g.gain.linearRampToValueAtTime(volume*.69,t+length*.742)
+  g.gain.exponentialRampToValueAtTime(.0001,t+length)
+  // A sung open vowel uses harmonics around three resonances. Give the
+  // brass a smaller scoop up to the note and a brighter upper partial.
+  const depth=this.gainForPitch(c,t,length,horn?4.711:7.184)
+  for(let i=1;i<=(horn?5:9);i++){
+   const f=hz*i
+   const formant=(peak:number,width:number)=>Math.exp(-(((f-peak)/width)**2))
+   const level=horn?[0,.741,.497,.319,.177,.071][i]:(.318+.853*formant(746,268)+.673*formant(1220,205)+.617*formant(2546,366))/Math.sqrt(i)
+   const source=this.osc(this.gain(g,level),'sine',f*(horn?.967:.938))
+   source.frequency.exponentialRampToValueAtTime(f,t+.046)
+   depth.connect(source.detune)
+   source.start(t);source.stop(t+length+.024)
+  }
+  this.burst(t,.092,volume*(horn?.217:.143),horn?2397:1498,'bandpass',this.live)
+ }
+ private gainForPitch(c:AudioContext,t:number,length:number,cents:number){
+  const g=c.createGain()
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(cents,t+length*.61)
+  const wobble=this.osc(g,'sine',5.31)
+  wobble.start(t);wobble.stop(t+length+.05)
+  return g
+ }
+ private reelNote(a:Stroke,when:number,step:number){
+  const h=noteHz(a.note),t=when+a.late*step,length=a.span*step,k=a.level,m=this.live
+  switch(a.part){
+   case 'voice':case 'brass':this.gliss(h,t,length,k,a.part==='brass');break
+   case 'low':
+    this.note(h,t,length*1.286,k,'triangle',m,h*.996,.01,false,484)
+    this.note(h*2,t,length*.694,k*.331,'sine',m,h*1.978,.007)
+    break
+   case 'keys':
+    this.note(h,t,length*1.83,k,'sine',m,h*.998,.006)
+    this.note(h*1.998,t,length*.879,k*.42,'sine',m,h*2.003,.003)
+    this.note(h*3.012,t,length*.624,k*.215,'sine',m,undefined,.005)
+    this.burst(t,.041,k*.36,2541,'bandpass',m)
+    break
+   case 'pluck':
+    this.note(h*.987,t,length*1.373,k,'triangle',m,h*1.001,.003,false,1914)
+    this.note(h*1.993,t+.001,length*1.134,k*.211,'sawtooth',m,h*2.007,.007,false,1849)
+    this.burst(t,.027,k*.471,3389,'bandpass',m)
+    break
+   case 'reed':case 'lead':
+    this.note(h,t,length*1.628,k,'sine',m,h*.994,.004)
+    this.note(h*2.014,t+.001,length*1.047,.34*k,'sine',m,h*2,.003)
+    this.note(h*3.905,t,length*.456,.281*k,'sine',m,h*4.173,.004)
+    if(a.part==='reed')this.note(h*1.014,t+.021,length*1.337,k*.625,'triangle',m,h*.984,.077,false,2104)
+    break
+   case 'bass':
+    this.note(152,t,length,k,'sine',m,36,.002)
+    this.burst(t,.028,k*.317,1539,'bandpass',m);break
+   case 'ride':this.burst(t,length,k,6375,'highpass',m);break
+   case 'rim':case 'clap':
+    this.note(317,t,length*.56,k*.678,'sine',m,216,.002)
+    this.burst(t,length,k*.693,2973,'bandpass',m)
+    if(a.part==='clap')this.burst(t+.022,length,k,1761,'bandpass',m)
+  }
+ }
+ private reelMusic(f:Matinee|undefined,t:number,paused:boolean){
+  if(!f){this.production=undefined;return 0}
+  if(paused||f.paused||f.first||this.ctx?.state!=='running')return 0
+  const step=scoreStep(f.id),speed=f.replay?f.version==='trail'?.774:1:f.rate
+  const now=f.musicTime
+  if(f!==this.production||now<this.frameTime||now-this.frameTime>.231){
+   this.production=f;this.barSample=Math.floor(now/step)
+  }
+  this.frameTime=now
+  while(this.barSample*step<min(now+speed*.124,f.limit)){
+   const i=this.barSample++
+   const delta=(i*step-now)/speed
+   if(delta<-.089)continue
+   const u=t+max(.003,delta)
+   for(const a of scoreBeat(f.id,i))this.reelNote(a,u,step/speed)
+  }
+  return this.prefs.songs*(f.onStage?1.146:1.088)
+ }
+ foley(effect:ProductionSound){
+  if(!this.ctx||this.muted)return
+  const t=this.ctx.currentTime+.006
+  if(effect==='splash'){
+   this.burst(t,.967,.347,1137);this.burst(t+.312,.931,.334,3481)
+   this.note(191,t,.703,.116,'sine',this.fx,631,.133)
+  }else if(effect==='shred'){
+   for(let i=0;i<16;i++)this.burst(t+.235+i*.031,.119+(i%3)*.052,.123+max(0,6-i)*.034,911+(i*1783)%3417)
+   this.note(153,t+.294,.311,.292,'sine',this.fx,29)
+  }else if(effect==='slide'||effect==='fold'){
+   this.burst(t,.611,.276,1167)
+   this.note(effect==='slide'?737:493,t,.216,.064,'triangle',this.fx,203)
+  }else if(effect==='miss'){
+   this.note(207,t,.193,.072,'sine',this.fx,97)
+  }else if(effect==='lights'){
+   this.burst(t,.046,.142,2965)
+   this.note(178,t+.276,.251,.138,'sine',this.fx,64)
+   this.burst(t+.294,.529,.104,1727)
+  }else{
+   const k=effect==='whistle'?1.383:effect==='catch'?1:.756
+   this.note(783*k,t,.181,.081,'sine')
+   this.note(1046*k,t+.061,.227,.071,'sine')
+   this.burst(t+.01,.059,.146,2577)
+  }
+ }
  private sing(game:Game,t:number,paused:boolean){
   const a=game.pearl
   if(!a)this.puppet=undefined
@@ -1040,16 +1159,17 @@ export class Soundscape{
   const c=this.ctx
   if(!c)return
   const p=game.p,t=c.currentTime,vinyl=this.prefs.radio===frequency
-  const fm=vinyl||game.wild||game.tide||game.pausedFor==='result'&&game.result.take?0:this.prefs.radio
+  const fm=game.matinee||vinyl||game.wild||game.tide||game.pausedFor==='result'&&game.result.take?0:this.prefs.radio
   this.naturalist(game,t,paused)
   if(game.roofs?.free)void this.deck?.prepare()
   this.deck?.update()
   param(this.main.gain,this.muted?0:this.prefs.volume,t)
   param(this.fx.gain,paused?.06:game.bay?.171:.74,t)
-  const show=game.concert,bay=game.bay,silk=this.sing(game,t,paused)
+  const score=this.reelMusic(game.matinee,t,paused)
+  const show=game.concert,bay=game.bay,silk=game.matinee?score:this.sing(game,t,paused)
   this.operation(game,t,paused)
   const blend=Math.max(smooth(.01,.33,this.reception(game,t,paused)),smooth(.032,.413,this.nightShift(game,t,paused)),game.home&&game.sleeve>=0?1-smooth(7.927,8.297,game.t-game.playAt):0)
-  this.turntable?.update(game,vinyl&&!game.wild&&!this.deck?.playing&&!bay&&!show&&!game.pearl,paused,blend)
+  this.turntable?.update(game,vinyl&&!game.matinee&&!game.wild&&!this.deck?.playing&&!bay&&!show&&!game.pearl,paused,blend)
   param(this.music.gain,fm&&!game.pearl&&!show&&!bay&&!this.deck?.playing?this.prefs.songs*(paused?.32:.67)*(1-blend):0,t,.12)
   param(this.live.gain,show&&!paused?.35+this.prefs.songs*.38:bay?.playing&&!paused?.51:silk,t,.046)
   param(this.orchestra.gain,bay?.playing&&!paused?this.prefs.songs*1.03:0,t,.072)
@@ -1057,7 +1177,7 @@ export class Soundscape{
   if(!bay)this.lights=undefined
   if(show&&!paused&&c.state==='running')this.soundtrack(show,t)
   if(!show)this.performing=undefined
-  const on=p.mode!=='foot'&&!p.bicycle&&!paused,v=clamp(p.kmh/195)
+  const on=p.mode!=='foot'&&!p.bicycle&&!paused&&!game.matinee?.paused,v=clamp(p.kmh/195)
   const hz=p.mode==='heli'?39+p.rpm*18:p.ski?49+p.rpm*117+(p.air?17:0):p.mode==='boat'?54+p.rpm*69:p.sidecar?34+p.rpm*131:p.bike?47+p.rpm*196:31+p.rpm*94
   this.motor.forEach((o,i)=>param(o.frequency,hz*(p.ski?[.667,1,1.339,2.006,3.003]:[.504,1,1.019,2.014,3.005])[i],t,.033))
   param(this.motorFilter.frequency,172+p.rpm*(p.sidecar?980:p.bike?1250:p.ski?978:630)+(p.boosting?418:0),t)

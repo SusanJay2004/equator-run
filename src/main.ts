@@ -30,6 +30,8 @@ import {Multiplayer} from './multiplayer'
 import {Scoreboard} from './performance'
 import {inputLane,laneKeys} from './concert'
 import {ShellHUD,shellKey} from './shellHUD'
+import {FilmHUD,filmKey} from './filmHUD'
+import {PrintRoom} from './printRoom'
 import {PearlHUD,pearlKey} from './pearlHUD'
 import {PoolHUD,swimKey} from './poolHUD'
 import {RallyHUD} from './rallyUI'
@@ -87,6 +89,8 @@ class Application{
  board=new Scoreboard(i=>this.hotkey('Key'+laneKeys[i]))
  duelHUD=new SparHUD()
  shells=new ShellHUD()
+ films=new FilmHUD()
+ printer=new PrintRoom()
  figures=new PearlHUD()
  swimming=new PoolHUD()
  racketBoard=new RallyHUD()
@@ -215,7 +219,7 @@ class Application{
  syncTouch(){
   this.touch=this.prefs.touch||matchMedia('(pointer:coarse)').matches
   document.body.classList.toggle('touching',this.touch)
-  show('controls',this.state==='play'&&this.touch&&!this.g.pearl&&!this.g.swimRace&&!this.g.congkak&&!this.g.rally&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.home&&!this.g.dragon)
+  show('controls',this.state==='play'&&this.touch&&!this.g.matinee&&!this.g.pearl&&!this.g.swimRace&&!this.g.congkak&&!this.g.rally&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.home&&!this.g.dragon)
  }
  private persist(){
   if(!this.started)return
@@ -254,6 +258,8 @@ class Application{
   show('title',next==='title'||!this.started&&next==='menu'||!this.started&&next==='modal')
   this.board.active(next==='play'&&!!this.g.concert)
   if(next!=='play'||!this.g.congkak)this.shells.hide()
+  if(next!=='play')this.printer.finish(!this.g.matinee&&next==='modal'&&this.modal==='east'&&this.g.east.page==='premiere')
+  this.films.active(next==='play'&&!!this.g.matinee)
   this.figures.active(next==='play'&&!!this.g.pearl)
   this.swimming.active(next==='play'&&!!this.g.swimRace)
   this.racketBoard.active(next==='play'&&!!this.g.rally)
@@ -269,7 +275,7 @@ class Application{
   if(next!=='play'||!this.g.dragon)this.park.hide()
   if(next!=='play'||!this.g.trip?.aim)this.finder.hide()
   if(next!=='play'||!this.g.wild||this.wildlife.reading)this.wildlife.hide()
-  const freeHUD=next==='play'&&!this.g.pearl&&!this.g.swimRace&&!this.g.congkak&&!this.g.rally&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.home&&!this.g.dragon
+  const freeHUD=next==='play'&&!this.g.matinee&&!this.g.pearl&&!this.g.swimRace&&!this.g.congkak&&!this.g.rally&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.home&&!this.g.dragon
   show('loading',next==='loading');show('hud',freeHUD&&(this.prefs.hud||!!this.g.cab))
   show('controls',freeHUD&&this.touch);show('menu',next==='menu')
   show('modal',next==='modal');show('garage',next==='garage')
@@ -494,6 +500,35 @@ class Application{
    }
    return
   }
+  if(e.page==='film'||e.page==='premiere'){
+   if(s==='hire68'&&g.hireBintang()){
+    this.hud.clearDialogue();this.snap=true;this.resume();this.process();return
+   }
+   if(s==='film'){e.show(g,'film',e.id);this.process();return}
+   if(/^result[0-2]$/.test(s)&&e.reels[Number(s.at(-1))]){
+    e.show(g,'premiere',Number(s.at(-1)));this.process();return
+   }
+   if(/^(film[0-8]|record[3-8])$/.test(s)){
+    const id=Number(s.at(-1))
+    g.startJob('picture',id)
+    const a=g.matinee
+    if(!a)return
+    if(s.startsWith('record')){
+     const ready=this.printer.begin(a,this.audio,msg=>{
+      if(e.page!=='premiere'||e.id!==a.id)return
+      e.receipt=msg
+      const tip=document.getElementById('printNote')
+      if(tip)tip.textContent=msg
+     })
+     if(!ready){
+      g.stopJob();e.show(g,'premiere',a.id)
+      e.receipt='此设备暂时无法编码。可以直接在这里回看。'
+      this.process();return
+     }
+    }
+    this.hud.clearDialogue();this.snap=true;this.resume();this.process();return
+   }
+  }
   if((e.page==='pearl'||e.page==='curtain')&&/^puppet[0-6]$/.test(s)){
    g.startJob('puppet',Number(s.slice(-1)))
    this.hud.clearDialogue();this.snap=true;this.resume();this.process();return
@@ -564,6 +599,7 @@ class Application{
  }
  private eastKey(k:string){
   const e=this.g.east,a=e.service
+  if((e.page==='film'||e.page==='premiere')&&/^(Digit|Numpad)[1-3]$/.test(k)){this.eastAction('film'+(Number(k.at(-1))-1));return}
   if((e.page==='pearl'||e.page==='curtain')&&/^(Digit|Numpad)[1-7]$/.test(k)){this.eastAction('puppet'+(Number(k.at(-1))-1));return}
   if((e.page==='pool'||e.page==='medal')&&/^(Digit|Numpad)[1-3]$/.test(k)){this.eastAction('splash'+(Number(k.at(-1))-1));return}
   if(e.page==='seeds'&&/^(Digit|Numpad)[1-5]$/.test(k)){this.eastAction('seeds'+(5*e.id+Number(k.at(-1))-1));return}
@@ -597,6 +633,7 @@ class Application{
    else if(e.page==='meal'||a?.finished)this.eastAction('begin')
    else if(e.page==='guide'||e.page==='album')this.eastAction('back')
    else if(e.page==='ride')this.eastAction('roll0')
+   else if(e.page==='film'||e.page==='premiere')this.eastAction('film'+e.id)
    else if(e.page==='pearl'||e.page==='curtain')this.eastAction('puppet'+(e.page==='pearl'?0:e.id))
    else if(e.page==='pool'||e.page==='medal')this.eastAction('splash'+(e.page==='pool'?0:e.id))
    else if(e.page==='seeds')this.eastAction('seeds'+5*e.id)
@@ -994,6 +1031,7 @@ class Application{
   this.syncTouch();this.storage.setOptions(o)
  }
  private drag(dx:number,dy:number){
+  if(this.state==='play'&&this.g.matinee)return
   if(this.state==='play'&&this.g.clubIntro>0)this.g.clubIntro=0
   if(this.state==='play'&&this.g.trip?.aim){
    const scale=1.193/Math.max(316,Math.min(innerHeight,innerWidth))
@@ -1040,6 +1078,21 @@ class Application{
   if(this.state==='play'&&g.congkak){
    const s=shellKey(g.congkak,k)
    if(s)this.action('ck-'+s)
+   return
+  }
+  if(this.state==='play'&&g.matinee){
+   const f=g.matinee
+   if(k==='KeyF'||k==='Escape'&&f.recording){
+    this.printer.finish(false)
+    g.stopJob();this.snap=true
+    g.east.show(g,f.replay?'premiere':'film',f.id)
+    this.process();return
+   }
+   if(f.recording)return
+   if(k==='Escape'||k==='Tab'){this.menu('jobs');return}
+   if(k==='KeyP'){this.photo();return}
+   if(k==='KeyR'){g.reset();this.snap=true;this.process()}
+   else filmKey(f,k)
    return
   }
   if(this.state==='play'&&g.pearl){
@@ -1332,6 +1385,7 @@ class Application{
    if(e.scope!==undefined)this.photo(e.scope)
    if(e.sound)this.audio.cue(e.sound)
    if(e.raid)this.audio.raid(e.raid)
+   if(e.foley)this.audio.foley(e.foley)
    if(e.drum)this.audio.drum(e.drum)
    if(e.splash)this.audio.pool(e.splash)
    if(e.seed)this.audio.cowrie(e.seed)
@@ -1352,7 +1406,7 @@ class Application{
  private play(dt:number){
   const city=this.city!,g=this.g,p=g.p
   if((this.decks.open||this.raidBoard.open)&&!g.online)return
-  const active=this.rewind.apply(g,!g.pearl&&!g.swimRace&&!g.congkak&&!!this.controls.get('KeyZ'),dt)
+  const active=this.rewind.apply(g,!g.matinee&&!g.pearl&&!g.swimRace&&!g.congkak&&!!this.controls.get('KeyZ'),dt)
   if(!active){
    const input=this.controls.input(g,city,dt)
    const r=g.roofs
@@ -1375,6 +1429,17 @@ class Application{
    if(!this.roofActive){show('hud',this.prefs.hud);this.syncTouch()}
   }
   if(document.pointerLockElement&&p.mode!=='foot')document.exitPointerLock()
+  if(g.matinee){
+   if(document.pointerLockElement)document.exitPointerLock()
+   show('controls',false);show('hud',false)
+   const f=g.matinee,light=g.state
+   light.hour=f.film.hour;light.rain=light.damage=light.flash=0
+   light.wet=f.film.wet;light.boost=0
+   light.time=57+f.elapsed
+   city.draw(p,g.traffic,g.parked,light,dt,this.snap,false,g)
+   this.snap=false;this.films.show(f,this.touch)
+   this.printer.frame(f);this.frames++;return
+  }
   if(g.congkak){
    if(document.pointerLockElement)document.exitPointerLock()
    show('controls',false);show('hud',false)
@@ -1515,7 +1580,7 @@ class Application{
  }
  private frame=(now:number)=>{
   const dt=clamp((now-this.last)/1000,0,.092);this.last=now
-  this.controls.pollPad(this.state==='play',!!this.g.concert,!!this.g.duel,this.g.tide?.phase,!!this.g.wild,!!this.g.chess||!!this.g.congkak||!!this.g.dragon||!!this.g.home,!!this.g.rally,!!this.g.swimRace,!!this.g.pearl)
+  this.controls.pollPad(this.state==='play',!!this.g.concert,!!this.g.duel,this.g.tide?.phase,!!this.g.wild,!!this.g.chess||!!this.g.congkak||!!this.g.dragon||!!this.g.home,!!this.g.rally,!!this.g.swimRace,!!this.g.pearl,!!this.g.matinee)
   if(this.started&&this.state!=='title'&&this.state!=='loading'){
    this.net.update(this.g,now,this.state==='play',()=>{
     this.hud.clearDialogue();this.ui.fromTitle=false;this.modal=undefined;this.switchState('play')
@@ -1562,7 +1627,7 @@ class Application{
   }
   if(this.state==='cinema')this.audio.update(this.theatre.screening,this.theatre.silent,this.theatre.screening.p.yaw)
   else if(this.state==='strip'&&this.strip)this.audio.update(this.strip.sim,this.strip.race.paused||this.strip.race.completed)
-  else this.audio.update(this.g,this.state!=='play',this.city?.cam.yaw)
+  else this.audio.update(this.g,this.state!=='play'||!!this.g.matinee?.paused,this.g.matinee?this.g.p.yaw:this.city?.cam.yaw)
   requestAnimationFrame(this.frame)
  }
 }

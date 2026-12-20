@@ -125,7 +125,7 @@ function sideStreet(eye:P,range:number,t:number,hour:number,rain:number,put:Put)
    }
   }
   for(const s of [-1,1]){
-   const v=place(s*17.41,-24.868,52695+s*10,'serve')
+   const v=place(s*17.41,-24.595,52695+s*10,'serve')
    v.yaw=Math.PI;put(v)
    put(place(s*9.823,-23.484,62881+s*1164,'camera'))
    const d=place(s*14.551,6.418,93468+s*334,'text')

@@ -1,3 +1,4 @@
+import type {Print} from './matinee'
 import type {PlayReview} from './pearlShow'
 import type {PoolResult} from './shortCourse'
 import type {MatchCard} from './rally'
@@ -12,7 +13,7 @@ import {plates} from './nightMenu'
 import {counterAt,eastDoor,findDish} from './eastTravel'
 import {marketRows,onShift} from './nightOut'
 
-export type EastPage='guide'|'menu'|'meal'|'kitchen'|'film'|'inlay'|'ride'|'album'|'velo'|'podium'|'court'|'award'|'seeds'|'pool'|'medal'|'pearl'|'curtain'
+export type EastPage='guide'|'menu'|'meal'|'kitchen'|'film'|'premiere'|'inlay'|'ride'|'album'|'velo'|'podium'|'court'|'award'|'seeds'|'pool'|'medal'|'pearl'|'curtain'
 export class EastDesk{
  page:EastPage='guide'
  id=0
@@ -20,6 +21,7 @@ export class EastDesk{
  service?:Service
  inlay?:Inlay
  lastRace?:VeloResult
+ reels:(Print|undefined)[]=[]
  review?:PlayReview
  poolCard?:PoolResult
  match?:MatchCard

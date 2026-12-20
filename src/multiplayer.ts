@@ -154,7 +154,7 @@ export class Multiplayer{
     if(!cyclist){cyclist=new RoadRider(d.mat);this.pedalling.set(q.id,cyclist);d.scene.add(cyclist.root)}
     cyclist.client(m,q.id,dt)
    }
-   else if(m.mode==='car'&&m.model<8&&distToCamera<49){
+   else if(m.mode==='car'&&(m.model<8||m.model===12)&&distToCamera<49){
     let car=this.detailed.get(q.id)
     if(!car){car=new OtherCar(d);this.detailed.set(q.id,car)}
     car.show(m,dt)

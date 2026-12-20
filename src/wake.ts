@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {abs,clamp,cos,dist2,max,offset,P,sin,smooth} from './math'
 import {Display,FX} from './render'
+import {Matinee,readFrame} from './matinee'
 import type {Driver} from './vehicles'
 
 // Each strip is left in world space, so the V curves behind a turning hull.
@@ -46,6 +47,30 @@ export class Wake{
    if(h.length>sections)h.pop()
   }else h[0]=row
   while(h.length&&t-h[h.length-1].t>duration)h.pop()
+  this.paint(h,t)
+ }
+ // Restore the last few seconds from the recorded line for every cut,
+ // including the first frame after a rewind. Airborne craft leave a gap.
+ film(f:Matinee){
+  const t=f.elapsed,h=this.history,track=f.strip!
+  const frames=f.source?.frames||f.rushes
+  h.length=0
+  if(frames.length>1)for(let i=0;i<sections;i++){
+   const time=t-i*duration/sections
+   if(time<0)break
+   const a=readFrame(time,frames),q=track.at(time,a.bias)
+   const yaw=q.yaw+clamp(a.speed*q.width/q.v,-.377,.377)
+   const event=f.span(time)
+   let weight=smooth(0,.097,time)*smooth(0,.123,f.limit-time)
+   if(event?.cue==='leap'&&f.event(event.n)){
+    const delta=time-f.leapAt(event)
+    weight*=smooth(.52,.692,abs(delta-.652))
+   }
+   h.push({...offset(q,yaw,-2.414),yaw,weight,t:time})
+  }
+  this.paint(h,t)
+ }
+ private paint(h:Row[],t:number){
   this.mesh.visible=h.length>1&&h.some(r=>r.weight>.001)
   if(!this.mesh.visible)return
   for(let i=0;i<h.length;i++){

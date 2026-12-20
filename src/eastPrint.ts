@@ -1,3 +1,4 @@
+import {marqueeDesk,premiere} from './rivoliDesk'
 import {playbill,curtain} from './pearlDesk'
 import {poolDesk,medalSheet} from './poolDesk'
 import {seedMenu} from './seedMenu'
@@ -110,6 +111,8 @@ export function heatMeters(a:Service){
 }
 export function eastPrint(g:Game){
  const e=g.east
+ if(e.page==='film')return marqueeDesk(g)
+ if(e.page==='premiere'&&e.reels[e.id])return premiere(g)
  if(e.page==='pearl')return playbill(g)
  if(e.page==='curtain'&&e.review)return curtain(g)
  if(e.page==='pool')return poolDesk(g)

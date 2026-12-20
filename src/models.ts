@@ -1,11 +1,12 @@
 import * as T from 'three'
 import {Batch,S,V,Ink,add,between,scale,sub,cross,unit} from './geometry'
 import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,sin,smooth,TAU} from './math'
-import {cars,paint} from './vehicles'
+import {bintangModel,cars,paint} from './vehicles'
 const trim=0x18202b,jet=0x0f131b,black=0x141821,carbon=0x262931,chrome=0xb6c7ce,rubber=0x27272b
 const red=0xff190b,head=0xf1fbff,amber=0xff9b24,glass=0x1a3544,white=0xf4f1e7,blue=0x2157af
 export const playerPaint=0x00ffff
 export function wheelSpecs(model:number){
+ if(model===bintangModel)return {r:.341,spacing:1.354,track:.834}
  const tall=model===1||model===7,short=model===2
  return {r:tall?.427:model===3?.356:.369,spacing:short?1.21:tall?1.56:1.405,track:tall?.916:short?.829:.917}
 }
@@ -21,7 +22,49 @@ function loft(b:Batch,curves:V[][],c:Ink,s:number,smooth=true){
    smooth?[normal(i,j),normal(i,j+1),normal(i+1,j+1),normal(i+1,j)]:undefined)
  }
 }
+// Up close the car has separate moving wheels and a detailed cabin. From
+// another block keep the same open profile, rear fins, livery and whitewalls.
+function distantRoadster(c:Ink,hi:boolean){
+ const b=new Batch(),{r,track,spacing}=wheelSpecs(bintangModel)
+ const pearl=0xffefcb
+ for(const k of [-1,1]){
+  const rows:V[][]=[]
+  for(const z of [-2.276,-1.92,-1.343,-.961,-.766,0,.717,1.069,1.358,1.831,2.255]){
+   const w=(.989-.138*smooth(1.716,2.269,abs(z)))*k,h=.857-.164*smooth(1.651,2.283,abs(z))
+   const hole=abs(abs(z)-spacing)<.42
+   const up=abs(z)>.93
+   rows.push([[w*.897,hi&&hole?.56:.211,z],[w,h-.141,z],[w*.918,h+.061,z],[w*.783,h,z]])
+   if(up){
+    b.box(k*.155,h+.014,z,.181,.026,.36,pearl,S.paint)
+   }
+  }
+  loft(b,rows,c,S.paint)
+  b.box(k*.436,.828,.311,.591,.524,.192,0x4c1e1a,S.cloth)
+  b.beam([k*.861,.84,-.777],[k*.751,1.373,-.428],.041,chrome,S.chrome)
+  b.tube([k*.654,.61,-2.271],[k*.654,.61,-2.386],.169,head,S.front,10)
+  b.tube([k*.651,.61,2.252],[k*.651,.61,2.314],.107,red,S.rear,10)
+  for(const s of [-1,1]){
+   const x=k*track,z=s*spacing
+   if(!hi){
+    b.tube([x-k*.154,r,z],[x+k*.173,r,z],r,rubber,S.rubber,14)
+    b.tube([x+k*.174,r,z],[x+k*.181,r,z],r*.784,pearl,S.matte,14)
+    b.tube([x+k*.181,r,z],[x+k*.198,r,z],r*.574,chrome,S.chrome,14)
+   }
+  }
+ }
+ b.box(0,.491,0,1.593,.492,4.47,c,S.paint)
+ b.box(0,.738,0,1.634,.031,1.639,0x4d1811,S.cloth)
+ for(const k of [-1,1]){
+  b.box(0,.714,k*1.331,1.637,.268,1.076,c,S.paint)
+  b.box(0,.655,k*2.022,1.573,.092,.453,c,S.paint)
+  b.box(0,.348,k*2.287,1.779,.094,.097,chrome,S.chrome)
+ }
+ b.quad([-.859,.809,-.792],[.859,.809,-.792],[.756,1.364,-.431],[-.756,1.364,-.431],glass,S.window)
+ b.beam([-.761,1.374,-.429],[.761,1.374,-.429],.041,chrome,S.chrome)
+ return b
+}
 export function carShell(model:number,c:Ink=playerPaint,hi=true){
+ if(model===bintangModel)return distantRoadster(c,hi)
  const driven=c===playerPaint&&hi
  const b=new Batch(),spec=cars[model],patrol=model===6,taxi=model===5,exotic=model===3,hatch=model===2,retro=model===4,van=model===7,suv=model===1,tall=suv||van
  if(patrol)c=0x183259

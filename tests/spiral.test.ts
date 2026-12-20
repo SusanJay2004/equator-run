@@ -6,12 +6,15 @@ import {angle,orbit,onHelix,bend,helixPose,center,floorY,inTower,apron,openSide,
 import {dist,wrap,sin,cos,RNG,TAU} from '../src/math'
 
 const w=new World(),dt=1/90
-test('All ten chassis can complete three turns both ways in dry and wet conditions',()=>{
+test('All chassis can complete three turns both ways in dry and wet conditions',()=>{
  for(const up of [true,false])for(let model=0;model<cars.length;model++)for(const wet of [0,1]){
   const v=new Driver(helixPose(0,up?0:3,up));v.model=model
   const k={...neutral(),gas:1}
   let progress=0
-  for(let i=0;i<4320&&v.x<297;i++){
+  // A human-powered bicycle climbs at about 5.4 m/s. Keep the original
+  // motor vehicle limits and check the same three full turns on the bike.
+  const deadline=v.bicycle?90*(up?80:45):4320
+  for(let i=0;i<deadline&&v.x<297;i++){
    const a=angle(v),y=v.y
    v.update(w,bend(v,k),wet,dt)
    assert.equal(v.impact,0)
@@ -39,11 +42,12 @@ test('Main aisle catches both ramps from the street and roof without touching a 
   const p=new Driver(up?{...entrance,z:entrance.z+4.695}:carGate(3))
   p.model=model;p.power=power
   const arrived=()=>p.x>=304&&levelOf(p.y)===(up?3:0)
-  for(let j=0;j<90*47&&!arrived();j++){
+  const budget=p.bicycle?(up?94:55):47
+  for(let j=0;j<90*budget&&!arrived();j++){
    p.update(w,bend(p,k),wet,dt)
    assert.equal(p.impact,0)
   }
-  assert.ok(arrived())
+  assert.ok(arrived(),cars[model].name+' / '+(up?'up':'down')+' / wet '+wet)
  }
  for(const i of [1,2]){
   const p=new Driver(carGate(i))

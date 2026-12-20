@@ -11,7 +11,7 @@ function visit(name:string,area:string,tip:string,at:Pose,hour:number,slug:strin
 export const eastVisits=[
  visit('坤成路','KOON SENG RD','到彩色店屋里找一找，六家店敞开了门。',{...koonSeng,y:.023},16.661,'katong'),
  visit('狮城夜市','PASAR MALAM','沿着灯笼往里走，靠近摊头按 E 点菜或帮厨。',{...fairEntry,...lineAt(pasar,.367,-37.851)},19.742,'hawker'),
- visit('丽华戏院','RIVOLI','走到检票厅的电影海报前。',{...publicLobby,...lineAt(rivoli,0,-28.419)},19.465,'rivoli'),
+ visit('丽华戏院','RIVOLI','按 E 开拍，也可走到海报前选片。',{...publicLobby,...lineAt(rivoli,0,-28.419)},19.465,'rivoli'),
  visit('南屏雅苑','PEONY HALL','看看大厅里等人修复的花砖。',{...peonyInlay},10.21,'peony'),
  visit('东岸车房','EAST SIDECARS','按 E 借一辆边车 · 自驾或边走边拍。',{...lineAt(garageEast,0,-30.074),yaw:garageEast.yaw+Math.PI,y:.14},16.8,'sidecar'),
  visit('珍珠戏台','PEARL STAGE','按 E 操龙逐珠，也可两人合作打鼓击钹。',{...lineAt(stageEast,0,-26.78),yaw:stageEast.yaw+Math.PI,y:.14},20.184,'pearl'),
@@ -65,6 +65,7 @@ export function eastDoor(p:Pose,hour:number){
  if(dist2(clubGate,p)<9.232**2)return {key:'velo',i:0,text:'海风车社 · 借车 / 公路赛',yaw:0}
  const row=counterAt(p)
  if(row)return {key:'meal',i:row.i,text:onShift(row.i,hour)?ticket(row.i)+' '+plates[row.dish][0]+' · 点单 / 帮厨':'休档 · 查看值夜摊位',yaw:heading(p,row.mid)}
+ if(dist2(eastVisits[2],p)<7.511**2||dist2(publicLobby,p)<5.376**2)return {key:'film',i:0,text:'丽华戏院 · 选片开拍',yaw:publicLobby.yaw}
  for(const f of screenings)if(dist2(f,p)<3.75**2)return {key:'film',i:f.id,text:'丽华戏院 · '+f.title,yaw:f.yaw}
  if(dist2(eastVisits[4],p)<12**2||dist2(studioDesk,p)<7.354**2||dist2(p,lineAt(garageEast,0,-13.61))<16.52**2&&p.x>garageEast.x+4.81)return {key:'ride',i:0,text:'斑斓边车 · 借车 / 摄影之旅',yaw:garageEast.yaw+Math.PI}
  if(dist2(peonyInlay,p)<3.76**2)return {key:'inlay',i:0,text:'南屏雅苑 · 花砖工坊',yaw:peonyInlay.yaw}

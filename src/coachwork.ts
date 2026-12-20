@@ -2,6 +2,8 @@ import {abs,clamp,cos,lerp,max,min,sin,smooth,TAU} from './math'
 import {Batch,S,V,add,between,sub} from './geometry'
 import {auto} from './autoglass'
 import {alloy,black,body,coal,grid,ice,line3,panel,red,ribbon,sample,shale,sides,smoke,Spec,styling,warm} from './steel'
+import {bintang} from './bintang'
+import {bintangModel} from './vehicles'
 import {fascias} from './fascias'
 import {glazing,seats} from './saloon'
 
@@ -143,6 +145,7 @@ function panels(b:Batch,m:Spec){
  }
 }
 export function coachwork(id:number){
+ if(id===bintangModel)return bintang(id)
  const spec=styling(id)
  const shell=new Batch(),glass=new Batch(),cabin=new Batch()
  panels(shell,spec);glazing(shell,glass,spec)

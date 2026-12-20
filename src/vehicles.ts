@@ -35,7 +35,9 @@ export const cars=[
  {name:'Kite 900R',cn:'纸鸢',body:'bike',power:16.7,limit:68,steer:1.3,grip:1.31,color:2,cost:1450},
  {name:'Pandan 300',cn:'斑斓边车',body:'sidecar',power:8.37,limit:32,steer:1.21,grip:1.12,color:0,cost:0},
  {name:'Albatross 72',cn:'信天翁',body:'bicycle',power:3.94,limit:20,steer:1.19,grip:1.12,color:0,cost:0},
+ {name:'Bintang 68',cn:'星辰',body:'roadster',power:11.37,limit:54,steer:1.055,grip:.893,color:0,cost:0},
 ] as const
+export const bintangModel=12
 export const cycleModel=11
 export const sidecarModel=10
 export const bikeModel=9

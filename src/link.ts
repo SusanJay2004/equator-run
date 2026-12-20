@@ -16,7 +16,7 @@ export const label=(id:number)=>calls[id]+' '+(id+1).toString().padStart(2,'0')
 export function packet(p:NetPose,kit=p.kit??0,dance=p.dance??0):NetPose{
  const state:NetPose={x:p.x,y:p.y,z:p.z,yaw:wrap(p.yaw),mode:p.mode,model:p.model,color:p.color,speed:p.speed}
  if(p.mode==='car'&&(p.model===9||p.model===10||p.model===11)){state.roll=p.roll||0;state.pitch=p.pitch||0;state.wheelie=p.wheelie||0}
- if(p.mode==='car'&&p.model<8){
+ if(p.mode==='car'&&(p.model<8||p.model===12)){
   if(p.finish)state.finish=p.finish
   if(p.dents?.some(x=>x>0))state.dents=p.dents.map(v=>Math.round(v*63)/63) as Dent
   if(kit)state.kit=kit
@@ -29,7 +29,7 @@ export function packet(p:NetPose,kit=p.kit??0,dance=p.dance??0):NetPose{
  return state
 }
 export function validState(v:any):v is NetPose{
- return v&&carTypes.includes(v.mode)&&Number.isInteger(v.model)&&v.model>=0&&v.model<12&&Number.isInteger(v.color)&&v.color>=0&&v.color<12&&
+ return v&&carTypes.includes(v.mode)&&Number.isInteger(v.model)&&v.model>=0&&v.model<13&&Number.isInteger(v.color)&&v.color>=0&&v.color<12&&
    [v.roll,v.pitch,v.wheelie].every(n=>n===undefined||typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=1)&&
    (v.kit===undefined||Number.isInteger(v.kit)&&v.kit>=0&&v.kit<8)&&(v.air===undefined||typeof v.air==='boolean')&&
    (v.step===undefined||Number.isFinite(v.step)&&Math.abs(v.step)<=3.142)&&

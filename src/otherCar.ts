@@ -7,6 +7,7 @@ import type {NetPose} from './link'
 import {roadWheel,calliper} from './alloy'
 import {coachwork} from './coachwork'
 import {wheelSpecs} from './models'
+import {atWheel,likeness} from './featureCast'
 import {driverHead,pilotSeat,seated} from './saloon'
 import type {Spec} from './steel'
 
@@ -25,7 +26,7 @@ export function carBody(id:number){
 }
 export function seatKit(kit:number){
  let who=drivers.get(kit)
- if(!who){who=[driverHead(kit),seated(kit)];drivers.set(kit,who)}
+ if(!who){who=kit===-1?[likeness('adi'),atWheel('adi')]:[driverHead(kit),seated(kit)];drivers.set(kit,who)}
  return who
 }
 export function tyre(id:number,side:number,rim:number){

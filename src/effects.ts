@@ -314,7 +314,7 @@ export class Effects{
    }
    this.last=sand?[]:curr
   }else this.last=[]
-  if(boat&&abs(p.speed)>1)for(const s of [-1,1]){
+  if(boat&&!g.matinee&&abs(p.speed)>1)for(const s of [-1,1]){
    for(let i=0;i<2;i++){
     const q=offset(p,p.yaw,-2.1-i*1.44,s*1.17)
     if(dt)this.puff(q,-1.45,1.58,0xccf5ff,.79,false,true)

@@ -3,7 +3,6 @@ import type {Display} from './render'
 import {building105 as base,fixtures,high} from './apartment'
 import {type UV,type V} from './geometry'
 import {type Profile} from './save'
-import tilemasters from '../assets/tilemasters.webp'
 import {favourite} from './address'
 import {views} from './postcards'
 import {RNG,TAU} from './math'
@@ -270,7 +269,7 @@ export class HomeMaterial{
  private image=document.createElement('canvas')
  private tex:T.CanvasTexture
  private src=''
- constructor(d:Display){
+ constructor(d:Display,private readonly tileArt:string){
   this.image.width=2048;this.image.height=1024
   for(let i=0;i<16;i++)paint(this.image.getContext('2d')!,i)
   this.tex=new T.CanvasTexture(this.image)
@@ -326,7 +325,7 @@ export class HomeMaterial{
    })
    this.tex.needsUpdate=true
   }
-  atlas.src=tilemasters
+  atlas.src=this.tileArt
  }
  gallery(a:Profile){
   this.mountPanels(a)

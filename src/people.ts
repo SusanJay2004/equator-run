@@ -5,6 +5,7 @@ import {abs,cos,clamp,dist2,heading,lerp,max,min,sin,smooth,TAU} from './math'
 import {Driver} from './vehicles'
 import {Pedestrian} from './traffic'
 import {Display,SMALL} from './render'
+import {inPictureLane} from './studioRoad'
 import {luggage,passengerCount,visitor} from './passengers'
 import {hall} from './airfield'
 import {World} from './world'
@@ -339,7 +340,7 @@ export class People{
   if(!this.swimClub&&dist2(eye,baths)<68**2)this.swimClub=new SwimClub(this.d)
   this.swimClub?.draw(cast,p,game?.swimRace,t,game?.hour??11)
   this.hall?.paint(cast,this.props,p,game?.rally,t,game?.hour??16)
-  const visible=foot&&!game?.swimRace&&!game?.congkak&&!game?.rally&&!game?.soar&&(!game?.home||game.home.showBody)&&!(game?.cable?.seated&&game.cable.view===1)&&!game?.wild&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
+  const visible=foot&&!game?.matinee&&!game?.swimRace&&!game?.congkak&&!game?.rally&&!game?.soar&&(!game?.home||game.home.showBody)&&!(game?.cable?.seated&&game.cable.view===1)&&!game?.wild&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
   const kit=game?.home?.displayKit??game?.fitting?.kit??game?.profile.kit??0
   const greeting=game?.canWave&&!game.fitting?game.t-game.greeting:100
   const cab=game?.cab
@@ -530,6 +531,7 @@ export class People{
   if(this.cases.instanceColor)this.cases.instanceColor.needsUpdate=true
   this.bags.count=0
   const show=(a:Walker)=>{
+   if(game?.matinee?.id===1&&inPictureLane(a))return
    if(table&&dist2(a,table)<1.41**2)return
    if(game?.wild&&(dist2(a,cam)<dist2(game.wild.site.at,cam)+2.72||dist2(a,game.wild.site.at)<1.423))return
    if(cab?.locked&&dist2(p,a)<6.4**2)return

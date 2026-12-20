@@ -7,6 +7,7 @@ import {paws} from './kitten'
 import {Display} from './render'
 import type {Flat} from './flat'
 import type {Game} from './game'
+import tilemasters from '../assets/tilemasters.webp'
 import {HomeMaterial,A} from './homeMaterial'
 import {rooms,fan,collection} from './homeRooms'
 import {grow,rooftop} from './homeRoof'
@@ -66,7 +67,7 @@ export class HomeView{
  constructor(private d:Display){
   this.root.position.set(base.x,high,base.z)
   d.scene.add(this.root)
-  this.source=new HomeMaterial(d)
+  this.source=new HomeMaterial(d,tilemasters)
   this.mat=this.source.mat
   this.root.add(this.deck)
   this.far=this.mesh(scenic)
