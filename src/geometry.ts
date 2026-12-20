@@ -17,7 +17,8 @@ export const S={
  quay:66,celadon:67,ivory:68,terrazzo:69,enamel:70,railSteel:71,
  tread:72,machined:73,workfloor:74,service:75,walk:76,casement:77,
  dome:78,batik:79,souk:80,fresco:81,streetSign:82,cobbles:83,pierced:84,
- marine:85,porthole:86,onyx:87,floorLight:88,gilt:89,flute:90,granite:91
+ marine:85,porthole:86,onyx:87,floorLight:88,gilt:89,flute:90,granite:91,
+ mosaic:92,sand:93
 } as const
 export const add=(a:V,b:V):V=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
 export const sub=(a:V,b:V):V=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]

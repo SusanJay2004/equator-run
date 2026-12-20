@@ -4,6 +4,7 @@ import {linePose,onLine,pieces} from './line'
 import {crossMask,walkPhase,walkSlots} from './promenade'
 import type {TrafficCar as Vehicle} from './traffic'
 import type {CarPose,Driver} from './vehicles'
+import type {Cop} from './intercept'
 
 export const direction=(e:Edge,n:Node)=>e.a===n?e.yaw:e.yaw+Math.PI
 
@@ -203,12 +204,14 @@ export class Junctions {
  private horn=false
  private emergency=false
  private parked:CarPose[]=[]
+ private response:readonly Cop[]=[]
  private lanes=new Map<number,Vehicle[]>()
  private used=new Map<Node,Vehicle[]>()
  private applicants:Vehicle[]=[]
  private live:Vehicle[][]=[]
- prepare(cars:Vehicle[],t:number,p:Driver,horn:boolean,heat:number,parked:CarPose[],fleet?:Coach[]){
+ prepare(cars:Vehicle[],t:number,p:Driver,horn:boolean,heat:number,parked:CarPose[],fleet?:Coach[],response:readonly Cop[]=[]){
   this.t=t
+  this.response=response
   this.horn=horn;this.emergency=p.mode==='car'&&(horn||heat>0||p.boosting||p.speed>32)
   this.parked=parked
   for(const q of this.live)q.length=0
@@ -234,6 +237,9 @@ export class Junctions {
    const d=approach(a),{path}=a
    if(d>path.stop+max(5.3,a.speed*1.246))continue
    if(this.emergency&&dist2(p,path.n)<126**2&&abs(p.y)<3&&this.cutAcross(a,p))continue
+    // Hold a conflicting turn before entering the junction. Units on an
+    // elevated road cannot stop traffic on a street below them.
+    if(response.length&&response.some(c=>c.speed>8.4&&abs(c.y)<2.4&&dist2(path.n,c)<95**2&&this.cutAcross(a,c)))continue
    if(path.transit){
     if(p.bus&&busPriority(path,p)||fleet?.some(bus=>busPriority(path,bus)))continue
     // The exit-side crossing is just beyond the outer transit lane.
@@ -249,7 +255,7 @@ export class Junctions {
    this.enter(a)
   }
  }
- private cutAcross(a:Vehicle,p:Driver){
+ private cutAcross(a:Vehicle,p:Pick<Driver,'x'|'z'|'yaw'|'speed'>){
   if(p.speed<5)return false
   const {path}=a,dx=path.n.x-p.x,dz=path.n.z-p.z
   const headingX=sin(p.yaw),headingZ=-cos(p.yaw)
@@ -338,6 +344,16 @@ export class Junctions {
    if(front>1&&abs(dx*cos(a.yaw)+dz*sin(a.yaw))<(p.bus?2.86:2.19)){
     const room=max(0,front-(p.bus?12.4:p.mode==='car'?7.15:5.11))
     limit=min(limit,max(room*1.079,min(room*3.25,p.vx*sin(a.yaw)-p.vz*cos(a.yaw))))
+   }
+  }
+  for(const c of this.response){
+   if(abs(c.y-a.y)>2.1||dist2(c,a)>65**2)continue
+   const dx=c.x-a.x,dz=c.z-a.z,ax=sin(a.yaw),az=-cos(a.yaw)
+   const front=dx*ax+dz*az,side=dx*az-dz*ax
+   if(front>0&&abs(side)<2.114&&c.speed<5)clearance=min(clearance,max(0,front-6.8))
+   else if(front<0&&abs(side)<3.56&&c.speed>8.4&&cos(c.yaw-a.yaw)>.873){
+    const closing=c.speed-a.speed
+    if(closing>1&&-front<clamp(closing*2.5+11,19,58))a.yieldUntil=this.t+1.624
    }
   }
   if(clearance<Infinity)limit=min(limit,sqrt(11.48*clearance),clearance*2.818)

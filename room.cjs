@@ -4240,6 +4240,79 @@ function quayVolumes(add) {
   for (const a of cafes) add(a.x, a.z, 2.886, 2.834, 2.798);
 }
 
+// src/residents.ts
+var serviceBox = at(-662.62, -770.34);
+var dragon = at(-645.5, -731.15);
+var dragonHead = at(dragon.x - 6.72, dragon.z);
+var underTrees = [
+  at(dragon.x - 4.1, dragon.z + 9.165),
+  at(dragon.x + 6.33, dragon.z + 9.165),
+  at(dragon.x + 8.05, dragon.z - 13.067),
+  at(dragon.x - 8.35, dragon.z - 14.03)
+];
+var linkSpan = 61.54;
+var linkColumns = Array.from({ length: 8 }, (_, i) => 7.79 * (i - 3.5));
+function neighbourTables(b) {
+  const seed = 1210397 + b.unit * 917;
+  return [
+    { x: b.x - 12.85, z: b.z + (b.unit % 2 === 0 ? 2.85 : -3.134), seed, yaw: 0 },
+    { x: b.x + b.w * 0.372, z: b.z - 3.14, seed: seed + 227, yaw: Math.PI * 0.5 }
+  ];
+}
+function commonCourt(b) {
+  if (b.park || b.zone !== "estate") return;
+  const dragonPark = b.x === -612.5;
+  const link = b.x + b.w * 0.28 - 4.78;
+  const garden = b.x + b.w * 0.28 + 13.2;
+  const west2 = b.x - b.w * 0.28 - 13.13;
+  return { link, garden, west: west2, dragonPark };
+}
+function neighbourhoodVolumes(blocks, buildings, add) {
+  add(serviceBox.x, serviceBox.z, 1.115, 0.779, 2.232);
+  for (const b of buildings) {
+    if (b.style !== "hdb" || b.z > -635) continue;
+    for (const t of neighbourTables(b)) {
+      add(t.x, t.z, 1.09, 1.09, 0.982);
+      for (let i = 0; i < 4; i++) {
+        const q = offset(t, t.yaw + Math.PI * 0.5 * i, 0.978);
+        add(q.x, q.z, 0.396, 0.407, 0.598);
+      }
+    }
+    const west2 = b.x - 21.25;
+    add(west2, b.z, 4.18, 0.907, 2.286);
+    for (const side of [-1, 1]) {
+      add(b.x + 3.57, b.z + side * 9.03, 3.34, 0.166, 2.726);
+      for (const s of [-1, 1]) add(b.x + s * b.w * 0.337, b.z + side * 13.692, 6.12, 1.52, 0.925);
+    }
+  }
+  for (const b of blocks) {
+    const c = commonCourt(b);
+    if (!c) continue;
+    const { link, garden, west: west2, dragonPark } = c;
+    add(link, b.z, 4.764, linkSpan, 3.73, 3.117);
+    for (const i of linkColumns) {
+      for (const dx of [-1.78, 1.78]) add(link + dx, b.z + i, 0.19, 0.19, 3.4);
+    }
+    for (const x2 of [garden, west2]) {
+      const zs = dragonPark && x2 === west2 ? [16.8] : [-15.7, 15.7];
+      for (const dz of zs) {
+        add(x2, b.z + dz, 9.12, 8.12, 0.618);
+        add(x2, b.z + dz, 0.77, 0.757, 6.855);
+      }
+    }
+    for (const s of [-1, 1]) add(b.x - 18.81, b.z + s * 14.271, 4.174, 1.148, 1.932);
+  }
+  add(dragonHead.x, dragonHead.z, 3.392, 2.346, 4.875);
+  add(dragonHead.x - 0.26, dragonHead.z - 3.464, 1.873, 4.847, 1.96);
+  add(dragonHead.x - 0.26, dragonHead.z - 6.671, 1.723, 1.721, 0.887);
+  add(dragon.x + 0.833, dragon.z, 11.74, 1.738, 4.353);
+  add(dragon.x + 7.843, dragon.z, 3.08, 1.56, 2.694);
+  for (const q of underTrees) {
+    add(q.x, q.z, 0.684, 0.689, 5.4);
+    add(q.x, q.z, 5.511, 2.287, 0.64);
+  }
+}
+
 // src/streetLife.ts
 var kitchens = [];
 var dining = [];
@@ -5454,6 +5527,7 @@ var World = class {
     roofVolumes(this.fixture.bind(this));
     shipVolumes(this.fixture.bind(this));
     wildVolumes(this.fixture.bind(this));
+    neighbourhoodVolumes(this.blocks, this.buildings, this.fixture.bind(this));
   }
   near(p) {
     return this.grid.get(cell(p.x, p.z)) || [];

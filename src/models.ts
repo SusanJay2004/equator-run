@@ -24,7 +24,7 @@ function loft(b:Batch,curves:V[][],c:Ink,s:number,smooth=true){
 export function carShell(model:number,c:Ink=playerPaint,hi=true){
  const driven=c===playerPaint&&hi
  const b=new Batch(),spec=cars[model],patrol=model===6,taxi=model===5,exotic=model===3,hatch=model===2,retro=model===4,van=model===7,suv=model===1,tall=suv||van
- if(patrol)c=0xf1f1e6
+ if(patrol)c=0x183259
  if(taxi)c=0x1b65bc
  const {r,spacing,track}=wheelSpecs(model)
  const length=hatch?1.99:tall?2.54:2.306
@@ -171,11 +171,39 @@ export function carShell(model:number,c:Ink=playerPaint,hi=true){
   b.label(0,roof+.128,-.068,.619,.202,0,35)
  }
  if(patrol){
+  const phosphor=0xe1f85d,sky=0x5dc7ff,dark=0x11203d
   b.box(0,roof+.072,.02,1.39,.102,.31,jet)
+  b.box(0,roof+.17,.02,1.344,.106,.303,chrome,S.chrome)
+  b.box(0,roof+.248,.02,1.391,.032,.342,dark)
+  b.box(0,.578,-2.373,.942,.181,.039,dark)
+  b.box(0,.409,-2.383,1.18,.053,.043,trim)
+  b.box(0,.256,-2.363,1.793,.028,.042,phosphor,S.strip)
+  b.tube([0,.548,-2.397],[0,.548,-2.426],.065,chrome,S.chrome,8)
+  b.box(0,.398,-2.419,.429,.13,.025,black)
+  b.label(0,.398,-2.435,.403,.106,0,34,false)
+  b.box(0,.673,2.371,1.754,.035,.029,phosphor,S.strip)
+  b.box(0,tail+.034,2.193,1.645,.057,.185,dark,S.paint)
   for(const s of [-1,1]){
-   b.box(s*.336,roof+.173,.02,.637,.122,.307,s<0?0x2280ff:0xff1f15,s<0?S.blue:S.red)
-   b.box(s*(width-.049),.646,.036,.067,.356,1.803,blue)
-   b.label(s*(width-.007),.653,0,1.457,.313,s*Math.PI/2,36)
+   const light=s<0?S.blue:S.red,ink=s<0?0x1675ff:0xff260d
+   for(let k=0;k<4;k++)b.box(s*(.116+.151*k),roof+.171,.02,.143,.116,.324,ink,light)
+   b.box(s*(width-.048),.626,.001,.069,.581,1.835,white,S.paint)
+   b.box(s*(width-.011),.627,.001,.023,.353,1.839,blue)
+   b.box(s*width,.822,.001,.015,.041,1.84,phosphor,S.strip)
+   b.box(s*width,.404,.001,.016,.036,1.842,sky,S.strip)
+   b.label(s*(width+.006),.638,0,1.457,.313,s*Math.PI/2,36,false)
+   b.box(s*.456,.514,-2.42,.067,.555,.097,black,S.rubber)
+   b.box(s*.275,.548,-2.41,.216,.058,.021,ink,light)
+   b.box(s*.791,.384,-2.356,.143,.047,.035,0xc5e8fd,S.front)
+   for(let k=0;k<4;k++)b.beam([s*(.072+k*.179),.693,2.391],[s*(.171+k*.179),.832,2.391],.071,phosphor,S.strip)
+   if(hi){
+    b.tube([s*.532,1.053,1.938],[s*.558,1.793,2.142],.015,jet,S.rubber,5,.009)
+    for(let k=0;k<6;k++){
+     const f=k/6,t=(k+1)/6,u=lerp(-2.239,-1.021,f),v=lerp(-2.239,-1.021,t)
+     b.beam([s*(.299+.19*f),shoulder(u)+.033,u],[s*(.299+.19*t),shoulder(v)+.033,v],.041,sky,S.strip)
+    }
+    for(let k=0;k<3;k++)b.box(s*.194,.603-.051*k,-2.403,.331,.008,.025,chrome,S.chrome)
+    b.box(s*.686,.394,2.378,.293,.043,.039,ink,light)
+   }
   }
  }
  if(suv||van){

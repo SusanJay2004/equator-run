@@ -3,6 +3,7 @@ import {shrub} from './greenery'
 import {markUV,numberUV} from './marks'
 import {liftCenter,pillars,Building,Block} from './world'
 import {LightingMap} from './roads'
+import {voidDeck} from './voidDeck'
 import {at,cos,floor,offset,RNG,sin,TAU} from './math'
 
 const ivory=0xf8eed5,cream=0xfff6ea,green=0x207360,peach=0xff974d,blue=0x4898b0,ink=0x193041,concrete=0xded5be,teal=0x1f8d91
@@ -62,9 +63,10 @@ function lobby(b:Batch,m:Batch,n:Batch,p:Building,sc:LightingMap,accent:number){
     n.box(k*8.1,3.713,7.803,2.527,.086,.186,ivory,S.lamp)
     sc.glow(offset(g,a,-4.2,k*8.1),7.2,0xffc186,.644)
    }
-   n.box(-3.57,1.768,3.21,3.3,1.875,.163,green)
-   for(let k=0;k<5;k++)n.poster(-4.805+k*.614,1.805,3.11,.564,1.231,0,(k+unit)%6)
-   for(const k of [-2.26,-4.93])n.box(k,.871,3.179,.126,1.422,.131,ink)
+   const card=a===0&&p.z< -635?3.57:-3.57
+   n.box(card,1.768,3.21,3.3,1.875,.163,green)
+   for(let k=0;k<5;k++)n.poster(card+(k-2)*.614,1.805,3.11,.564,1.231,0,(k+unit)%6)
+   for(const k of [-1.31,1.31])n.box(card+k,.871,3.179,.126,1.422,.131,ink)
   })
  }
 }
@@ -84,6 +86,7 @@ export function housing(base:Batch,mid:Batch,near:Batch,beds:Batch,p:Building,sc
   mid.cyl(x-w*.254,h+3.86,z,2.56,.117,metal,0,10)
  }
  lobby(base,mid,near,p,sc,accent)
+ voidDeck(mid,near,sc,p,accent)
  for(const side of [-1,1]){
   const a=side===1?Math.PI:0,f=offset(p,a,d/2)
   base.place(f.x,0,f.z,a,()=>{

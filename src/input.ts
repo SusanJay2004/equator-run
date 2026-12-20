@@ -19,6 +19,9 @@ export class Controls{
  touch=new Map<number,string>()
  private gamepadButtons:boolean[]=[]
  private mode='';private pressJump=false
+ // E doubles as camera-right in free walking. Latch the use of an
+ // interactive object until keyup even if that object vanishes on use.
+ usingObject=false
  private pad?:Gamepad
  private steering=0
  private prevMouse?:{id:number;x:number;y:number}
@@ -29,7 +32,7 @@ export class Controls{
    if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','F2'].includes(e.code))e.preventDefault()
    if(!e.repeat)this.down(e.code)
   })
-  window.addEventListener('keyup',e=>{this.keys.delete(e.code)})
+  window.addEventListener('keyup',e=>{this.keys.delete(e.code);if(e.code==='KeyE')this.usingObject=false})
   const surface=document.getElementById('city')!
   surface.addEventListener('pointerdown',e=>{
    this.prevMouse={x:e.clientX,y:e.clientY,id:e.pointerId}
@@ -61,7 +64,10 @@ export class Controls{
    const k=this.touch.get(e.pointerId)
    if(!k)return
    this.touch.delete(e.pointerId)
-   if(![...this.touch.values()].includes(k))this.keys.delete(k)
+   if(![...this.touch.values()].includes(k)){
+    this.keys.delete(k)
+    if(k==='KeyE')this.usingObject=false
+   }
    ;(e.target as HTMLElement).closest('button')?.classList.remove('held')
   }
   window.addEventListener('pointerup',release);window.addEventListener('pointercancel',release)
@@ -73,7 +79,7 @@ export class Controls{
   this.hotkey(k)
  }
  clear(){
-  this.keys.clear();this.touch.clear();this.pressJump=false;this.prevMouse=undefined;this.steering=0
+  this.keys.clear();this.touch.clear();this.pressJump=this.usingObject=false;this.prevMouse=undefined;this.steering=0
   document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))
  }
  pollPad(playing:boolean,concert=false,duel=false,tide?:Phase,wild=false){
@@ -117,7 +123,7 @@ export class Controls{
   const ctrl=max(this.get('ControlLeft'),this.get('ControlRight'),this.get('KeyX'),button(11))
   const touchE=Array.from(this.touch.values()).includes('KeyE')
   const lift=space-max(ctrl,touchE&&g.p.mode==='heli'?1:0)
-  const strafe=(touchE||g.stealth?.copying?0:this.get('KeyE'))-this.get('KeyQ')
+  const strafe=(touchE||g.stealth?.copying||this.usingObject?0:this.get('KeyE'))-this.get('KeyQ')
   if(g.wild)return {...neutral(),steer,gas:clamp(this.get('KeyW')-this.get('KeyS')-axis(1),-1,1),strafe:clamp(strafe+button(7)-button(6),-1,1),boost:shift}
   if(g.p.mode==='foot'&&(g.tide?!g.tide.locksCamera&&g.tide.phase!=='fight'&&strafe<0:!g.roofs||strafe<0))city.cam.yaw+=strafe*dt*2.52
   if(abs(axis(2))>.05||abs(axis(3))>.05)city.cam.orbit(axis(2)*680*dt,axis(3)*470*dt)

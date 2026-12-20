@@ -8,6 +8,14 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[蓝频追缉 · 一串备用钥匙](https://susanjay2004.github.io/equator-run/#chase=1)**　按 Enter 从大巴窑起跑，蓝色电箱上有把钥匙。选跑车或摩托，试试你能把搜索灯甩开多远。
+
+![搜索机扫过跨湾大桥，游戏实时画面](docs/screens/watch-beam.webp)
+
+| [雨带西移 · 西部高架](https://susanjay2004.github.io/equator-run/#chase=2) | [替身计划 · 跨湾大桥](https://susanjay2004.github.io/equator-run/#chase=3) |
+|:---:|:---:|
+| ![时速 85 以上走蓝色一侧](docs/screens/westbound.webp) | ![后视镜里的巡逻车](docs/screens/response.webp) |
+
 **[岛上邻居 · 跟着水獭过傍晚](https://susanjay2004.github.io/equator-run/#wild)**　等它叼鱼游回来，取景框变绿时按空格。按 J 翻阅你的摄影手记。
 
 | [浮尔顿 · 水獭一家](https://susanjay2004.github.io/equator-run/#wild=1) | [牛车水 · 扑蝶](https://susanjay2004.github.io/equator-run/#wild=2) |
@@ -97,6 +105,31 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 蓝频追缉 · 四份委托
+
+从街上按 **Tab → 追缉** 接单。每项委托记录你的最快时间，钥匙任务的两辆车各记一次。限时委托首次完成一条路线加 S$ 420，全程不用残影再加 S$ 350。
+
+| 委托 | 如何完成 |
+|:---|:---|
+| [蓝灯逃脱](https://susanjay2004.github.io/equator-run/#chase) | 开自己的车出发，离开视野或把车速拉到 187 km/h 以上，直到脱离搜索。没有规定路线。 |
+| [一串备用钥匙](https://susanjay2004.github.io/equator-run/#chase=1) | W + Shift 奔跑，蓝箱旁按 E 取钥匙。直奔南面兰影或再按 E 换成西侧纸鸢，靠近车辆按 F。 |
+| [雨带西移](https://susanjay2004.github.io/equator-run/#chase=2) | 沿西部高架穿过四道信标。每次以不低于 85 km/h 的速度穿过蓝区，可降低一级警戒、补满氮气和残影，完赛另加 S$ 140。走错也能继续。 |
+| [替身计划](https://susanjay2004.github.io/equator-run/#chase=3) | 在追兵视野里以 40 km/h 以上行驶，累计 18 秒。提前甩掉就按 E 主动广播位置，等最后一辆同伴的车过桥再逃。 |
+
+### 脱身的办法
+
+- 看小地图。红扇区表示有人看到你，蓝色是搜索视野，圆圈是估计位置。巡逻队会跟进最后一次目击地点，借建筑转角、车身或高架桥遮住自己。三级警戒开始，留意地面的探照灯。
+- **J** 发送残影，把搜索机和远处队员引向另一条路。充能需要 13 秒，贴身的队员仍能认出你。限时委托按 **R** 可以重来。自由漫游里借用街上行驶的车或猛烈撞车也会招来巡逻队。
+- 车速低于 35 km/h 后按 **F** 下车。按 **X** 蹲低，用停放的车辆当掩体。被近距离控制 4.5 秒会被截停，每次最多付 S$ 180 救援费。
+
+| 下车检查 | 空中搜索机 |
+|:---:|:---:|
+| ![巡逻队靠近车门](docs/screens/officer.webp) | ![从路边仰望旋翼](docs/screens/watch-overhead.webp) |
+| 大巴窑 · 海龙滑梯 | 底层棋局 |
+| ![沙池、爬架和滑梯](docs/screens/dragon.webp) | ![石桌下棋的街坊](docs/screens/chess.webp) |
+| 组屋亮灯后 | 手机横屏接应 |
+| ![夜里的游戏场](docs/screens/playground.webp) | ![模拟触摸驾驶界面](docs/screens/spare.webp) |
 
 ## 岛上邻居 · 六处城市观察点
 
@@ -305,6 +338,7 @@ cd equator-run
 | 步行、奔跑、跳跃、潜行 | WASD、Shift、空格、X |
 | 进入试衣间、摆姿势、保存海报、确认穿着 | I、空格、P、Enter |
 | 西港脉冲、取证 | J、E |
+| 追缉放残影、取钥匙或切导航、换车 | J、E、F |
 | 潮汐行动领航、切目标、相位盾或诱饵 | U、Q、K |
 | 擂台冲拳、侧踢、格挡、闪身、蓄满推掌 | J、K、空格、Shift、E |
 | 球场瞄准、蓄力投篮、两次点按投篮 | A / D、空格、E |
@@ -338,11 +372,14 @@ npm run test:roofs
 npm run test:liner
 npm run test:tide
 npm run test:wild
+npm run test:chase
 npm run test:room
 npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+`npm run test:chase` 从标题页开始，用键盘取钥匙、换导航、驾驶跑车脱身，在雨夜高架释放残影，切换任务后测试截停和重试。触摸版用 `node tools/check-chase.mjs index.html chase-touch touch`，需安装 Chrome。车流、目击和到达路口的时间会影响结果。
 
 `npm run test:wild` 使用 Chrome 从标题页进入六个观察点，实拍十二个动作，下载照片、手记和单页，刷新游戏检查进度。使用 `node tools/check-wild.mjs index.html wild-touch touch` 还可模拟点触，检查不同尺寸下按钮的可达性。
 

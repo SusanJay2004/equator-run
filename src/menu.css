@@ -662,6 +662,31 @@ input:focus-visible+.switch{outline:2px solid var(--gold)}
 #dispatchBar button{flex:1;color:#c0d9de;min-width:0;font-size:.98em;white-space:nowrap;border-radius:4px;line-height:1}
 #dispatchBar button.dialOn,#dispatchBar button:hover{background:#184553;color:var(--sea)}
 #dispatchBar button:nth-child(4){color:var(--gold)}
+.watchArt{border-radius:8px;overflow:hidden;position:relative;display:flex;align-items:center;padding:0 4.37%;width:100%;isolation:isolate;aspect-ratio:3.36;color:white;background:linear-gradient(90deg,#020e1d70,#020e1d00 53%),asset(nightwatch.webp) center 56%/cover;box-shadow:inset 0 0 0 1px #628ca72b}
+.watchArt>div{display:flex;align-items:flex-start;flex-direction:column;gap:5px;text-shadow:0 2px 7px #041524}
+.watchArt strong{font-size:clamp(22px,3.12vw,47px);font-weight:950;letter-spacing:-.021em;transform:skewX(-6deg)}
+.watchArt small,.watchArt em{font:700 clamp(9px,1vw,13px)/1 'Space',sans-serif;letter-spacing:.21em;color:#85e5ff}
+.watchArt em{color:var(--gold);margin-top:6px;letter-spacing:.304em}
+.watchArt.compact{aspect-ratio:4.29;margin-bottom:13px}
+.watchArt.compact strong{font-size:clamp(19px,2.81vw,31px)}
+.watchPay{white-space:pre-line}
+.watchLogs{display:grid;width:100%;gap:2px;padding:.7em 1em;margin:1em 0;color:#bbd3e1;border-radius:6px;background:#040e16a8}
+.watchLogs div{display:flex;align-items:center;justify-content:space-between;font-size:.9em;padding:.23em 0}
+.watchLogs b{font:600 1em 'Space';color:var(--sea)}
+.fileGrid{display:grid;grid-template-columns:1fr 1fr;gap:.563em;margin-top:.61em}
+.watchFile{display:flex;flex-direction:column;min-height:9.37em;align-items:stretch;justify-content:center;gap:.31em;color:var(--paper);text-align:left;background:linear-gradient(130deg,#113244,#092436);border:1px solid #81baea30;border-radius:7px;padding:.91em 1em}
+.watchFile:hover,.watchFile:focus-visible{border-color:#86d7fdaf;background:linear-gradient(130deg,#184460,#0f2e42)}
+.watchFile h3{display:flex;justify-content:space-between;align-items:center;font-size:1.11em}
+.watchFile small{color:#7ed9fa;font-weight:600;font-size:.796em}
+.watchFile p{font-size:.838em;flex:1;line-height:1.54;color:#c0d3de;margin:.12em 0 .29em}
+.watchFile b{font-size:.833em;letter-spacing:.015em;color:var(--gold)}
+@media(max-width:620px){
+ .fileGrid{grid-template-columns:1fr}
+ .watchFile{min-height:0}
+ .watchArt{aspect-ratio:3}
+ .watchArt>div{gap:3px}
+ .watchArt em{letter-spacing:.2em;margin-top:1px}
+}
 .tideCard{display:flex;align-items:center;gap:1.15em;background:linear-gradient(108deg,#103f48,#1a2936);border:1px solid #efc48353;border-radius:11px;margin:0 0 .8em;padding:1.07em}
 .tideCard i{width:26%;max-width:164px;aspect-ratio:1;background:var(--sleeves) 0 0/300% 200%;display:block;flex-shrink:0;box-shadow:0 7px 17px #081b24b0;border-radius:3px}
 .tideCard small,.tideCard b{color:#ffe4b3;font-size:.81em}

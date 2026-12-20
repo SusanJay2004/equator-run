@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type {CourtSession} from './hoops'
 import {Batch,S,V,color} from './geometry'
-import {abs,cos,clamp,dist2,heading,lerp,max,min,sin,TAU} from './math'
+import {abs,cos,clamp,dist2,heading,lerp,max,min,sin,smooth,TAU} from './math'
 import {Driver} from './vehicles'
 import {Pedestrian} from './traffic'
 import {Display,SMALL} from './render'
@@ -60,6 +60,8 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
  if(fold){
   hip.position.y=lerp(hip.position.y,sitting/height+.065,fold)-.113*duck*fold
   hip.rotation.x=lerp(hip.rotation.x,-.156-.046*sin(.916*time),fold)-.318*duck*fold
+  if(activity==='play'||activity==='think')
+   hip.rotation.x-=.224*smooth(.17,.829,sin(time*.763+(activity==='think'?Math.PI:0)))
  }
  if(strap)hip.rotation.z=.045*sin(time*1.921)
  if(cable)hip.rotation.set(.017,.023,.035*sin(cable*4))
@@ -335,6 +337,13 @@ export class People{
    const body=weapon||head===undefined?p.yaw:head+.433*sin(p.yaw-head)*clamp(p.speed/3)
    pose(cast,p.x,p.y,p.z,body,1,p.step,p.speed,p.air,t,weapon||platter?this.followHand:null,p.duck,sport,0,false,false,p.swim,0,false,game?.roofs||game?.relay,game?.fitting?.pose,this.props,greeting<2.12?'wave':undefined,0,0,0,game?.dance,weapon,platter)
   }
+  if(game?.heat)for(const unit of game.patrol.units){
+   const q=unit.agent
+   if(!q||dist2(eye,q)>116**2||dist2(eye,q)<.31)continue
+   cast.patrol(unit.id,q.y,q.speed,dist2(eye,q))
+   this.props.shadow(q.x,q.y,q.z)
+   pose(cast,q.x,q.y,q.z,q.yaw,unit.id%2?.984:1.039,q.step,q.speed,false,t,null,0,undefined,0,false,false,0,0,false,undefined,-1,this.props,undefined,-q.scan*.685)
+  }
   if(game&&!game.fitting)for(const q of this.friends){
    if(dist2(q,eye)>123**2||dist2(q,p)<.212&&abs(q.y-p.y)<1.5)continue
    cast.player(q.kit??0,0,q.y,q.speed)
@@ -429,7 +438,8 @@ export class People{
    const doing=!a.swim&&!a.dance&&depth<=[19,28,36][this.d.quality]**2&&!umbrella?(hello?'wave':occupation(a)):undefined
    const carrying=doing!=='camera'&&a.bag&&this.bags.count<126
    const gaze=hello?sin(a.yaw-heading(a,p))*.792:depth<81&&foot&&!doing&&dist2(p,a)<26&&abs(p.y-a.y)<1.7?sin(a.yaw-heading(a,p))*.621*(1-dist2(a,p)/26):0
-   pose(cast,a.x,a.y,a.z,a.yaw,a.activity==='cook'?1.066:.925+(a.seed%131)/1000,a.step,a.speed*(a.panic?3:1),false,t+(a.seed%171),carrying?((m,s)=>{
+   const playTime=t+(a.activity==='play'||a.activity==='think'?a.step:a.seed%171)
+   pose(cast,a.x,a.y,a.z,a.yaw,a.activity==='cook'?1.066:.925+(a.seed%131)/1000,a.step,a.speed*(a.panic?3:1),false,playTime,carrying?((m,s)=>{
     if(s===-1){
      const id=this.bags.count++
      this.grip.set(0,-.308,-.021).applyMatrix4(m)

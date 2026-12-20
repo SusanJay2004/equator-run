@@ -1,3 +1,4 @@
+import {watchLights} from './watchLights'
 export const skyCommon=`
 uniform float uTime,uDay,uDusk,uRain,uWet,uFlash;
 uniform vec3 uSun,uHorizon,uZenith,uLight;
@@ -106,7 +107,7 @@ void main(){
  vShadow=(uShadowVP*world).xyz*.5+.5;
  gl_Position=projectionMatrix*viewMatrix*world;
 }`
-export const cityFragment=skyCommon+`
+export const cityFragment=skyCommon+watchLights+`
 uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals,uFood,uPrint;
 uniform sampler2D uGalleria,uPaving,uWay,uFestival,uGelam;
 uniform mat4 uMirrorVP;
@@ -182,10 +183,9 @@ void main(){
   float side=abs(dot(nearCar,vec3(-uHeading.z,0.,uHeading.x)));
   float beam=smoothstep(.51,.08,abs(side-.85+.76*uBike)/(abs(f)+1.))*smoothstep(1.,2.8,f+uBike)*smoothstep(38.,3.,f);
   beam*=smoothstep(4.6,.3,abs(nearCar.y));
-  lamps=vec3(.77,.86,.91)*beam*(.08+.62*night);
+  lamps=vec3(.77,.86,.91)*beam*(.08+.62*night)*(1.-.296*uAlert);
   lamps+=vec3(.68,.025,.001)*smoothstep(4.-1.98*uBike,.3,length(vec3(side-.62+.57*uBike,nearCar.y,f+2.12-1.18*uBike)))*(.22+uBrake);
   lamps+=vec3(.04,.43,.85)*uBoost*smoothstep(5.-2.*uBike,.25,length(vec3(side-.6+.44*uBike,nearCar.y,f+2.5-1.4*uBike)));
-  lamps+=vec3(.1,.05,.36)*uAlert*smoothstep(18.,2.,length(nearCar))*(.5+.5*sin(uTime*19.));
  }
  #ifndef ER_PROP
  if(id>=1&&id<=4){
@@ -695,6 +695,26 @@ void main(){
   float stripe=.57+.37*cos(13.*r.y+3.*r.x)+.076*sin(73.*r.y);
   float gilt=.72*ref+.55*stripe+.284+.32*fres+night*.18;
   rgb=c*(gilt+light*.242)+vec3(1.,.811,.419)*(.16*pow(stripe,7.)+2.37*spec);
+ }else if(id==93){
+  vec2 q=vWorld.xz;
+  vec3 grains=texture2D(uNoise,q*1.415).rgb;
+  float wet=texture2D(uNoise,q*.099).g;
+  float drift=sin(q.y*22.051+q.x*4.131+7.984*wet);
+  float material=.885+.36*(grains.b-.489)+.19*(grains.r-.53)+.27*(wet-.433);
+  material+=.066*drift*(1.-smoothstep(7.,24.,dist));
+  float dryness=1.-.29*uWet*(.67+wet);
+  rgb=c*(.13+.763*light+.053*lamps)*material*dryness*(1.-.41*ao);
+ }else if(id==92){
+  // Glazed tiles with matte grout. Fade the joint at grazing angles.
+  vec3 normal=abs(n);
+  vec2 q=(normal.y>max(normal.x,normal.z)?vWorld.xz:normal.x>normal.z?vWorld.zy:vWorld.xy)*11.75;
+  vec2 f=abs(fract(q)-.5);
+  float grain=hash(floor(q));
+  float amount=1.-smoothstep(.09,.84,max(fwidth(q.x),fwidth(q.y)));
+  float grout=smoothstep(.441,.492,max(f.x,f.y));
+  vec3 tile=c*(.92+grain*.154);
+  tile=mix(mix(c,vec3(.599,.481,.371),.054),mix(tile,vec3(.685,.623,.481),grout),amount);
+  rgb=tile*(.798*light+vec3(.27,.213,.183))+(env(r)*(.039+.13*fres)+spec*.28*uDay)*(1.-grout*amount);
  }else if(id==91){
   vec2 q=vWorld.xz+vec2(.82,.59)*vWorld.y;
   vec3 grit=texture2D(uNoise,q*.862).rgb;
@@ -792,6 +812,10 @@ void main(){
   rgb*=vec3(1.)-vec3(.55,.50,.67)*worn;
   rgb*=.692+.308*smoothstep(0.,6.3,h);
  }else rgb+=lamps*.6;
+ if(uAlert>.01){
+  vec3 patrol=responseLight(vWorld,n,uTime,uDay);
+  rgb+=patrol*(.182+.582*c+.081*rgb+.082*fres*uWet);
+ }
  float density=(.00065+.00032*night+.0003*uDusk+.0014*uRain)*uFog;
  float fog=1.-exp(-max(0.,dist-28.)*density);
  vec3 haze=mix(uHorizon,skyColor(-v),.36);

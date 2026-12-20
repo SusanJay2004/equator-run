@@ -1,6 +1,7 @@
 import {abs,at,clamp,cos,dist,dist2,heading,max,min,mix,offset,P,sin,TAU} from './math'
 import {World,water,island,BAY,hotelX,supertrees,wheel} from './world'
 import {Game,PointOfInterest} from './game'
+import {watchRadar} from './watchHud'
 import {badges,Member} from './link'
 import {linePoints} from './line'
 import {masjid,lots,lotBounds} from './gelam'
@@ -152,7 +153,7 @@ export class Navigator{
   if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi)}
   ctx.setTransform(dpi,0,0,dpi,0,0);ctx.clearRect(0,0,w,h)
   const p=g.p,center=full?this.center:p,angle=full?0:yaw
-  const factor=g.stealth?66:p.mode==='foot'?100:g.job?.rescue?clamp(dist(p,g.job.rescue.target)*1.54,66,440):p.mode==='heli'?440:196+clamp(p.kmh/180)*120
+  const factor=g.heat?(p.mode==='foot'?74:121+clamp(p.kmh/180)*124):g.stealth?66:p.mode==='foot'?100:g.job?.rescue?clamp(dist(p,g.job.rescue.target)*1.54,66,440):p.mode==='heli'?440:196+clamp(p.kmh/180)*120
   const scale=full?min(w/WIDTH,h/HEIGHT)*this.zoom:w/(factor*2)
   if(full){this.scale=scale;this.width=w;this.height=h}
   ctx.fillStyle=waterColor;ctx.fillRect(0,0,w,h)
@@ -204,6 +205,7 @@ export class Navigator{
    const road=route.flatMap((a,i)=>i?this.world.road.route(route[i-1],a):[a])
    ctx.setLineDash([5/scale,5/scale]);path(ctx,road,'#ed8d5b',2.15/scale);ctx.setLineDash([])
   }
+  if(g.heat)watchRadar(ctx,g,scale,full)
   if(g.stealth){
    const yard=g.stealth
    for(const box of yard.walls){
@@ -224,7 +226,7 @@ export class Navigator{
    const x=(q.x-center.x)*scale,y=(q.z-center.z)*scale
    return at(x*cos(angle)+y*sin(angle)+w/2,y*cos(angle)-x*sin(angle)+h/2)
   }
-  for(const q of full?this.filtered():this.icons){
+  for(const q of full?this.filtered():g.heat?[]:this.icons){
    const a=to(q)
    if(!full&&dist(a,at(w/2,h/2))>w*.449||a.x<0||a.z<0||a.x>w||a.z>h)continue
    const [label,c]=pois[q.kind]

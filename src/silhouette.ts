@@ -13,6 +13,7 @@ import {guestLook,personal} from './guests'
 export function tailorBuffers(q:Variant){
  const {body,legs,arms,head}=q.level===2?{...tailoring(q),head:portrait(q)}:streetwear(q)
  if(q.design>=24&&q.design<30)personal(body,head,q.design-24)
+ if(q.design===21)patrolVest(body,head,q.level)
  if(q.design===18){
   body.box(0,.129,-.14,.294,.53,.026,lining,M.textile)
   body.box(0,.067,-.157,.191,.13,.013,belt,M.textile)
@@ -58,6 +59,41 @@ export function mainLook(kit:number,foe:number):Variant{
  return {top:foe?6:a.top,style:foe?[0,0,2,10][foe]:a.hair,femme:!foe||foe===2,level:2,player:true,fight:foe>0,design:foe}
 }
 export const staffLook=(femme:boolean,level:number):Variant=>({design:18,top:1,style:4,player:false,fight:false,level,femme})
+export const patrolLook=(femme:boolean,level:number):Variant=>({design:21,top:1,style:4,player:false,fight:false,level,femme})
+function patrolVest(body:Batch,head:Batch,level:number){
+ const navy=0x19263e,reflect=0xbaff70,patch=0x2b475f
+ body.box(0,.217,0,.336,.336,.306,navy,M.textile)
+ body.box(0,.048,0,.361,.072,.328,0x151926,M.rubber)
+ body.box(0,.264,.158,.298,.074,.009,patch,M.textile)
+ for(const s of [-1,1]){
+  body.beam([s*.112,.371,-.133],[s*.129,.465,-.045],.061,navy,M.textile)
+  body.beam([s*.129,.465,-.045],[s*.127,.369,.126],.061,navy,M.textile)
+  for(const side of [-1,1]){
+   body.box(s*.127,.303,side*.156,.021,.164,.011,reflect,M.glow)
+   body.box(0,.221+s*.028,side*.157,.317,.011,.012,reflect,M.glow)
+  }
+  body.box(s*.159,.081,-.064,.07,.123,.121,patch,M.rubber)
+  if(level>0){
+   body.box(s*.075,.144,-.164,.099,.096,.037,patch,M.textile)
+   body.box(s*.075,.163,-.182,.089,.018,.011,navy,M.rubber)
+   body.box(s*.121,.427,-.089,.034,.013,.049,reflect,M.thread)
+   for(let i=0;i<3;i++)body.beam([s*(.024+i*.033),.275,.172],[s*(.043+i*.033),.295,.172],.006,0xdaf9ed,M.thread)
+  }
+ }
+ body.box(-.082,.328,-.16,.067,.114,.05,0x151823,M.rubber)
+ body.box(-.082,.344,-.189,.047,.017,.006,0x8df0eb,M.glow)
+ body.tube([-.099,.38,-.163],[-.113,.461,-.134],.006,navy,M.rubber,6)
+ body.box(.081,.333,-.159,.055,.061,.023,0xffc85e,M.metal)
+ body.box(0,.048,-.167,.069,.053,.015,0x798d99,M.metal)
+ head.box(0,.209,-.119,.042,.039,.008,0xe9c66b,M.metal)
+ head.oval(0,.162,-.108,.091,.006,.094,navy,M.rubber,12,4)
+ if(level){
+  head.oval(-.111,.106,-.009,.021,.036,.03,patch,M.rubber,8,5)
+  head.tube([-.119,.108,-.009],[-.109,.067,-.085],.005,navy,M.rubber,5)
+  head.tube([-.109,.067,-.085],[-.056,.047,-.114],.005,navy,M.rubber,5)
+  head.oval(-.054,.048,-.118,.019,.011,.011,0x161f2e,M.rubber,6,4)
+ }
+}
 // Spread this work over the same workers as the road blocks. A numeric ID
 // names each reusable cut, independent of the tint or animation of a person.
 export function castPattern(index:number):[number,Variant]|undefined{

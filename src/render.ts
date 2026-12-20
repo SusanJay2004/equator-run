@@ -84,6 +84,9 @@ export class Display{
   const u=this.uniforms={
    uTime:{value:0},uDay:{value:.5},uDusk:{value:1},uWet:{value:.45},uRain:{value:0},uFlash:{value:0},
    uShow:{value:new T.Vector4()},
+   uGimbal:{value:new T.Vector4(0,0,0,0)},uAim:{value:new T.Vector4()},uAxisEnd:{value:v3()},
+   uWatchA:{value:new T.Vector4(0,0,0,0)},uWatchB:{value:new T.Vector4(0,0,0,0)},uPulse:{value:new T.Vector4(0,0,0,0)},
+   uTorch:{value:new T.Vector4(0,0,0,0)},uTorchEnd:{value:v3(0,0,-1)},
    uUnderglow:{value:v3()},
    uSun:{value:v3()},uSolar:{value:v3()},uMoon:{value:v3()},uLight:{value:v3()},uZenith:{value:v3()},uHorizon:{value:v3()},uFog:{value:1},
    uCar:{value:v3()},uHeading:{value:v3()},uDownwash:{value:0},uBike:{value:0},uBrake:{value:0},uBoost:{value:0},uAlert:{value:0},uPaint:{value:tint(paint[0])},

@@ -1,4 +1,5 @@
 import {City} from './scene'
+import {chaseID} from './chase'
 import {World} from './world'
 import {pier} from './lotus'
 import {exportGallery} from './gallery'
@@ -119,6 +120,7 @@ class Application{
   this.ui.invite=this.invite?.name||'';this.ui.dash=!!this.dash
   this.ui.cab=cabId(location.hash)
   this.ui.wild=wildID(location.hash)
+  this.ui.chase=chaseID(location.hash)
   this.ui.roof=roofId(location.hash);this.ui.gelam=location.hash==='#gelam';this.ui.liner=location.hash==='#liner';this.ui.tide=location.hash==='#tide'
   this.ui.letter=!!this.letter;this.ui.title(!!this.initial)
   window.addEventListener('hashchange',()=>{
@@ -128,6 +130,7 @@ class Application{
    this.dash=readDash(location.hash);this.ui.dash=!!this.dash
    this.ui.cab=cabId(location.hash)
    this.ui.wild=wildID(location.hash)
+   this.ui.chase=chaseID(location.hash)
    this.ui.roof=roofId(location.hash);this.ui.gelam=location.hash==='#gelam';this.ui.liner=location.hash==='#liner';this.ui.tide=location.hash==='#tide'
    this.ui.invite=this.invite?.name||''
    if(this.state==='title')this.ui.title(this.started||!!this.initial)
@@ -287,6 +290,8 @@ class Application{
    this.net.connect()
    if(kind==='rooftops'&&this.ui.roof>=0){
     this.g.startJob('roofs',this.ui.roof)
+   }else if(kind==='chase'){
+    this.g.startJob('heat',Math.max(0,this.ui.chase))
    }else if(kind==='wild'){
     this.g.startJob('wild',Math.max(0,this.ui.wild))
    }else if(kind==='tide'){
@@ -410,6 +415,12 @@ class Application{
    return
   }
   if(a==='story'||a==='free'||a==='challenges'||a==='letter'||a==='cinema'||a==='dash'||a==='nightcab'||a==='rooftops'||a==='gelam'||a==='liner'||a==='tide'||a==='wild'){this.start(a);return}
+  if(a==='chase'){this.start(a);return}
+  if(id==='pursue'||a==='job-heat'){
+   if(g.online){ui.info('追逐委托仅限单人游戏');return}
+   this.hud.clearDialogue();g.startJob('heat',id==='pursue'?n:0)
+   this.resume();this.process();return
+  }
   if(a==='fieldprint'){contactSheet(g.profile.fieldbook,g.profile.callsign).catch(()=>ui.info('导出失败，请重试'));return}
   if(id==='fieldbook'){this.wildlife.inspect(g);return}
   if(id==='lens'&&this.wildlife.reading&&this.city){
@@ -836,8 +847,14 @@ class Application{
   else if(k==='KeyX'&&g.rail)g.waitForTrain()
   else if(k==='KeyX'&&!g.roofs&&!g.ride&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.p.crouch=!g.p.crouch
   if(k==='KeyJ'&&!g.canWave)g.pulse()
-  if(k==='KeyE'&&g.p.mode!=='heli')g.use()
-  if(k==='KeyR')g.reset()
+  if(k==='KeyE'&&g.p.mode!=='heli'){
+   this.controls.usingObject=!!this.controls.get('KeyE')&&g.p.mode==='foot'&&!!(g.chase?.onFoot||g.interact)
+   g.use()
+  }
+  if(k==='KeyR'){
+   if(g.chase?.track)this.hud.clearDialogue()
+   g.reset()
+  }
   if(k==='KeyH'||k==='KeyJ'&&g.canWave){
    if(!g.greet()&&g.p.mode!=='foot')g.honk()
    this.net.wave()
@@ -983,7 +1000,7 @@ class Application{
   if(this.state==='play'&&g.cab)cabTalk(g.cab,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
   const touchMode=g.rail?'rail'+[g.rail.aboard,g.rail.waiting,g.rail.request].join():g.flight?(g.flight.opened?'chute':'flight'):p.deck|| (g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':p.bike?'bike':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode)
-  const currentMode=touchMode+(g.canWave?'-wave':'')
+  const currentMode=touchMode+(g.canWave?'-wave':g.heat?'-chase':'')
   if(!g.roofs&&this.lastMode!==currentMode){this.lastMode=currentMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball,!!g.job?.rescue)}
   this.frames++
  }

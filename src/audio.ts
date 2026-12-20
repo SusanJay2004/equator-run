@@ -47,6 +47,13 @@ export class Soundscape{
  private motorFilter!:BiquadFilterNode
  private hiss!:GainNode;private air!:GainNode;private tyres!:GainNode;private alarm!:GainNode
  private siren!:OscillatorNode
+ private policePan!:StereoPannerNode
+ private rotorPan!:StereoPannerNode
+ private rotors!:GainNode
+ private blades!:OscillatorNode
+ private dispatch=-1
+ private transmitAt=-9
+ private arrestAt=0
  private waterfall!:GainNode;private waterfallPan!:StereoPannerNode
  private turbine!:GainNode;private turbinePan!:StereoPannerNode
  private whine!:OscillatorNode
@@ -121,8 +128,14 @@ export class Soundscape{
    this.hiss=this.gain(this.fx);this.loopNoise(this.hiss,2900,'lowpass')
    this.air=this.gain(this.fx);this.loopNoise(this.air,480,'lowpass')
    this.tyres=this.gain(this.fx);this.loopNoise(this.tyres,1320,'bandpass',3.5)
-   this.alarm=this.gain(this.fx);this.siren=this.osc(this.alarm,'triangle',620);this.siren.start()
    const panner=()=>{const pan=c.createStereoPanner();pan.connect(this.fx);return pan}
+   this.policePan=panner()
+   this.alarm=this.gain(this.policePan);this.siren=this.osc(this.alarm,'triangle',620);this.siren.start()
+   this.rotorPan=panner();this.rotors=this.gain(this.rotorPan)
+   this.loopNoise(this.gain(this.rotors,.741),622,'bandpass',.98)
+   this.loopNoise(this.gain(this.rotors,.843),187,'lowpass',1.79)
+   this.blades=this.osc(this.gain(this.rotors,.141),'triangle',114)
+   this.blades.start()
    this.waterfallPan=panner();this.turbinePan=panner()
    this.electricPan=panner();this.electric=this.gain(this.electricPan)
    this.railPan=panner();this.railGain=this.gain(this.railPan)
@@ -613,6 +626,49 @@ export class Soundscape{
    if(hit(5.391)||hit(7.012)){rustle(7,931,.097);rustle(8,3247,.05)}
   }else if(hit(7.317)||hit(8.751)||hit(14.612))rustle(7,3212,.034)
  }
+ private pursuit(game:Game,t:number,camera:number,paused:boolean){
+  const p=game.p,a=game.patrol,u=a.air
+  if(!game.heat||paused){
+   if(this.dispatch!==-1){
+    param(this.alarm.gain,0,t,.176)
+    param(this.rotors.gain,0,t,.25)
+    this.dispatch=-1
+   }
+   return
+  }
+  const doppler=(q:P&{vx:number,vz:number})=>{
+   const rate=((p.vx-q.vx)*(p.x-q.x)+(p.vz-q.vz)*(p.z-q.z))/max(1,dist(q,p))
+   return 342/(342+clamp(rate,-52,61))
+  }
+  let nearest=480,unit
+  for(const c of game.traffic.police){
+   const d=dist(p,c)
+   if(d<nearest){nearest=d;unit=c}
+  }
+  if(unit){
+   param(this.policePan.pan,.847*sin(heading(p,unit)-camera),t,.09)
+   const yelp=game.heat>2&&sin(t*.78)>.61
+   param(this.siren.frequency,(711+sin(t*(yelp?13.2:4.7))*239)*doppler(unit),t,.043)
+  }
+  param(this.alarm.gain,.087*clamp(1-nearest/171)*(a.echo?.34:a.ground?1:.773),t)
+  if(u){
+   const d=hypot(dist(p,u),p.y-u.y)
+   param(this.rotorPan.pan,.765*sin(heading(p,u)-camera)*clamp(dist(p,u)/max(3,d)),t,.071)
+   param(this.blades.frequency,(113+hypot(u.vx,u.vz)*1.39+sin(t*4.32)*3)*doppler(u),t,.056)
+   param(this.rotors.gain,clamp(1-d/139)*(.467+.093*sin(t*47)+.114*sin(t*58)),t,.018)
+  }else param(this.rotors.gain,0,t,.256)
+  const mode=a.echo?4:u?.lock?3:a.ground?2:a.hidden>1.69?1:0
+  if(!this.muted&&mode!==this.dispatch&&mode>0&&t>this.transmitAt&&this.dispatch!==-1){
+   this.burst(t,.187,.186,2600);this.burst(t+.27,.164,.12,1920)
+   this.note(mode>=3?1075:792,t+.023,.076,.058,'sine')
+   this.note(mode===4?414:mode===3?1450:mode===1?576:971,t+.118,.166,.06,'sine')
+   this.transmitAt=t+1.76
+  }
+  this.dispatch=mode
+  if(game.arrest>.68&&a.near&&t>this.arrestAt){
+   this.note(975,t,.084,.059,'sine',this.fx,1300);this.arrestAt=t+max(.116,.586-game.arrest*.108)
+  }
+ }
  update(game:Game,paused:boolean,cameraYaw=game.p.yaw){
   const c=this.ctx
   if(!c)return
@@ -669,9 +725,7 @@ export class Soundscape{
   }else param(this.turbine.gain,0,t,.22)
   param(this.air.gain,v*(game.flight?.554:.216)+(p.mode==='boat'?.09:.017)+(game.roofs?.line&&!paused?.117:0),t)
   param(this.tyres.gain,p.skid*.15,t)
-  const nearest=game.traffic.police.reduce((r,a)=>min(r,dist(p,a)),480)
-  param(this.siren.frequency,722+sin(t*4.7)*239,t)
-  param(this.alarm.gain,game.heat?.091*clamp(1-nearest/156):0,t)
+  this.pursuit(game,t,cameraYaw,paused)
   if(p.mode==='foot'&&!p.air&&p.speed>.5&&t>this.lastStep&&!paused){
    this.lastStep=t+.41/clamp(p.speed/4,.48,1.79)
    if(p.swim>.32)this.burst(t,.439,.171,1030)

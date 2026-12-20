@@ -2,7 +2,8 @@ import * as T from 'three'
 import {Display,PLAYER,SMALL} from './render'
 import {Variant} from './seams'
 import {contestants,cut,palette,selection,tops} from './wardrobe'
-import {design,mainLook,npcLook,staffLook,Garment} from './silhouette'
+import {watchLights} from './watchLights'
+import {design,mainLook,npcLook,staffLook,patrolLook,Garment} from './silhouette'
 import {guestLook} from './guests'
 
 const stride=48,capacity=384
@@ -56,7 +57,7 @@ void main(){
  // Remove the head only for the eye-level camera. Keep it in the sun pass.
  if(j==1&&fetch(47).w<0.&&distance(cameraPosition,vPos)<1.53)gl_Position=vec4(2.,2.,2.,1.);
 }`
-const fragment=`
+const fragment=watchLights+`
 uniform sampler2D uStreet;
 uniform vec3 uSun,uLight,uHorizon,uCar,uHeading;
 uniform float uDay,uDusk,uFlash,uRain,uTime,uAlert;
@@ -117,7 +118,7 @@ void main(){
  float along=dot(local,uHeading);
  float line=length(local-uHeading*along);
  diff+=col*(.55-.44*uDay)*smoothstep(.0,3.,along)*(1.-smoothstep(18.,41.,along))*(1.-smoothstep(2.,6.+.33*along,line));
- diff+=uAlert*(1.-smoothstep(6.,19.,length(local)))*vec3(.108,.04,.12)*(.5+.5*sin(uTime*18.));
+ if(uAlert>.01)diff+=(.135+.62*col+.16*sheen)*responseLight(vPos,n,uTime,uDay);
  gl_FragColor=vec4(mix(diff,uHorizon,clamp((d-31.)*(.00089+.0004*uRain),0.,.26)),1.);
 }`
 
@@ -189,6 +190,12 @@ export class Cast{
  passenger(id:number,swatch:number[],y:number,speed:number,speaking=0){
   this.slot(1500+id,()=>guestLook(id),swatch,317+id*13,y,speed,0,2)
   this.data[this.start+47*4+3]=speaking
+ }
+ patrol(id:number,y:number,speed:number,distance:number){
+  const level=distance<18**2?2:1,femme=id%2===1
+  const colors=palette(907+id*18,id%12).slice()
+  colors.splice(0,7,0x224569,0x18354c,0xc7f379,0x141e31,0x1f3449,0x131824,0x231c25)
+  this.slot(1700+level*2+(femme?1:0),()=>patrolLook(femme,level),colors,74+id,y,speed,.091,level)
  }
  citizen(seed:number,tint:number,distance:number,y:number,speed:number,staff=false){
   if(this.count>=capacity)return false

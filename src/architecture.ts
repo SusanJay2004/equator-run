@@ -9,6 +9,7 @@ import {brand} from './retail'
 import {murals} from './postcards'
 import {communityCourt} from './court'
 import {housing} from './estate'
+import {courtyards} from './voidDeck'
 import {markets} from './market'
 import {cargo,logistics} from './port'
 import {stallNear} from './food'
@@ -125,6 +126,7 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
   }
   if(zone==='port'&&!park)logistics(mid,near,sc,block)
   if(!park&&(zone==='estate'||zone==='coast'))communityCourt(mid,near,sc,block)
+  if(zone==='estate')courtyards(block,mid,near,sc,branches,flowers,crowns)
   if(zone==='chinatown'&&!park)lanterns(mid,block)
   sc.attach(branches,DETAIL,427,x,z,'trunk')
   sc.attach(crowns,DETAIL,423,x,z,'leaf')

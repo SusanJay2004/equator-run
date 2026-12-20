@@ -99,6 +99,7 @@ export class StreetProps{
   if(a==='text'||a==='eat')j.rotation.set(-.39+.082*sin(t*1.78),-.097,.047)
   else if(a==='call')j.rotation.set(-.082,.153,-.15+.033*sin(t*4.6))
   else if(a==='camera')j.rotation.set(-.027,0,.049*sin(t*.893))
+  else if(a==='play'||a==='think')j.rotation.set(-.246-.093*cos(t*.941),.166*sin(t*.858),.015)
   else if(a==='cook')j.rotation.x=-.26+.113*sin(t*2.662)
   else if(a==='chat'||a==='serve')j.rotation.x+=.084*sin(t*5.1)*sin(t*1.257)
  }
@@ -134,6 +135,12 @@ export class StreetProps{
     reachTo(j,b,s,x,y,z)
     this.hold(this.spatula,m,x,y,z,-.262,.373*sin(t*4.157))
    }else reachTo(j,b,s,-.179,.296,-.344)
+  }else if(a==='play'||a==='think'){
+   const phase=sin(t*.763+(a==='think'?Math.PI:0))
+   const reach=smooth(.396,.862,phase)
+   const lift=smooth(.093,.592,phase)*(1.-smooth(.827,.967,phase))
+   if(right)reachTo(j,b,s,.112-.089*reach+.067*sin(t*1.419),.362+.163*lift+.031*reach,-.185-.357*reach)
+   else reachTo(j,b,s,-.173,.159+.033*sin(t*1.42),-.263)
   }else if(a==='chat'||a==='serve'){
    const strength=smooth(-.72,.462,sin(t*1.369+s*1.43)),serve=a==='serve'?.231:0
    const x=s*(.204+.164*strength+.043*sin(t*3.571))

@@ -15,6 +15,7 @@ import {stationsFM} from './audio'
 import {glideRoutes} from './glide'
 import {views} from './postcards'
 import {sites} from './habitats'
+import {nightFiles,prizeNames} from './chase'
 import {counts,nextSite} from './fieldwork'
 import {courts} from './hoops'
 import {stalls,Shift,shiftLength,orderTarget} from './food'
@@ -59,6 +60,7 @@ export const howTo:[string,string[][]][]=[
  ['驾驶与步行',[['W S','油门 / 制动 / 倒车'],['A D','转向 / 左右移动'],['Shift','氮气加速 / 奔跑'],['Space','手刹 / 跳跃'],['F','上车或下车，低于 35 km/h'],['E','设施互动 / 上船 / 靠岸'],['R','道路复位 / 呼叫座驾'],['H','鸣笛'],['Z','短时回溯 · 自由驾驶'],['X','步行时切换潜行'],['W X','摩托起步抬前轮，腾空按 X 做特技'],['J','西港暗线 · 脉冲压制巡逻机']]],
  ['飞行与观察',[['Space','直升机爬升'],['X','直升机下降'],['Q E','直升机横移 / 步行转身'],['A D','直升机转向'],['F','低于 30 米在空地降落'],['拖动','环视 / 调整步行朝向'],['V','切换跟车、远景与驾驶视角'],['C','按住向后看'],['P','拍照模式 · F 调光圈']]],
  ['岛上邻居',[['1 – 6','切换观察点'],['空格','拍照，自动保留高分'],['拖动','构图 · 也可用 WASD'],['Q E','变焦 · 鼠标滚轮'],['T','重置追焦和构图'],['X','定焦或跟焦'],['V','低机位 / 步道'],['F','调光圈'],['C','等到下个动作前'],['Shift','按住慢放'],['J','翻阅手记'],['P','导出照片'],['R','下一处观察点'],['Esc','收起相机，原地步行']]],
+  ['蓝频追缉',[['J','放出残影，短暂引开搜索机'],['F','低速下车 / 上车'],['Shift','奔跑或氮气加速'],['X','步行时蹲下，借车身藏身'],['E','拿钥匙 / 改换路线 / 引诱追兵'],['R','重新开始专项委托'],['M','查看视野与最后目击区域']]],
  ['城市服务',[['Esc','暂停 / 返回'],['M','地图 · 点击设置导航'],['Tab','任务电台 / 开始挑战'],['G','进入车库'],['N','切换车载电台'],['K','静音 / 恢复'],['B','全屏 / 退出全屏'],['F2','显示性能数据'],['1–5','切换暂停菜单页签']]]
 ]
 export class Panels{
@@ -103,6 +105,7 @@ export class Panels{
  liner=false
  tide=false
  wild=-1
+ chase=-1
  invite=''
  title(hasSave:boolean){
   const options:[string,string,string,Icon][]=[['story',hasSave?'继续故事':'开始故事',hasSave?'CONTINUE':'STORY','play'],['free','自由漫游','FREE ROAM','compass'],['challenges','街头挑战','CHALLENGES','flag']]
@@ -114,6 +117,7 @@ export class Panels{
   if(this.liner)options.unshift(['liner','登上潮汐号','TIDELINE','compass'])
   if(this.tide)options.unshift(['tide','潮汐行动','UNDERTOW','play'])
   if(this.wild>=0)options.unshift(['wild','岛上邻居','WILD AT 1°N','camera'])
+  if(this.chase>=0)options.unshift(['chase',nightFiles[this.chase].title,'NIGHTWATCH','star'])
   if(this.gelam)options.unshift(['gelam','逛甘榜格南','KAMPONG GELAM','compass'])
   el('modes').innerHTML=options.map(([a,title,small,symbol],i)=>'<button type="button" class="mode" data-action="'+a+'" data-index="'+i+'">'+icon(symbol)+'<span>'+title+'</span><span class="titleCaption">'+small+'</span><span class="end">'+key('Enter')+icon('next')+'</span></button>').join('')
   this.selectTitle(0)
@@ -199,8 +203,8 @@ export class Panels{
   const g=this.g,a=g.profile
   const c=g.chapter,job=g.job
   const dial=(id:string)=>'<div class="dial" id="dial'+id+'"></div>'
-  const channels=['主线','竞速','委托','来客','滑翔','观光','街球','夜市','屋脊','邮轮','动物']
-  return '<nav id="dispatchBar">'+[0,1,2,10,9,8,3,4,5,6,7].map(i=>button('dispatch-'+i,channels[i],undefined,'jumpJob')).join('')+'</nav>'+
+  const channels=['主线','竞速','委托','来客','滑翔','观光','街球','夜市','屋脊','邮轮','动物','追缉']
+  return '<nav id="dispatchBar">'+[0,1,2,11,10,9,8,3,4,5,6,7].map(i=>button('dispatch-'+i,channels[i],undefined,'jumpJob')).join('')+'</nav>'+
    '<div class="jobsLeft">'+dial('0')+section('任务电台','DISPATCH')+
    '<article class="storyCard"><div class="storyHead"><div class="portrait" style="background-position:'+portrait(c?.stages[a.stage]?.voice[0]??2)+'"></div><div><small>'+(c?'CHAPTER '+pad(g.storyIndex)+'　/　08':'EPILOGUE')+'</small><h3>'+(c?.name||finales[a.ending]?.name||'日出之后')+'</h3></div></div>'+
    '<p>'+(c?.summary||'故事已完结。重玩会从第一章开始，并保留车库、收集品和个人纪录。')+'</p>'+
@@ -219,6 +223,13 @@ export class Panels{
     const record=v.id==='relay'&&a.relayBest?'　最佳 '+a.relayBest+' 分':v.id==='bike'&&a.bikeBest?'　最佳 '+a.bikeBest+' 分':v.id==='spar'&&a.sparBest?'　最佳 '+a.sparBest+' 分':v.id==='bus'&&a.busBest?'　★ '+(a.busBest/10).toFixed(1):v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
     return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car','trophy','speed','star','bolt'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
    }).join('')+'</div>'+
+   dial('11')+section('蓝频追缉　'+a.chaseBest.filter(Boolean).length+' / 5','NIGHTWATCH')+
+   '<div class="watchArt"><div><small>ON CALL　/　24H</small><strong>蓝频追缉</strong><em>NIGHTWATCH</em></div></div>'+
+   '<div class="fileGrid">'+[1,2,3,0].map(n=>{
+    const f=nightFiles[n]
+    const runs=(n===1?[1,2]:[n===0?0:n+1]).map(id=>(n===1?(id===1?'跑车 ':'摩托 '):'最佳 ')+(a.chaseBest[id]?fmtTime(a.chaseBest[id]):'—')).join('　')
+    return '<button class="watchFile" data-action="pursue-'+n+'"'+(g.online?' disabled':'')+'><small>'+pad(n)+'　/　'+f.tag+'</small><h3>'+f.title+' '+icon('next',16)+'</h3><p>'+f.brief+'</p><b>'+cash(f.pay)+'　·　'+runs+'</b></button>'
+   }).join('')+'</div><p class="fine">'+(g.online?'追逐委托仅限单人游戏。':'按 J 释放残影，趁搜索灯熄灭拐进支路。低速按 F 下车，X 蹲下。黄圈是最后目击区域，红色表示你已暴露。')+'</p>'+
    dial('10')+section('岛上邻居　'+counts(a.fieldbook)+' / 12','WILD AT 1°N')+
    '<button class="wildMast" data-action="watch-'+nextSite(a.fieldbook)+'"'+(g.online?' disabled':'')+'><span>岛上邻居<small>WILD AT 1°N</small><b>开始拍摄　›</b></span></button>'+
    '<div class="wildSites">'+sites.map(s=>button('watch-'+s.id,s.name+'　'+(Number(!!a.fieldbook[s.id*2])+Number(!!a.fieldbook[s.id*2+1]))+'/2',undefined,'secondary',g.online)).join('')+'</div>'+
@@ -390,6 +401,13 @@ export class Panels{
    content+='<p>按 E 候车或 X 快进上车，V 换视角，R 出站。也可以在下面选站直接到达。</p>'+this.railDiagram('travel')+button('resume','返回街道','back','simple')
   }
   if(panel==='retry'||panel==='result')content=section(r.name,panel==='retry'?'RETRY':r.win?'COMPLETE':'CHALLENGE')+'<p>'+r.copy+'</p>'+(r.pay?chip('奖金 + '+cash(r.pay)):'')+button(panel==='retry'?'retryStage':'again',panel==='retry'?'重试本段':'再来一次','retry','primary')+(panel==='result'&&r.job==='race'&&g.lastRun?button('reel-last','回放 · 发战书','play','secondary'):'')+button(panel==='retry'?'stopStory':'resume','自由漫游','compass','secondary')+button('jobs','任务列表','flag','simple')
+  if(panel==='result'&&r.job==='heat'){
+   const next=r.track%3+1
+   content='<div class="watchArt compact"><div><small>DISPATCH　/　'+pad(r.track)+'</small><strong>'+(r.win?'已脱身':'接应中断')+'</strong></div></div>'+
+   section(r.name,nightFiles[r.track].subtitle)+'<p class="watchPay">'+r.copy+'</p>'+(r.pay?chip('奖金 + '+cash(r.pay)):'')+
+   '<div class="watchLogs">'+prizeNames.map((label,i)=>'<div><span>'+label+'</span><b>'+(a.chaseBest[i]?fmtTime(a.chaseBest[i]):'—')+'</b></div>').join('')+'</div>'+
+   button('again','再来一次','retry','primary')+button('pursue-'+next,'下一份 · '+nightFiles[next].title,'flag','secondary')+button('resume','回到街上','compass','simple')
+  }
   if(panel==='result'&&r.job==='roofs'){
    const next=r.track%3+1
    content=section(r.name,r.win?'ON AIR':'ROOFTOPS')+'<p>'+(r.copy||'超出配送时限，再跑一遍试试。')+'</p>'+(r.pay?chip('奖金 + '+cash(r.pay)):'')+
@@ -458,11 +476,11 @@ export class Panels{
   el('controls').classList.toggle('sport',sport)
   const bike=this.g.p.bike
   document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('walking',mode==='foot'&&!fly||bike)
-  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('stealth',stealth||this.g.canWave)
+  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('stealth',stealth||this.g.canWave||!!this.g.heat)
   const txt=(id:string,t:string)=>{const b=document.querySelector<HTMLElement>('[data-key="'+id+'"]');if(b)b.textContent=t}
   txt('KeyF',deck?'下楼':rescue?'悬停':mode==='heli'?'降落':mode==='boat'?'靠岸':mode==='car'?'下车':'上车')
   txt('KeyX',bike?'抬轮':'潜行')
-  txt('KeyJ',this.g.canWave?'挥手':'脉冲')
+  txt('KeyJ',this.g.canWave?'挥手':this.g.heat?'残影':'脉冲')
   txt('Space',fly?(fly.opened?'拉平':'开伞'):sport?'投篮':mode==='heli'?'爬升':mode==='foot'?'跳跃':bike?'后刹':'手刹')
   txt('KeyW',fly?(fly.opened?'前进':'俯冲'):mode==='foot'||mode==='heli'?'前进':'油门');txt('KeyS',fly?(fly.opened?'减速':'抬头'):mode==='foot'||mode==='heli'?'后退':'制动')
   txt('KeyE',ride?(this.g.ride?.canExit?'下车':this.g.ride?.requested?'取消':'按铃'):bus?'开门':sport?'点投':mode==='heli'?'下降':'互动')

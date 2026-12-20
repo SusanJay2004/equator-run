@@ -6,6 +6,9 @@ import {BayShow,bayLength} from './bay'
 import {RailTrip,Direction,direction,nearStation,platformPose,platformHeight,goesFrom,coachDoor,railNames} from './rail'
 import {bikeModel,CarPose,cars,Driver,Input,landingPose,modelsForSale,neutral,paint} from './vehicles'
 import {Traffic,resolveVehicle} from './traffic'
+import {lockTime} from './nightwatch'
+import {Chase,loaners,loanRadius,serviceBox,nightFiles} from './chase'
+import {footRoute} from './searchPaths'
 import {Opponent} from './pilot'
 import {approachPath,coachModel,onLine,stops,stopNear} from './line'
 import {guild,atRing,dojoName} from './guild'
@@ -47,7 +50,7 @@ import {summary as raidSummary,type Take} from './undertow'
 export type JobId='race'|'taxi'|'courier'|'drift'|'heat'|'yard'|'hoops'|'sea'|'rescue'|'concert'|'bus'|'flight'|'spar'|'bike'|'bay'|'relay'|'cab'|'roofs'|'tide'|'wild'
 export type Sound='click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab'|'horn'|'enter'|'exit'|'boost'|'pass'|'thunder'|'snap'|'stamp'|'pulse'|'bell'|'busDoor'|'busNext'|'railOpen'|'railApproach'|'railClose'|'myna'|PlaySound|TapSound|SparSound
 type Trial=Omit<RecordLine,'ghost'|'elapsed'|'track'>&{target?:Lap;delta?:number}
-export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[];lap?:Trial;yard?:Infiltration;hoops?:CourtSession;sea?:Regatta;rescue?:Airlift;concert?:Concert;bus?:BusShift;flight?:Wings;spar?:Sparring;bike?:StuntRun;bay?:BayShow;relay?:Relay;cab?:CabTrip;roofs?:Rooftops;tide?:TideRaid;wild?:Fieldwork}
+export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[];lap?:Trial;yard?:Infiltration;hoops?:CourtSession;sea?:Regatta;rescue?:Airlift;concert?:Concert;bus?:BusShift;flight?:Wings;spar?:Sparring;bike?:StuntRun;bay?:BayShow;relay?:Relay;cab?:CabTrip;roofs?:Rooftops;tide?:TideRaid;wild?:Fieldwork;chase?:Chase}
 export type Panel='choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'|'outfit'
 export type Event={sound?:Sound;raid?:RaidCue;sample?:number;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
 export type PointOfInterest=P&{name:string;kind:string;id:number}
@@ -70,7 +73,7 @@ export class Game{
  get railTime(){return this.t+this.railShift}
  get rail(){return this.p.rail}
  courses:Race[]
- parked:(CarPose & {durability?:number;boost?:number})[]=[]
+ parked:(CarPose & {durability?:number;boost?:number;loan?:boolean})[]=[]
  job:Job|null=null
  waypoint:P|null=null
  t=0;hour=18.42;wet=.54;rain=0;flash=0;damage=0;boost=0;braking=0
@@ -99,7 +102,9 @@ export class Game{
  autoSave=false
  private rng=new RNG(3761)
  private cooldown=0;private routeTime=0;private lastTrap=0;private flashTime=0;private impactCd=0;private passed=new Set<number>()
- private policeSeen=false;private weatherHold=97;private weatherTarget=0;private saveIn=12;private lastZone=''
+ get patrol(){return this.traffic.watch}
+ get chase(){return this.job?.chase}
+ private weatherHold=97;private weatherTarget=0;private saveIn=12;private lastZone=''
  private hintTime=0
  private trafficClock=0
  constructor(public w:World,public profile=cleanProfile(),public prefs=defaultOptions()){
@@ -222,6 +227,10 @@ export class Game{
  get state():Lighting{return {hour:this.hour,rain:this.rain,wet:this.wet,flash:this.flash,time:this.t,damage:this.damage,alert:this.heat?1:0,braking:this.braking,boost:this.boost,filter:0}}
  get current():Objective|null{
   const j=this.job
+  if(j?.chase){
+   const c=j.chase,a=c.target
+   return a?{x:a.x,z:a.z,text:c.cue,name:j.title,kind:'heat',radius:c.onFoot?(c.collected?loanRadius:3):14}:null
+  }
   if(j?.hoops||j?.concert||j?.spar||j?.bay||j?.relay||j?.roofs||j?.tide||j?.wild||this.ride||this.rail)return null
   if(j?.cab)return j.cab.locked?null:{...j.cab.target,text:j.cab.instruction,name:j.title,kind:'cab',radius:cabRadius}
   if(j?.bike)return {...j.bike.target,text:j.bike.line,name:j.title,kind:'bike',radius:j.bike.target.r}
@@ -330,6 +339,7 @@ export class Game{
  }
  reset(stuck=false){
   const p=this.p
+  if(!stuck&&this.chase?.track){this.startJob('heat',this.chase.track);return}
   if(this.wild){this.wild.reframe();return}
   if(this.tide){this.tide.reset(p);return}
   if(this.cab){
@@ -544,6 +554,7 @@ export class Game{
  }
  get interact(){
   const p=this.p
+  if(this.chase)return this.chase.interact(p)
   if(this.tide)return this.tide.near(p)?this.tide.goal?.action||'':''
   if(this.wild)return ''
   const wildlife=this.birdwatch
@@ -667,6 +678,14 @@ export class Game{
  }
  use(){
   if(this.wild)return
+  if(this.chase?.onFoot){this.useKey();return}
+  if(this.chase?.track===3&&!this.chase.away){
+   if(this.chase.signal>0)return
+   this.chase.signal=3.75;this.honk()
+   this.patrol.observe(this.p)
+   this.notice('替身信号已发出','保持 40 km/h 以上，让他们跟上你')
+   return
+  }
   const wildlife=this.birdwatch
   if(wildlife){this.startJob('wild',wildlife.id);return}
   if(this.tide){this.tide.use(this.p);return}
@@ -812,10 +831,37 @@ export class Game{
   return true
  }
  private leaveCar(){
-  this.parked.unshift({...this.p.car(),durability:this.p.durability,boost:this.p.boost})
+  this.parked.unshift({...this.p.car(),durability:this.p.durability,boost:this.p.boost,loan:this.chase?.borrowed})
+  if(this.chase)this.chase.borrowed=false
   if(this.parked.length>64)this.parked.pop()
  }
+ private useKey(){
+  const c=this.chase
+  if(!c?.onFoot)return
+  const held=c.collected
+  if(held&&c.nearCar(this.p)>=0){this.toggleVehicle();return}
+  if(!c.takeKey(this.p)){this.notice('先到电箱旁','在蓝色电箱旁互动');return}
+  if(!held){
+   this.emit({line:[2,'前面是兰影，右边小路停着纸鸢。再按一次互动键就能换导航。']})
+   this.sound('grab');this.job!.index=1
+  }else this.sound('click')
+  this.notice(held?'导航已切换':'拿到备用钥匙',c.cue)
+  this.navigate()
+ }
+ private releaseLoan(){
+  const c=this.chase
+  if(!c||!c.track)return
+  if(c.track<=2)this.parked=this.parked.filter(p=>!p.loan)
+  if(c.track<=2)this.applyCar()
+ }
  pulse(){
+  if(this.heat){
+   if(this.patrol.transmit(this.p)){
+    if(this.chase)this.chase.used++
+    this.sound('pulse');this.notice('已放出残影','趁探照灯熄灭，绕进岔路')
+   }else this.notice('残影正在充能',Math.ceil(this.patrol.cooldown)+' 秒')
+   return
+  }
   const y=this.stealth
   if(!y)return
   const n=y.pulse(this.p)
@@ -825,6 +871,19 @@ export class Game{
  }
  toggleVehicle(){
   const p=this.p
+  const c=this.chase
+  if(c?.onFoot){
+   const i=c.nearCar(p)
+   if(!c.collected){this.notice('钥匙还在电箱旁','靠近蓝箱取钥匙');return}
+   if(i<0){this.notice('走近跑车或摩托','按互动键可换导航');return}
+   const a=loaners[i]
+   this.parked=this.parked.filter(q=>dist2(a,q)>.001)
+   this.take(a);this.p.power=1;c.car=i;c.borrowed=true;this.job!.index=2
+   this.raiseHeat(3);this.navigate()
+   this.emit({line:[2,i?'骑稳了，别在直路上跟他们耗。':'跑车的引擎一响，他们就知道你出来了。快走！']})
+   return
+  }
+  if(c?.track&&!c.away){this.notice('先完成这段任务',c.cue);return}
   if(this.tide){this.tide.key(p,'KeyF');return}
   if(this.boardShip())return
   if(this.job?.bike){this.notice('表演期间请留在车上');return}
@@ -854,7 +913,7 @@ export class Game{
    this.emit({line:[1,y.silent?'干得漂亮！沿路向北，穿过路口的干扰门就能切断追踪。':'巡逻队盯上你了！我把两座干扰门标在地图上，穿过去再来见我。']})
    return
   }
-  if(this.job){this.notice('挑战期间请留在车里');return}
+  if(this.job&&this.job.kind!=='heat'){this.notice('挑战期间请留在车里');return}
   if(p.mode==='boat'){this.use();return}
   if(p.mode==='heli'){
    if(p.y>30||water(p.x,p.z)||this.w.inside(p,3)){this.notice('先靠近地面','在空地上降到 30 m 以下');return}
@@ -871,6 +930,13 @@ export class Game{
    const stall=this.waypoint&&stalls[stallNear(this.waypoint,.3)]
    const toward=stall&&dist2(p,stall)<45**2?heading(p,stall):null
    let q=landingPose(this.w,p,toward!==null&&sin(toward-p.yaw)<0?p.yaw+Math.PI:p.yaw)
+   if(this.heat&&q){
+    const clear=(dest:Pose)=>!this.patrol.units.some(c=>dist2(c,dest)<6.8||c.agent&&dist2(c.agent,dest)<2.24)
+    if(!clear(q)){
+     const other=landingPose(this.w,p,p.yaw+Math.PI)
+     if(other&&clear(other))q={...other,yaw:p.yaw}
+    }
+   }
    if(!q){
     for(const s of [-1,1]){
      const a=offset(p,p.yaw,0,s*2.14)
@@ -893,7 +959,8 @@ export class Game{
   if(this.dock()||nearest(helipads,p,24)){this.use();return}
   this.notice('靠近停放的车按 F','也可以按 R 呼叫自己的座驾')
  }
- private take(car:CarPose & {durability?:number;boost?:number}){
+ private take(car:CarPose & {durability?:number;boost?:number;loan?:boolean}){
+  if(this.chase)this.chase.borrowed=!!car.loan
   this.p.model=car.model;this.p.color=car.color;this.p.power=this.profile.tune[car.model]
   this.warp({...car});this.p.durability=car.durability??100;this.p.boost=car.boost??100
   this.p.finish=car.finish||0;this.p.dents=car.dents?[...car.dents]:factory()
@@ -909,7 +976,13 @@ export class Game{
   this.turn=this.remaining=this.turnDistance=0
   if(!o){this.gps=[];return}
   let path:P[]
-  if(this.flight||this.job?.bike)path=[p.pose(),o]
+  if(this.chase?.onFoot){
+   const cars=this.parked.filter(a=>dist2(a,o)>4)
+   const steps=footRoute(this.w,p.pose(),o,cars,282)
+   path=[p.pose(),...steps]
+   if(!steps.length||dist2(steps[steps.length-1],o)>.1)path.push(o)
+  }
+  else if(this.flight||this.job?.bike)path=[p.pose(),o]
   else if(this.job?.bus)path=approachPath(p,this.job.bus.target)||this.w.road.route(p.pose(),o)
   else if(this.stealth)path=this.stealth.route(p,o)
   else if(p.deck||p.mode==='boat'||p.mode==='heli'||dist(p,o)<26||p.mode==='foot'&&dist(p,o)<70)path=[p.pose(),o]
@@ -927,32 +1000,26 @@ export class Game{
  raiseHeat(n:number){
   if(this.job&&this.job.kind!=='heat'&&!(this.job.yard&&!this.stealth&&!this.heat&&this.job.yard.tuned===0))return
   const prev=this.heat
-  this.heat=clamp(max(n,this.heat),1,5);this.escapeTime=0;this.sight=3;this.policeSeen=false
+  this.heat=clamp(max(n,this.heat),1,5);this.escapeTime=0;this.sight=3
+  this.patrol.observe(this.p)
   if(this.heat!==prev){this.sound('alert');this.notice('巡逻队正在接近','拉开距离，避开视线')}
  }
  private clearHeat(){
   this.heat=this.escapeTime=this.sight=this.arrest=0
-  this.traffic.police.length=0
+  this.patrol.clear()
  }
  private updateHeat(dt:number){
   if(!this.heat)return
   const p=this.p
-  let near=false,seen=false
-  for(const c of this.traffic.police){
-   const d=dist(p,c)
-   if(d<6.9&&abs(c.y-p.y)<3&&p.kmh<8)near=true
-   if(d<69+this.heat*7&&abs(c.y-p.y)<14&&p.mode!=='boat'){
-    let blocked=false
-    for(let i=1;i<=5;i++)if(this.w.inside(mix(p,c,i/6),.3)){blocked=true;break}
-    if(!blocked)seen=true
-   }
-  }
-  this.policeSeen=seen
+  const {near,spotted:seen}=this.patrol
+  const c=this.chase
+  if(c)c.highest=max(c.highest,this.heat)
   this.sight=seen?1.7:max(0,this.sight-dt)
   const hidden=this.sight===0||p.kmh>187
   this.escapeTime=clamp(this.escapeTime+dt*(hidden?1:-.75),0,20)
+  if(c&&!c.away)this.escapeTime=0
   this.arrest=clamp(this.arrest+dt*(near?1:-1.65),0,5)
-  if(this.arrest>=4.5){this.recover('被巡逻队截停');return}
+  if(this.arrest>=lockTime){this.recover('被巡逻队截停');return}
   if(this.escapeTime>this.escapeGoal){
    this.clearHeat();this.profile.escapes++;this.sound('win');this.notice('成功脱身')
    if(this.job?.kind==='heat')this.finishJob(true)
@@ -1026,6 +1093,7 @@ export class Game{
   this.navigate();this.save()
  }
  setStory(enable:boolean,retry=false){
+  this.releaseLoan()
   if(this.rail)this.street()
   if(this.ride)this.alight()
   if(this.flight||this.relay||this.roofs)this.warp(spawn(this.w))
@@ -1058,12 +1126,14 @@ export class Game{
   this.advance()
  }
  startJob(kind:JobId,index=0,group=false,opponent?:Lap){
+  if(kind==='heat'&&(!nightFiles[index]||this.online||group))return
   if(kind==='wild'&&(!sites[index]||group||this.online))return
   if(kind==='tide'&&(this.online||group))return
   if(kind==='roofs'&&(!rooftopRoutes[index]||this.online||group))return
   const stairsId=kind==='roofs'&&index===0&&!this.inRun&&this.p.mode==='foot'?nearStairs(this.p):-1
   if(kind==='cab'&&(!fares[index]||this.online))return
   if(opponent&&(kind!=='race'||opponent.track!==index||group))return
+  this.releaseLoan()
   this.rematch=opponent
   if(this.rail)this.street()
   if(this.ride)this.alight()
@@ -1071,6 +1141,7 @@ export class Game{
   this.stageTimer=0;this.profile.story=false;this.applyCar()
   if(this.p.mode!=='car')this.warp(spawn(this.w))
   let title=activities.find(a=>a.id===kind)?.name||'',points:P[]=[],limit=0
+  const chase=kind==='heat'?new Chase(this.w,index,this.p):undefined
   const targets=taxiStops.slice().sort((a,b)=>dist(a,this.p)-dist(b,this.p))
   if(kind==='race'){
    const c=this.courses[index]||this.courses[0]
@@ -1083,6 +1154,24 @@ export class Game{
    }
    const pos=offset(c.start,c.yaw,2.3,group?-3.83:-2.55)
    this.warp({...pos,yaw:c.yaw,y:this.w.ground(pos)})
+  }else if(chase){
+   const f=chase.file
+   limit=f.limit;title=f.title
+   if(index===1){
+    this.parked=this.parked.filter(a=>!loaners.some(b=>dist2(a,b)<10**2))
+    this.parked.unshift(...loaners.map(q=>({...q,loan:true})))
+    this.warp(chase.start,'foot')
+    points=[serviceBox,loaners[0]]
+   }else if(index){
+    this.parked=this.parked.filter(v=>dist2(v,chase.start)>12**2)
+    this.warp(chase.start)
+    if(index===2){
+     chase.borrowed=true
+     points=chase.gates;this.p.model=3;this.p.color=0;this.p.power=2;this.p.finish=0
+     if(!this.prefs.weather){this.rain=.758;this.weatherTarget=.781;this.weatherHold=102;this.wet=.937}
+    }
+   }
+   if(index){this.hour=f.hour;this.emit({line:f.voice})}
   }else if(kind==='wild'){
    title='岛上邻居';this.warp(sites[index].visitor,'foot')
   }else if(kind==='tide'){
@@ -1182,12 +1271,16 @@ export class Game{
    this.warp(h.pose,'foot')
    this.parked=this.parked.filter(a=>courtNear(a)!==index)
   }
-  if(kind==='heat')this.raiseHeat(3)
+  if(chase){
+   this.job.chase=chase;this.raiseHeat(chase.file.heat)
+   if(index===2||index===3)this.patrol.tail(this.p,this.traffic.vehicles,this.parked,index===3?2:1)
+  }
   if(kind!=='wild'&&kind!=='tide'&&kind!=='spar'&&kind!=='bay'&&kind!=='relay'&&kind!=='roofs')this.emit({banner:title,detail:opponent?'追光战书 · '+opponent.name+'  '+fmtTime(limit):kind==='race'?this.courses[index].title:kind==='flight'?glideRoutes[index].title:activities.find(a=>a.id===kind)?.title,sound:'enter'})
   this.navigate();this.save()
  }
  stopJob(){
   if(!this.job)return
+  this.releaseLoan()
   if(this.tide)this.warp(landing,'foot')
   if(this.flight){this.warp(lifts[0].top,'foot');this.p.deck='roof'}
   if(this.job.kind==='taxi'||this.job.bus||this.job.bike||this.job.lap?.target||this.cab)this.applyCar()
@@ -1335,13 +1428,14 @@ export class Game{
    if(best)a.yardBest=j.elapsed
    pay=2200+(j.yard.silent?1200:0)+round(max(0,j.limit-j.elapsed)*3)
    copy='母带已交接 · '+fmtTime(j.elapsed)+(best?' · 最快纪录':'')+(j.yard.silent?' · 零警报 +S$ 1,200':' · 警报 '+j.yard.alarms+' 次')
-  }else if(j.kind==='heat'&&ok){
-   pay=1600;copy='已甩开三级追捕 · 用时 '+fmtTime(j.elapsed)
+  }else if(j.chase&&ok){
+   const r=j.chase.receipt(j.elapsed,a.chaseBest,this.heat)
+   pay=r.pay;copy=r.copy
   }else if(j.kind==='drift'){
    pay=round(min(2400,j.score*.32));copy='漂移 '+round(j.score)+' 分　·　目标 1,500'
    a.drift=max(a.drift,round(j.score))
   }
-  a.money+=pay
+  a.money+=pay;this.releaseLoan()
   this.result={name:j.title,copy:copy||'时间到了，试试更快的路线。',pay,win:ok,job:j.kind,track:j.track,receipt,take}
   this.job=null;this.ghost=null;this.save();this.clearHeat();this.navigate()
   this.checkAwards()
@@ -1488,7 +1582,7 @@ export class Game{
    if(j.index===finalLeg){
     if(this.heat&&dist2(p,relays[yard.tuned])<23**2){
      yard.wave=at(p.x,p.z);yard.waveAge=0;yard.tuned++
-     this.sound('pulse');this.traffic.police.length=0;this.traffic.spawnDelay=4
+     this.sound('pulse');this.patrol.standDown(4)
      if(yard.silent||yard.tuned>=2){
       this.clearHeat();this.profile.escapes++
       this.notice('信号已切断','交货位置已更新')
@@ -1517,7 +1611,30 @@ export class Game{
    }
    return
   }
-  if(j.kind==='heat')return
+  if(j.chase){
+   const c=j.chase
+   if(j.limit&&j.elapsed>=j.limit){this.finishJob(false,'联络已中断。注意地图上的蓝色视野，残影能短暂引开搜索机。');return}
+   const gate=c.cross(p)
+   if(gate){
+    j.index=c.pass
+    if(gate==='clean'){
+     this.sound('pulse');this.patrol.cooldown=0;p.boost=100
+     this.heat=max(1,this.heat-1)
+     this.notice('蓝区通过　× '+c.clean,'警戒 −1　·　氮气和残影已充满')
+    }else{
+     this.raiseHeat(min(5,this.heat+1))
+     this.notice(gate==='slow'?'车速不足 85 km/h':'通过红区','追踪信号增强')
+    }
+    if(c.away)this.emit({line:[1,'西段已经关掉。一直开，甩掉跟着你的车！']})
+    this.navigate()
+   }
+   if(c.distract(p,this.patrol.spotted,dt)){
+    this.sound('grab');this.notice('伙伴已经过桥','残影已充满　·　设法脱身')
+    this.patrol.cooldown=0
+    this.emit({line:[3,'好，最后一辆车也过去了。剩下的路，你自己选吧。']})
+   }
+   return
+  }
   if(j.kind==='drift'){
    if(j.elapsed>=j.limit)this.finishJob(j.score>=1500)
    return
@@ -1682,7 +1799,7 @@ export class Game{
   if(this.trafficClock>=1/35){
    this.traffic.update(this.trafficClock,this.t,p,this.heat,v=>{
     if(v>11&&this.impactCd<=0){this.raiseHeat(min(5,this.heat+1));this.impactCd=3}
-   },this.parked,!!this.cab?.locked||!!this.wild,this.fleet)
+   },this.parked,!!this.cab?.locked||!!this.wild,this.fleet,this.rain,this.hour<6.65||this.hour>19.28)
    this.trafficClock=0
   }
   if(p.impact>3){

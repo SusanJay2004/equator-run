@@ -33,6 +33,8 @@ import {ServiceStations} from './workshop'
 import {CabView} from './cabView'
 import {LightLetters,bayClock} from './lightletters'
 import {TideView} from './tideView'
+import {SearchView} from './searchView'
+import {ChaseMarkers} from './chaseMarkers'
 
 export class City{
  display:Display
@@ -60,6 +62,8 @@ export class City{
  private relay?:RelayView
  private roofs?:RooftopView
  tide?:TideView
+ private search?:SearchView
+ private beacons?:ChaseMarkers
  private letters?:LightLetters
  effects:Effects
  private vegetation:Greenery
@@ -171,6 +175,12 @@ export class City{
    this.tide.update(g,g.tide,dt,photo)
   }else this.tide?.hide()
   const rivals=g?.job?.rivals
+  if(g?.heat)this.search??=new SearchView(this.display)
+  this.search?.update(g)
+  if(g?.chase?.track===1||g?.chase?.track===2){
+   this.beacons??=new ChaseMarkers(this.display)
+   this.beacons.update(g,photo)
+  }else if(this.beacons)this.beacons.root.visible=false
   this.actors.kit=g?.profile.kit||0
   this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.wild||!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
   this.cabs.cabin(g,this.actors.body,photo)

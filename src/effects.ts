@@ -295,15 +295,28 @@ export class Effects{
   if(g.damage>this.prevDamage+.12)for(let i=0;i<20;i++)this.puff(offset(p,p.yaw,1.87,this.rng.range(-1,1)),p.y+.6,.13,0xffa037,.97,true)
   this.prevDamage=g.damage
   if(p.durability<35&&car&&dt&&this.rng.chance(.67*factor))this.puff(offset(p,p.yaw,1.37),p.y+1,.68,0x4a4951,.72,false)
+  const sentry=g.patrol.air
+  if(sentry&&g.heat){
+   const light=sentry.lamp
+   this.flames.put(light.x,light.y-.517,light.z,6.871,0xe7ffff,sentry.power*.962)
+   for(const side of [-1,1])if(sin(t*17)*side>0){
+    const q=offset(sentry,sentry.yaw,-.43,side*3.412)
+    this.flames.put(q.x,sentry.y+.59,q.z,5.61,side<0?0xff3213:0x4c8eff,.97,2)
+   }
+   if(sin(t*5.8)>.51){
+    const q=offset(sentry,sentry.yaw,-3.28)
+    this.flames.put(q.x,sentry.y+1.38,q.z,3.1,0xff3752,1,2)
+   }
+  }
   if(!g.job?.bike)for(const a of [...g.traffic.vehicles,...g.traffic.police]){
    if(('visible' in a&&!a.visible)||dist2(a,cam)>180**2)continue
    for(const s of [-1,1]){
     const f=offset(a,a.yaw,2.42,s*.72),b=offset(a,a.yaw,-2.48,s*.71)
-    this.flames.put(f.x,a.y+.72,f.z,3.15,0xffecd2,darkness*.76,2)
+    this.flames.put(f.x,a.y+.624,f.z,a.model===6?2.34:3.15,0xffecd2,darkness*(a.model===6?.416:.76),2)
     this.flames.put(b.x,a.y+.77,b.z,2.03,0xff2107,darkness*.67,2)
-    if(a.model===6&&sin(g.t*17)*s>0){
+    if(a.model===6&&sin(g.t*17)*s<0){
      const q=offset(a,a.yaw,0,s*.47)
-     this.flames.put(q.x,a.y+1.94,q.z,8.2,s<0?0xff2147:0x287aff,.99,2)
+     this.flames.put(q.x,a.y+1.743,q.z,5.86,s<0?0x287aff:0xff2147,.79,2)
     }
    }
   }
@@ -322,7 +335,7 @@ export class Effects{
   const p=g.p,o=g.current,cam=this.d.camera.position
   const mat=new T.Matrix4(),t=g.t
   this.guide.count=this.markers.count=0
-  this.gate.visible=!!o&&!photo&&!g.job?.rescue&&!g.flight&&!g.job?.bike&&!g.cab
+  this.gate.visible=!!o&&!photo&&!g.job?.rescue&&!g.flight&&!g.job?.bike&&!g.cab&&!g.chase
   if(!photo&&o&&!g.job?.rescue&&!g.flight&&!g.job?.bike){
    const gate=this.gate
    gate.position.set(o.x,o.alt|| (p.mode==='boat'?-1.59:this.w.ground(o)+.06),o.z)
@@ -333,17 +346,18 @@ export class Effects{
    this.arrow.position.y=5.73+sin(t*3.2)*.42
    const scale=clamp(dist(p,o)/90,1,3)
    this.arrow.scale.set(scale*gate.scale.y/gate.scale.x,scale,scale)
-   if(!g.cab)for(const s of [-1,1]){
+   if(!g.cab&&!g.chase)for(const s of [-1,1]){
     const q=offset(o,-gate.rotation.y,0,7.58*s*gate.scale.x)
     this.flames.put(q.x,gate.position.y+3.6*gate.scale.y,q.z,7*gate.scale.y,0xffbb43,.7)
    }
    if(g.prefs.assist&&!airborne&&g.gps.length>1){
     const d=g.remaining
     for(let i=0;i<35;i++){
-     const s=g.stealth?1.75+i*2.5+mod(t*1.88,2.5):7+i*7.5+mod(t*4.5,7.5)
+     const s=g.stealth||g.chase?.onFoot?1.75+i*2.5+mod(t*1.88,2.5):7+i*7.5+mod(t*4.5,7.5)
      if(s>d-2)break
      const q=along(g.gps,s),q2=along(g.gps,s+(g.stealth?1:3)),a=heading(q,q2)
-     const loc=p.mode==='car'&&!p.bus&&s>11&&d-s>16?offset(q,a,0,-2.4):q
+     const relay=g.chase?.gates[g.chase.pass]
+     const loc=relay?offset(q,a,0,relay.side*3.9*clamp((s-3)/26)):p.mode==='car'&&!p.bus&&s>11&&d-s>16?offset(q,a,0,-2.4):q
      const h=p.mode==='boat'?-1.46:this.w.ground(loc)+.112
      mat.makeRotationY(-a).setPosition(loc.x,h,loc.z)
      this.guide.setMatrixAt(this.guide.count++,mat)

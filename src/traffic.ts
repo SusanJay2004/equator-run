@@ -1,5 +1,7 @@
-import {abs,at,clamp,cos,decay,dist,dist2,heading,hypot,max,min,mix,P,Pose,RNG,sin,turn,wrap} from './math'
-import {Block,Edge,Node,other,roadPose,World} from './world'
+import {abs,clamp,cos,dist,dist2,hypot,max,min,P,Pose,RNG,sin,wrap} from './math'
+import {Block,Edge,Node,other,World} from './world'
+import {Nightwatch} from './nightwatch'
+export type {Cop} from './intercept'
 import {bikeModel,CarPose,Driver,modelRadius} from './vehicles'
 import {bodyOffsets,coachModel} from './line'
 import {Junctions,Path,updatePose,direction,driveKey,pathFor,place,turnAngle} from './junction'
@@ -13,7 +15,6 @@ export interface TrafficCar extends CarPose{
 export interface Pedestrian extends Pose{
  step:number;speed:number;skin:number;seed:number;block:Block;s:number;dir:number;panic:number
 }
-export interface Cop extends CarPose{speed:number;vx:number;vz:number;stuck:number;life:number;route:P[];timer:number}
 function sidewalk(b:Block,d:number,p={x:0,z:0,yaw:0}){
  const w=b.w+1.1,h=b.d+1.1
  let s=(d%(2*(w+h))+2*(w+h))%(2*(w+h))
@@ -27,12 +28,12 @@ export class Traffic{
  private flow=new Junctions()
  whistle=-10
  rng=new RNG(58409)
- private response=new RNG(38851)
+ watch:Nightwatch
  vehicles:TrafficCar[]=[]
  people:Pedestrian[]=[]
- police:Cop[]=[]
- spawnDelay=0
+ get police(){return this.watch.units}
  constructor(public world:World){
+  this.watch=new Nightwatch(world)
   for(let i=0;i<284;i++)this.add(i)
   for(const b of world.blocks){
    if(b.zone==='airport'||b.zone==='port')continue
@@ -70,8 +71,8 @@ export class Traffic{
     lane,key:driveKey(from,e,lane),exit:driveKey(n,next,lane),path:pathFor(e,n,next,lane),wait:0,granted:false,crossed:false,dodge:0,skew:0,yieldUntil:-1,
     speed:r.range(8,16),maxSpeed:r.range(12,21),stopped:0,flash:0,indicator:0,visible:true,wheel:0,braking:false,bend:0})
  }
- update(dt:number,t:number,p:Driver,heat:number,impact:(v:number)=>void,parked:CarPose[]=[],parkBrake=false,fleet?:import('./bus').BusFleet){
-  this.flow.prepare(this.vehicles,t,p,this.whistle>t,heat,parked,fleet?.buses)
+ update(dt:number,t:number,p:Driver,heat:number,impact:(v:number)=>void,parked:CarPose[]=[],parkBrake=false,fleet?:import('./bus').BusFleet,rain=0,night=false){
+  this.flow.prepare(this.vehicles,t,p,this.whistle>t,heat,parked,fleet?.buses,this.police)
   for(const a of this.vehicles)if(a.visible)a.crossed=this.flow.move(a,dt,p)
   for(const a of this.vehicles){
    if(!a.visible)continue
@@ -110,56 +111,12 @@ export class Traffic{
    if(away){b.x+=cos(b.yaw)*away;b.z+=sin(b.yaw)*away}
    if(b.dir===-1)b.yaw+=Math.PI
   }
-  this.pursuit(dt,p,heat)
+  this.watch.update(dt,p,heat,this.vehicles,parked,rain,night)
+  if(heat&&p.mode==='car')for(const c of this.police){
+   if(dist2(c,p)<4.81**2&&abs(p.y-c.y)<2&&resolveVehicle(p,c,c.speed*.55)>0)c.speed*=.91
+  }
  }
  nearest(p:P,r:number){return this.vehicles.filter(a=>a.visible&&dist2(a,p)<r*r).sort((a,b)=>dist2(p,a)-dist2(p,b))[0]}
- private pursuit(dt:number,p:Driver,heat:number){
-  if(!heat){this.police.length=0;this.spawnDelay=0;return}
-  this.spawnDelay-=dt
-  if(this.police.length<min(5,1+heat)&&this.spawnDelay<=0){
-   const candidates:Pose[]=[]
-   for(const e of this.world.road.edges){
-    if(e.length<47||dist2(e.a,p)>347**2)continue
-    const car=roadPose(e,clamp(24/e.length,.122,.415),true)
-    const d=dist(p,car)
-    if(d<128||d>258)continue
-    const front=((car.x-p.x)*sin(p.yaw)-(car.z-p.z)*cos(p.yaw))/d
-    // Bring a unit in from a side road. Avoid popping it into the
-    // windscreen, or letting a freshly placed car instantly spot the player.
-    if(front>.584&&!this.world.inside(mix(p,car,.48),1))continue
-    if(!this.world.canStand(car,1.23)||this.police.some(v=>dist2(v,car)<28**2)||
-     this.vehicles.some(v=>v.visible&&dist2(v,car)<8**2))continue
-    candidates.push(car)
-   }
-   const car=this.response.pick(candidates)
-   if(car){
-    this.police.push({...car,model:6,color:3,speed:13,vx:0,vz:0,stuck:0,life:0,route:[],timer:0})
-   }
-   this.spawnDelay=car?2.6:.62
-  }
-  for(const c of this.police){
-   c.life+=dt;c.timer-=dt
-   const d=dist(p,c)
-   if(c.timer<=0){c.route=this.world.road.route(c,p);c.timer=.42}
-   let target:P=at(p.x+p.vx*.38,p.z+p.vz*.38)
-   if(d>32||this.world.inside(mix(p,c,.5))){
-    while(c.route.length>1&&dist2(c.route[0],c)<100)c.route.shift()
-    if(c.route.length)target=c.route[0]
-   }
-   const yaw=heading(c,target),bend=abs(wrap(yaw-c.yaw))
-   c.yaw=turn(c.yaw,yaw,bend>1.2?3:4.7,dt)
-   c.speed=decay(c.speed,min(31+heat*5,max(6,abs(p.speed)+d*.45))*(1-.76*clamp(bend)),2.7,dt)
-   c.vx=sin(c.yaw)*c.speed;c.vz=-cos(c.yaw)*c.speed
-   const q=at(c.x+c.vx*dt,c.z+c.vz*dt)
-   if(this.world.canStand(q,1)){
-    c.x=q.x;c.z=q.z;c.y=this.world.ground(q);c.stuck=max(0,c.stuck-dt)
-   }else c.stuck+=dt
-   if(d<4.8&&p.mode==='car'&&abs(p.y-c.y)<2){
-    resolveVehicle(p,c,c.speed*.55);c.speed*=.91
-   }
-  }
-  this.police=this.police.filter(c=>dist2(c,p)<370**2&&c.stuck<3)
- }
 }
 export function resolveVehicle(p:Driver,a:CarPose,speed:number){
  const radius=p.radius+modelRadius(a.model)

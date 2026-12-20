@@ -7,7 +7,7 @@ export interface Walker extends Pose {
  activity?:Activity
  crew?:boolean;dance?:number;swim?:number
 }
-export type Activity='sip'|'text'|'call'|'camera'|'chat'|'eat'|'cook'|'wave'|'serve'
+export type Activity='sip'|'text'|'call'|'camera'|'chat'|'eat'|'cook'|'wave'|'serve'|'play'|'think'
 const pi=Math.PI
 export const walkSlots=16
 export function highStreet(n:P){

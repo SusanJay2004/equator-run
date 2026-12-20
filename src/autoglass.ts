@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {abs,max,min,sin} from './math'
 import {skyCommon} from './shaders'
+import {watchLights} from './watchLights'
 import {color} from './geometry'
 import {decodeFinish,pinstripe} from './finish'
 import type {Display,Lighting} from './render'
@@ -39,7 +40,7 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*w;
 }`
 
-const fragment=skyCommon+`
+const fragment=skyCommon+watchLights+`
 uniform sampler2D uShadowTex,uStreet,uSigns;
 uniform samplerCube uLocalSky;
 uniform vec3 uPaint,uStripe,uPanel,uCar;
@@ -70,8 +71,7 @@ vec3 reflectCity(vec3 dir,float satin){
  vec3 result=mix(base,picture*(1.23+.54*(1.-uDay)),uExposure);
  result+=uShowroom*.65*vec3(.66,.89,.99)*band(abs(dir.x+.25*dir.z)-.58,.042)*smoothstep(.21,.32,dir.y);
  result+=vec3(.54,.68,.85)*band(dir.y-.035,.013)*(1.-satin)*.071;
- result+=vec3(.97,.035,.016)*uAlert*.19*(.5+.5*sin(uTime*15.+dir.x*2.));
- result+=vec3(.015,.21,1.)*uAlert*.25*(.5-.5*sin(uTime*15.+dir.z*2.));
+ if(uAlert>.01)result+=responseLight(wPt,dir,uTime,uDay)*.53;
  return result;
 }
 vec3 graphics(vec3 p){
@@ -232,6 +232,7 @@ void main(){
   inside*=smoothstep(.65,.89,cameraPosition.y-uCar.y)*(1.-smoothstep(1.44,1.78,cameraPosition.y-uCar.y));
   alpha=mix(clamp(alpha+.063,0.,1.),.094+rim*.234,inside);
  }
+ if(uAlert>.01)outputColor+=(.26+.38*outputColor+.31*rim)*responseLight(wPt,n,uTime,uDay);
  gl_FragColor=vec4(clamp(outputColor+drop*vec3(.148,.18,.214),0.,16.),alpha);
 }`
 
