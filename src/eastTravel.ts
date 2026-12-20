@@ -3,7 +3,7 @@ import {eastX,inEast,koonSeng} from './katong'
 import {fairEntry,marketRows,onShift} from './nightOut'
 import {clubGate} from './marinePark'
 import {plates} from './nightMenu'
-import {shuttleDoors,courtsEast,garageEast,studioDesk,lineAt,pasar,peonyInlay,publicLobby,rivoli,screenings,stageEast} from './townPlan'
+import {lodges,shellDoors,shuttleDoors,courtsEast,garageEast,studioDesk,lineAt,pasar,peonyInlay,publicLobby,rivoli,screenings,stageEast} from './townPlan'
 
 function visit(name:string,area:string,tip:string,at:Pose,hour:number,slug:string){
  return {...at,name,area,tip,hour,slug}
@@ -16,7 +16,8 @@ export const eastVisits=[
  visit('东岸车房','EAST SIDECARS','按 E 借一辆边车 · 自驾或边走边拍。',{...lineAt(garageEast,0,-30.074),yaw:garageEast.yaw+Math.PI,y:.14},16.8,'sidecar'),
  visit('珍珠戏台','PEARL STAGE','在露天广场听一场演出。',{...lineAt(stageEast,0,-26.78),yaw:stageEast.yaw+Math.PI,y:.14},20.184,'pearl'),
  visit('海风车社','EAST COAST PARK','按 E 借车兜风，或加入海堤公路赛。',{...clubGate},17.835,'peloton'),
- visit('组屋羽球','KAKI SPORT CLUB','按 E 下场 · 单打挑战或同机双人。',{...shuttleDoors[0]},16.48,'shuttle')
+ visit('组屋羽球','KAKI SPORT CLUB','按 E 下场 · 单打挑战或同机双人。',{...shuttleDoors[0]},16.48,'shuttle'),
+ visit('翡翠棋亭','CONGKAK CLUB','按 E 坐下 · 播贝壳，挑战今日一手。',shellDoors[0],17.62,'congkak')
 ]
 export function katongEntry(hash:string){return eastVisits.findIndex(q=>'#'+q.slug===hash)}
 export const across=(p:P)=>inEast(p.x,p.z)
@@ -48,6 +49,9 @@ export const walkToDish=(p:P,q:typeof marketRows[number])=>({
 export const outsideFair=(p:P)=>dist2(p,pasar)>57**2
 export function eastDoor(p:Pose,hour:number){
  if(p.x<eastX||p.y>1.26||!across(p))return
+ for(const [i,r] of lodges.entries())if(dist2(p,r)<4.636**2){
+  return {key:'seeds',i,text:'凉亭棋社 · 贝壳播棋',yaw:heading(p,r)}
+ }
  for(const [i,r] of courtsEast.entries()){
   if(Math.abs(p.x-r.x)<14.964&&Math.abs(p.z-r.z)<10.145)return {key:'court',i,text:'邻里球局 · 羽毛球单打 / 双人',yaw:heading(p,r)}
  }

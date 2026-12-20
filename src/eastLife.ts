@@ -1,5 +1,5 @@
 import {beachLife} from './marinePark'
-import {town,postPitch,lineAt,peony,rivoli,garageEast} from './townPlan'
+import {lodges,lodgePlan,town,postPitch,lineAt,peony,rivoli,garageEast} from './townPlan'
 import {dist2,abs,at,clamp,heading,mix,mod,P,sin,smooth} from './math'
 import type {Activity,Walker} from './promenade'
 import {eastFloor,eastShelter,gate,point,terraces,threshold} from './eastLots'
@@ -108,6 +108,13 @@ function sideStreet(eye:P,range:number,t:number,hour:number,rain:number,put:Put)
   }
  }
  if(quiet)return
+ for(const c of lodges)if(dist2(c,eye)<(range+17)**2){
+  for(const [k,p] of lodgePlan(c).seats.entries()){
+   if(k===1||k===2&&hour<17.3)continue
+   const q=local(at(c.x+p.x,c.z+p.z),.198,p.yaw,82381+c.id*11+k,k%2?'sip':'text')
+   q.sit=.461;put(q)
+  }
+ }
  for(const c of [peony,rivoli]){
   if(dist2(c,eye)>(range+49)**2)continue
   const hall=c===peony

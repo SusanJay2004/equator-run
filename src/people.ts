@@ -24,6 +24,7 @@ import {quayCrowd} from './quay'
 import {guild,guildVisitors,ringRadius} from './guild'
 import {gelamCrowd} from './gelamPeople'
 import {fairPeople} from './nightOut'
+import {lodges} from './townPlan'
 import {RacketHall} from './rallyCourt'
 import {supporters} from './eastRiders'
 import {eastLife} from './eastLife'
@@ -334,7 +335,7 @@ export class People{
   const foot=p.mode==='foot',eye=this.d.camera.position,duel=game?.duel
   if(eye.x>1820&&eye.x<2400)this.hall??=new RacketHall(this.d)
   this.hall?.paint(cast,this.props,p,game?.rally,t,game?.hour??16)
-  const visible=foot&&!game?.rally&&!game?.soar&&(!game?.home||game.home.showBody)&&!(game?.cable?.seated&&game.cable.view===1)&&!game?.wild&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
+  const visible=foot&&!game?.congkak&&!game?.rally&&!game?.soar&&(!game?.home||game.home.showBody)&&!(game?.cable?.seated&&game.cable.view===1)&&!game?.wild&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
   const kit=game?.home?.displayKit??game?.fitting?.kit??game?.profile.kit??0
   const greeting=game?.canWave&&!game.fitting?game.t-game.greeting:100
   const cab=game?.cab
@@ -377,6 +378,13 @@ export class People{
     cast.player(kit,0,.181,0)
     pose(cast,player.x,.181,player.z,table.yaw,1,0,0,false,t,null,0,undefined,0,false,false,0,.43,false,undefined,-1,this.props,'play')
    }
+  }else if(game?.congkak){
+   const a=game.congkak,desk=lodges[a.venue]
+   const time=1.657+.744*sin(t*1.231)
+   cast.neighbour(a.game===1?0:1,a.moving?.075+.176*sin(t*15.94):0)
+   pose(cast,desk.x,.198,desk.z-1.034,Math.PI,1.029,0,0,false,time+.93,null,0,undefined,0,false,false,0,.487,false,undefined,-1,this.props,'think')
+   cast.player(kit,0,.198,0)
+   pose(cast,desk.x,.198,desk.z+1.034,0,1,0,0,false,time,null,0,undefined,0,false,false,0,.487,false,undefined,-1,this.props,'play')
   }else if(duel){
    const bow=sin(Math.PI*clamp((duel.intro-.5)/.981))
    cast.player(kit,0,p.y,duel.me.speed)

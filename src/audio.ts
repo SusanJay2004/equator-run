@@ -9,6 +9,7 @@ import {BayShow} from './bay'
 import {launches,launchTime} from './pyro'
 import {dedication} from './dedication'
 import {activeTrains,Train,trackHeight} from './rail'
+import type {ShellSound} from './shellMatch'
 import type {RallySound} from './rally'
 import type {Game,Sound} from './game'
 import type {Preferences} from './save'
@@ -338,6 +339,25 @@ export class Soundscape{
   if(s==='enter'||s==='exit'){this.burst(t,.116,.48,465);this.note(129,t+.088,.25,.42,'triangle',undefined,48)}
   if(s==='thunder'){this.burst(t+.4,3.7,1.1,144,'lowpass');this.note(51,t+.38,2.7,.55,'sine',undefined,24,.18)}
   if(s==='snap'){this.burst(t,.107,.19,3650);this.burst(t+.072,.13,.13,1352)}
+ }
+ private shellAt=-1
+ cowrie(s:ShellSound){
+  if(!this.ctx||this.muted)return
+  const t=this.ctx.currentTime
+  if(t-this.shellAt<.043&&s==='clink')return
+  this.shellAt=t
+  if(s==='close'||s==='extra'){
+   for(const [i,f] of [659,879,1109].entries())this.note(f,t+i*.076,.176,.086)
+   return
+  }
+  const k=s==='palm'?3:s==='catch'?5:1
+  const tone=731+123*Math.sin(t*61.31)
+  for(let i=0;i<k;i++){
+   const u=t+i*.023
+   this.note(tone+i*21,u,.041,.071,'sine',undefined,tone*.64,.001)
+   this.note(tone*3.134,u,.027,.037,'sine',undefined,tone*2.895,.001)
+   this.burst(u,.032,.081,2896)
+  }
  }
  volley(s:RallySound){
   if(!this.ctx||this.muted)return

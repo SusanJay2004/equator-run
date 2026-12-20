@@ -1,3 +1,4 @@
+import {seedMenu} from './seedMenu'
 import {rallyDesk,matchSheet} from './rallyMenu'
 import {veloDesk,podium} from './veloMenu'
 import {cameraDesk,contactSheet} from './scooterMenu'
@@ -107,6 +108,7 @@ export function heatMeters(a:Service){
 }
 export function eastPrint(g:Game){
  const e=g.east
+ if(e.page==='seeds')return seedMenu(g)
  if(e.page==='court')return rallyDesk(g)
  if(e.page==='award'&&e.match)return matchSheet(g)
  if(e.page==='velo')return veloDesk(g)

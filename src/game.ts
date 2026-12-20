@@ -5,7 +5,8 @@ import {boothNear,booths,stamps,showSpot} from './quay'
 import {BayShow,bayLength} from './bay'
 import {RailTrip,Direction,direction,nearStation,platformPose,platformHeight,goesFrom,coachDoor,railNames} from './rail'
 import {Rally,type RallySound} from './rally'
-import {shuttleDoors,courtsEast} from './townPlan'
+import {ShellMatch,type ShellSound,lodgeNames} from './shellMatch'
+import {shellDoors,shuttleDoors,courtsEast} from './townPlan'
 import {courtFloor} from './shuttle'
 import {Peloton,races as timeTrials,veloMark} from './peloton'
 import {bicycleCorner} from './marinePark'
@@ -66,10 +67,10 @@ import {Fieldwork} from './fieldwork'
 import {sites} from './habitats'
 import {summary as raidSummary,type Take} from './undertow'
 
-export type JobId='shuttle'|'cycle'|'outing'|'race'|'taxi'|'courier'|'drift'|'heat'|'yard'|'hoops'|'sea'|'rescue'|'concert'|'bus'|'flight'|'spar'|'bike'|'bay'|'relay'|'cab'|'roofs'|'tide'|'wild'|'chess'|'dragon'|'home'|'spiral'
+export type JobId='congkak'|'shuttle'|'cycle'|'outing'|'race'|'taxi'|'courier'|'drift'|'heat'|'yard'|'hoops'|'sea'|'rescue'|'concert'|'bus'|'flight'|'spar'|'bike'|'bay'|'relay'|'cab'|'roofs'|'tide'|'wild'|'chess'|'dragon'|'home'|'spiral'
 export type Sound='chop'|'wok'|'plate'|'burn'|'click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab'|'horn'|'enter'|'exit'|'boost'|'pass'|'thunder'|'snap'|'stamp'|'pulse'|'rainBell'|'bell'|'busDoor'|'busNext'|'railOpen'|'railApproach'|'railClose'|'myna'|'stone'|'captureStone'|'checkStone'|PlaySound|TapSound|SparSound
 type Trial=Omit<RecordLine,'ghost'|'elapsed'|'track'>&{target?:Lap;delta?:number}
-export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[];lap?:Trial;yard?:Infiltration;hoops?:CourtSession;sea?:Regatta;rescue?:Airlift;concert?:Concert;bus?:BusShift;flight?:Wings;spar?:Sparring;bike?:StuntRun;bay?:BayShow;relay?:Relay;trip?:Outing;cycle?:Peloton;rally?:Rally;cab?:CabTrip;roofs?:Rooftops;tide?:TideRaid;wild?:Fieldwork;chase?:Chase;chess?:TableGame;dragon?:Slide;home?:Flat;spiral?:DriveLab}
+export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[];lap?:Trial;yard?:Infiltration;hoops?:CourtSession;sea?:Regatta;rescue?:Airlift;concert?:Concert;bus?:BusShift;flight?:Wings;spar?:Sparring;bike?:StuntRun;bay?:BayShow;relay?:Relay;trip?:Outing;cycle?:Peloton;congkak?:ShellMatch;rally?:Rally;cab?:CabTrip;roofs?:Rooftops;tide?:TideRaid;wild?:Fieldwork;chase?:Chase;chess?:TableGame;dragon?:Slide;home?:Flat;spiral?:DriveLab}
 import {launchIndex,runways} from './wingRoutes'
 import {berth} from './jetty'
 import type {WakeLine} from './raceTrace'
@@ -81,7 +82,7 @@ import {CableRide,cabins,cableDoor,stationNear} from './cable'
 import {kitchens,tasted,underAwning} from './tasting'
 import {bookSize,fullBook,mailboxes,nearbyBox,onHoliday,stampBit,visits} from './isle'
 export type Panel='east'|'wake'|'island'|'spiral'|'choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'|'outfit'
-export type Event={sound?:Sound;volley?:RallySound;scope?:number;raid?:RaidCue;sample?:number;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
+export type Event={sound?:Sound;seed?:ShellSound;volley?:RallySound;scope?:number;raid?:RaidCue;sample?:number;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
 export type PointOfInterest=P&{name:string;kind:string;id:number}
 export type Objective=P&{text:string;name:string;kind:string;radius:number;alt?:number}
 export type Result={name:string;copy:string;pay:number;win:boolean;job:JobId|'story';track:number;receipt?:Receipt;take?:Take}
@@ -430,6 +431,7 @@ export class Game{
  get weather(){return this.rain>.68?'季风暴雨':this.rain>.18?'阵雨':this.wet>.32?'雨后':'晴朗'}
  get storyIndex(){return this.profile.chapter+1}
  get basketball(){return this.job?.hoops}
+ get congkak(){return this.job?.congkak}
  get rally(){return this.job?.rally}
  get cycle(){return this.job?.cycle}
  get trip(){return this.job?.trip}
@@ -537,7 +539,7 @@ export class Game{
    if(a.free||a.finished)return null
    return {...g,name:a.name,kind:'sky',alt:g.y,radius:g.r,text:a.final?'降落圈':'彩环 '+(a.index+1)+' / '+a.gates.length}
   }
-  if(j?.chess||j?.dragon||j?.home||j?.spiral||j?.rally)return null
+  if(j?.chess||j?.dragon||j?.home||j?.spiral||j?.congkak||j?.rally)return null
   if(j?.chase){
    const c=j.chase,a=c.target
    return a?{x:a.x,z:a.z,text:c.cue,name:j.title,kind:'heat',radius:c.onFoot?(c.collected?loanRadius:3):14}:null
@@ -677,6 +679,7 @@ export class Game{
   }
   if(this.soar){const a=this.soar;this.launchWing(a.id,a.manual,a.free);return}
   if(this.cable){this.cableExit();return}
+  if(this.congkak){this.startJob('congkak',this.congkak.id);return}
   if(this.rally){this.startJob('shuttle',this.rally.mode);return}
   if(this.cycle){this.startJob('cycle',this.cycle.id);return}
   if(this.trip){
@@ -920,7 +923,7 @@ export class Game{
   return true
  }
  get interact(){
-  if(this.rally||this.cycle)return ''
+  if(this.congkak||this.rally||this.cycle)return ''
   if(this.trip)return this.trip.aim?'':this.trip.tip
   const p=this.p
   const east=this.easternDoor
@@ -1065,6 +1068,7 @@ export class Game{
   this.sound('stamp');this.emit({snap:true});this.navigate()
  }
  use(){
+  if(this.congkak){this.congkak.choose(this.congkak.cursor);return}
   if(this.rally){this.rally.queue(0,'drop');return}
   if(this.cycle){this.honk();return}
   if(this.trip){
@@ -1314,7 +1318,7 @@ export class Game{
   this.notice('释放脉冲',n?'压制 '+n+' 架巡逻机 · 5.8 秒':'附近没有巡逻机')
  }
  toggleVehicle(){
-  if(this.rally||this.cycle||this.trip){this.stopJob();this.save();return}
+  if(this.congkak||this.rally||this.cycle||this.trip){this.stopJob();this.save();return}
   if(this.wake){this.beachClub();return}
   if(this.soar){this.landWing(this.soar.win);return}
   if(this.cable){this.cableExit(true);return}
@@ -1415,7 +1419,7 @@ export class Game{
   this.sound('enter');this.notice('已上车',this.p.name)
  }
  routeTo(q:P|null){
-  if(this.rally||this.cycle){this.notice('正在比赛','按 F 退出比赛再导航');return}
+  if(this.congkak||this.rally||this.cycle){this.notice('正在比赛','按 F 退出比赛再导航');return}
   if(this.trip){this.notice('正在拍摄','完成照片或按 F 结束后更改目的地');return}
   if(this.cab){this.notice('正在载客','送达后可以更改目的地');return}
   this.waypoint=q?{x:q.x,z:q.z}:null;this.navigate()
@@ -1599,6 +1603,7 @@ export class Game{
   if(kind==='tide'&&(this.online||group))return
   if(kind==='roofs'&&(!rooftopRoutes[index]||this.online||group))return
   const stairsId=kind==='roofs'&&index===0&&!this.inRun&&this.p.mode==='foot'?nearStairs(this.p):-1
+  if(kind==='congkak'&&(group||this.online||!Number.isInteger(index)||index<0||index>=10))return
   if(kind==='shuttle'&&(group||this.online||!Number.isInteger(index)||index<0||index>5))return
   if(kind==='cycle'&&(group||this.online||!Number.isInteger(index)||!timeTrials[index]))return
   if(kind==='outing'&&(group||this.online||!Number.isInteger(index)||!outings[index]))return
@@ -1739,6 +1744,12 @@ export class Game{
    this.job.tide=new TideRaid(this.prefs.assist)
    this.deckPin=this.sleeve=-1
   }
+  if(kind==='congkak'){
+   const a=this.job.congkak=new ShellMatch(index,this.rng.int(1e7)+18)
+   this.job.title=title=lodgeNames[a.venue]+' · 贝壳播棋'
+   this.warp(shellDoors[a.venue],'foot')
+   this.sound('enter')
+  }
   if(kind==='shuttle'){
    const a=this.job.rally=new Rally(index,this.rng.int(1e7)+73923)
    this.job.title=title=a.skill.court+' · 邻里球局'
@@ -1799,7 +1810,7 @@ export class Game{
    this.job.chase=chase;this.raiseHeat(chase.file.heat)
    if(index===2||index===3)this.patrol.tail(this.p,this.traffic.vehicles,this.parked,index===3?2:1)
   }
-  if(kind!=='shuttle'&&kind!=='cycle'&&kind!=='spiral'&&kind!=='home'&&kind!=='dragon'&&kind!=='chess'&&kind!=='wild'&&kind!=='tide'&&kind!=='spar'&&kind!=='bay'&&kind!=='relay'&&kind!=='roofs')this.emit({banner:title,detail:kind==='outing'?'斑斓边车 · 领航开启 · 沿途停靠四站':opponent?'追光战书 · '+opponent.name+'  '+fmtTime(limit):kind==='race'?this.courses[index].title:kind==='flight'?glideRoutes[index].title:activities.find(a=>a.id===kind)?.title,sound:'enter'})
+  if(kind!=='congkak'&&kind!=='shuttle'&&kind!=='cycle'&&kind!=='spiral'&&kind!=='home'&&kind!=='dragon'&&kind!=='chess'&&kind!=='wild'&&kind!=='tide'&&kind!=='spar'&&kind!=='bay'&&kind!=='relay'&&kind!=='roofs')this.emit({banner:title,detail:kind==='outing'?'斑斓边车 · 领航开启 · 沿途停靠四站':opponent?'追光战书 · '+opponent.name+'  '+fmtTime(limit):kind==='race'?this.courses[index].title:kind==='flight'?glideRoutes[index].title:activities.find(a=>a.id===kind)?.title,sound:'enter'})
   this.navigate();this.save()
  }
  saveTable(){
@@ -1875,6 +1886,7 @@ export class Game{
   if(this.job.kind==='taxi'||this.job.bus||this.job.bike||this.job.lap?.target||this.cab)this.applyCar()
   if(this.relay)this.warp(spawn(this.w))
   if(this.roofs)this.warp(this.roofs.free?stairs[this.roofs.entry]:gelamGate,'foot')
+  if(this.congkak)this.warp(shellDoors[this.congkak.venue],'foot')
   if(this.rally)this.warp(shuttleDoors[this.rally.id],'foot')
   if(this.duel)this.warp({...guild,y:.14,yaw:0},'foot')
   this.job=null;this.ghost=null;this.clearHeat();this.waypoint=null;this.navigate();this.notice(descended?'大巴窑 · 105 座':'已结束挑战')
@@ -2085,6 +2097,20 @@ export class Game{
    r.sounds.length=0
    if(r.snapped){this.emit({snap:true});r.snapped=false}
    if(r.gameOver)this.finishJob(true)
+   return
+  }
+  if(j.congkak){
+   const a=j.congkak
+   a.tick(dt);j.elapsed=a.elapsed;j.score=a.table[7]
+   for(const seed of a.sounds)this.emit({seed})
+   a.sounds.length=0
+   if(a.finished){
+    const r=a.finish(this.profile.cowries)
+    if(r){
+     this.profile.money+=r.reward
+     this.save();this.sound(r.winner===0||a.together?'win':'stamp')
+    }
+   }
    return
   }
   if(j.rally){
@@ -2406,7 +2432,7 @@ export class Game{
   this.checkAwards()
  }
  private climate(dt:number){
-  if(this.rally)return
+  if(this.congkak||this.rally)return
   if(this.cycle){
    const a=this.cycle
    this.hour=a.event.hour+a.self.s*.000286;this.wet=a.event.wet
@@ -2465,7 +2491,7 @@ export class Game{
    const event=this.ride.update(p)
    if(event==='exit'){this.alight();return}
    if(event==='arrived'){this.sound('busNext');this.notice(this.ride.label,'按 E 下车')}
-  }else if(!this.jobWaiting&&!this.basketball&&!this.concert&&!this.flight&&!this.duel&&!this.bay&&!this.relay&&!this.roofs&&!this.dragon&&!this.chess&&!this.home&&!this.wild&&!this.tide&&!this.cab?.locked&&!this.rally&&!this.cycle&&!this.trip?.aim){
+  }else if(!this.jobWaiting&&!this.basketball&&!this.concert&&!this.flight&&!this.duel&&!this.bay&&!this.relay&&!this.roofs&&!this.dragon&&!this.chess&&!this.home&&!this.wild&&!this.tide&&!this.cab?.locked&&!this.congkak&&!this.rally&&!this.cycle&&!this.trip?.aim){
    const last=p.odometer,boost=p.boosting
    if(this.trip)k=this.trip.controls(p,k,this.traffic,this.t,dt)
    else if(this.lab)k=this.lab.controls(p,k)
@@ -2496,7 +2522,7 @@ export class Game{
   if(this.trafficClock>=1/35){
    this.traffic.update(this.trafficClock,this.t,p,this.heat,v=>{
     if(!this.trip&&v>11&&this.impactCd<=0){this.raiseHeat(min(5,this.heat+1));this.impactCd=3}
-   },this.parked,!!this.rally||!!this.cycle||!!this.trip?.aim||!!this.cab?.locked||!!this.wake||!!this.soar||!!this.wild||!!this.dragon||!!this.chess||!!this.home,this.fleet,this.rain,this.hour<6.65||this.hour>19.28)
+   },this.parked,!!this.congkak||!!this.rally||!!this.cycle||!!this.trip?.aim||!!this.cab?.locked||!!this.wake||!!this.soar||!!this.wild||!!this.dragon||!!this.chess||!!this.home,this.fleet,this.rain,this.hour<6.65||this.hour>19.28)
    this.trafficClock=0
   }
   if(p.impact>3){
@@ -2509,7 +2535,7 @@ export class Game{
   if(this.waypoint&&dist2(p,this.waypoint)<(this.current?.radius??14)**2&&((this.current?.radius??14)>3.2||!!this.box||!!this.easternDoor&&!!counterAt(this.waypoint,.065))){this.waypoint=null;this.sound('gate');this.notice('到达标记点');this.navigate()}
   if(this.job)this.activity(dt,k);else this.story(dt)
   if(this.pausedFor)return
-  if(!this.rally&&!this.cycle&&!this.trip&&!this.wake&&!this.soar&&!this.cable&&!this.lab&&!this.ride&&!this.rail&&!p.bus&&!p.deck&&!this.flight&&!this.duel&&!this.job?.bike&&!this.bay&&!this.relay&&!this.roofs&&!this.dragon&&!this.chess&&!this.home&&!this.wild&&!this.tide&&!this.cab?.locked)this.extras(dt)
+  if(!this.congkak&&!this.rally&&!this.cycle&&!this.trip&&!this.wake&&!this.soar&&!this.cable&&!this.lab&&!this.ride&&!this.rail&&!p.bus&&!p.deck&&!this.flight&&!this.duel&&!this.job?.bike&&!this.bay&&!this.relay&&!this.roofs&&!this.dragon&&!this.chess&&!this.home&&!this.wild&&!this.tide&&!this.cab?.locked)this.extras(dt)
   this.routeTime-=dt
   if(this.routeTime<=0){this.navigate();this.routeTime=.165}
   this.saveIn-=dt

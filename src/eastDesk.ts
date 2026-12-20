@@ -10,7 +10,7 @@ import {plates} from './nightMenu'
 import {counterAt,eastDoor,findDish} from './eastTravel'
 import {marketRows,onShift} from './nightOut'
 
-export type EastPage='guide'|'menu'|'meal'|'kitchen'|'film'|'inlay'|'ride'|'album'|'velo'|'podium'|'court'|'award'
+export type EastPage='guide'|'menu'|'meal'|'kitchen'|'film'|'inlay'|'ride'|'album'|'velo'|'podium'|'court'|'award'|'seeds'
 export class EastDesk{
  page:EastPage='guide'
  id=0

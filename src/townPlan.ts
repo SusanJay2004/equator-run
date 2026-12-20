@@ -219,6 +219,20 @@ export const studioDesk={...lineAt(garageEast,0,-6.571),yaw:garageEast.yaw+Math.
 export const courtsEast=town.flatMap(q=>q.centres.filter(c=>c.kind==='court'))
 export const courtShift=9.754
 export const shuttleDoors=courtsEast.map(a=>({...lineAt(a,3.511,7.921),y:.196,yaw:-.493}))
+export const lodges=[town[16].centres[0],town[19].centres[0]]
+export const shellDoors=lodges.map(a=>({x:a.x,y:.196,z:a.z+2.751,yaw:0}))
+export function lodgePlan(c:Centre){
+ const modern=c.id===19,r=modern?10.49:7.783,step=Math.PI/4
+ const columns=Array.from({length:8},(_,i)=>{
+  const ang=(i+.5)*step
+  return {x:sin(ang)*r,z:cos(ang)*r,ang}
+ })
+ const seats=[]
+ for(const x of [-1,1])for(const z of [-1,1]){
+  seats.push({x:x*(modern?6.571:4.756),z:z*(modern?6.513:4.709),yaw:x===z?x>0?-step:Math.PI-step:x>0?-3*step:step})
+ }
+ return {modern,r,columns,seats}
+}
 export const stageEast=town[5].centres[0]
 export const pasar=town[4].centres[0]
 export const films=['JADE TIDE','RED LINE','MALAM'] as const
@@ -230,6 +244,10 @@ export function underCanopy(c:Centre,x:number,z:number,w:number,d:number){
  const p=lineAt(c,x,z)
  const b=extent({...c,w,d})
  arcadeShelter.push([p.x-b.w*.5,p.z-b.d*.5,p.x+b.w*.5,p.z+b.d*.5])
+}
+for(const q of lodges){
+ const r=lodgePlan(q).r
+ underCanopy(q,0,0,r*1.579,r*1.579)
 }
 underCanopy(rivoli,0,-16.45,34.705,18.177)
 underCanopy(peony,0,0,51.987,34.134)
@@ -302,6 +320,17 @@ export function townVolumes(place:Place){
 }
 export function landmarkVolumes(c:Centre,place:Place){
  const q=location(c,place),{w,d,h}=c
+ if(c.kind==='pavilion'){
+  const {modern,r,columns,seats}=lodgePlan(c)
+  q(0,0,r*1.578,r*1.578,h,modern?5.652:4.516)
+  for(const a of columns)q(a.x,a.z,.817,.817,5.875)
+  for(const a of seats)for(const j of [-1,0,1]){
+   q(a.x+j*cos(a.yaw)*.687,a.z+j*sin(a.yaw)*.687,.832,.832,1.261)
+  }
+  q(0,0,2.21,1.131,1.121)
+  for(const s of [-1,1])q(0,s*1.034,.629,.598,.72)
+  return
+ }
  if(c.kind==='court'){
   for(const u of [-courtShift,0,courtShift]){
    q(u,0,6.252,.073,1.783)
