@@ -86,6 +86,7 @@ export class Matinee{
    this.clock=-1.18
   }else this.rushes.push(this.frame(0))
  }
+ get playbackRate(){return this.version==='trail'?.774:1}
  get replay(){return this.version!=='live'}
  get end(){return this.stop}
  get first(){return this.clock<0}
@@ -155,7 +156,7 @@ export class Matinee{
    return
   }
   const clip=this.cut[this.cutIndex]
-  const end=this.clock+dt*(this.version==='trail'?.774:1)
+  const end=this.clock+dt*this.playbackRate
   if(end<clip.end){
    const old=this.cursor
    this.seek(end)

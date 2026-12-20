@@ -510,6 +510,11 @@ class Application{
    }
    if(/^(film[0-8]|record[3-8])$/.test(s)){
     const id=Number(s.at(-1))
+    if(s.startsWith('record')&&this.printer.busy){
+     const note=document.getElementById('printNote')
+     if(note)note.textContent='正在检查上一段影片，请稍候。'
+     return
+    }
     g.startJob('picture',id)
     const a=g.matinee
     if(!a)return
@@ -1406,6 +1411,11 @@ class Application{
  private play(dt:number){
   const city=this.city!,g=this.g,p=g.p
   if((this.decks.open||this.raidBoard.open)&&!g.online)return
+  if(g.matinee?.recording){
+   const advance=this.printer.step(g.matinee)
+   if(advance===0){if(g.matinee.first)this.films.show(g.matinee,this.touch);return}
+   if(advance){dt=advance;this.tick=1e-8}
+  }
   const active=this.rewind.apply(g,!g.matinee&&!g.pearl&&!g.swimRace&&!g.congkak&&!!this.controls.get('KeyZ'),dt)
   if(!active){
    const input=this.controls.input(g,city,dt)
@@ -1564,7 +1574,7 @@ class Application{
   if(!c||this.state!=='play')return
   const d=c.display
   if(this.perf)el('perf').textContent=round(this.fps)+' FPS · '+d.width+'×'+d.height+' · Q'+d.quality+' · '+round(d.metrics.tris/1000)+'k △ · '+d.metrics.draws+' calls'
-  if(this.prefs.quality!==3)return
+  if(this.prefs.quality!==3||this.g.matinee?.recording)return
   this.lowFrames=this.fps<34?this.lowFrames+(this.fps<22?3:this.fps<29?2:1):0;this.highFrames=this.fps>56?this.highFrames+1:0
   if(this.lowFrames>=3){
    if(d.quality===2)d.resize(1,this.fps<22?.76:this.fps<26?.83:.93,undefined,true)

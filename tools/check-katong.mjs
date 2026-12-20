@@ -65,17 +65,22 @@ try{
   const total=[14,15,24][id]
   for(let index=0;index<total;index++){
    const counter='镜头 '+String(index).padStart(2,'0')+' / '+total
-   await until('#rvNumbers',counter,11600)
+   await p.waitForFunction(text=>document.getElementById('rvNumbers')?.textContent===text,counter,{timeout:11600})
    const b=await p.locator('#rvTarget').boundingBox()
    assert.ok(b)
    await (touch?p.touchscreen.tap(b.x+b.width*.5,b.y+b.height*.5):p.mouse.click(b.x+b.width*.5,b.y+b.height*.5))
    const long=(await p.locator('#rvHold').innerText()).includes('按住')
-   await p.locator('#filmBoard.rvAligned.rvStart').waitFor({timeout:11200})
+   await p.waitForFunction(()=>document.querySelector('#filmBoard.rvAligned.rvStart')!==null,null,{timeout:11200})
    if(long){
     const release=await hold('Space','filmBoard')
     await p.waitForTimeout(1153);await release()
    }else{
-    await p.waitForTimeout(id===2?127:223);await movie('Space')
+    await p.waitForTimeout(id===2?183:265)
+    if(touch){
+     const mark=await controls('Space','filmBoard').boundingBox()
+     assert.ok(mark)
+     await p.touchscreen.tap(mark.x+mark.width*.5,mark.y+mark.height*.5)
+    }else await movie('Space')
    }
    if(index===0||index===6||index===9){
     if(index!==6)await movie('KeyV')
@@ -95,8 +100,23 @@ try{
    await download.saveAs(dir+name)
    assert.equal(await download.failure(),null)
    const bytes=(await stat(dir+name)).size
-   assert.ok(bytes>240000)
-   console.log('Saved',name,bytes)
+   assert.ok(bytes>1000000)
+   const player=await browser.newPage({offline:true})
+   try{
+    await player.goto(pathToFileURL(dir+name).href)
+    const meta=await player.evaluate(async()=>{
+     const v=document.querySelector('video')
+     if(!v)return
+     v.pause()
+     if(v.readyState<2)await new Promise((resolve,reject)=>{
+      v.onloadeddata=resolve;v.onerror=reject;setTimeout(()=>reject(Error('No video frame')),9000)
+     })
+     return {width:v.videoWidth,height:v.videoHeight,duration:v.duration}
+    })
+    assert.ok(meta&&meta.width>=320&&meta.height>=240)
+    if(Number.isFinite(meta.duration))assert.ok(meta.duration>17&&meta.duration<30)
+    console.log('Saved and decoded',name,bytes,meta)
+   }finally{await player.close();await p.bringToFront()}
    await until('.rvFinal',titles[id])
   }
   return grade

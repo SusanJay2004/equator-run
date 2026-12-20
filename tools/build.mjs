@@ -29,6 +29,7 @@ async function compile(){
    tapes?tapes.rebuild():build(tapeWorker),
    tables?tables.rebuild():build(chessWorker)
  ])
+ licenses.push("Mediabunny 1.66.8\nCopyright (c) 2026-present, Vanilagy and contributors\nMediabunny is used without source modifications for local video and audio export.\nIt is distributed under the Mozilla Public License, version 2.0.\nThe complete source of this version is in the src/ folder of the original package\nhttps://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz\nhttps://github.com/Vanilagy/mediabunny"+'\n'+await read('node_modules/mediabunny/LICENSE'))
  let sheet=css
  for(const token of new Set(css.match(/(font|asset)\([a-z0-9.-]+\)/g)||[])){
    const [type,path]=token.slice(0,-1).split('(')

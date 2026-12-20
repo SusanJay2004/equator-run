@@ -34,7 +34,7 @@ export function premiere(g:Game){
  const high=a.grade>a.before
  const awarded=a.stars>0
  const clips=canPrint()
- const text=e.receipt||'回看保留在本次游戏里。'+(clips?'保存视频时会从头播放，保持窗口在前台即可。':'此浏览器可以回看，暂不支持保存视频。')
+ const text=e.receipt||'回看保留在本次游戏里。'+(clips?'保存将重放并检查成片，耗时随设备而异。请保持窗口可见。':'此浏览器可以回看，暂不支持保存视频。')
  const later=a.events.filter((v,i)=>v.delta>.127&&!list[i].hold&&v.grade)
  const hint=miss.length?'下次留意第 '+(a.events.indexOf(miss[0])+1)+' 镜的「'+call[list[a.events.indexOf(miss[0])].cue]+'」。':later.length>4?'点按镜头略早一点会更准。':''
  const button=(v:number)=>'film'+(e.id+v)

@@ -13,6 +13,7 @@ import type {ShellSound} from './shellMatch'
 import {stageEast} from './townPlan'
 import type {BanSound,PearlShow} from './pearlShow'
 import type {Matinee,ProductionSound} from './matinee'
+import {frameInterval,movieFps,type Negative} from './filmClock'
 import {noteHz,scoreBeat,scoreStep,type Stroke} from './reelScore'
 import type {WaterCue} from './shortCourse'
 import type {RallySound} from './rally'
@@ -96,16 +97,16 @@ export class Soundscape{
  muted=false;active=false
  constructor(public prefs:Preferences){}
  private gain(parent:AudioNode,n=0){
-  const g=this.ctx!.createGain();g.gain.value=n;g.connect(parent);return g
+  const g=this.synth!.createGain();g.gain.value=n;g.connect(parent);return g
  }
  private filter(parent:AudioNode,hz:number,type:BiquadFilterType,q=.64){
-  const a=this.ctx!.createBiquadFilter();a.type=type;a.frequency.value=hz;a.Q.value=q;a.connect(parent);return a
+  const a=this.synth!.createBiquadFilter();a.type=type;a.frequency.value=hz;a.Q.value=q;a.connect(parent);return a
  }
  private osc(parent:AudioNode,type:Timbre,hz:number){
-  const a=this.ctx!.createOscillator();a.type=type;a.frequency.value=hz;a.connect(parent);return a
+  const a=this.synth!.createOscillator();a.type=type;a.frequency.value=hz;a.connect(parent);return a
  }
  private loopNoise(g:GainNode,hz:number,type:BiquadFilterType,q=.6){
-  const f=this.filter(g,hz,type,q),s=this.ctx!.createBufferSource();s.buffer=this.noise;s.loop=true
+  const f=this.filter(g,hz,type,q),s=this.synth!.createBufferSource();s.buffer=this.noise;s.loop=true
   s.connect(f);s.start(0,this.rand.range(0,1));return s
  }
  unlock(){
@@ -181,7 +182,7 @@ export class Soundscape{
   }catch{this.ctx=undefined}
  }
  private note(h:number,when:number,dur:number,amp:number,type:Timbre='sine',output?:AudioNode,end?:number,attack=.008,echo=false,cut=0){
-  if(!this.ctx)return
+  if(!this.synth)return
   const g=this.gain(output||this.fx),out=cut?this.filter(g,cut,'lowpass',.79):g
   const osc=this.osc(out,type,h)
   g.gain.setValueAtTime(.00001,when)
@@ -192,7 +193,7 @@ export class Soundscape{
   osc.start(when);osc.stop(when+dur+.04)
  }
  private burst(when:number,dur:number,volume:number,freq:number,type:BiquadFilterType='bandpass',dest?:AudioNode){
-  const c=this.ctx!,g=this.gain(dest||this.fx),f=this.filter(g,freq,type,.86)
+  const c=this.synth!,g=this.gain(dest||this.fx),f=this.filter(g,freq,type,.86)
   const s=c.createBufferSource();s.buffer=this.noise;s.loop=dur>1;s.connect(f)
   g.gain.setValueAtTime(volume,when);g.gain.exponentialRampToValueAtTime(.0001,when+dur)
   s.start(when,this.rand.range(0,.7));s.stop(when+dur+.02)
@@ -613,6 +614,71 @@ export class Soundscape{
   }
   if(speaker&&k===6&&bar%2)this.operaAccent('metal',u,m,.251)
  }
+ private offline?:OfflineAudioContext
+ private get synth():BaseAudioContext|undefined{return this.offline||this.ctx}
+
+ // Master an independent stereo mix. Encoding can then pause for a slow
+ // frame without stretching the performance or losing synchronisation.
+ async dubFilm(negative:Negative){
+  const {frames,sounds,id,duration}=negative
+  const c=new OfflineAudioContext(2,frames.length*(48000/movieFps),48000)
+  const mix=new Soundscape(this.prefs)
+  mix.offline=c
+  const limiter=c.createDynamicsCompressor()
+  limiter.threshold.value=-14;limiter.knee.value=13;limiter.ratio.value=5
+  limiter.attack.value=.004;limiter.release.value=.19
+  limiter.connect(c.destination)
+  const main=mix.main=mix.gain(limiter,this.muted?0:this.prefs.volume)
+  main.gain.setValueAtTime(main.gain.value,max(0,duration-.247))
+  main.gain.linearRampToValueAtTime(0,duration-.004)
+  mix.fx=mix.gain(main,.74)
+  mix.noise=c.createBuffer(1,c.sampleRate*2,c.sampleRate)
+  const noise=mix.noise.getChannelData(0)
+  for(let i=0;i<noise.length;i++)noise[i]=mix.rand.range(-1,1)
+  const bands=[-.42,-.214,0,.296,.514].map(x=>{
+   const pan=c.createStereoPanner();pan.pan.value=x;pan.connect(main)
+   return mix.gain(pan,this.prefs.songs*(id===2?1.146:1.088))
+  })
+  const step=scoreStep(id)
+  let last=-1,next=0
+  for(let j=0;j<frames.length;j++){
+   const {clock,rate}=frames[j]
+   const t=j*frameInterval
+   if(j===0||clock-last>.062||clock<last)next=Math.ceil((clock-.013)/step)
+   while(next*step<=clock+.0001){
+    const start=max(0,t-(clock-next*step)/rate)
+    for(const a of scoreBeat(id,next++)){
+     mix.live=bands[a.part==='keys'?0:a.part==='reed'||a.part==='ride'?1:a.part==='brass'||a.part==='pluck'?4:a.part==='clap'||a.part==='rim'?3:2]
+     mix.reelNote(a,start,step/rate)
+    }
+   }
+   last=clock
+  }
+  for(const q of sounds)mix.foley(q.effect,q.at+.006)
+  if(id!==2){
+   const sea=id===0
+   const pan=c.createStereoPanner();pan.connect(mix.fx)
+   const engine=mix.gain(pan),filter=mix.filter(engine,510,'lowpass',1.2)
+   const tyres=mix.gain(pan),wash=mix.gain(pan)
+   mix.loopNoise(tyres,sea?3216:1981,'bandpass',1.14)
+   mix.loopNoise(wash,sea?994:431,'lowpass')
+   const voices=([ 'sawtooth','triangle','sawtooth','square','sine'] as Timbre[]).map((type,i)=>{
+    const o=mix.osc(mix.gain(filter,[.43,.52,.19,.09,.28][i]),type,50)
+    o.start();return o
+   })
+   for(let j=0;j<frames.length;j+=2){
+    const {speed,steer,skid}=frames[j],t=j*frameInterval,rpm=clamp(.275+speed/54)
+    const hz=sea?54+rpm*69:31+rpm*94
+    voices.forEach((o,i)=>param(o.frequency,hz*[.504,1,1.019,2.014,3.005][i],t,.039))
+    param(filter.frequency,172+630*rpm,t)
+    param(engine.gain,.094+.101*rpm,t)
+    param(tyres.gain,sea?.117+.135*rpm:.01+.211*skid,t)
+    param(wash.gain,(sea?.157:.059)*rpm,t)
+    param(pan.pan,clamp(steer*-.691,-.62,.62),t)
+   }
+  }
+  return c.startRendering()
+ }
  // Feed only the game's post-limiter mix to a local film export.
  private master?:DynamicsCompressorNode
  printMix(){
@@ -625,7 +691,7 @@ export class Soundscape{
  private barSample=0
  private frameTime=0
  private gliss(hz:number,t:number,length:number,volume:number,horn:boolean){
-  const c=this.ctx!
+  const c=this.synth!
   const g=this.gain(this.live)
   g.gain.setValueAtTime(.0001,t)
   g.gain.linearRampToValueAtTime(volume,t+length*.191)
@@ -645,7 +711,7 @@ export class Soundscape{
   }
   this.burst(t,.092,volume*(horn?.217:.143),horn?2397:1498,'bandpass',this.live)
  }
- private gainForPitch(c:AudioContext,t:number,length:number,cents:number){
+ private gainForPitch(c:BaseAudioContext,t:number,length:number,cents:number){
   const g=c.createGain()
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(cents,t+length*.61)
   const wobble=this.osc(g,'sine',5.31)
@@ -690,7 +756,7 @@ export class Soundscape{
  private reelMusic(f:Matinee|undefined,t:number,paused:boolean){
   if(!f){this.production=undefined;return 0}
   if(paused||f.paused||f.first||this.ctx?.state!=='running')return 0
-  const step=scoreStep(f.id),speed=f.replay?f.version==='trail'?.774:1:f.rate
+  const step=scoreStep(f.id),speed=f.replay?f.playbackRate:f.rate
   const now=f.musicTime
   if(f!==this.production||now<this.frameTime||now-this.frameTime>.231){
    this.production=f;this.barSample=Math.floor(now/step)
@@ -705,9 +771,9 @@ export class Soundscape{
   }
   return this.prefs.songs*(f.onStage?1.146:1.088)
  }
- foley(effect:ProductionSound){
-  if(!this.ctx||this.muted)return
-  const t=this.ctx.currentTime+.006
+ foley(effect:ProductionSound,when?:number){
+  if(!this.synth||this.muted)return
+  const t=when??this.synth.currentTime+.006
   if(effect==='splash'){
    this.burst(t,.967,.347,1137);this.burst(t+.312,.931,.334,3481)
    this.note(191,t,.703,.116,'sine',this.fx,631,.133)

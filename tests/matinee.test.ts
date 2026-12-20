@@ -5,6 +5,7 @@ import {Game} from '../src/game'
 import {bintangModel,neutral} from '../src/vehicles'
 import {readProfile} from '../src/save'
 import {screenings} from '../src/townPlan'
+import {scanNegative,movieFps,frameInterval} from '../src/filmClock'
 import {Matinee,readFrame} from '../src/matinee'
 import {studioTrack} from '../src/studioRoad'
 import {completeTrilogy,cueSheet,restoreCard} from '../src/marquee'
@@ -33,6 +34,44 @@ function perform(id:number,how='keys',gas=0,easy=true){
  assert.equal(a.end,true)
  return {a,poses}
 }
+test('Offline sound and picture stay locked through every short cut and full screening',()=>{
+ for(let id=0;id<3;id++){
+  const {a}=perform(id,'pointer')
+  assert.throws(()=>scanNegative(a))
+  const print=a.develop(restoreCard())!
+  for(const cut of ['trail','film'] as const){
+   const f=new Matinee(id,true,cut,print)
+   const clock=f.clock
+   const plan=scanNegative(f)
+   assert.equal(f.clock,clock)
+   assert.equal(f.signals.length,0)
+   assert.equal(plan.duration,plan.frames.length*frameInterval)
+   assert.ok(plan.duration>(cut==='trail'?16:59)&&plan.duration<(cut==='trail'?25:70))
+   let i=0,s=0
+   while(!f.end){
+    for(let k=0;k<3;k++){
+     f.tick(idle,1/90)
+     for(const effect of f.signals){
+      const cue=plan.sounds[s++]
+      assert.equal(cue.effect,effect)
+      assert.ok(Math.abs(cue.at-i/movieFps)<1e-8)
+     }
+     f.signals.length=0
+    }
+    if(f.first||f.end)continue
+    const frame=plan.frames[i++],p=f.pose()
+    assert.equal(frame.clock,f.elapsed)
+    assert.equal(frame.speed,p.speed)
+    assert.equal(frame.steer,p.steering)
+    assert.equal(frame.skid,p.skid)
+    assert.ok([frame.clock,frame.speed,frame.steer,frame.skid].every(Number.isFinite))
+   }
+   assert.equal(i,plan.frames.length)
+   assert.equal(s,plan.sounds.length)
+   assert.ok(s>5)
+  }
+ }
+})
 test('All three productions have a unique sequence of recoverable stunts and a safe scorecard',()=>{
  const card=restoreCard({best:[9234,-22,'98'],prints:[null,Infinity,-1]})
  assert.deepEqual(card,{best:[100,0,0],prints:[0,0,0]})
