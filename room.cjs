@@ -4109,6 +4109,44 @@ function starLand(x2, z) {
   return shoreGround(x2, z);
 }
 
+// src/jetty.ts
+var skiPort = { x: -519, z: 1795.56, yaw: Math.PI };
+var landingY = -0.261;
+var slip = 1801.2;
+var terminal = 1835.6;
+var tip = 1842.4;
+var dockWidth = 2.74;
+var headWidth = 13.7;
+var hutEast = { x: -507.36, z: 1799.15, w: 11.5, d: 7.48, h: 4.266 };
+var hutWest = { x: -530.66, z: 1788.64, w: 10.77, d: 6.9, h: 4.96 };
+var berth = (x2, z, r2 = 0) => z > slip - r2 && z < tip + r2 && abs(x2 - skiPort.x) < (z >= terminal - r2 ? headWidth : dockWidth) + r2;
+var pierLevel = (z) => landingY - 0.224 * clamp((slip + 3.91 - z) / 3.91);
+var parkedSki = [-9.3, -4.2, 4.2, 9.3].map((dx, i) => ({ x: skiPort.x + dx, z: 1844.78, y: -1.586, yaw: Math.PI + (i % 2 ? -0.216 : 0.197) }));
+function clubSpace(p, clearance) {
+  if (p.x < -560 || p.x > -470 || p.z < 1762 || p.z > 1861) return false;
+  const within = (x2, z, w3, d) => abs(x2 - p.x) < w3 + clearance && abs(z - p.z) < d + clearance;
+  return within(-519, 1818, 21, 39) || within(-519, 1788, 6.66, 16) || within(-531, 1787, 8.3, 7.21);
+}
+function pierVolumes(f) {
+  const x2 = skiPort.x, m = (terminal + slip) * 0.5;
+  for (const q of [hutEast, hutWest]) f(q.x, q.z, q.w, q.d, q.h);
+  for (const s2 of [-1, 1]) {
+    f(x2 + s2 * 3.71, 1804.37, 0.619, 0.91, 5.819);
+    f(x2 + s2 * (dockWidth - 0.069), m, 0.209, terminal - slip, 0.973);
+    f(x2 + s2 * (headWidth - 0.087), (terminal + tip) / 2, 0.234, tip - terminal, 1.044);
+    f(x2 + s2 * (headWidth + dockWidth) / 2, terminal + 0.08, headWidth - dockWidth, 0.23, 1.07);
+    f(x2 + s2 * 8.774, 1840.76, 1.776, 0.596, 1.07);
+    f(x2 + s2 * 5.245, 1823, 2.7, 5.584, 1.28);
+  }
+  f(x2, tip - 0.147, headWidth * 2, 0.283, 1.04);
+  f(-538.51, 1785.24, 3.5, 4.8, 3.9);
+  for (const s2 of [-1, 1]) f(-500.711 + s2 * 2.735, 1784.76, 2.73, 1.681, 1.327);
+  for (const q of parkedSki) f(q.x, q.z, 1.422, 3.53, -0.481);
+  for (const [x3, z] of racks) f(x3, z, 2.357, 0.671, starLand(x3, z) + 2.984);
+}
+var clubPalms = [[-539, 1794], [-534, 1798], [-525.9, 1803], [-514.12, 1789], [-510.11, 1810], [-496.7, 1804], [-503, 1787], [-532.2, 1778]];
+var racks = [[-510.89, 1793.691], [-530.82, 1793.09], [-526.872, 1793.22]];
+
 // src/terraces.ts
 var reef = { x: 446, z: 1505.82, y: 64.618, w: 56.24, d: 20.66 };
 var lantern = { x: 911, z: 1532, y: 42.174, r: 9.663, core: 4.224 };
@@ -4312,8 +4350,8 @@ function ropeVolumes(add3) {
 }
 
 // src/isle.ts
-function place(x2, z, yaw, name, en, tip, tag) {
-  return { x: x2, z, y: starLand(x2, z), yaw, name, en, tip, tag };
+function place(x2, z, yaw, name, en, tip2, tag) {
+  return { x: x2, z, y: starLand(x2, z), yaw, name, en, tip: tip2, tag };
 }
 var visits = [
   ...cabins.map((s2, i) => ({ ...cableDoor(i), name: s2.name, en: s2.en, tag: "云带缆车 0" + (i + 1), tip: s2.tip })),
@@ -4620,14 +4658,18 @@ for (const p of courtTrees) {
 for (let j = gardens.length - 1; j >= 0; j--) {
   const p = gardens[j];
   const crown = p.size * (p.type === "stone" ? 2 : p.type === "forest" ? 8 : 6);
-  if (inAirPath(p, crown, p.y + p.size * (p.type === "forest" ? 14 : p.type === "stone" ? 2 : 11)) || !lookoutClear(p, crown) || !promenadeClear(p, p.type === "stone" ? p.size * 1.82 : 0.8)) gardens.splice(j, 1);
+  if (clubSpace(p, crown * 0.67) || inAirPath(p, crown, p.y + p.size * (p.type === "forest" ? 14 : p.type === "stone" ? 2 : 11)) || !lookoutClear(p, crown) || !promenadeClear(p, p.type === "stone" ? p.size * 1.82 : 0.8)) gardens.splice(j, 1);
 }
 for (let j = parasols.length - 1; j >= 0; j--) {
   const p = parasols[j];
-  if (inAirPath(p, 3.19, p.y + 3.12)) parasols.splice(j, 1);
+  if (clubSpace(p, 3.15) || inAirPath(p, 3.19, p.y + 3.12)) parasols.splice(j, 1);
+}
+for (const [i, [x2, z]] of clubPalms.entries()) {
+  gardens.push({ x: x2, z, y: starLand(x2, z), type: "coconut", seed: 6891 + 1027 * i, angle: i * 1.683 + 0.764, size: 0.833 + 0.097 * (i % 5) });
 }
 function resortVolumes(f) {
   parkObstacles(f);
+  pierVolumes(f);
   for (const a of lots) f(a.x, a.z, a.w, a.d, a.h, a.floor);
   for (const p of gardens) {
     const tree = p.type !== "stone", r2 = tree ? (p.type === "forest" ? 0.838 : 0.452) * p.size : p.size * 2.735;
@@ -5162,10 +5204,10 @@ function galleryVolumes(add3) {
   for (let i = -8; i <= 8; i++) add3(43 + i * 3.3, -48, 3.39, 2 * Math.sqrt(27.42 ** 2 - (i * 3.3) ** 2), 29, 10.7);
 }
 var craneRows = [352, 544, 737];
-var berth = { x: -987, z: craneRows[1] + 13.175 * 3 };
+var berth2 = { x: -987, z: craneRows[1] + 13.175 * 3 };
 function dockVolumes(add3) {
-  add3(berth.x, berth.z - 4, 31.529, 188, 18.742);
-  add3(berth.x, berth.z - 80, 30.952, 21.084, 23.351);
+  add3(berth2.x, berth2.z - 4, 31.529, 188, 18.742);
+  add3(berth2.x, berth2.z - 80, 30.952, 21.084, 23.351);
   for (const z of craneRows) {
     for (const sign of [-1, 1]) for (const s2 of [-1, 1]) add3(-931 + sign * 15, z + s2 * 12, 3.56, 4.4, 41.5);
     add3(-956, z, 119, 12, 54, 41);
@@ -5885,10 +5927,10 @@ var rooftopRoutes = [
 ];
 
 // src/liner.ts
-var berth2 = at(-175, 947);
+var berth3 = at(-175, 947);
 var decks2 = [6.34, 12.34, 18.34];
-var landing = { x: berth2.x, z: 876, y: 0.14, yaw: Math.PI };
-var shipPoint = (u, v) => at(berth2.x + u, berth2.z + v);
+var landing = { x: berth3.x, z: 876, y: 0.14, yaw: Math.PI };
+var shipPoint = (u, v) => at(berth3.x + u, berth3.z + v);
 var position = (u, v, floor2 = 0, yaw = 0) => ({ ...shipPoint(u, v), y: decks2[floor2], yaw });
 var aftBoat = position(-85.22, 14.84, 0, 2.81);
 var skiff = { ...shipPoint(-86.52, 27.18), y: -1.65, yaw: -Math.PI * 0.518 };
@@ -5920,7 +5962,7 @@ for (const s2 of [-1, 1]) {
 fit("spar", 100.173, 0, 0, 0.601, 0.601, 14.85);
 fit("spar", -92.478, 0, 0, 0.601, 0.601, 13.71);
 var gang = { start: 884, end: 925.49, w: 9.826 };
-var terminal = [-1, 1].flatMap((s2) => [
+var terminal2 = [-1, 1].flatMap((s2) => [
   { u: s2 * 5.904, z: 882.19, w: 0.865, d: 1.23, h: 7.23, kind: "arch" },
   { u: s2 * 8.92, z: 875.78, w: 4.36, d: 2.85, h: 3.71, kind: "desk" },
   { u: s2 * 15.547, z: 875.78, w: 3.84, d: 3.84, h: 1, kind: "tree" },
@@ -6048,33 +6090,33 @@ for (const side of [-1, 1]) {
   wall(2, 58.32, side * 4.81, 1.34, 4.39, "screen", 1.281);
 }
 function shipVolumes(add3) {
-  for (const p of terminal) add3(berth2.x + p.u, p.z, p.w, p.d, p.h);
-  for (const p of fittings2) add3(berth2.x + p.x, berth2.z + p.z, p.w, p.d, p.h + decks2[p.floor], decks2[p.floor] - 0.08);
-  add3(berth2.x, 882.19, 13.26, 1.51, 7.231, 5.024);
-  add3(aftBoat.x, berth2.z + 22.149, 2.023, 0.27, decks2[0] + 0.14);
-  add3(aftBoat.x, berth2.z + 22.621, 6.913, 3.366, -0.41);
+  for (const p of terminal2) add3(berth3.x + p.u, p.z, p.w, p.d, p.h);
+  for (const p of fittings2) add3(berth3.x + p.x, berth3.z + p.z, p.w, p.d, p.h + decks2[p.floor], decks2[p.floor] - 0.08);
+  add3(berth3.x, 882.19, 13.26, 1.51, 7.231, 5.024);
+  add3(aftBoat.x, berth3.z + 22.149, 2.023, 0.27, decks2[0] + 0.14);
+  add3(aftBoat.x, berth3.z + 22.621, 6.913, 3.366, -0.41);
   for (let i = 1; i < hull.length; i++) {
     const [a, m] = hull[i - 1], [b, n2] = hull[i];
-    add3(berth2.x + (a + b) * 0.5, berth2.z, b - a + 4e-3, n2 + m, decks2[0] - 0.19);
+    add3(berth3.x + (a + b) * 0.5, berth3.z, b - a + 4e-3, n2 + m, decks2[0] - 0.19);
   }
   for (const f of partitions) if (f.h > 0) {
     const base = decks2[f.floor];
-    add3(berth2.x + f.x, berth2.z + f.z, f.w, f.d, base + f.h, base - 0.11);
+    add3(berth3.x + f.x, berth3.z + f.z, f.w, f.d, base + f.h, base - 0.11);
   }
-  for (const u of stacks) add3(berth2.x + u, berth2.z, 8.61, 8.31, decks2[2] + 13.2, decks2[2] - 0.3);
-  add3(berth2.x + 52.86, berth2.z, 18.76, 23.82, decks2[2] + 6.19, decks2[2] + 5.54);
-  add3(berth2.x + 49, berth2.z, 1.75, 1.92, decks2[2] + 23.4, decks2[2] + 5.96);
-  add3(berth2.x, berth2.z, 27.1, 17.74, decks2[2] + 12.9, decks2[2] + 5.45);
+  for (const u of stacks) add3(berth3.x + u, berth3.z, 8.61, 8.31, decks2[2] + 13.2, decks2[2] - 0.3);
+  add3(berth3.x + 52.86, berth3.z, 18.76, 23.82, decks2[2] + 6.19, decks2[2] + 5.54);
+  add3(berth3.x + 49, berth3.z, 1.75, 1.92, decks2[2] + 23.4, decks2[2] + 5.96);
+  add3(berth3.x, berth3.z, 27.1, 17.74, decks2[2] + 12.9, decks2[2] + 5.45);
   for (const { a, b, inner: inner2, m, n: n2, k } of plates) if (k) {
     const w3 = (m + n2) * 0.5;
-    if (inner2 === 0) add3(berth2.x + (a + b) * 0.5, berth2.z, b - a, 2 * w3, decks2[k], decks2[k] - 0.29);
-    else for (const s2 of [-1, 1]) add3(berth2.x + (a + b) * 0.5, berth2.z + s2 * (w3 + inner2) * 0.5, b - a, w3 - inner2, decks2[k], decks2[k] - 0.29);
+    if (inner2 === 0) add3(berth3.x + (a + b) * 0.5, berth3.z, b - a, 2 * w3, decks2[k], decks2[k] - 0.29);
+    else for (const s2 of [-1, 1]) add3(berth3.x + (a + b) * 0.5, berth3.z + s2 * (w3 + inner2) * 0.5, b - a, w3 - inner2, decks2[k], decks2[k] - 0.29);
   }
   for (let i = 0; i < 10; i++) {
     const f = gang.start + (i + 0.5) * (gang.end - gang.start) / 10;
-    add3(berth2.x, f, gang.w, (gang.end - gang.start) / 10 + 4e-3, gangHeight(f) + 0.012);
+    add3(berth3.x, f, gang.w, (gang.end - gang.start) / 10 + 4e-3, gangHeight(f) + 0.012);
   }
-  for (const u of [-4.28, -2.583, -0.86, 0.86, 2.583, 4.28]) add3(berth2.x + u, gang.start - 2.38, 0.24, 0.24, 0.93);
+  for (const u of [-4.28, -2.583, -0.86, 0.86, 2.583, 4.28]) add3(berth3.x + u, gang.start - 2.38, 0.24, 0.24, 0.93);
 }
 
 // src/habitats.ts
@@ -6527,7 +6569,7 @@ var World = class {
     return towerHit(p, r2, y) || this.near(p).some((b) => b.h > y && (!b.clearance || y + 1.94 > b.clearance) && abs(b.x - p.x) < b.w * 0.5 + r2 && abs(b.z - p.z) < b.d * 0.5 + r2);
   }
   canStand(p, r2 = 0.6) {
-    return (!water(p.x, p.z) || this.road.nearest(p, true).d < ROAD - r2) && !this.inside(p, r2);
+    return (!water(p.x, p.z) || berth(p.x, p.z) || this.road.nearest(p, true).d < ROAD - r2) && !this.inside(p, r2);
   }
   ground(p, y) {
     const deck2 = levelSurface(p, y ?? p.y);
@@ -6538,6 +6580,7 @@ var World = class {
     if (p.x > -164.8 && p.x < -148 && (abs(p.z) < 75 || abs(p.z - 160) < 56)) return 0.173;
     const a = this.road.nearest(y !== void 0 && overlap(p.x, p.z) ? { x: p.x, z: p.z, y } : p, true);
     if (a.d < ROAD + 1 && a.e.kind) return a.y;
+    if (p.z > 1800 && berth(p.x, p.z)) return pierLevel(p.z);
     if (p.z >= 1206 && a.d > ROAD && onStar(p.x, p.z)) return pathSurface(p) ? starLand(p.x, p.z) + 0.054 : porchHeight(p, starLand(p.x, p.z));
     return a.d > ROAD && !water(p.x, p.z) ? 0.14 : 0;
   }

@@ -60,12 +60,16 @@ export type Sound='click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab
 type Trial=Omit<RecordLine,'ghost'|'elapsed'|'track'>&{target?:Lap;delta?:number}
 export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[];lap?:Trial;yard?:Infiltration;hoops?:CourtSession;sea?:Regatta;rescue?:Airlift;concert?:Concert;bus?:BusShift;flight?:Wings;spar?:Sparring;bike?:StuntRun;bay?:BayShow;relay?:Relay;cab?:CabTrip;roofs?:Rooftops;tide?:TideRaid;wild?:Fieldwork;chase?:Chase;chess?:TableGame;dragon?:Slide;home?:Flat;spiral?:DriveLab}
 import {launchIndex,runways} from './wingRoutes'
+import {berth} from './jetty'
+import type {WakeLine} from './raceTrace'
+import {WakeRace} from './wakeline'
+import {courseNames,skiPort,walkSki} from './regatta'
 import {Soaring} from './soaring'
 import {chime,nearChime,scopeAt} from './paths'
 import {CableRide,cabins,cableDoor,stationNear} from './cable'
 import {kitchens,tasted,underAwning} from './tasting'
 import {bookSize,fullBook,mailboxes,nearbyBox,onHoliday,stampBit,visits} from './isle'
-export type Panel='island'|'spiral'|'choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'|'outfit'
+export type Panel='wake'|'island'|'spiral'|'choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'|'outfit'
 export type Event={sound?:Sound;scope?:number;raid?:RaidCue;sample?:number;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
 export type PointOfInterest=P&{name:string;kind:string;id:number}
 export type Objective=P&{text:string;name:string;kind:string;radius:number;alt?:number}
@@ -117,6 +121,51 @@ export class Game{
  private rng=new RNG(3761)
  private cooldown=0;private routeTime=0;private lastTrap=0;private flashTime=0;private impactCd=0;private passed=new Set<number>()
  get patrol(){return this.traffic.watch}
+ wake?:WakeRace
+ get waterClub(){return this.holiday&&this.p.mode==='foot'&&walkSki(this.p)}
+ skiLaunch(id:number,manual=!this.prefs.assist,opponent?:WakeLine){
+  if(!Number.isInteger(id)||!courseNames[id]||this.online||this.inRun&&!this.wake)return false
+  this.waypoint=null;this.pausedFor=null;this.profile.story=false
+  const a=new WakeRace(id,manual),q=a.bike
+  if(opponent&&opponent.track===id)a.chase=opponent
+  this.warp({x:q.x,y:q.y,z:q.z,yaw:q.yaw},'boat')
+  this.wake=a;this.p.ski=true
+  this.syncSki();this.sound('enter');this.navigate();this.save()
+  return true
+ }
+ beachClub(){
+  if(this.online||this.inRun&&!this.wake)return false
+  this.pausedFor=null;this.profile.story=false;this.waypoint=null
+  this.warp({...skiPort,y:this.w.ground(skiPort)},'foot')
+  this.navigate();this.save();this.sound('exit')
+  return true
+ }
+ private syncSki(){
+  const p=this.p,b=this.wake!.bike
+  p.x=b.x;p.y=b.y;p.z=b.z;p.yaw=b.yaw;p.vx=b.vx;p.vy=b.vy;p.vz=b.vz
+  p.speed=b.speed;p.side=b.slip;p.roll=b.roll;p.pitch=b.pitch;p.steering=b.nozzle
+  p.boost=b.energy;p.boosting=b.jet;p.air=b.airborne;p.grounded=!p.air;p.onRamp=!!b.ramp
+  p.rpm=clamp(.073+b.power*.51+abs(b.speed)*.0124)
+ }
+ private skiTick(k:Input,dt:number){
+  const a=this.wake!,p=this.p
+  const old=a.bike.distance,closed=a.grace>=2.082
+  const event=a.update(k,dt,this.rain)
+  this.syncSki()
+  p.odometer+=a.bike.distance-old;this.profile.distance+=a.bike.distance-old
+  if(event==='finish'){
+   const pay=a.settle(this.profile.wakes[a.id],this.profile.callsign);this.profile.money+=pay
+   this.sound('win');this.save()
+  }else if(event==='count')this.sound('click')
+  else if(event==='boost'||event==='go')this.sound('boost')
+  else if(event==='gate'||event==='wash')this.sound('pass')
+  else if(event==='lap'||event==='touch')this.sound('gate')
+  else if(event==='hop'||event==='takeoff')this.sound('jump')
+  else if(event==='shoal'||event==='bump'||event==='wipeout'){
+   this.damage=event==='wipeout'?.664:.176;this.sound('bump')
+  }else if(event==='miss'||event==='recover')this.sound('alert')
+  if(a.finished&&!closed&&a.grace>=2.082)this.open('wake')
+ }
  soar?:Soaring
  get launchSite(){
   const p=this.p
@@ -160,7 +209,7 @@ export class Game{
  private ropeAdvance=0
  get ropeTime(){return this.t+this.ropeAdvance}
  get cableStop(){return !this.inRun&&!this.online&&(this.p.mode==='car'||this.p.mode==='foot')?stationNear(this.p):-1}
- get holiday(){return !this.inRun&&!this.online&&!this.p.deck&&(this.p.mode==='car'||this.p.mode==='foot')&&(onHoliday(this.p)||this.cableStop>=0||!!nearbyBox(this.p,13))}
+ get holiday(){return !this.inRun&&!this.online&&!this.p.deck&&(this.p.mode==='car'||this.p.mode==='foot')&&(onHoliday(this.p)||berth(this.p.x,this.p.z)||this.cableStop>=0||!!nearbyBox(this.p,13))}
  get box(){return this.holiday&&this.p.mode==='foot'&&nearbyBox(this.p)||undefined}
  struck=-42
  get atBell(){return this.p.mode==='foot'&&nearChime(this.p)&&this.holiday}
@@ -344,8 +393,8 @@ export class Game{
   this.navigate()
  }
  get chapter(){return chapters[this.profile.chapter]}
- get stage(){return this.profile.story&&!this.job&&!this.ride&&!this.soar&&!this.cable&&!this.rail&&!this.p.deck?this.chapter?.stages[this.profile.stage]:undefined}
- get inRun(){return !!this.soar||!!this.cable||!!this.rail||!!this.ride||!!this.job||!!this.quarter||this.stageTimer>0||this.heat>0}
+ get stage(){return this.profile.story&&!this.job&&!this.ride&&!this.wake&&!this.soar&&!this.cable&&!this.rail&&!this.p.deck?this.chapter?.stages[this.profile.stage]:undefined}
+ get inRun(){return !!this.wake||!!this.soar||!!this.cable||!!this.rail||!!this.ride||!!this.job||!!this.quarter||this.stageTimer>0||this.heat>0}
  get location(){return (this.p.mode==='boat'||this.p.mode==='heli')&&district(this.p.x,this.p.z)==='causeway'?'ocean':district(this.p.x,this.p.z)}
  get weather(){return this.rain>.68?'季风暴雨':this.rain>.18?'阵雨':this.wet>.32?'雨后':'晴朗'}
  get storyIndex(){return this.profile.chapter+1}
@@ -444,6 +493,11 @@ export class Game{
  get state():Lighting{return {hour:this.hour,rain:this.rain,wet:this.wet,flash:this.flash,time:this.t,damage:this.damage,alert:this.heat?1:0,braking:this.braking,boost:this.boost,filter:0}}
  get current():Objective|null{
   const j=this.job
+  if(this.wake){
+   const a=this.wake,g=a.gate
+   if(a.finished||!g)return null
+   return {...g,name:a.name,kind:'wake',radius:g.r,text:'航门 '+(a.rider.gate+1)+' / '+a.total}
+  }
   if(this.soar){
    const a=this.soar,g=a.target
    if(a.free||a.finished)return null
@@ -492,7 +546,7 @@ export class Game{
   return {...s,name:this.chapter.name,kind:'story',alt:s.altitude}
  }
  get nearbyTape(){return nearest(tapes.filter(a=>!this.profile.found.includes(a.id)),this.p,64)}
- get canWave(){return this.p.mode==='foot'&&!this.p.swim&&!this.job&&!this.soar&&!this.cable&&!this.ride&&!this.rail?.aboard&&!this.heat}
+ get canWave(){return this.p.mode==='foot'&&!this.p.swim&&!this.job&&!this.wake&&!this.soar&&!this.cable&&!this.ride&&!this.rail?.aboard&&!this.heat}
  greet(){
   if(!this.canWave)return false
   this.greeting=this.t
@@ -561,7 +615,7 @@ export class Game{
  private warp(dest:Pose,mode:Driver['mode']='car'){
   this.guide?.cancel()
   this.clubIntro=0
-  this.cable=undefined;this.soar=undefined
+  this.cable=undefined;this.soar=undefined;this.wake=undefined
   this.dance=0
   this.repair=0
   this.p.mode=mode;this.p.move(dest)
@@ -571,6 +625,12 @@ export class Game{
  }
  reset(stuck=false){
   const p=this.p
+  if(this.wake){
+   const a=this.wake
+   if(!a.go||a.finished)this.skiLaunch(a.id,a.manual,a.chase)
+   else if(a.recover()){this.syncSki();this.navigate();this.emit({snap:true,sound:'alert'})}
+   return
+  }
   if(this.soar){const a=this.soar;this.launchWing(a.id,a.manual,a.free);return}
   if(this.cable){this.cableExit();return}
   if(!stuck&&this.chase?.track){this.startJob('heat',this.chase.track);return}
@@ -810,6 +870,8 @@ export class Game{
  }
  get interact(){
   const p=this.p
+  if(this.waterClub)return '破浪俱乐部 · 水上摩托'
+  if(this.wake)return this.wake.finished?'查看成绩':''
   if(this.soar)return this.soar.finished?'查看飞行记录':''
   if(this.launchSite>=0)return '彩翼滑翔 · 装备就绪'
   if(this.cable)return '直达 · '+this.cable.target.name
@@ -948,6 +1010,14 @@ export class Game{
   this.sound('stamp');this.emit({snap:true});this.navigate()
  }
  use(){
+  if(this.waterClub){this.open('wake');return}
+  if(this.wake){
+   const a=this.wake
+   if(a.finished)this.open('wake')
+   else if(a.free){a.orbit=0;a.view=(a.view+1)%3}
+   else a.switchMode()
+   return
+  }
   if(this.soar){
    if(this.soar.finished)this.open('island')
    else if(this.soar.free&&!this.soar.go){this.soar.takeoff(this.p);this.sound('boost')}
@@ -1177,6 +1247,7 @@ export class Game{
   this.notice('释放脉冲',n?'压制 '+n+' 架巡逻机 · 5.8 秒':'附近没有巡逻机')
  }
  toggleVehicle(){
+  if(this.wake){this.beachClub();return}
   if(this.soar){this.landWing(this.soar.win);return}
   if(this.cable){this.cableExit(true);return}
   const p=this.p
@@ -1291,7 +1362,7 @@ export class Game{
    path=[p.pose(),...steps]
    if(!steps.length||dist2(steps[steps.length-1],o)>.1)path.push(o)
   }
-  else if(this.soar||this.flight||this.job?.bike)path=[p.pose(),o]
+  else if(this.wake||this.soar||this.flight||this.job?.bike)path=[p.pose(),o]
   else if(this.job?.bus)path=approachPath(p,this.job.bus.target)||this.w.road.route(p.pose(),o)
   else if(this.stealth)path=this.stealth.route(p,o)
   else if(p.deck||p.mode==='boat'||p.mode==='heli'||dist(p,o)<26||p.mode==='foot'&&dist(p,o)<70)path=[p.pose(),o]
@@ -1403,6 +1474,7 @@ export class Game{
  }
  setStory(enable:boolean,retry=false){
   this.releaseLoan()
+  if(this.wake)this.beachClub()
   if(this.soar)this.landWing()
   if(this.cable)this.cableExit()
   if(this.rail)this.street()
@@ -1452,6 +1524,7 @@ export class Game{
   this.saveTable()
   this.releaseLoan()
   this.rematch=opponent
+  if(this.wake)this.beachClub()
   if(this.soar)this.landWing()
   if(this.cable)this.cableExit()
   if(this.rail)this.street()
@@ -1637,6 +1710,7 @@ export class Game{
   }
  }
  stopJob(){
+  if(this.wake){this.beachClub();return}
   if(this.soar){this.landWing();return}
   if(!this.job)return
   this.saveTable()
@@ -2167,7 +2241,9 @@ export class Game{
   this.t+=dt;this.profile.time+=dt;this.cooldown-=dt;this.impactCd-=dt
   this.damage=decay(this.damage,0,3.2,dt);this.climate(dt)
   if(!this.online)this.fleet.update(dt,this.t,p,this.ride?.bus||null,this.traffic)
-  if(this.soar){
+  if(this.wake){
+   this.skiTick(k,dt)
+  }else if(this.soar){
    this.wingTick(k,dt)
   }else if(this.cable){
    this.cableTick(k,dt)
@@ -2208,7 +2284,7 @@ export class Game{
   if(this.trafficClock>=1/35){
    this.traffic.update(this.trafficClock,this.t,p,this.heat,v=>{
     if(v>11&&this.impactCd<=0){this.raiseHeat(min(5,this.heat+1));this.impactCd=3}
-   },this.parked,!!this.cab?.locked||!!this.soar||!!this.wild||!!this.dragon||!!this.chess||!!this.home,this.fleet,this.rain,this.hour<6.65||this.hour>19.28)
+   },this.parked,!!this.cab?.locked||!!this.wake||!!this.soar||!!this.wild||!!this.dragon||!!this.chess||!!this.home,this.fleet,this.rain,this.hour<6.65||this.hour>19.28)
    this.trafficClock=0
   }
   if(p.impact>3){
@@ -2221,7 +2297,7 @@ export class Game{
   if(this.waypoint&&dist2(p,this.waypoint)<(this.current?.radius??14)**2&&((this.current?.radius??14)>3.2||!!this.box)){this.waypoint=null;this.sound('gate');this.notice('到达标记点');this.navigate()}
   if(this.job)this.activity(dt,k);else this.story(dt)
   if(this.pausedFor)return
-  if(!this.soar&&!this.cable&&!this.lab&&!this.ride&&!this.rail&&!p.bus&&!p.deck&&!this.flight&&!this.duel&&!this.job?.bike&&!this.bay&&!this.relay&&!this.roofs&&!this.dragon&&!this.chess&&!this.home&&!this.wild&&!this.tide&&!this.cab?.locked)this.extras(dt)
+  if(!this.wake&&!this.soar&&!this.cable&&!this.lab&&!this.ride&&!this.rail&&!p.bus&&!p.deck&&!this.flight&&!this.duel&&!this.job?.bike&&!this.bay&&!this.relay&&!this.roofs&&!this.dragon&&!this.chess&&!this.home&&!this.wild&&!this.tide&&!this.cab?.locked)this.extras(dt)
   this.routeTime-=dt
   if(this.routeTime<=0){this.navigate();this.routeTime=.165}
   this.saveIn-=dt

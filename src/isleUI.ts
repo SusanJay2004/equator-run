@@ -73,6 +73,7 @@ export function travelGuide(g:Game){
   '<div class="ssHeading"><b>星沙九景</b><span>选择目的地，直接抵达</span></div>'+
   '<nav>'+visits.map((a,i)=>act('islego-'+i,a.name,a.tag,((g.profile.passport&stampBit(i))?'ssSealed ':'')+(near===i?'ssHere':''))).join('')+'</nav>'+
   (snack?'<div class="ssSnack"><span>八味集章　'+tasted(g.profile.flavors)+' / 8　·　集齐得 S$ 760</span>'+act('snack-'+snack.i,'去吃 '+snack.meal.dish+'　→','S$ '+snack.meal.price+'　·　到摊位按 E 点餐','ssMark')+'</div>':'<div class="ssSnack">海星街市　·　八味已集齐</div>')+
+  '<div class="ssSnack"><span>破浪俱乐部　·　西岸</span>'+act('waterclub','水上摩托 →','竞速 · 花式 · 自由玩水','ssMark')+'</div>'+
   suites(g)+
   '<div class="ssBottom"><span><b>'+note+'</b><small>步行找红邮筒，靠近按 E 盖章。集齐九枚得 S$ 1,280。</small></span>'+
   (next?act('islepin-'+next.id,'标在地图','设为目的地','ssMark'):'')+

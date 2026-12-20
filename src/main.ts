@@ -48,6 +48,9 @@ import {WildBoard} from './wildBoard'
 import {wildID} from './habitats'
 import {contactSheet,liveView} from './wildPrint'
 
+import {readLine,tideInvite} from './raceTrace'
+import {sendTrace} from './wakeDesk'
+import {waters} from './regatta'
 import {islandEntry,mailboxes} from './isle'
 type State='title'|'loading'|'play'|'menu'|'garage'|'modal'|'photo'|'outfit'|'cinema'|'strip'
 type Dialog=Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'
@@ -307,7 +310,11 @@ class Application{
    }else if(kind==='island'||kind==='beach'||kind==='cable'){
     const target=kind==='cable'?0:kind==='beach'?4:this.ui.island<0?3:this.ui.island
     this.g.hour=target===12?15.42:target===11?17.88:target===10?16.33:target===4?15.48:target===3?17.61:17.89;this.g.wet=.17
-    if(target>=10)this.g.launchWing(target-10,false)
+    if(target>=20){
+     this.g.hour=[16.4,17.991,15.43,15.96,17.18][target-20]??16.4
+     const ch=this.ui.rider
+     this.g.skiLaunch(target-20,!!ch?.manual,ch)
+    }else if(target>=10)this.g.launchWing(target-10,false)
     else this.g.goIsland(target)
    }else if(kind==='spiral'){
     this.g.hour=18.996;this.g.wet=.684;this.g.visitClub(-1);this.g.clubIntro=4.62
@@ -358,7 +365,7 @@ class Application{
   if(tab==='jobs'&&this.g.tide)this.ui.jumpTo('9')
   if(tab==='jobs'&&this.g.wild)this.ui.jumpTo('10')
   if(tab==='jobs'&&this.g.touring)this.ui.jumpTo('9')
-  if(tab==='jobs'&&(this.g.soar||this.g.cable||this.g.holiday))this.ui.jumpTo('14')
+  if(tab==='jobs'&&(this.g.wake||this.g.soar||this.g.cable||this.g.holiday))this.ui.jumpTo('14')
   if(tab==='jobs'&&(this.g.lab||this.g.atClub))this.ui.jumpTo('13')
  }
  private dialog(panel:Dialog){
@@ -455,6 +462,24 @@ class Application{
    this.process();return
   }
   if(a==='island'){this.start(a);return}
+  if(id==='sendtrace'){void sendTrace(raw);return}
+  if(id==='personal'||id==='rematch'){
+   const p=g.profile.wakes[n%4]
+   const record=id==='rematch'?g.wake?.chase:readLine(n>=4?p?.manualTrace:p?.trace)
+   if(!record||!g.skiLaunch(record.track,record.manual,record))return
+   this.hud.clearDialogue();this.snap=true;this.resume();this.process();return
+  }
+  if(a==='waterclub'){
+   if(g.online||g.inRun&&!g.wake)return
+   g.open('wake');this.process();return
+  }
+  if(id==='wake'||id==='helm'||a==='beachclub'||a==='wakemore'){
+   if(a==='beachclub'||a==='wakemore'){
+    if(!g.beachClub())return
+    if(a==='wakemore'){g.open('wake');this.process();return}
+   }else if(!g.skiLaunch(n,id==='helm'))return
+   this.hud.clearDialogue();this.snap=true;this.resume();this.process();return
+  }
   if(id==='soar'||id==='solo'||id==='soarfree'||a==='wingExit'||a==='wingBack'||a==='wingBook'){
    if(a==='wingExit'||a==='wingBack'||a==='wingBook'){
     if(!g.landWing(a!=='wingBack'))return
@@ -784,6 +809,10 @@ class Application{
  private drag(dx:number,dy:number){
   if(this.state==='play'&&this.g.clubIntro>0)this.g.clubIntro=0
   if(this.state==='play'&&this.g.home){this.house.drag(this.g.home,dx,dy);return}
+  if(this.state==='play'&&this.g.wake){
+   const a=this.g.wake
+   a.angle+=dx*.0041;a.tilt=clamp(a.tilt+dy*.0032,-.183,1.184);a.orbit=2.772;return
+  }
   if(this.state==='play'&&this.g.soar){
    const a=this.g.soar
    a.angle+=dx*.0041;a.tilt=clamp(a.tilt+dy*.0032,-.754,1.124);a.orbit=2.213;return
@@ -803,7 +832,9 @@ class Application{
  }
  private readChessLink(){
   this.ui.studio=location.hash==='#home'
-  this.ui.island=islandEntry(location.hash)
+  this.ui.rider=tideInvite(location.hash)
+  const water=this.ui.rider?.track??waters(location.hash)
+  this.ui.island=water<0?islandEntry(location.hash):20+water
   this.ui.spiral=location.hash==='#spiral'
   this.ui.dragon=location.hash==='#dragon'
   this.ui.score=decodeScore(location.hash)
@@ -923,7 +954,7 @@ class Application{
    return
   }
   if(this.state==='modal'){
-   if(this.modal==='island'||this.modal==='spiral'||this.modal==='result'&&g.result.job==='spiral'){
+   if(this.modal==='wake'||this.modal==='island'||this.modal==='spiral'||this.modal==='result'&&g.result.job==='spiral'){
     const buttons=Array.from(document.querySelectorAll<HTMLButtonElement>('.spCard button:not(:disabled),.ssBook button:not(:disabled)'))
     const i=buttons.findIndex(b=>b===document.activeElement)
     if(k.startsWith('Arrow')&&buttons.length){
@@ -997,7 +1028,7 @@ class Application{
   if(k==='KeyX'&&g.roofs)g.roofs.crouch()
   else if(k==='KeyX'&&g.rail)g.waitForTrain()
   else if(k==='KeyX'&&!g.roofs&&!g.ride&&!g.soar&&!g.cable&&!g.basketball&&g.p.mode==='foot'&&!g.p.air)g.p.crouch=!g.p.crouch
-  if(k==='KeyJ'&&!g.soar&&!g.canWave)g.pulse()
+  if(k==='KeyJ'&&!g.wake&&!g.soar&&!g.canWave)g.pulse()
   if(k==='KeyE'&&g.p.mode!=='heli'){
    this.controls.usingObject=!!this.controls.get('KeyE')&&g.p.mode==='foot'&&!!(g.chase?.onFoot||g.interact)
    g.use()
@@ -1012,6 +1043,11 @@ class Application{
   }
   if(k==='KeyN')this.radio()
   if(k==='KeyV'){
+   if(g.wake){
+    const a=g.wake
+    a.orbit=0;a.view=(a.view+1)%3
+    g.notice(['跟车视角','头盔视角','贴浪跟拍'][a.view],'拖动环视');return
+   }
    if(g.soar){
     const a=g.soar
     a.orbit=0;a.view=(a.view+1)%3
@@ -1184,7 +1220,7 @@ class Application{
   }else if(this.prefs.hud||g.cab)this.hud.update(g,city,this.touch)
   if(this.state==='play'&&g.cab)cabTalk(g.cab,this.touch)
   if(active){show('timer',true);html('timer','◀◀　回溯 '+this.rewind.seconds.toFixed(1)+' s')}
-  const touchMode=g.soar?'wing'+[g.soar.pilot,g.soar.go,g.soar.free,g.soar.finished].join():g.cable?'cable':g.rail?'rail'+[g.rail.aboard,g.rail.waiting,g.rail.request].join():g.flight?(g.flight.opened?'chute':'flight'):p.deck|| (g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':p.bike?'bike':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode)
+  const touchMode=g.wake?'wake'+[g.wake.go,g.wake.manual,g.wake.finished,g.wake.free].join():g.soar?'wing'+[g.soar.pilot,g.soar.go,g.soar.free,g.soar.finished].join():g.cable?'cable':g.rail?'rail'+[g.rail.aboard,g.rail.waiting,g.rail.request].join():g.flight?(g.flight.opened?'chute':'flight'):p.deck|| (g.ride?(g.ride.canExit?'alight':g.ride.requested?'cancel':'ride'):p.bus?'bus':p.bike?'bike':g.basketball?'hoops':g.stealth?'yard':g.job?.rescue?'rescue':p.mode)
   const currentMode=touchMode+(g.lab?'lab'+g.lab.id:'')+(g.canWave?'-wave':g.heat?'-chase':'')
   if(!g.roofs&&this.lastMode!==currentMode){this.lastMode=currentMode;this.ui.touch(p.mode,!!g.stealth,!!g.basketball,!!g.job?.rescue)}
   this.frames++

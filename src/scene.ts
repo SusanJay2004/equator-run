@@ -7,6 +7,7 @@ import {EastBeacon} from './eastBeacon'
 import {hotels} from './resort'
 import {Fountain} from './fountain'
 import {shellVillage} from './starMarket'
+import {waterClub} from './waterClub'
 import {shorefront} from './shorefront'
 import {IslandGrove} from './isleGrove'
 import {PostRoute,postal} from './postRoute'
@@ -28,6 +29,7 @@ import {Effects} from './effects'
 import {Game} from './game'
 import {CourtFX} from './court'
 import {YardFX} from './signal'
+import {WakeView} from './wakeView'
 import {Maritime} from './marine'
 import {FlightTraffic} from './jet'
 import {ShowLights} from './performance'
@@ -72,6 +74,7 @@ export class City{
  sport:CourtFX
  spar:SparView
  yard:YardFX
+ wake?:WakeView
  marine:Maritime
  flights:FlightTraffic
  lights:ShowLights
@@ -140,6 +143,7 @@ export class City{
   this.islandGrove=new IslandGrove(scenery,vegetation)
   this.skyline=new Skyline(display)
   shorefront(scenery)
+  waterClub(scenery)
   hotels(scenery)
   coastalVillage(scenery)
   strandParks(scenery,vegetation)
@@ -175,7 +179,7 @@ export class City{
   const run=g?.quarter
   const head=!photo&&!g?.soar&&!g?.cable&&!g?.home&&!g?.dragon&&!g?.chess&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
    !p.rail?.aboard&&!g?.tide?.locksCamera&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball
-  let hide=run?run.view===2&&!run.completed:photo||g?.soar?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
+  let hide=run?run.view===2&&!run.completed:photo||g?.soar||g?.wake?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
   if(g&&g.clubIntro>0&&!photo){clubArrival(this.display,g);hide=false}
   if(g?.lab&&!g.lab.race&&!photo&&this.cam.view!==2&&!this.cam.reverse&&this.cam.lookTime<=0){
    coachCam(this.display,g,this.cam.view===1)
@@ -201,6 +205,8 @@ export class City{
   if(g?.basketball&&!photo)this.sport.camera(g.basketball)
   this.spar.update(g?.duel,dt,!!g?.prefs.shake)
   if(g?.job?.rescue&&!photo)this.marine.camera(g)
+  if(g?.wake)this.wake??=new WakeView(this.display)
+  this.wake?.update(g,this.cam,dt,photo,snap)
   this.marine.update(g,photo)
   this.jetstream.update()
   this.flights.update(light.time)
@@ -255,7 +261,7 @@ export class City{
    this.beacons.update(g,photo)
   }else if(this.beacons)this.beacons.root.visible=false
   this.actors.kit=g?.profile.kit||0
-  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.wild||!!g?.soar||!!g?.cable||!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
+  this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.wild||!!g?.wake||!!g?.soar||!!g?.cable||!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
   this.cabs.cabin(g,this.actors.body,photo)
   this.people.update(p,t.people,light.time,g?.basketball,light.rain,g,head?this.cam.yaw:undefined)
   this.reserve.update(light.time,g)

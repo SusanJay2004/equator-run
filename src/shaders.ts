@@ -1,3 +1,4 @@
+import {swellVertex} from './swell'
 import {watchLights} from './watchLights'
 export const skyCommon=`
 uniform float uTime,uDay,uDusk,uRain,uWet,uFlash;
@@ -82,6 +83,9 @@ void main(){
  gl_FragColor=vec4(sky,1.);
 }`
 export const cityVertex=`
+#ifndef ER_PROP
+${swellVertex}
+#endif
 attribute vec3 tint;
 attribute float surface;
 varying vec3 vWorld,vNormal,vTint;
@@ -108,6 +112,9 @@ void main(){
   world.z+=k*(.223*sin(phase-7.*k)+.113*sin(phase*1.69-13.*k+uv.y));
   world.y+=k*.143*sin(phase*.914-k*7.1);
  }else if(abs(surface-98.)<.49)world.y+=.119*sin(world.x*.883+world.z*.49+uTime*1.997);
+ #ifndef ER_PROP
+ if(abs(surface-99.)<.49)seaState(world.xz,uv,world.y,n,vTint);
+ #endif
  vWorld=world.xyz;
  vNormal=mat3(modelMatrix)*n;
  vTex=uv;vSurf=surface;
@@ -121,6 +128,7 @@ uniform mat4 uMirrorVP;
 uniform float uMirrorOn,uMirrorPass,uShadows,uBrake,uBoost,uFog,uAlert;
 uniform vec3 uCar,uHeading,uPaint,uUnderglow;
 uniform float uDownwash,uBike;
+uniform vec4 uSwell;
 varying vec3 vWorld,vNormal,vTint,vShadow;
 varying float vSurf;
 varying vec2 vTex;
@@ -282,7 +290,8 @@ void main(){
   }else rgb=rgb*(.62+noise.g*.5+fine*.27)+lamps*.68;
   if(h<.81)rgb*=1.-ao*(.76+.24*uDay);
  #ifndef ER_PROP
- }else if(id==6||id==95||id==94){
+ }else if(id==6||id==95||id==94||id==99){
+  if((id==6||id==95)&&uSwell.w>.0&&max(abs(vWorld.x-uSwell.x),abs(vWorld.z-uSwell.y))<214.)discard;
   float strand=uv.x*uv.y;
   if(id!=94||strand<10.){
   vec2 p=vWorld.xz;
@@ -294,11 +303,11 @@ void main(){
   rgb=mix(mix(vec3(.012,.085,.137),vec3(.055,.317,.36),uDay),ref,.38+.46*fres);
   rgb+=uLight*(sunTrail*.64+spec*.3)*smoothstep(.03,.31,uDay);
   rgb+=.03*(a.g+b.g-1.);
-  if(id==95||id==94){
+  if(id==95||id==94||id==99){
    // Signed metres to the strand are interpolated within individual
    // coast sections. The same phase reaches the wet sand in pass 94.
    float m=id==94?-strand:uv.y;
-   float shoal=(1.-smoothstep(10.,130.,m))*(id==94?1.:smoothstep(0.,87.,uv.x));
+   float shoal=(1.-smoothstep(10.,130.,m))*(id==94||id==99?1.:smoothstep(0.,87.,uv.x));
    float glass=1.-smoothstep(.32,.85,fres);
    vec2 beds=p*vec2(.034,.049)+a.rg*.036;
    float shoals=texture2D(uNoise,beds).g;
@@ -317,6 +326,39 @@ void main(){
    rgb+=mix(vec3(.032,.296,.296),vec3(.567,.552,.521),uDay)*foam;
    float blue=pow(max(.0,net),3.)*smoothstep(.46,.599,a.b)*shoal*(1.-smoothstep(4.,52.,m));
    rgb+=vec3(.018,.414,.578)*night*blue*(.23+curl);
+  }
+  if(id==99){
+   vec2 cut=abs(p-uSwell.xy);
+   float nearSea=1.-smoothstep(152.,213.,max(cut.x,cut.y));
+   vec2 flow=p*.132+vec2(.084,.051)*uSwell.z;
+   vec3 ripple=texture2D(uNoise,flow+a.gb*.047).rgb;
+   vec2 detail=(vec2(ripple.r-ripple.b,ripple.g-.5)+vec2(b.g-a.r,b.r-a.g)*.51)*(.047+.041*uRain);
+   vec3 crest=normalize(n+vec3(detail.x,0.,detail.y));
+   vec3 ray=reflect(-v,crest);
+   float grazing=pow(saturate(1.-dot(v,crest)),3.);
+   float sunning=saturate(dot(ray,uSun));
+   float spark=pow(sunning,308.)+pow(sunning,56.)*.15;
+   vec3 reflects=mirrored(skyColor(ray),clamp((ray.xz-r.xz)*.153+n.xz*.074+shift,-.124,.124));
+   float top=smoothstep(.07,.72,vTint.y);
+   float lapis=smoothstep(.08,.49,vTint.z);
+   float glint=dot(crest,uSun);
+   float change=smoothstep(0.,.77,dot(-v.xz,uSun.xz));
+   vec3 deep=mix(vec3(.01,.073,.137),vec3(.012,.271,.327),uDay);
+   deep+=vec3(.024,.245,.188)*(.12+.52*uDay+.78*change)*top;
+   deep+=vec3(.022,.108,.123)*(.49+.597*glint)*(.27+.73*uDay);
+   vec3 glass=mix(deep,reflects,.19+.622*grazing+.135*lapis);
+   glass+=uLight*min(2.3,3.71*spark+.029*sunTrail)*(.142+.858*uDay)*(1.-uRain*.79);
+   vec2 white=texture2D(uNoise,p*vec2(.787,.481)+vec2(.12,-.17)*uSwell.z+ripple.rg*.048).rg;
+   float lace=smoothstep(.311,.782,ripple.g*.46+white.y*.29+b.b*.32+vTint.x*.098);
+   float chop=smoothstep(.53,.977,top*.38+lapis*.31+lace*.49+vTint.x*.66);
+   float spume=chop*(.119+.627*lace)*(.51+.431*top)+vTint.x*(.119+lace*.421);
+   spume*=.414+.741*white.x+.398*smoothstep(.281,.634,ripple.r);
+   glass=mix(glass,vec3(.931,.997,.964)*(.29+.76*uDay)+vec3(.012,.244,.347)*night,clamp(spume,.0,.974));
+   glass+=vec3(.007,.443,.51)*night*chop*(lapis+vTint.x);
+   rgb=mix(rgb,glass,nearSea*smoothstep(0.,65.,uv.y));
+   float self=length(vec2(dot(nearCar.xz,uHeading.xz)*.51,dot(nearCar.xz,vec2(-uHeading.z,uHeading.x))));
+   float hull=(1.-smoothstep(.085,1.38,self))*(1.-smoothstep(.23,1.811,abs(nearCar.y)));
+   rgb*=(.798+.202*sh)*(1.-hull*.47);
   }
   if(uDownwash>.01){
    float len=length(nearCar.xz);

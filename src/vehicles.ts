@@ -8,6 +8,7 @@ import {atQuay,shoreStop} from './quay'
 import {Dent,deform,factory} from './finish'
 import {platformBounds,platformHeight,RailTrip} from './rail'
 import {touchesSailboat} from './roadstead'
+import {berth,offDock,pierEdge} from './jetty'
 import {deckStep,shipHit} from './liner'
 import {inGrounds,onHelix,camSlope,protect,inTower,levelSurface} from './spiral'
 import {offLimits} from './habitats'
@@ -36,7 +37,7 @@ export type CarPose=Pose & {model:number;color:number;finish?:number;dents?:Dent
 export function modelRadius(model:number){return model===coachModel?1.33:model===bikeModel?.493:model===7?1.28:model===1?1.16:1.02}
 export class Driver implements Pose{
  x=0;z=0;y=0;yaw=0;vx=0;vz=0;vy=0
- mode:Mode='car'
+ mode:Mode='car';ski=false
  deck:Deck|null=null;swim=0
  rail:RailTrip|null=null
  crouch=false;duck=0
@@ -50,7 +51,7 @@ export class Driver implements Pose{
  safe:Pose;lastRoad:Pose
  constructor(p:Pose){this.safe=this.lastRoad={...p};this.move(p)}
  move(p:Pose){
-  this.rail=null
+  this.ski=false;this.rail=null
   this.crouch=false;this.duck=0;this.deck=null;this.swim=this.wheelie=this.frontWheel=this.trick=0
   this.x=p.x;this.z=p.z;this.yaw=p.yaw;this.y=p.y
   this.speed=this.side=this.vx=this.vz=this.vy=this.steering=this.roll=this.pitch=0
@@ -63,7 +64,7 @@ export class Driver implements Pose{
  get bus(){return this.model===coachModel&&this.mode==='car'}
  get bike(){return this.model===bikeModel&&this.mode==='car'}
  get radius(){return this.mode==='foot'?.38:this.mode==='boat'?1.8:this.mode==='heli'?1.65:modelRadius(this.model)}
- get name(){return this.mode==='foot'?'林岚  LIN':this.mode==='boat'?boatName:this.mode==='heli'?heliName:cars[this.model].name}
+ get name(){return this.mode==='foot'?'林岚  LIN':this.ski?'蓝火  B-07':this.mode==='boat'?boatName:this.mode==='heli'?heliName:cars[this.model].name}
  hit(strength:number,nx=sin(this.yaw),nz=-cos(this.yaw),axle=0){
   if(this.invuln>0||strength<2.4)return
   this.impact=max(this.impact,strength)
@@ -234,7 +235,7 @@ export class Driver implements Pose{
   this.x+=this.vx*dt;this.z+=this.vz*dt
   this.odometer+=dist(this,prev)
   if(mode==='boat'){
-   if(!water(this.x,this.z)||abs(this.x)>1520||this.z< -1380||this.z>starSeaLimit||road.d<11&&road.y<1.1||this.x<-930&&w.inside(this,1.98,0)||shipHit(this)||touchesSailboat(this)||offLimits(this)){
+   if(!water(this.x,this.z)||abs(this.x)>1520||this.z< -1380||this.z>starSeaLimit||road.d<11&&road.y<1.1||this.x<-930&&w.inside(this,1.98,0)||shipHit(this)||offDock(this,2)||touchesSailboat(this)||offLimits(this)){
     this.x=prev.x;this.z=prev.z;this.hit(abs(this.speed)*.65)
     this.vx*=-.36;this.vz*=-.36;this.speed*=-.36
    }
@@ -253,6 +254,7 @@ export class Driver implements Pose{
   }
   if(mode==='foot'&&this.z>881&&this.z<971&&deckStep(this,prev,dt))return
   if(mode==='foot'&&this.z>1760){
+   if(prev.z>1800)pierEdge(this,prev)
    // Keep swimmers within the buoy line, clear of the shipping channel.
    if(swimmingZone(prev)&&beachDepth(prev)>0&&!swimmingZone(this)){
     this.x=prev.x;this.z=prev.z;this.vx=this.vz=0
@@ -283,7 +285,7 @@ export class Driver implements Pose{
    this.x=nearest.p.x+nx*(ROAD-r-.05);this.z=nearest.p.z+nz*(ROAD-r-.05)
    this.rebound(nx,nz,.1);ground=nearest.y
   }
-  if(!baySwim&&!this.air&&water(this.x,this.z)&&nearest.d>ROAD+.1){
+  if(!baySwim&&!this.air&&!(mode==='foot'&&berth(this.x,this.z))&&water(this.x,this.z)&&nearest.d>ROAD+.1){
    this.drowned=true
    return
   }

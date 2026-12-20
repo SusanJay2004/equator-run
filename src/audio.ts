@@ -47,6 +47,8 @@ export class Soundscape{
  private hum!:GainNode
  private rotor!:GainNode
  private motor:OscillatorNode[]=[]
+ private skiSplash=-1
+ private racing:{gain:GainNode;pan:StereoPannerNode;note:OscillatorNode;valve:OscillatorNode}[]=[]
  private motorFilter!:BiquadFilterNode
  private hiss!:GainNode;private air!:GainNode;private tyres!:GainNode;private alarm!:GainNode
  private siren!:OscillatorNode
@@ -791,6 +793,49 @@ export class Soundscape{
   }
   return amount
  }
+ private sprayAudio(game:Game,t:number,yaw:number,paused:boolean){
+  const a=game.wake
+  if(!a||paused){
+   for(const q of this.racing)param(q.gain.gain,0,t,.063)
+   return
+  }
+  const c=this.ctx!
+  // Lazy stereo motors, so a cruise through the city doesn't allocate
+  // six additional oscillators until the first water race.
+  while(this.racing.length<a.racers.length-1){
+   const pan=c.createStereoPanner();pan.connect(this.fx)
+   const gain=this.gain(pan),low=this.filter(gain,546,'lowpass',1.119)
+   const note=this.osc(low,'triangle',116)
+   const valve=this.osc(this.gain(low,.187),'sawtooth',57)
+   note.start();valve.start()
+   this.loopNoise(this.gain(gain,1.124),798,'bandpass',.925)
+   this.racing.push({gain,pan,note,valve})
+  }
+  const p=a.bike
+  for(let j=0;j<this.racing.length;j++){
+   const q=this.racing[j],b=a.racers[j+1]?.bike
+   if(!b){param(q.gain.gain,0,t);continue}
+   const range=max(.775,dist(p,b))
+   const away=((b.x-p.x)*(b.vx-p.vx)+(b.z-p.z)*(b.vz-p.vz))/range
+   const hz=(67+71*b.power+.934*b.speed)*clamp(343/(343+away),.82,1.26)
+   param(q.note.frequency,hz,t,.053);param(q.valve.frequency,hz*.496,t,.043)
+   param(q.pan.pan,.89*sin(heading(p,b)-yaw),t,.067)
+   param(q.gain.gain,(.034+.073*b.power)/(1+(range/12)**2),t,.044)
+  }
+  const wet=!p.airborne&&!p.ramp
+  const force=clamp(p.speed/32)
+  const phase=.131*Math.sin(a.age*17)+.25*p.wash
+  param(this.surfPan.pan,clamp(p.turn*.36,-.719,.719),t)
+  param(this.breakers.gain,wet?.173+force*(.29+phase)+.28*p.landing:.088,t,.11)
+  param(this.rush.gain,wet?.015+force*(.186+phase*.22)+.095*p.carve:.025,t,.068)
+  if(p.landing>.432&&t-this.skiSplash>.451){
+   this.skiSplash=t
+   this.burst(t,.617,.519,436,'lowpass')
+   this.burst(t+.061,.716,.238,2013)
+   this.burst(t+.143,.453,.173,4779)
+   if(!p.stall)this.note(311,t+.033,.242,.077,'sine',this.fx,622,.024)
+  }
+ }
  update(game:Game,paused:boolean,cameraYaw=game.p.yaw){
   const c=this.ctx
   if(!c)return
@@ -813,10 +858,10 @@ export class Soundscape{
   if(show&&!paused&&c.state==='running')this.soundtrack(show,t)
   if(!show)this.performing=undefined
   const on=p.mode!=='foot'&&!paused,v=clamp(p.kmh/195)
-  const hz=p.mode==='heli'?39+p.rpm*18:p.mode==='boat'?54+p.rpm*69:p.bike?47+p.rpm*196:31+p.rpm*94
-  this.motor.forEach((o,i)=>param(o.frequency,hz*[.504,1,1.019,2.014,3.005][i],t,.033))
-  param(this.motorFilter.frequency,172+p.rpm*(p.bike?1250:630)+(p.boosting?418:0),t)
-  param(this.hum.gain,on&&!p.bus?(.111+p.rpm*.128)*(p.bike?.78:1):0,t)
+  const hz=p.mode==='heli'?39+p.rpm*18:p.ski?49+p.rpm*117+(p.air?17:0):p.mode==='boat'?54+p.rpm*69:p.bike?47+p.rpm*196:31+p.rpm*94
+  this.motor.forEach((o,i)=>param(o.frequency,hz*(p.ski?[.667,1,1.339,2.006,3.003]:[.504,1,1.019,2.014,3.005])[i],t,.033))
+  param(this.motorFilter.frequency,172+p.rpm*(p.bike?1250:p.ski?978:630)+(p.boosting?418:0),t)
+  param(this.hum.gain,on&&!p.bus?(.111+p.rpm*.128)*(p.bike?.78:p.ski?.871:1):0,t)
   param(this.rotor.gain,(p.mode==='heli'?1:game.relay?smooth(56,69,game.relay.t):0)*(.54+.48*sin(t*62)),t,.009)
   const radius=hypot(dist(p,hall),p.y),atten=smooth(48,69,radius)
   param(this.hiss.gain,game.wild?.016:game.relay?.focusing?.023:game.relay?.126:game.rain*.12*(.23+.77*atten)+.004,t)
@@ -835,8 +880,9 @@ export class Soundscape{
   if(surf>0)pan(this.surfPan,{x:p.x+28*sin(t*.36),z:p.z-shore})
   const crest=.5+.5*sin(t*.746+.084*p.x+1.59*sin(t*.253))
   const foam=.5+.5*sin(.082*p.x+t*1.529-.656)
-  param(this.breakers.gain,surf*(.136+.231*crest+.08*foam),t,.204)
-  param(this.rush.gain,surf*(.018+.086*crest*foam),t,.171)
+  this.sprayAudio(game,t,cameraYaw,paused)
+  if(!game.wake)param(this.breakers.gain,surf*(.136+.231*crest+.08*foam),t,.204)
+  if(!game.wake)param(this.rush.gain,surf*(.018+.086*crest*foam),t,.171)
   if(radius<87)pan(this.waterfallPan,hall)
   param(this.waterfall.gain,(1-smooth(6,78,radius))*(.365+.024*sin(t*1.93))*(show?.25:1),t,.23)
   if(!paused&&!show&&radius<92&&t-this.lastChime>31){

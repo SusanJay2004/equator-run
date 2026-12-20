@@ -228,7 +228,7 @@ export class Effects{
     this.smoke.put(x+.047*f*sin(t*5+f*4),1.22+f*.51,z+f*.06,.193+f*.206,0xfff2dd,.137*(1-f),1)
    }
   }
-  const car=p.mode==='car',boat=p.mode==='boat',heli=p.mode==='heli'
+  const car=p.mode==='car',boat=p.mode==='boat'&&!p.ski,heli=p.mode==='heli'
   this.shore.update(p,t,dt>0)
   const sand=!p.deck&&p.y<1&&onSand(p)
   if(p.mode==='foot'&&p.swim>.17){
@@ -366,8 +366,8 @@ export class Effects{
   const p=g.p,o=g.current,cam=this.d.camera.position
   const mat=new T.Matrix4(),t=g.t
   this.guide.count=this.markers.count=0
-  this.gate.visible=!!o&&!photo&&!g.job?.rescue&&!g.soar&&!g.flight&&!g.job?.bike&&!g.cab&&!g.chase
-  if(!photo&&o&&!g.job?.rescue&&!g.soar&&!g.flight&&!g.job?.bike){
+  this.gate.visible=!!o&&!photo&&!g.job?.rescue&&!g.wake&&!g.soar&&!g.flight&&!g.job?.bike&&!g.cab&&!g.chase
+  if(!photo&&o&&!g.job?.rescue&&!g.wake&&!g.soar&&!g.flight&&!g.job?.bike){
    const gate=this.gate
    gate.position.set(o.x,o.alt|| (p.mode==='boat'?-1.59:this.w.ground(o)+.06),o.z)
    const airborne=p.mode==='heli'

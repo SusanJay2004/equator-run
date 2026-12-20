@@ -1,3 +1,6 @@
+import type {WakeLine} from './raceTrace'
+import {courseNames} from './regatta'
+import {clubAd,waterDesk} from './wakeDesk'
 import {travelGuide,travelPoster} from './isleUI'
 import {clubMenu,clubPoster,finishMenu} from './clubUI'
 import {icon,Icon,key,logo} from './icons'
@@ -113,6 +116,7 @@ export class Panels{
  chase=-1
  studio=false
  island=-1
+ rider?:WakeLine
  spiral=false
  dragon=false
  chess=-1
@@ -128,7 +132,7 @@ export class Panels{
   if(this.liner)options.unshift(['liner','登上潮汐号','TIDELINE','compass'])
   if(this.tide)options.unshift(['tide','潮汐行动','UNDERTOW','play'])
   if(this.wild>=0)options.unshift(['wild','岛上邻居','WILD AT 1°N','camera'])
-  if(this.island>=0)options.unshift(['island',this.island===12?'灯塔 · 双桅回旋':this.island===11?'酒店 · 追逐季风':this.island===10?'季风 · 彩翼滑翔':this.island===0?'登上云带缆车':this.island===4?'月贝滩游泳':'星沙岛 · 跨海自驾','STAR SAND','compass'])
+  if(this.island>=0)options.unshift(['island',this.rider?'追浪 · '+this.rider.name:this.island>=20?'破浪 · '+courseNames[this.island-20]:this.island===12?'灯塔 · 双桅回旋':this.island===11?'酒店 · 追逐季风':this.island===10?'季风 · 彩翼滑翔':this.island===0?'登上云带缆车':this.island===4?'月贝滩游泳':'星沙岛 · 跨海自驾','STAR SAND','compass'])
   if(this.spiral)options.unshift(['spiral','南湾环楼 · 螺旋夜会','SPIRAL','car'])
   if(this.studio)options.unshift(['studio','回家 · 南窗工作室','BLK 105','star'])
   if(this.dragon)options.unshift(['dragon','海龙滑梯','RAINBOW','star'])
@@ -239,7 +243,7 @@ export class Panels{
    '<div class="reelBar">'+g.courses.map((c,i)=>button('reel-'+i,(a.reels[i]?'最佳回放':'追光战书')+'　0'+(i+1),'play','secondary',g.online)).join('')+'</div>'+
    (this.invite?button('reel-invite','查看 '+this.invite+' 的战书','flag','simple',g.online):'')+
    '<p class="fine">看回放、借同款车追影，或去片库粘贴同学的战书链接。完成比赛还能分享自己的战书。</p>'+
-   dial('14')+section('星沙岛','STAR SAND')+travelPoster(g)+
+   dial('14')+section('星沙岛','STAR SAND')+(g.wake?clubAd(g):travelPoster(g)+clubAd(g))+
    dial('13')+section('南湾环楼','SOUTH SPIRAL')+clubPoster(g)+
    dial('2')+section('全城委托','SIDE JOBS')+'<div class="activityGrid">'+activities.map((v,i)=>{
     const best=v.id==='yard'?a.yardBest:v.id==='sea'?a.seaBest:v.id==='rescue'?a.rescueBest:0
@@ -411,6 +415,10 @@ export class Panels{
  }
  modal(panel:Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'){
   const g=this.g,a=g.profile,r=g.result
+  if(panel==='wake'){
+   el('modal').innerHTML='<article class="dialog ssDialog">'+waterDesk(g)+'</article>'
+   return
+  }
   if(panel==='island'){
    el('modal').innerHTML='<article class="dialog ssDialog">'+travelGuide(g)+'</article>'
    return
@@ -513,8 +521,8 @@ export class Panels{
   el('controls').classList.toggle('coach',bus)
   el('controls').classList.toggle('sport',sport)
   const bike=this.g.p.bike
-  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('walking',mode==='foot'&&!fly&&!this.g.soar||bike)
-  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('stealth',stealth||this.g.canWave||!!this.g.heat)
+  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('walking',mode==='foot'&&!fly&&!this.g.soar||bike||!!this.g.wake)
+  document.querySelector<HTMLElement>('.touchLeft')!.classList.toggle('stealth',stealth||!!this.g.wake||this.g.canWave||!!this.g.heat)
   const txt=(id:string,t:string)=>{const b=document.querySelector<HTMLElement>('[data-key="'+id+'"]');if(b)b.textContent=t}
   txt('KeyF',deck?'下楼':rescue?'悬停':mode==='heli'?'降落':mode==='boat'?'靠岸':mode==='car'?'下车':'上车')
   txt('KeyX',bike?'抬轮':'潜行')
@@ -523,6 +531,12 @@ export class Panels{
   txt('KeyW',fly?(fly.opened?'前进':'俯冲'):mode==='foot'||mode==='heli'?'前进':'油门');txt('KeyS',fly?(fly.opened?'减速':'抬头'):mode==='foot'||mode==='heli'?'后退':'制动')
   txt('KeyE',ride?(this.g.ride?.canExit?'下车':this.g.ride?.requested?'取消':'按铃'):bus?'开门':sport?'点投':mode==='heli'?'下降':'互动')
   txt('KeyV',ride?'换座':'视角')
+  const ski=this.g.wake
+  if(ski){
+   txt('KeyF','回岸');txt('KeyE',ski.finished?'记录':ski.free?'换景':ski.manual?'领航':'手动')
+   txt('KeyX','花式');txt('KeyJ','起跳');txt('KeyW',ski.go?'油门':'出发')
+   txt('KeyS','制动');txt('Space','压弯')
+  }
   const a=this.g.soar
   if(a){
    txt('KeyF','退出');txt('KeyE',a.finished?'记录':a.free?a.go?'环视':'出发':a.pilot?'手动':'领航')

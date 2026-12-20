@@ -1,6 +1,9 @@
 import {abs,at,clamp,cos,dist,dist2,heading,max,min,mix,offset,P,sin,TAU} from './math'
 import {World,water,island,BAY,hotelX,supertrees,wheel} from './world'
 import {Game,PointOfInterest} from './game'
+import {terminal,tip,slip,headWidth,dockWidth} from './jetty'
+import {followLine} from './raceTrace'
+import {skiPort,stuntLoop} from './regatta'
 import {hotSpots,runways} from './wingRoutes'
 import {plunge,reef,lantern} from './terraces'
 import {contours,contourX,beachLine,south,hillocks,starSeaLimit} from './star'
@@ -212,7 +215,7 @@ export class Navigator{
   ctx.setTransform(dpi,0,0,dpi,0,0);ctx.clearRect(0,0,w,h)
   if(!full&&bySpiral(g.p)&&(g.lab||!g.inRun&&!g.waypoint&&!g.online))return garageRadar(g,ctx,w,h,yaw)
   const p=g.p,center=full?this.center:p,angle=full?0:yaw
-  const factor=g.soar?218:g.heat?(p.mode==='foot'?74:121+clamp(p.kmh/180)*124):g.stealth?66:p.mode==='foot'?100:g.job?.rescue?clamp(dist(p,g.job.rescue.target)*1.54,66,440):p.mode==='heli'?440:196+clamp(p.kmh/180)*120
+  const factor=g.wake?192:g.soar?218:g.heat?(p.mode==='foot'?74:121+clamp(p.kmh/180)*124):g.stealth?66:p.mode==='foot'?100:g.job?.rescue?clamp(dist(p,g.job.rescue.target)*1.54,66,440):p.mode==='heli'?440:196+clamp(p.kmh/180)*120
   const scale=full?min(w/WIDTH,h/HEIGHT)*this.zoom:w/(factor*2)
   if(full){this.scale=scale;this.width=w;this.height=h}
   ctx.fillStyle=waterColor;ctx.fillRect(0,0,w,h)
@@ -230,7 +233,14 @@ export class Navigator{
   if(!full&&p.z>765||full&&this.filter==='star'){
    path(ctx,cableMap.map(a=>at(a.x-12.26,a.z)),'#f5cd78',1.5/scale)
    for(const q of cableMap)disc(ctx,q.x-12.26,q.z,3.4/scale,'#fff3a1')
-   if(!g.soar)for(const q of runways){
+   ctx.fillStyle='#dbb986'
+   ctx.fillRect(skiPort.x-dockWidth,slip,2*dockWidth,terminal-slip)
+   ctx.fillRect(skiPort.x-headWidth,terminal,2*headWidth,tip-terminal)
+   if(!g.wake){
+    disc(ctx,skiPort.x,skiPort.z,4.62/scale,'#042446')
+    disc(ctx,skiPort.x,skiPort.z,2.9/scale,'#ff9641')
+   }
+   if(!g.wake&&!g.soar)for(const q of runways){
     disc(ctx,q.x,q.z,4.14/scale,'#103f4e')
     disc(ctx,q.x,q.z,2.75/scale,'#33ebdd')
    }
@@ -269,6 +279,27 @@ export class Navigator{
    path(ctx,b.path,'#427447',5.2/scale)
    path(ctx,b.path,'#c9f865',2.27/scale)
    for(const a of b.gates.slice(b.index))disc(ctx,a.x,a.z,2.51/scale,a.type==='launch'?'#ff772f':'#c7f8df')
+  }
+  if(g.wake){
+   const a=g.wake,c=a.c??(a.stunt&&!a.manual?stuntLoop:undefined)
+   if(c){
+    path(ctx,[...c.line,c.line[0]],'#203756',5.3/scale)
+    path(ctx,[...c.line,c.line[0]],'#51eada',2.3/scale)
+   }
+   for(const q of a.jumps){
+    disc(ctx,q.x,q.z,3.54/scale,'#471e2b')
+    disc(ctx,q.x,q.z,2.31/scale,'#ffa656')
+   }
+   if(a.chase&&a.go&&a.now<a.chase.seconds){
+    const q=followLine(a.chase,a.now)
+    disc(ctx,q.x,q.z,4.17/scale,'#2f0f5b')
+    disc(ctx,q.x,q.z,3.32/scale,'#ff77ef')
+    disc(ctx,q.x,q.z,1.74/scale,'#fffadc')
+   }
+   for(const r of a.racers.slice(1)){
+    disc(ctx,r.bike.x,r.bike.z,3.13/scale,'#3e2021')
+    disc(ctx,r.bike.x,r.bike.z,2.51/scale,['','#ff5038','#abff75','#ffe624'][r.bike.rider])
+   }
   }
   if(g.soar){
    const a=g.soar
@@ -314,7 +345,7 @@ export class Navigator{
     disc(ctx,a.x,a.z,4/scale,a.stun?'#63ffee':'#ff5e46')
    }
   }
-  if(g.gps.length>1){path(ctx,g.gps,'#704625',6/scale);path(ctx,g.gps,route,3.8/scale)}
+  if(!g.wake&&g.gps.length>1){path(ctx,g.gps,'#704625',6/scale);path(ctx,g.gps,route,3.8/scale)}
   ctx.restore()
   const to=(q:P)=>{
    const x=(q.x-center.x)*scale,y=(q.z-center.z)*scale

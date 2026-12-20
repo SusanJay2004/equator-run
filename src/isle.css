@@ -113,3 +113,42 @@
  .ssVerdict b{font-size:18px}
  .ssCard span{min-width:21.5%}
 }
+.wavePrint{background:#ffcf59 asset(jetsprint.webp) 61% 46%/cover;color:#081e42}
+.waveBanner{display:flex;min-height:128px;position:relative;justify-content:center;flex-direction:column;gap:5px;align-items:flex-start;border-radius:9px;overflow:hidden;width:100%;padding:15px 4.13%;text-align:left}
+.waveBanner:hover,.waveBanner:focus-visible{box-shadow:0 0 0 2px #fb5832}
+.waveBanner small{font:bold 11px Space,sans-serif;letter-spacing:.059em}
+.waveBanner b{font-weight:950;font-size:clamp(18px,1.81vw,26px)}
+.waveBanner span{background:#062a5c;color:#fff2bb;padding:4px 8px;font-size:11px;font-weight:700}
+.waveDesk,.waveScore{--ocean:#0d2b4b;--flame:#bf361f}
+.waveDesk .wavePrint,.waveScore .wavePrint{height:clamp(156px,25vh,233px)}
+.wavePrint i{font-family:Space,sans-serif;letter-spacing:-.045em;text-transform:uppercase;transform:skewX(-9deg)}
+.waveRank,.waveFree{display:flex;gap:7px;justify-content:space-between;padding:6px 22px}
+.waveFree .ssAction{flex:1}
+.waveRank span{display:grid;gap:3px;background:#e0ebdf;padding:8px;flex:1;text-align:left;border-radius:7px}
+.ssDialog .waveRank small{color:#073245}
+.waveLink,.waveMatch{margin:7px 22px;padding:8px 12px;border-radius:8px;background:#422156;color:#fffaef;font-size:12px}
+.waveLink,.waveMatch span{display:flex;align-items:center;justify-content:space-between;gap:7px;text-align:left}
+.waveLink label{font-weight:700;flex:1;min-width:84px;line-height:1.45}
+.waveLink input{display:block;padding:3px 1px;background:none;color:#f5ceff;font:11px/1.26 Space,monospace;width:100%;border:none;text-overflow:ellipsis;user-select:text}
+.waveLink .ssAction{padding:6px 9px;min-height:43px}
+.waveMatch strong{color:#ffdf90;font:700 15px/1.2 Space,"Microsoft YaHei",sans-serif}
+.waveMatch div{display:flex;gap:2px;padding:8px 0 5px}
+.waveMatch i{flex:1;height:8px;background:#ffdaa5;border-radius:1px}
+.waveMatch i.after{background:#ff836e}
+.waveMatch i.ahead{background:#67edd3}
+.ssDialog .waveMatch small{font-size:10px;color:#ffe5fc}
+@media(max-width:680px),(max-height:520px){.waveLink,.waveMatch{margin:6px 12px;padding:6px;font-size:10.5px}.waveLink .ssAction small{font-size:9px}}
+.waveRank small{font:600 12px Space,sans-serif}
+.waveRank .mySki{background:#ffce5b}
+.ssPoster+.waveBanner{margin-bottom:15px}
+@media(max-width:650px),(max-height:560px){
+ .waveRank,.waveFree{padding:6px 12px;gap:4px}
+ .waveDesk .wavePrint,.waveScore .wavePrint{height:114px}
+ .waveRank span{font-size:11px;padding:6px 3px}
+ .waveRank small{font-size:10px}
+ .waveFree .ssAction{padding:5px 6px}
+ .waveFree .ssAction b{font-size:12px}
+ .waveBanner{min-height:93px;padding-left:14px}
+ .waveBanner b{font-size:16px}
+ .waveBanner span{padding:3px 5px;font-size:10px}
+}

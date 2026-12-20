@@ -146,7 +146,7 @@ export class Actors{
   if((car.model!==this.prevModel||rim!==this.rim)&&car.model!==bikeModel&&car.mode==='car'&&!car.bus)this.switchCar(car.model,rim)
   if(!this.body)this.switchCar(0)
   this.cabDoor?.move(door)
-  this.car.visible=car.mode==='car'&&(!hide||!!idle)&&!car.bus&&!car.bike;this.boat.visible=p.mode==='boat'&&!hide;this.heli.visible=p.mode==='heli'&&!hide
+  this.car.visible=car.mode==='car'&&(!hide||!!idle)&&!car.bus&&!car.bike;this.boat.visible=p.mode==='boat'&&!p.ski&&!hide;this.heli.visible=p.mode==='heli'&&!hide
   this.rider.visible=this.car.visible&&!garage&&!idle
   if(this.rider.visible){
    const who=seatKit(this.kit)

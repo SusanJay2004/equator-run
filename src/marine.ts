@@ -143,7 +143,7 @@ export class Maritime{
  }
  update(g?:Game,photo=false){
   const trial=g?.job?.sea,r=g?.job?.rescue
-  this.wakes[0].update(g?.p.mode==='boat'?g.p:undefined,g?.t||0)
+  this.wakes[0].update(g?.p.mode==='boat'&&!g.p.ski?g.p:undefined,g?.t||0)
   for(let i=0;i<2;i++){
    const v=trial?.rivals[i]
    this.wakes[i+1].update(g&&v&&!v.finish&&dist2(g.p,v.p)<288**2?v.p:undefined,g?.t||0)

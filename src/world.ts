@@ -1,5 +1,6 @@
 import {abs,at,clamp,cos,dist,dist2,floor,heading,hypot,lerp,max,min,mix,offset,P,project,RNG,sin,smooth,TAU} from './math'
 import {bendPoint,capePad,drives,islandDocks,lanes,onStar,overlap,spanY,starLand,starGate} from './star'
+import {berth,pierLevel} from './jetty'
 import {porchHeight,resortVolumes} from './isleLots'
 import {anchored} from './roadstead'
 import {pathSurface} from './paths'
@@ -333,7 +334,7 @@ export class World{
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}
  inside(p:P,r=1,y=0){return towerHit(p,r,y)||this.near(p).some(b=>b.h>y&&(!b.clearance||y+1.94>b.clearance)&&abs(b.x-p.x)<b.w*.5+r&&abs(b.z-p.z)<b.d*.5+r)}
- canStand(p:P,r=.6){return (!water(p.x,p.z)||this.road.nearest(p,true).d<ROAD-r)&&!this.inside(p,r)}
+ canStand(p:P,r=.6){return (!water(p.x,p.z)||berth(p.x,p.z)||this.road.nearest(p,true).d<ROAD-r)&&!this.inside(p,r)}
  ground(p:P,y?:number){
   const deck=levelSurface(p,y??(p as P & {y?:number}).y)
   if(deck!==undefined)return deck
@@ -343,6 +344,7 @@ export class World{
   if(p.x> -164.8&&p.x< -148&&(abs(p.z)<75||abs(p.z-160)<56))return .173
   const a=this.road.nearest(y!==undefined&&overlap(p.x,p.z)?{x:p.x,z:p.z,y}:p,true)
   if(a.d<ROAD+1&&a.e.kind)return a.y
+  if(p.z>1800&&berth(p.x,p.z))return pierLevel(p.z)
   if(p.z>=1206&&a.d>ROAD&&onStar(p.x,p.z))return pathSurface(p)?starLand(p.x,p.z)+.054:porchHeight(p,starLand(p.x,p.z))
   return a.d>ROAD&&!water(p.x,p.z)?.14:0
  }

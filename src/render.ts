@@ -84,6 +84,8 @@ export class Display{
   const u=this.uniforms={
    uTime:{value:0},uDay:{value:.5},uDusk:{value:1},uWet:{value:.45},uRain:{value:0},uFlash:{value:0},
    uShow:{value:new T.Vector4()},
+   uSwell:{value:new T.Vector4(0,0,0,0)},uWake:{value:Array.from({length:4},()=>new T.Vector4())},
+   uWakePower:{value:new T.Vector4(0,0,0,0)},
    uGimbal:{value:new T.Vector4(0,0,0,0)},uAim:{value:new T.Vector4()},uAxisEnd:{value:v3()},
    uWatchA:{value:new T.Vector4(0,0,0,0)},uWatchB:{value:new T.Vector4(0,0,0,0)},uPulse:{value:new T.Vector4(0,0,0,0)},
    uTorch:{value:new T.Vector4(0,0,0,0)},uTorchEnd:{value:v3(0,0,-1)},
@@ -219,6 +221,8 @@ export class Display{
   const high=this.quality===2,key=(.58*u.uDay.value+.19*u.uDusk.value)*(1-.66*u.uRain.value)
   u.uShadows.value=this.quality&&key>(high?.065:.124)?1:0
   if(!u.uShadows.value)return
+  const zoom=p.ski?2.469:1
+  if(cam.zoom!==zoom){cam.zoom=zoom;cam.updateProjectionMatrix();this.lastShadow=-100}
   const age=this.frames-this.lastShadow
   const moved=(p.x-this.shadowTarget.x)**2+(p.y-this.shadowTarget.y)**2+(p.z-this.shadowTarget.z)**2
   const skip=high?(key>.28?2:3):(key>.28?3:4)

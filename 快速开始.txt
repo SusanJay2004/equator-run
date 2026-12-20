@@ -4,6 +4,17 @@
 解压后，双击 index.html，在支持 WebGL 2 的浏览器中打开。
 无需安装其他软件。分享时只需把 index.html 复制给朋友。
 
+破浪 · 水上摩托
+单人漫游按 Tab → 星沙 → 破浪俱乐部。先选月贝冲浪杯，按住 W 跟线，Shift 喷流。
+E 切换领航和手动，A / D 转向，空格压弯，S 制动倒车。R 回上一道门，加 2.5 秒。
+J 起跳，空中按 X 做飞鱼，入水前松开。X + A / D 桶滚，X + S 后空翻。V 切镜头，F 回岸。
+赛后复制战书分享压缩航迹和署名，朋友打开在线链接，按 Enter 挑战紫色艇影。
+月贝冲浪杯 https://susanjay2004.github.io/equator-run/#wake
+东岬双桅船 https://susanjay2004.github.io/equator-run/#wake=1
+环岛长航 https://susanjay2004.github.io/equator-run/#wake=2
+90 秒空中花式 https://susanjay2004.github.io/equator-run/#wake=3
+自由玩水 https://susanjay2004.github.io/equator-run/#wake=4
+
 星沙岛 · 乘着季风
 按 Tab → 星沙 → 打开手册。按 M 选「星沙」看全岛。自驾过桥可直接进岛。
 港湾城站按 E 选方向，到雨铃山可换乘去月贝滩。按住 W 快放，E 直达，V 换座，R 返回。

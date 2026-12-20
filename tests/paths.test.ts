@@ -6,7 +6,8 @@ import {nearChime,gazers,scopeAt,promenade,chime,westEnd,eastEnd} from '../src/p
 import {starLand,south} from '../src/star'
 import {islandLife,strands} from '../src/islandLife'
 import {beachHuts} from '../src/isleLots'
-import {offset} from '../src/math'
+import {offset,dist,wrap,type P} from '../src/math'
+import {skiPort,pierLevel,slip} from '../src/jetty'
 const w=new World()
 test('Five working spotting scopes open from the eyepiece, never from a passing vehicle or aircraft',()=>{
  const g=new Game(w)
@@ -51,6 +52,30 @@ test('Three continuous walking lanes follow every bend of the 1.2 km boardwalk',
   const z=south(x)-s.depth
   assert.ok(!w.inside({x,z},.38,starLand(x,z)))
  }
+})
+test('Jetty visitors clear the board racks and turn back on the landing without crossing each other',()=>{
+ const prev=new Map<number,P&{yaw:number}>()
+ let moving=0,turns=0
+ for(let tick=0;tick<=900;tick++){
+  const near:P[]=[]
+  islandLife(skiPort,56,tick*.112,16,.02,p=>{
+   if(p.sit||p.swim||p.z<1776||p.x< -541||p.x> -489)return
+   assert.ok(!w.inside(p,.41,p.y))
+   for(const other of near)assert.ok(dist(p,other)>.61)
+   near.push(p)
+   if(!p.speed||Math.abs(skiPort.x-p.x)>1.65||p.z<1788)return
+   moving++
+   if(p.z>slip)assert.equal(p.y,pierLevel(p.z))
+   const old=prev.get(p.seed)
+   if(old){
+    const angle=Math.abs(wrap(old.yaw-p.yaw))
+    assert.ok(angle<.192&&dist(old,p)<.179)
+    if(angle>.05)turns++
+   }
+   prev.set(p.seed,p)
+  })
+ }
+ assert.ok(moving>=7200&&turns>250)
 })
 test('Crowds change with rain and twilight without wandering through the market, post boxes or palms',()=>{
  const variations=[[14,.041],[19.41,.184],[18.12,.91],[3.521,.47]]

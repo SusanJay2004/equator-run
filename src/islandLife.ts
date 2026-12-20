@@ -3,6 +3,7 @@ import {perch,shelters,promenade,promenadeZ} from './paths'
 import {inPlunge,lantern,reef,poolCabana,roofTrees} from './terraces'
 import {shacks,resortAxis,shopfronts,plaza,parasols,beachHuts,gardens} from './isleLots'
 import {south,starLand,swimmingZone,stationX} from './star'
+import {skiPort,landingY,slip,pierLevel,hutEast,hutWest} from './jetty'
 import {islandTables,kitchens} from './tasting'
 import {cabins,cabinCount,gondola} from './cable'
 import type {Walker,Activity} from './promenade'
@@ -324,6 +325,51 @@ function dayOut(eye:P,range:number,t:number,hour:number,rain:number,put:Put){
   }
  }
 }
+function jettyCrowd(eye:P,range:number,t:number,hour:number,rain:number,put:Put){
+ const center={x:skiPort.x,z:1814}
+ if(dist2(center,eye)>(range+45)**2)return
+ const early=hour<6.4||hour>22.6
+ const crowd=early?1:rain>.61?2:8
+ for(let i=0;i<crowd;i++){
+  // Two lanes turn around in half-circles on the broad landings.
+  // Keep a four-person cadence per lane so walkers can't overtake
+  // through another walker at the narrowest point of the jetty.
+  const fast=i%2,r=fast?1.637:.772,speed=fast?1.531:1.152,straight=46.563
+  const half=straight+pi*r
+  const phase=mod((Math.floor(i*.5)*.5+.334+.763*fast)*half+t*speed,2*half)
+  const sign=phase<half?1:-1,u=phase%half
+  const bend=clamp((u-straight)/r,0,pi)
+  const x=skiPort.x+r*sign*cos(bend)
+  const z=1791.37+(sign<0?straight:0)+sign*(min(u,straight)+r*sin(bend))
+  const v=visitor(at(x,z),0,(sign>0?pi:0)+bend,839321+311*(647+i*13))
+  v.speed=speed;v.step=t*speed*3.351+i;v.bag=i%5===1
+  v.y=v.z<slip?starLand(v.x,v.z):pierLevel(v.z)
+  if(dist2(v,eye)<range*range)put(v)
+ }
+ const visitors=early||rain>.78?1:10
+ for(let i=0;i<visitors;i++){
+  const x=skiPort.x+(i%2?1:-1)*(2.2+2.37*Math.floor(i*.5))
+  const q=at(x,1841.59-.104*(i%3))
+  if(dist2(q,eye)<range*range)put(visitor(q,landingY,pi+sin(i*1.983)*.4,91328+811*i,i%3===0?'wave':i%3===1?'camera':'sip'))
+ }
+ for(let j=0;j<2;j++){
+  const west=j===0,h=west?hutWest:hutEast,s=west?1:-1
+  for(let k=0;k<(early?1:3);k++){
+   // The board racks occupy two sections of the western serving hatch.
+   const x=(west?[-3.42,-2.029,1.774]:[-.418,1.453,3.336])[k]
+   const q=at(h.x+x,h.z+s*(h.d*.5+.812))
+   const p=visitor(q,starLand(q.x,q.z),west?0:pi,89491+73*k+115*j,k===1?'text':k===0?'chat':'sip',0,true)
+   if(dist2(p,eye)<range*range)put(p)
+  }
+ }
+ if(!early)for(let i=0;i<2;i++){
+  const x=-500.711+(i*2-1)*2.735,z=1784.76
+  for(const s of [-1,1]){
+   const p=at(x+s*1.071,z-.119*s)
+   if(dist2(p,eye)<range*range)put(visitor(p,starLand(x,z),-s*pi*.5,84031+371*i+s*227,'sip',.483,true))
+  }
+ }
+}
 export function islandLife(eye:P,range:number,t:number,hour:number,rain:number,put:Put,game?:Game){
  if(eye.z<790-range)return
  passengers(eye,range,t,hour,put,game)
@@ -331,4 +377,5 @@ export function islandLife(eye:P,range:number,t:number,hour:number,rain:number,p
  dayOut(eye,range,t,hour,rain,put)
  inMarket(eye,range,t,hour,rain,put)
  seaside(eye,range,t,hour,rain,put)
+ jettyCrowd(eye,range,t,hour,rain,put)
 }

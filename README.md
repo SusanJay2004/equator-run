@@ -8,6 +8,12 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[破浪 · 水上摩托](https://susanjay2004.github.io/equator-run/#wake)**　Enter 进入月贝冲浪杯。按住 W，越过第一座跳台，在空中按 X + D 来个桶滚。完赛后点「复制战书」，把航迹寄给朋友。
+
+| [双桅船之间的急弯](https://susanjay2004.github.io/equator-run/#wake=1) | [在海峡上空翻](https://susanjay2004.github.io/equator-run/#wake=3) |
+|:---:|:---:|
+| ![水上摩托竞赛，游戏实机](docs/screens/wakeline.webp) | ![空中花式](docs/screens/barrel.webp) |
+
 **[星沙岛 · 迎风起飞](https://susanjay2004.github.io/equator-run/#monsoon)**　按 Enter，轻点 W 起飞。跟着彩环飞，V 切到头盔视角，P 拍下海峡。想自己掌舵，起飞前按 E。
 
 | [酒店屋顶起飞 · 季风](https://susanjay2004.github.io/equator-run/#monsoon=1) | [从港湾城坐缆车](https://susanjay2004.github.io/equator-run/#cable) |
@@ -131,6 +137,34 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 破浪 · 一封航迹战书
+
+黄昏的星沙岛西岸，一座木栈桥伸向海峡。岸边挂着成排的桨板，旗子迎风摆动。发车倒计时结束，四台发动机同时轰鸣。
+
+单人漫游按 **Tab → 星沙 → 破浪俱乐部**。从海星街市沿西岸走到蓝橘色门拱前，按 E 也可报名。
+
+| 水域 | 圈数 | 门数 | 路线 |
+|:---|---:|---:|:---|
+| [月贝冲浪杯](https://susanjay2004.github.io/equator-run/#wake) | 2 | 26 | 沙滩外侧的弧形赛道，起步就能腾空 |
+| [帆影追逐](https://susanjay2004.github.io/equator-run/#wake=1) | 2 | 38 | 从双桅船之间穿过，弯前收油 |
+| [环岛长航](https://susanjay2004.github.io/equator-run/#wake=2) | 1 | 43 | 从南岸出发，穿过桥底和缆车，绕岛一周 |
+
+- **过门**　按住 W 起步，A / D 转向，S 制动或倒车，空格压弯，Shift 喷流加速。领航会帮你调整方向和弯速。E 切到手动，想上手动榜须在发车前切换。漏门按 R 归位，计时增加 2.5 秒。V 切换跟拍、头盔和侧面视角，C 回望，P 拍照，F 上岸。
+- **[90 秒花式赛](https://susanjay2004.github.io/equator-run/#wake=3)**　沿八座跳台飞跃。空中按 X 做飞鱼，落水前松开。X + A / D 左右桶滚，X + S 后空翻。6.85 秒内连续落水有加成。目标是 11,200 分金标。手动能切进场地中间，再跳两座交叉台。
+- **[自由玩水](https://susanjay2004.github.io/equator-run/#wake=4)**　从栈桥边出发，自由找跳台。开到一定速度后按 J，压水起跳。竞速时跟着别人的白色尾浪起跳，能跳得更高，还能补充能量。
+- **追影**　跑完三场竞速中的任意一场后，在结算页复制战书。个人最佳也会留在俱乐部，可以再次复制或与自己竞速。链接中含公开给收件人的游戏署名、分段时间、压缩航迹和花式动作，请用昵称。朋友打开后按 Enter 就能与紫色艇影同场比拼。右上方显示上一道门的时间差。结算图中绿色表示领先、橘色表示落后。艇影不碰撞，也不计入四人名次。
+- 战书是单机成绩分享，航迹由采样点还原，动作及姿态接近原场次。8 分 12 秒以内、归位次数不超过 24 次且通过路线检查的完赛可生成链接。打开分享链接需要网络，挑战无需同时在线。
+
+| 星沙岛西岸 | 发车前的艇队 |
+|:---:|:---:|
+| ![岸边俱乐部](docs/screens/wave-club.webp) | ![艇队](docs/screens/lineup.webp) |
+| 选手头盔视角 | 一起飞过跳台 |
+| ![握着水上摩托的把手](docs/screens/wake-visor.webp) | ![海峡上的水花](docs/screens/airtime.webp) |
+| 跨海大桥 | 回望灯塔 |
+| ![北岸桥洞](docs/screens/waterway.webp) | ![夕阳下的海峡](docs/screens/strait.webp) |
+
+![西岸练习场。在空中按 X 做飞鱼，落水前松开](docs/screens/dolphin.webp)
 
 ## 星沙岛 · 乘着季风
 
@@ -512,10 +546,13 @@ npm run test:room
 npm run test:home
 npm run test:spiral
 npm run test:island
+npm run test:wake
 npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+`npm run test:wake` 用 Chrome 检查两圈竞速、压缩航迹、过门差值、空中花式、自由玩水和重载后的记录。模拟双指触控用 `node tools/check-wake.mjs index.html wake-touch touch`。
 
 `npm run test:island` 用 Chrome 测试两段缆车、步行盖章、游泳、八家小吃、滑翔计分、三座起飞台与读档。触控测试用 `node tools/check-island.mjs index.html island-touch touch`。
 

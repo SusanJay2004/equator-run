@@ -4,6 +4,7 @@ import {cabins,spans} from './cable'
 import {inAirPath} from './wingRoutes'
 import {lantern,terraceLifts,reef,poolCabana} from './terraces'
 import {lookoutClear,parkObstacles,promenadeClear} from './paths'
+import {clubPalms,clubSpace,pierVolumes} from './jetty'
 import {mailboxes,visits} from './isle'
 import {beachLine,capePad,centre,drives,east,islandDocks,lanes,north,onStar,radius,south,starLand,stationX,west} from './star'
 
@@ -271,14 +272,18 @@ for(const p of courtTrees){
 for(let j=gardens.length-1;j>=0;j--){
  const p=gardens[j]
  const crown=p.size*(p.type==='stone'?2:p.type==='forest'?8:6)
- if(inAirPath(p,crown,p.y+p.size*(p.type==='forest'?14:p.type==='stone'?2:11))||!lookoutClear(p,crown)||!promenadeClear(p,p.type==='stone'?p.size*1.82:.8))gardens.splice(j,1)
+ if(clubSpace(p,crown*.67)||inAirPath(p,crown,p.y+p.size*(p.type==='forest'?14:p.type==='stone'?2:11))||!lookoutClear(p,crown)||!promenadeClear(p,p.type==='stone'?p.size*1.82:.8))gardens.splice(j,1)
 }
 for(let j=parasols.length-1;j>=0;j--){
  const p=parasols[j]
- if(inAirPath(p,3.19,p.y+3.12))parasols.splice(j,1)
+ if(clubSpace(p,3.15)||inAirPath(p,3.19,p.y+3.12))parasols.splice(j,1)
+}
+for(const [i,[x,z]] of clubPalms.entries()){
+ gardens.push({x,z,y:starLand(x,z),type:'coconut',seed:6891+1027*i,angle:i*1.683+.764,size:.833+.097*(i%5)})
 }
 export function resortVolumes(f:Obstacle){
  parkObstacles(f)
+ pierVolumes(f)
  for(const a of lots)f(a.x,a.z,a.w,a.d,a.h,a.floor)
  for(const p of gardens){
   const tree=p.type!=='stone',r=tree?(p.type==='forest'?.838:.452)*p.size:p.size*2.735
