@@ -16,10 +16,24 @@ vec3 skyColor(vec3 v){
  return sky;
 }
 vec3 cloudView(vec3 v){
- float angle=atan(v.x*uSun.z-v.z*uSun.x,dot(v.xz,uSun.xz));
- float u=.5-angle*.47746+sin(uTime*.007)*.046;
+ // A single sunward panorama and a higher, wind-sheared lee sky.
+ // The rear coordinates are periodic at +/- pi. The two cloud banks meet
+ // by density, without a reflected border in either horizon.
+ vec2 az=v.xz/max(.0001,length(v.xz));
+ vec2 dir=normalize(uSun.xz);
+ float side=az.x*dir.y-az.y*dir.x,front=dot(az,dir);
+ float angle=atan(side,front+.00001);
+ float wind=sin(uTime*.007);
  float h=max(0.,v.y);
- vec3 pic=texture2D(uClouds,vec2(1.-abs(fract(.5*u)*2.-1.),h*1.58+.023)).rgb;
+ vec2 uv=vec2(.5-angle*.384+.019*wind,h*1.52+.023);
+ float lee=atan(-side,-front+.00001);
+ vec2 leeward=vec2(.5-lee*.205+wind*.022,h*1.161+.105-.086*front);
+ leeward+=vec2(.035*h*side,.032*side+.074*h*front);
+ float cloudMix=smoothstep(.802,1.236,abs(angle)+.106*h+.024*side);
+ vec3 pic=texture2D(uClouds,clamp(uv,.001,.999)).rgb;
+ vec3 upper=texture2D(uClouds,clamp(leeward,.001,.999)).rgb;
+ cloudMix=smoothstep(.028,.965,cloudMix+(.333*(upper.r-pic.r))*(1.-abs(2.*cloudMix-1.)));
+ pic=mix(pic,upper*vec3(.934,.946,1.028),cloudMix);
  float grey=dot(pic,vec3(.299,.587,.114));
  vec3 day=mix(skyColor(v)*vec3(.91,1.,1.05),vec3(.95,.97,1.),smoothstep(.18,.84,grey)*.89);
  vec3 night=vec3(.034,.069,.15)+vec3(.125,.17,.267)*grey*grey;
@@ -38,18 +52,20 @@ void main(){
 }
 `
 export const skyFragment=skyCommon+`
+uniform vec3 uSolar,uMoon;
 varying vec3 vDir;
 void main(){
  vec3 v=normalize(vDir);
  vec3 sky=cloudView(v);
- float s=dot(v,uSun),m=dot(v,normalize(vec3(-.46,.37,-.8)));
+ float s=dot(v,uSolar),m=dot(v,uMoon);
  float rain=1.-uRain*.94;
  vec2 p=v.xz/(max(v.y,0.)+.11);
  float stars=hash(floor(v.xy*550.+v.z*273.));
  float spark=smoothstep(.9978,1.,stars)*(.4+.4*sin(stars*12345.+uTime*1.3));
  sky+=spark*(1.-uDay)*smoothstep(.02,.46,v.y)*rain;
- sky+=vec3(.68,.84,1.)*(.085*pow(max(0.,m),90.)+1.7*smoothstep(.99948,.99959,m))*(1.-uDay)*rain;
- sky+=vec3(1.6,1.45,1.14)*rain*(pow(max(0.,s),460.)*.2+smoothstep(.99977,.99984,s)*1.25);
+ float moon=smoothstep(.036,.187,uMoon.y)*(1.-uDay);
+ sky+=vec3(.71,.83,1.)*(.086*pow(max(0.,m),134.)+1.35*smoothstep(.999765,.99983,m))*moon*rain;
+ sky+=vec3(1.6,1.45,1.14)*rain*smoothstep(-.034,.05,uSolar.y)*(pow(max(0.,s),460.)*.21+smoothstep(.99977,.99984,s)*1.25);
  vec2 tc=p*vec2(.116,.183)+vec2(.05,uTime*.00086);
  vec3 n=texture2D(uNoise,tc).rgb;
  float clouds=n.g*.71+.245*texture2D(uNoise,tc*2.44+vec2(.4,uTime*.0011)).g+.045*n.b;
@@ -92,7 +108,7 @@ void main(){
 }`
 export const cityFragment=skyCommon+`
 uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals,uFood,uPrint;
-uniform sampler2D uGalleria,uPaving,uWay,uFestival;
+uniform sampler2D uGalleria,uPaving,uWay,uFestival,uGelam;
 uniform mat4 uMirrorVP;
 uniform float uMirrorOn,uMirrorPass,uShadows,uBrake,uBoost,uFog,uAlert;
 uniform vec3 uCar,uHeading,uPaint,uUnderglow;
@@ -171,6 +187,7 @@ void main(){
   lamps+=vec3(.04,.43,.85)*uBoost*smoothstep(5.-2.*uBike,.25,length(vec3(side-.6+.44*uBike,nearCar.y,f+2.5-1.4*uBike)));
   lamps+=vec3(.1,.05,.36)*uAlert*smoothstep(18.,2.,length(nearCar))*(.5+.5*sin(uTime*19.));
  }
+ #ifndef ER_PROP
  if(id>=1&&id<=4){
   // Pane IDs are stable across weather, time of day and view angle.
   vec2 tile=uv/(id==2?vec2(3.9,3.36):id==4?vec2(3.5,3.1):id==3?vec2(1.9,3.45):vec2(2.55,3.69));
@@ -201,11 +218,14 @@ void main(){
   if(id==2||id==4)wall*=.74+.26*smoothstep(.035,.26,f.y);
   rgb=mix(wall,window,glass)*(.63+.37*smoothstep(0.,14.,h));
   rgb+=lamps*.25;
- }else if(id==5||id==7||id==8||id==22){
+ }else
+ #endif
+ if(id==5||id==7||id==8||id==22){
   vec2 p=vWorld.xz;
   vec3 noise=texture2D(uNoise,p*.051).rgb;
   float fine=texture2D(uNoise,p*.144).r;
   vec3 extra=vec3(0.);
+  #ifndef ER_PROP
   if(id==5||id==22){
    float stone=texture2D(uPaving,p*.166).g;
    float close=1.-smoothstep(11.,80.,dist);
@@ -240,7 +260,9 @@ void main(){
     float low=smoothstep(.73,.091,abs(nearCar.y));
     rgb+=uUnderglow*low*exp(-2.97*edge)*(.58+.51*noise.g);
    }
-  }else if(id==7){
+  }else
+  #endif
+  if(id==7){
    vec2 f=abs(fract(p*.72)-.5);
    float gap=max(f.x,f.y);
    float grid=(.76+.24*smoothstep(.5,.475,gap));
@@ -252,6 +274,7 @@ void main(){
    rgb+=skyColor(r)*uWet*.15*fres;
   }else rgb=rgb*(.62+noise.g*.5+fine*.27)+lamps*.68;
   if(h<.81)rgb*=1.-ao*(.76+.24*uDay);
+ #ifndef ER_PROP
  }else if(id==6){
   vec2 p=vWorld.xz;
   vec3 a=texture2D(uNoise,p*vec2(.017,.053)+uTime*vec2(.007,.013)).rgb;
@@ -260,7 +283,7 @@ void main(){
   vec3 ref=mirrored(skyColor(r),shift*(1.+uRain));
   float sunTrail=pow(max(0.,dot(normalize(r.xz),normalize(uSun.xz))),94.)*smoothstep(.58,.14,abs(r.y-uSun.y))*smoothstep(.49,.8,a.b);
   rgb=mix(mix(vec3(.012,.085,.137),vec3(.055,.317,.36),uDay),ref,.38+.46*fres);
-  rgb+=uLight*sunTrail*.64+spec*.3*uLight;
+  rgb+=uLight*(sunTrail*.64+spec*.3)*smoothstep(.03,.31,uDay);
   rgb+=.03*(a.g+b.g-1.);
   if(uDownwash>.01){
    float len=length(nearCar.xz);
@@ -273,6 +296,7 @@ void main(){
     rgb+=uDownwash*(vec3(.54,.81,.91)*crest*(.034+wave*.63)+vec3(.27,.36,.35)*(1.-smoothstep(0.,5.,len)));
    }
   }
+ #endif
  }else if(id>=9&&id<=12){
   vec3 echo=env(r);
   float carAO=.53+.47*up;
@@ -291,6 +315,7 @@ void main(){
   id==27?1.4+2.4*uBrake:id==28?1.15+.32*sin(uTime*4.):id==33?.8+.47*night:id==37?.53+1.05*night:
   .26+2.84*step(0.,sin(uTime*17.)*(id==17?1.:-1.));
   rgb=c*glow;
+ #ifndef ER_PROP
  }else if(id==19||id==20||id==21||id==30){
   vec3 tex=id==19?texture2D(uAds,uv).rgb:texture2D(uSigns,uv).rgb;
   rgb=tex*(id==30?.77+.25*uDay:id==21?.6+.37*uDay:1.02+.16*night);
@@ -343,6 +368,7 @@ void main(){
   rgb=mix(bottom,ref,.21+fres*.655)+uLight*spec*.35+vec3(.08,.19,.21)*ripple;
   float rim=abs(uv.y-.5);
   rgb+=vec3(.03,.3,.42)*smoothstep(.39,.5,rim);
+ #endif
  }else if(id==60){
   vec2 at=vWorld.xz*vec2(.36,4.95);
   at.x+=floor(at.y)*.371;
@@ -352,6 +378,7 @@ void main(){
   float shade=.775+.243*hash(floor(at))+.28*vein-.42*groove;
   rgb*=mix(shade,.946,smoothstep(15.,50.,dist));
   rgb+=skyColor(r)*fres*(.076+.182*uWet)+lamps*.23;
+ #ifndef ER_PROP
  }else if(id==61){
   vec2 f=vec2(vWorld.x+vWorld.z,vWorld.y);
   vec3 moss=texture2D(uNoise,f*vec2(.085,.037)).rgb;
@@ -470,6 +497,7 @@ void main(){
   float strip=pow(max(0.,1.-abs(abs(r.y)-.467)),21.);
   rgb=c*(studio+grain*.138)+(.039+.121*fres+strip*.139)*(studio+rim);
   rgb*=.612+.388*smoothstep(.04,.83,h);
+ #endif
  }else if(id==69||id==70||id==71){
   // Diffuse ceiling panels and long fluorescent highlights in covered stations.
   vec3 base=.38*amb+.38*direct+vec3(.46,.469,.469)*(.84+.164*up);
@@ -483,6 +511,7 @@ void main(){
    rgb+=env(r)*(.049+.133*fres)+.072*bar;
   }else if(id==70)rgb=c*base+.128*c*bar+.08*fres+.061*env(r);
   else rgb=mix(c*base,env(r),.256+.23*fres)+.315*bar+.49*spec;
+ #ifndef ER_PROP
  }else if(id==56||id==57){
   vec4 sign=texture2D(uWay,uv);
   if(sign.a<.36)discard;
@@ -571,6 +600,55 @@ void main(){
    c*=.72+.28*teeth+.14*(1.-x);
   }
   rgb=(amb*1.13+direct*1.15+vec3(.065,.084,.038))*c*(.69+.31*up);
+ }else if(id==78){
+  vec2 q=uv*vec2(68.,32.);
+  float join=1.-smoothstep(.009,.041,min(fract(q.x),fract(q.y)));
+  float sheet=1.-smoothstep(.21,1.2,max(fwidth(q.x),fwidth(q.y)));
+  float edge=.189*join+.058*hash(floor(q));
+  vec3 reflected=skyColor(r);
+  float rim=smoothstep(-.33,.097,r.y);
+  vec3 fill=mix(vec3(.37,.18,.08),vec3(1.13,.89,.287),.23+.671*up);
+  fill+=vec3(.27,.104,.008)*(.701+.29*cos(q.x*6.283))*night;
+  rgb=c*(light*.49+fill*(.46+.2*night)+mix(vec3(.31,.185,.108),reflected,rim)*.716);
+  rgb+=vec3(1.,.8,.36)*pow(shine,28.)*.88*uDay+uLight*spec*2.1;
+  rgb*=1.-sheet*edge;
+ }else if(id==80||id==81||id==82||id==79){
+  vec3 tex=texture2D(uGelam,uv).rgb;
+  if(id==80){
+   float lit=smoothstep(.23,.82,length(tex)*.702);
+   rgb=tex*(.689+light*.389+night*.13+c.r*.141*lit);
+   rgb+=skyColor(r)*(.034+.19*fres)+.36*lamps;
+   rgb+=vec3(.101,.038,.006)*lit*lit*night;
+  }else if(id==79){
+   vec2 f=vec2(h,(vWorld.x+vWorld.z)*9.);
+   float raised=.78+.19*sin(f.y)+.091*sin(f.y*2.13+f.x);
+   rgb=c*tex*(light+.293+lamps*.39)*raised;
+  }else if(id==82){
+   float lit=smoothstep(.521,.811,max(tex.r,tex.g));
+   rgb=tex*(.394+light*.54+lamps*.41+vec3(.281,.281,.211)*night+lit*c.r*(.337+.267*night));
+  }else{
+   rgb=c*tex*(light+.179+lamps*.47);
+   rgb*=.787+.213*smoothstep(.13,.88,h);
+  }
+ }else if(id==83){
+  vec2 tile=vWorld.xz*vec2(2.48,4.96);
+  tile.x+=.5*mod(floor(tile.y),2.);
+  vec2 f=abs(fract(tile)-.5);
+  float joint=smoothstep(.43,.498,max(f.x,.99*f.y));
+  float wear=texture2D(uNoise,vWorld.xz*.137).r;
+  float paver=.82+.217*hash(floor(tile))+.173*wear-.42*joint;
+  rgb=(c*light+lamps*.41)*mix(paver,.941,smoothstep(11.,43.,dist));
+  vec3 sheen=mirrored(skyColor(r),vec2(wear-.5,.73*wear-.303)*.009);
+  float wet=uWet*(.465+.535*smoothstep(.14,.624,wear));
+  rgb=mix(rgb,sheen,.036+wet*(.253+.487*fres));
+  rgb*=1.-.59*ao;
+ }else if(id==84){
+  vec2 q=vec2(vWorld.x+vWorld.z,h)*2.95;
+  vec2 f=fract(q)-.5;
+  float lattice=min(abs(f.x)+abs(f.y),max(abs(f.x),abs(f.y))*1.4);
+  float cut=smoothstep(.41,.471,lattice)*(1.-smoothstep(.556,.657,lattice));
+  cut=mix(cut,.51,smoothstep(.11,.74,max(fwidth(q.x),fwidth(q.y))));
+  rgb=mix(vec3(.131,.117,.062)+vec3(.981,.645,.241)*night,c*(light+.18),cut);
  }else if(id==77){
   vec3 casement=texture2D(uFestival,vec2(uv.x,uv.y/3.)).rgb;
   vec2 pane=fract(uv*vec2(3.,2.));
@@ -605,6 +683,7 @@ void main(){
   float gridFilter=1.-.14*(1.-smoothstep(4.,15.,dist))*sin(local.x*49.)*cos(local.y*47.);
   rgb=mix(vec3(.016,.022,.033),c*(.127+on*(1.35+.86*night+.48*max(0.,1.-rr)))*gridFilter,lens);
   rgb+=vec3(.085,.127,.148)*lens*(1.-on)*max(0.,local.y);
+ #endif
  }else if(id==29)rgb=c;
  else if(id==31||id==32||id==34){
   // Ground bounce, a cool sky key and the warm rim from shop lights give

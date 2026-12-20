@@ -46,7 +46,7 @@ export class Track{
  private slab:T.InstancedMesh
  private matrix=new T.Matrix4()
  constructor(private d:Display){
-  const m=this.slab=new T.InstancedMesh(bed().geometry(true),d.mat,20)
+  const m=this.slab=d.copies(bed().geometry(true),20)
   m.frustumCulled=false;m.layers.set(DETAIL);d.scene.add(m)
   for(const [i,a] of stations.entries()){
    const b=new Batch()

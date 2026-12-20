@@ -317,3 +317,97 @@
  #relStart{background:#0b1626bf;font-size:1.12em}
  #relayBoard:not(.tap) #relHint{max-width:84vw}
 }
+
+/* Rooftop radio */
+#roofBoard{--pad:max(20px,2.62vmin);--pane:#0a1e2de6;position:fixed;inset:0;z-index:5;pointer-events:none;font:600 clamp(13px,1.07vw,20px)/1.4 var(--font);color:var(--paper);background:linear-gradient(#05141f47,transparent 18% 79%,#05141f5e)}
+#roofBoard header,#roofBoard footer{position:absolute;display:flex;justify-content:space-between;align-items:flex-start;inset:var(--pad) var(--pad) auto}
+#roofBoard header>div,#roofCue,#roofNote,#roofHeading{border:1px solid #daf6ff38;box-shadow:0 6px 20px #00142926;background:var(--pane);border-radius:.79em}
+#roofBoard header>div{display:flex;flex-direction:column;gap:.19em;padding:.82em 1.27em}
+#roofBoard header>div:first-child{border-top:.23em solid var(--sea);min-width:17em}
+#roofBoard small{color:var(--sea);font-size:.827em;letter-spacing:.081em}
+#roofTitle{font-size:1.37em}
+#roofBars{margin:.4em 0 .21em;display:flex;gap:.226em}
+#roofBars i{flex:1 1 0;height:.358em;border-radius:1em;background:#8cabc860}
+#roofBars i.on{background:var(--sea)}
+#roofBoard header>div+div{text-align:right;min-width:10em}
+#roofBoard #roofTime{font:var(--face);font-size:2.55em;font-variant-numeric:tabular-nums}
+#roofBoard #roofRecord{color:var(--gold);letter-spacing:.012em}
+#roofHeading,#roofNote,#roofCue,#roofKeys{position:absolute;transform:translateX(-50%);left:50%;max-width:94vw}
+#roofHeading{top:var(--pad);display:flex;align-items:center;gap:.75em;padding:.24em 1.08em .24em .72em;border-radius:3em}
+#roofHeading b{display:block;color:var(--sea);font-size:1.38em;line-height:1.55}
+#roofNote{top:calc(4.65em + var(--pad));padding:.71em 1.22em;text-align:center}
+#roofNote b{display:block;color:var(--gold);font-size:1.217em;margin-bottom:.19em}
+#roofNote span{font-weight:600;color:#f6ffff}
+#roofCue{bottom:calc(var(--pad) + 2.97em);border-color:#b4faed94;overflow:hidden;min-width:14.5em}
+#roofCue>div{display:flex;align-items:center;justify-content:center;gap:.94em;padding:.744em 1.3em}
+#roofCue kbd{color:var(--sea);background:#efffff15;border-color:#b1f7ed82;font-size:1.29em;min-width:2.43em;height:2.3em;border-radius:.39em;font-weight:bold}
+#roofCue span{display:flex;flex-direction:column;white-space:nowrap;gap:.124em}
+#roofCue b{font-size:1.36em}
+#roofCue>i{display:block;height:.37em;background:#b8d3e646}
+#roofCue em{display:block;background:var(--sea);height:100%;width:100%;transform-origin:left}
+#roofCue.now{background:var(--gold);color:var(--ink);border-color:#ffdd93}
+#roofCue.now small{color:var(--ink)}
+#roofCue.now kbd{border-color:var(--ink);background:var(--ink);color:var(--gold)}
+#roofCue.now em{background:var(--ink)}
+#roofKeys{bottom:var(--pad);font-size:.948em;background:#061521c9;color:#effffc;border-radius:.4em;padding:.46em .94em;white-space:nowrap}
+#roofBoard nav{position:absolute;right:var(--pad);top:calc(var(--pad) + 8em);gap:.68em}
+#roofBoard footer{inset:auto var(--pad) var(--pad);align-items:flex-end}
+#roofBoard :is(nav,footer){display:none}
+#roofBoard.tap :is(nav,footer){display:flex}
+#roofBoard.tap #roofKeys{display:none}
+#roofBoard.tap #roofCue{bottom:var(--pad)}
+#roofBoard footer>div{display:grid;grid-template-columns:repeat(2,1fr);gap:.59em}
+#roofBoard button{touch-action:none;pointer-events:auto;border:1px solid #b3dcf494;background:#0b1f32c9;border-radius:50%;width:3.46em;height:3.46em;color:#fff}
+#roofBoard footer button{border-radius:.86em;font-size:1.08em;width:4.36em;height:3.83em}
+#roofBoard button.lit{background:var(--gold);color:var(--ink)}
+#roofBoard button.held{background:#128f8a;color:white;transform:scale(.94);border-color:white}
+@media(max-height:570px),(max-width:780px){
+ #roofBoard{font-size:11px;--pad:max(10px,env(safe-area-inset-left),env(safe-area-inset-right))}
+ #roofBoard header>div{padding:.52em .82em}
+ #roofBoard header>div:first-child{min-width:13.84em}
+ #roofBoard header>div+div{min-width:8em}
+ #roofBoard #roofTime{font-size:2em}
+ #roofBoard #roofRecord{font-size:.77em}
+ #roofBoard nav{top:calc(var(--pad) + 6.36em)}
+ #roofNote{top:calc(3.4em + var(--pad));max-width:44vw}
+ #roofCue>div{padding:.52em .88em;gap:.65em}
+ #roofCue b{font-size:1.23em}
+ #roofCue kbd{height:2.03em;font-size:1.2em}
+ #roofKeys{white-space:normal;text-align:center;width:max-content}
+}
+@media(max-width:570px){
+ #roofHeading{top:calc(var(--pad) + 6.58em)}
+ #roofBoard nav{gap:.43em;flex-direction:column}
+ #roofNote{top:calc(var(--pad) + 10em);width:77vw;max-width:none}
+ #roofBoard #roofCue{bottom:calc(var(--pad) + 4.85em)}
+ #roofBoard.tap #roofCue{bottom:calc(var(--pad) + 10.7em)}
+ #roofBoard.tap footer button{font-size:1.21em}
+}
+#roofMap{position:absolute;left:var(--pad);bottom:var(--pad);width:clamp(193px,25vmin,326px);display:flex;align-items:stretch;flex-direction:column}
+#roofBoard.tap #roofMap{bottom:calc(var(--pad) + 9.8em)}
+#roofBoard #roofMapKey{display:block;position:relative;width:100%;height:auto;aspect-ratio:196/158;overflow:hidden;border-radius:.826em;box-shadow:0 3px 10px #01121c40}
+#roofMapKey canvas{display:block;width:100%;height:auto}
+#roofMapKey span{display:block;position:absolute;top:1.18%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.785em;border-radius:.42em;padding:.19em .583em;background:#112335e8;color:var(--sea)}
+#cardGuide{display:none}
+#roofMap.expanded,#roofBoard.tap #roofMap.expanded{left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(660px,81vh,91vw);background:#051a2bed;z-index:6;border:1px solid #d5f5f497;overflow:hidden;border-radius:1em;box-shadow:0 0 0 100vmax #00151fb5}
+#roofMap.expanded #roofMapKey{border:none;border-radius:0}
+#roofMap.expanded #roofMapKey span{font-size:1.031em}
+#roofMap.expanded #cardGuide{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.45em;font-size:.91em;padding:.91em 1.061em}
+#cardGuide b{color:var(--gold)}
+@media(max-width:1120px){#roofMap{bottom:calc(var(--pad) + 2.93em);width:18vw}}
+@media(max-height:570px),(max-width:740px){
+ #roofMap{width:clamp(102px,18vw,158px)}
+ #roofBoard.tap #roofMap{bottom:calc(var(--pad) + 9.375em)}
+ #roofMapKey span{font-size:.764em}
+ #roofMap:not(.expanded) #roofMapKey span{top:auto;bottom:.31em;font-size:.82em}
+ #roofMap.expanded,#roofBoard.tap #roofMap.expanded{width:min(91vw,98vh)}
+}
+@media(max-width:570px){
+ #roofMap:not(.expanded),#roofBoard.tap #roofMap:not(.expanded){bottom:auto;top:calc(var(--pad) + 6.61em);width:min(26vw,129px)}
+ #roofMap.expanded #cardGuide{justify-content:center}
+ #roofBoard.tap #roofMap.expanded{width:94vw}
+}
+@media(max-height:400px){
+ #roofMap:not(.expanded),#roofBoard.tap #roofMap:not(.expanded){width:clamp(82px,28vh,121px)}
+ #roofMap.expanded #cardGuide{font-size:.84em;padding:.6em 1em}
+}

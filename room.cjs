@@ -3897,15 +3897,15 @@ var smooth = (a, b, n) => {
 };
 var wrap = (n) => n - Math.floor((n + Math.PI) / TAU) * TAU;
 var mod = (n, d) => (n % d + d) % d;
-var at = (x, z) => ({ x, z });
+var at = (x2, z) => ({ x: x2, z });
 var mix = (a, b, t) => at(lerp(a.x, b.x, t), lerp(a.z, b.z, t));
 var dist2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 var dist = (a, b) => hypot(a.x - b.x, a.z - b.z);
 var heading = (a, b) => atan2(b.x - a.x, a.z - b.z);
 var offset = (p, yaw, front = 0, right = 0) => at(p.x + sin(yaw) * front + cos(yaw) * right, p.z - cos(yaw) * front + sin(yaw) * right);
 function project(p, a, b) {
-  const x = b.x - a.x, z = b.z - a.z;
-  return clamp(((p.x - a.x) * x + (p.z - a.z) * z) / (x * x + z * z || 1));
+  const x2 = b.x - a.x, z = b.z - a.z;
+  return clamp(((p.x - a.x) * x2 + (p.z - a.z) * z) / (x2 * x2 + z * z || 1));
 }
 function polyLength(ps) {
   let d = 0;
@@ -3925,12 +3925,12 @@ var RNG = class {
     this.seed = seed;
   }
   next() {
-    let x = this.seed | 0;
-    x ^= x << 13;
-    x ^= x >>> 17;
-    x ^= x << 5;
-    this.seed = x;
-    return (x >>> 0) / 4294967296;
+    let x2 = this.seed | 0;
+    x2 ^= x2 << 13;
+    x2 ^= x2 >>> 17;
+    x2 ^= x2 << 5;
+    this.seed = x2;
+    return (x2 >>> 0) / 4294967296;
   }
   range(a, b) {
     return a + this.next() * (b - a);
@@ -3962,7 +3962,7 @@ function packet(p, kit = p.kit ?? 0) {
   }
   if (p.mode === "car" && p.model < 8) {
     if (p.finish) state.finish = p.finish;
-    if (p.dents?.some((x) => x > 0)) state.dents = p.dents.map((v) => Math.round(v * 63) / 63);
+    if (p.dents?.some((x2) => x2 > 0)) state.dents = p.dents.map((v) => Math.round(v * 63) / 63);
     if (kit) state.kit = kit;
   }
   if (p.mode === "foot") {
@@ -4148,19 +4148,19 @@ var mirrorZ = shop.z + 6.681;
 var mirrorX = shop.x + 1.32;
 var nearBoutique = (p) => abs(p.x - shop.x) < 7.77 && abs(p.z - shop.z) < 7.42;
 function shopVolumes(add) {
-  const { x, z } = shop;
-  add(x, z, 16.91, 15.715, 7.316, 5.52);
-  add(x, z + 7.519, 16.78, 0.411, 5.57);
-  add(x + 1.32, z + 7.13, 5.11, 0.97, 3.86);
-  add(x + 4.763, z + 3.989, 3.53, 1.323, 1.4);
+  const { x: x2, z } = shop;
+  add(x2, z, 16.91, 15.715, 7.316, 5.52);
+  add(x2, z + 7.519, 16.78, 0.411, 5.57);
+  add(x2 + 1.32, z + 7.13, 5.11, 0.97, 3.86);
+  add(x2 + 4.763, z + 3.989, 3.53, 1.323, 1.4);
   for (const k of [-1, 1]) {
-    add(x + 8.108 * k, z, 0.453, 15.232, 5.87);
-    add(x + 5.007 * k, z - 7.211, 6.511, 0.412, 5.566);
-    add(x + 5.555 * k, z - 5.932, 5.18, 2.589, 0.522);
-    add(x + 7.526 * k, z, 1.359, 7.797, 2.743);
-    add(x + 4.638 * k, z - 0.771, 1.596, 3.96, 1.676);
+    add(x2 + 8.108 * k, z, 0.453, 15.232, 5.87);
+    add(x2 + 5.007 * k, z - 7.211, 6.511, 0.412, 5.566);
+    add(x2 + 5.555 * k, z - 5.932, 5.18, 2.589, 0.522);
+    add(x2 + 7.526 * k, z, 1.359, 7.797, 2.743);
+    add(x2 + 4.638 * k, z - 0.771, 1.596, 3.96, 1.676);
   }
-  add(x - 5.682, z + 5.918, 4.35, 2.608, 3.73);
+  add(x2 - 5.682, z + 5.918, 4.35, 2.608, 3.73);
 }
 
 // src/guild.ts
@@ -4192,14 +4192,14 @@ function guildSolids() {
       put(3.84 * k, 49 + 2.8 * i, 0.92, 0.92, 8.7);
       put(k * 35.5, i * 41.53, 9.78, 9.76, 15.28);
     }
-    for (const x of bays) put(x, -44 + k * 13.4, 1.02, 1.02, 7.92);
+    for (const x2 of bays) put(x2, -44 + k * 13.4, 1.02, 1.02, 7.92);
     for (const z of [-18, 18]) put(k * 19.36, z, 1.47, 1.47, 4.61);
   }
   put(0, 49, 24.7, 10.3, 13.1, 6.64);
   return result;
 }
 function guildVolumes(put) {
-  for (const [x, z, w2, d, h2, c] of guildSolids()) put(x + guild.x, z + guild.z, w2, d, h2, c);
+  for (const [x2, z, w2, d, h2, c] of guildSolids()) put(x2 + guild.x, z + guild.z, w2, d, h2, c);
   for (const z of gateCorners) {
     for (const k of [-1, 1]) put(-520 + k * 11.542, z, 1.42, 1.42, 9.45);
     put(-520, z, 25.64, 3.44, 11.45, 6.64);
@@ -4229,8 +4229,8 @@ function quayEdge(z) {
 }
 function quayVolumes(add) {
   for (let i = -5; i <= 5; i++) {
-    const x = i * 1.105;
-    add(sentinel.x + x, sentinel.z, 1.146, Math.sqrt(6.33 ** 2 - x * x) * 2, i >= -3 && i <= 4 ? 11.904 : 2);
+    const x2 = i * 1.105;
+    add(sentinel.x + x2, sentinel.z, 1.146, Math.sqrt(6.33 ** 2 - x2 * x2) * 2, i >= -3 && i <= 4 ? 11.904 : 2);
   }
   add(marquee.x, marquee.z, 0.98, 3.65, 3.119);
   for (const a of kiosks) add(a.x, a.z, 3.2, 6.98, 3.763);
@@ -4274,7 +4274,7 @@ var east = w + bend;
 var south = east + h + bend;
 var west = south + w + bend;
 var lapLength = west + h + bend;
-var leg = (s, length, x, z, yaw, curve = false) => ({ s, length, x, z, y: 0, yaw, curve });
+var leg = (s, length, x2, z, yaw, curve = false) => ({ s, length, x: x2, z, y: 0, yaw, curve });
 var pieces = [
   leg(0, w, x0 + r, z0, half),
   leg(w, bend, x1 - r, z0, half, true),
@@ -4296,8 +4296,8 @@ var toProgress = (p, i) => {
   const a = pieces[i], dx = p.x - a.x, dz = p.z - a.z;
   return a.s + clamp(sin(a.yaw) * dx - cos(a.yaw) * dz, 0, a.length);
 };
-function stop(leg2, x, z, name, label, plate) {
-  const s = toProgress(at(x, z), leg2), q = linePose(s);
+function stop(leg2, x2, z, name, label, plate) {
+  const s = toProgress(at(x2, z), leg2), q = linePose(s);
   const platform = offset(q, q.yaw, 0, -5.653), wait = offset(q, q.yaw, 4.16, -4.312);
   return { ...q, s, name, label, plate, platform, wait };
 }
@@ -4318,8 +4318,8 @@ var stops = [
 function atPlatform(p, margin = 0) {
   return stops.some((a) => {
     if (dist2(p, a.platform) > (10 + margin) ** 2) return false;
-    const x = p.x - a.platform.x, z = p.z - a.platform.z;
-    return abs(x * sin(a.yaw) - z * cos(a.yaw)) < 7.55 + margin && abs(x * cos(a.yaw) + z * sin(a.yaw)) < 2.17 + margin;
+    const x2 = p.x - a.platform.x, z = p.z - a.platform.z;
+    return abs(x2 * sin(a.yaw) - z * cos(a.yaw)) < 7.55 + margin && abs(x2 * cos(a.yaw) + z * sin(a.yaw)) < 2.17 + margin;
   });
 }
 function platformVolumes(put) {
@@ -4360,19 +4360,19 @@ var ribs = bridges.flatMap((path) => path.slice(1).map((b, i) => ({ a: path[i], 
 var lifts = [
   { x: 342, z: -143.1, top: { x: 342, z: -195.8, yaw: Math.PI, y: roofY }, deck: "roof", name: "云舟 · 天际泳池", id: 0 },
   ...[0, 4, 6].map((k, i) => {
-    const { x, z } = supertrees[k];
-    return { x: x - 8.7, z, top: { x: x - 6.96, z: z + 0.32, yaw: [2.86, 2.58, 2.95][i], y: walkY }, deck: "garden", name: ["树冠步道 · 西门", "树冠步道 · 兰花台", "树冠步道 · 东门"][i], id: i + 1 };
+    const { x: x2, z } = supertrees[k];
+    return { x: x2 - 8.7, z, top: { x: x2 - 6.96, z: z + 0.32, yaw: [2.86, 2.58, 2.95][i], y: walkY }, deck: "garden", name: ["树冠步道 · 西门", "树冠步道 · 兰花台", "树冠步道 · 东门"][i], id: i + 1 };
   })
 ];
-var palms = [217, 238, 260, 282, 303, 324, 360, 379, 426, 453, 484, 507].map((x, i) => at(x, i % 2 ? -212 : -205));
+var palms = [217, 238, 260, 282, 303, 324, 360, 379, 426, 453, 484, 507].map((x2, i) => at(x2, i % 2 ? -212 : -205));
 var seats2 = Array.from({ length: 10 }, (_, i) => at(239 + 12.45 * i, -188.32));
 var club = at(451, -192);
 var boxes = [...seats2.map((p) => ({ ...p, w: 5.2, d: 3.35 })), { x: 342, z: -204, w: 12, d: 5 }];
 function deckVolumes(add) {
   add(342, -151.8, 12, 5, 5.62);
   for (let i = 0; i < 32; i++) {
-    const x = (i + 0.5) / 16 - 1;
-    add(roof.x + x * roof.w, roof.z, roof.w / 16, roof.d * 2 * Math.sqrt(1 - x * x), roofY, 169);
+    const x2 = (i + 0.5) / 16 - 1;
+    add(roof.x + x2 * roof.w, roof.z, roof.w / 16, roof.d * 2 * Math.sqrt(1 - x2 * x2), roofY, 169);
   }
   add(342, -204, 12, 5, roofY + 5.62, roofY - 0.1);
   add(club.x, club.z, 31, 31, roofY + 6, roofY - 0.1);
@@ -4398,8 +4398,8 @@ var collectionWall = Array.from({ length: 16 }, (_, i) => {
   const angle = (i + 1) / 17 * TAU;
   return { ...offset(lotus, angle, 14.438), yaw: angle };
 });
-function galleryLand(x, z) {
-  return (x - lotus.x) ** 2 + (z - lotus.z) ** 2 < 26.42 ** 2 || abs(x - lotus.x) < 6.76 && z >= -83 && z < -65;
+function galleryLand(x2, z) {
+  return (x2 - lotus.x) ** 2 + (z - lotus.z) ** 2 < 26.42 ** 2 || abs(x2 - lotus.x) < 6.76 && z >= -83 && z < -65;
 }
 function galleryVolumes(add) {
   for (let i = -14; i <= 14; i++) add(43 + i, -48, 1.12, Math.sqrt(14.822 ** 2 - i * i) * 2, 19);
@@ -4498,9 +4498,9 @@ function plan(id) {
   }
   let start = 0;
   const legs = xs.slice(1).map((b, i) => {
-    const a = xs[i], d = abs(a - b), accel = 3.1, peak = min(25.55, Math.sqrt(d * accel));
-    const ramp = peak / accel, arrive = start + d / peak + ramp;
-    const leg2 = { a, b, start, arrive, accel, peak, ramp };
+    const a = xs[i], d = abs(a - b), accel = 3.1, peak2 = min(25.55, Math.sqrt(d * accel));
+    const ramp = peak2 / accel, arrive = start + d / peak2 + ramp;
+    const leg2 = { a, b, start, arrive, accel, peak: peak2, ramp };
     start = arrive + dwell;
     return leg2;
   });
@@ -4519,7 +4519,7 @@ var serviceLots = [
 var garages = serviceLots.map((a) => at(a.x, a.road + a.side * 8.52));
 function serviceVolumes(add) {
   for (const a of serviceLots) {
-    const world = (x, z, w2, d, h2, clearance) => add(a.x + x, a.z + z * a.side, w2, d, h2, clearance);
+    const world = (x2, z, w2, d, h2, clearance) => add(a.x + x2, a.z + z * a.side, w2, d, h2, clearance);
     for (const s of [-1, 1]) {
       world(s * 5.48, 5.55, 0.75, 11.21, 5.09);
       world(s * 5.17, 0.11, 1.31, 0.48, 4.33);
@@ -4530,6 +4530,310 @@ function serviceVolumes(add) {
     world(0, 5.22, 11.87, 11.96, 6.73, 4.26);
   }
 }
+
+// src/gelam.ts
+var axis = 717.5;
+var masjid = at(axis, -415.25);
+var lanes = [axis - 45.5, axis, axis + 45.5];
+function generate() {
+  const lots2 = [];
+  const r2 = new RNG(23145);
+  for (let side = -1; side <= 1; side += 2) {
+    let row2 = function(id, u, end, from, to, n, base, order2) {
+      const yaw = (u < end ? -1 : 1) * side * Math.PI / 2;
+      const stride = (to - from) / n;
+      for (let i = 0; i < n; i++) {
+        const seed = r2.int(999999), h2 = base + seed % 3 * 0.36;
+        const face = at(axis + side * u, from + (i + 0.5) * stride);
+        const index = lots2.filter((p) => p.row === id + j).length;
+        lots2.push({ ...face, w: stride - 0.047, d: Math.abs(end - u) - 0.033, yaw, seed, h: h2, row: id + j, index, id: lots2.length, goods: order2[index % order2.length] });
+      }
+    };
+    var row = row2;
+    const j = side === 1 ? 1 : 0;
+    for (const [z02, z12, n] of [[-376, -349, 3], [-341, -309, 4]]) {
+      row2(0, 10.65, 25.25, z02, z12, n, j ? 9.87 : 10.02, j ? [4, 1, 3, 4, 0, 1, 2] : [0, 2, 4, 5, 1, 3, 4]);
+      row2(2, 40.78, 25.25, z02, z12, n, 8.85, j ? [0, 3, 1, 2, 0, 1, 2] : [5, 3, 4, 5, 0, 4, 3]);
+      row2(4, 50.22, 69.39, z02, z12, n, 9.56, j ? [1, 2, 0, 4, 3, 1, 0] : [4, 5, 1, 0, 5, 3, 4]);
+      row2(6, 88.31, 69.39, z02, z12, n, 12.65, j ? [0, 5, 0, 2, 3, 4, 1] : [1, 4, 5, 2, 4, 0, 3]);
+    }
+    row2(8, 50.22, 69.39, -445, -392, 6, 10.1, j ? [4, 0, 3, 1, 2, 4] : [1, 3, 0, 4, 5, 1]);
+    row2(10, 88.31, 69.39, -445, -392, 6, 11.96, j ? [2, 4, 0, 1, 5, 0] : [0, 1, 3, 0, 4, 2]);
+  }
+  return lots2;
+}
+var lots = generate();
+var inset = 3.18;
+var shopLevel = 4.18;
+function shopNav(b, d, dx = 0) {
+  return offset(b, b.yaw, -d, dx);
+}
+var palmSites = [-1, 1].flatMap((s) => [
+  at(axis + 8.22 * s, -382.68),
+  at(axis + 16.81 * s, -385.05),
+  at(axis + 28.77 * s, -385.84),
+  at(axis + 36.92 * s, -393.22),
+  at(axis + 36.92 * s, -409.38),
+  at(axis + 36.92 * s, -429.45),
+  ...[-316.77, -333.29, -353.24, -368.77].map((z) => at(axis + 6.57 * s, z))
+]);
+var gelamArt = [
+  { x: axis - 33.01, z: -308.95, yaw: Math.PI, piece: 0 },
+  { x: axis + 33.01, z: -341.055, yaw: 0, piece: 1 },
+  { x: axis - 59.8, z: -348.95, yaw: Math.PI, piece: 2 },
+  { x: axis + 59.8, z: -391.92, yaw: Math.PI, piece: 3 }
+];
+var gelamTables = [
+  at(axis - 6.824, -362.8),
+  at(axis + 6.824, -360.51),
+  at(axis - 6.824, -325.74),
+  at(axis + 6.824, -323.18),
+  at(axis - 23.82, -380.25),
+  at(axis + 23.82, -380.25),
+  at(lanes[0] - 2.819, -368.86),
+  at(lanes[0] + 2.82, -350.96),
+  at(lanes[0] - 2.79, -315.41),
+  at(lanes[2] + 2.82, -359.11),
+  at(lanes[2] - 2.813, -331.42)
+];
+function gelamVolumes(put) {
+  for (const b of lots) {
+    const back = shopNav(b, (b.d + inset) * 0.5);
+    put(back.x, back.z, b.d - inset, b.w, b.h + 0.32);
+    const center = shopNav(b, inset * 0.5);
+    put(center.x, center.z, inset + 0.2, b.w, b.h + 0.32, shopLevel);
+    for (const s of [-1, 1]) {
+      const strip = shopNav(b, inset * 0.5, (b.w / 2 - 0.69) * s);
+      put(strip.x, strip.z, inset, 1.38, shopLevel);
+    }
+    const counter2 = shopNav(b, inset - 0.4, -0.21);
+    put(counter2.x, counter2.z, 0.821, b.w - 2.54, 1.1);
+    if (b.row < 2) {
+      const a = offset(b, b.yaw, 1.62, b.w / 2);
+      put(a.x, a.z, 0.43, 0.43, 4.7);
+    }
+  }
+  for (const p of palmSites) put(p.x, p.z, 1.24, 1.24, 6.7);
+  for (const p of gelamTables) put(p.x, p.z, 1.821, 1.821, 1.35);
+  put(axis, masjid.z, 52.42, 43, 19.9);
+  put(axis, masjid.z, 28.86, 28.86, 43, 18.6);
+  put(axis, masjid.z, 4.81, 4.81, 50, 42);
+  put(axis, -393.72, 14.2, 8.19, 22.9);
+  for (const dx of [-1, 1]) {
+    put(axis + dx * 17, -393.37, 10.15, 5.35, 14.76);
+    for (const dz of [-1, 1]) put(axis + dx * 24.86, masjid.z + dz * 20, 6.47, 6.47, 37.26);
+  }
+}
+
+// src/roofs.ts
+var roofRise = (l) => l.row >= 6 ? 1.16 : 1.73;
+var peak = (l) => l.d * 0.51;
+var roofEnd = (l, front) => front ? -0.456 : l.d + 0.071;
+var ridges = Array.from({ length: 12 }, (_, row) => {
+  const l = lots.find((a) => a.row === row);
+  return l.x - sin(l.yaw) * peak(l);
+});
+var terraces = lots.map((l) => {
+  const dir = -sin(l.yaw), u = l.x + dir * roofEnd(l, true), v = l.x + dir * roofEnd(l, false);
+  return { l, dir, lo: min(u, v), hi: max(u, v), left: l.z - l.w / 2 - 0.024, right: l.z + l.w / 2 + 0.024 };
+});
+var voidLevel = -100;
+function tiles(x2, z) {
+  let top = voidLevel;
+  for (const q of terraces) {
+    if (x2 < q.lo || x2 > q.hi || z < q.left || z > q.right) continue;
+    const a = q.l, m = peak(a), u = (x2 - a.x) * q.dir, end = roofEnd(a, u < m);
+    const k = 1 - (u - m) / (end - m);
+    const y = a.h + (abs(u - m) < 0.162 ? roofRise(a) + 0.112 : lerp(0.06, roofRise(a), k));
+    top = max(top, y);
+  }
+  return top;
+}
+var boards = [];
+var deck = (a, b, y, y1, w2, launch = false) => {
+  boards.push({ ...a, x1: b.x, z1: b.z, w: w2, y, y1, yaw: heading(a, b), length: Math.sqrt(dist2(a, b)), launch });
+};
+var x = ridges;
+function spring(p, end, w2 = 3.42) {
+  const y = tiles(p.x, p.z);
+  if (y < 0) throw Error("Takeoff is not attached to a roof");
+  deck(p, end, y + 0.084, y + 0.903, w2, true);
+}
+for (const i of [0, 1, 4, 5, 6, 7]) {
+  spring(at(x[i], -337.5), at(x[i], -343.001));
+  spring(at(x[i], -352.6), at(x[i], -346.999));
+}
+for (const i of [6, 7]) {
+  spring(at(x[i], -394.82), at(x[i], -390.01), 4.21);
+  spring(at(x[i], -373.2), at(x[i], -377.99), 4.21);
+  const y = 14.388;
+  deck(at(x[i], -388.22), at(x[i], -379.78), y, y, 4.12);
+}
+for (const axis2 of [672, 763]) for (const s of [-1, 1]) {
+  spring(at(axis2 + s * 8.371, -362.51), at(axis2 + s * 2.581, -362.51), 3.65);
+}
+for (const z of [-315.32, -363.43, -436.81]) {
+  for (const s of [-1, 1]) {
+    const start = 717.5 + s * 62.51, end = 717.5 + s * 75.94;
+    deck(at(start, z), at(end, z), tiles(start, z) + 0.143, tiles(end, z) + 0.38, 3.841);
+  }
+}
+deck(at(746.95, -362.52), at(741.41, -362.52), tiles(746.95, -362.52) + 0.053, tiles(741.41, -362.52) + 0.071, 4.952);
+deck(at(687.94, -362.52), at(693.18, -362.52), tiles(687.94, -362.52) + 0.079, tiles(693.18, -362.52) + 0.083, 4.952);
+for (const side of [1, -1]) {
+  const a = at(717.5 + side * 29.76, -314.31), b = at(717.5 + side * 23.77, -314.31);
+  deck(a, b, tiles(a.x, a.z) + 0.079, tiles(b.x, b.z) + 0.083, 3.62);
+}
+function boardProgress(b, x2, z) {
+  const dx = x2 - b.x, dz = z - b.z;
+  if (abs(dx) > b.length + b.w || abs(dz) > b.length + b.w) return -1;
+  const u = (b.x1 - b.x) / b.length, v = (b.z1 - b.z) / b.length;
+  if (abs(dx * v - dz * u) > b.w / 2) return -1;
+  const f = (dx * u + dz * v) / b.length;
+  return f >= -1e-5 && f <= 1.00001 ? clamp(f) : -1;
+}
+function surface(x2, z) {
+  let y = tiles(x2, z);
+  for (const b of boards) {
+    const k = boardProgress(b, x2, z);
+    if (k >= 0) y = max(y, lerp(b.y, b.y1, k));
+  }
+  return y;
+}
+var fixtures = [];
+function prop(x2, z, bar = false, w2 = 4.55, d = 1.19, h2 = 1.034) {
+  const y = surface(x2, z);
+  if (y < 0) throw Error("Equipment off the roof");
+  fixtures.push({ x: x2, z, y, w: w2, d, h: h2, bar });
+}
+prop(x[0], -326.55);
+prop(x[0], -360.68, true);
+prop(x[1], -325.67, true);
+prop(x[4], -325.151, true);
+prop(x[4], -360.45);
+prop(x[6], -333.88);
+prop(x[6], -358.5, true);
+prop(x[8], -416.03);
+prop(x[10], -423.11, true);
+prop(x[10], -409.37);
+prop(x[9], -413.3, true);
+prop(x[9], -429.23);
+prop(x[11], -421.6, true);
+prop(x[11], -405.2);
+prop(x[7], -330.9, true);
+prop(x[5], -320.13);
+prop(x[2], -328.46);
+prop(x[3], -354.35);
+prop(742.15, -362.52, false, 1.13, 4.614, 0.97);
+prop(692.19, -362.52, true, 1.13, 4.75);
+var anchor2 = (i, z) => ({ x: x[i], y: surface(x[i], z), z });
+var cables = [
+  { a: anchor2(0, -370.48), b: anchor2(1, -370.48), name: "布索拉街" },
+  { a: anchor2(4, -370.01), b: anchor2(8, -398.04), name: "染坊后巷" },
+  { a: anchor2(9, -398.04), b: anchor2(5, -370.01), name: "金线巷" },
+  { a: anchor2(2, -318.1), b: anchor2(4, -316.21), name: "哈芝巷" },
+  { a: anchor2(3, -318.1), b: anchor2(5, -314.21), name: "阿拉伯街" }
+];
+var cableY = 4.519;
+function wire(a, b, t) {
+  return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) + cableY - 4 * t * (1 - t) * 1.489, z: lerp(a.z, b.z, t) };
+}
+var stairs = [
+  { x: x[0], z: -306.775, y: 0.19, yaw: 0, landing: anchor2(0, -311.348) },
+  { x: x[5], z: -306.775, y: 0.19, yaw: 0, landing: anchor2(5, -311.84) },
+  { x: x[4], z: -306.775, y: 0.19, yaw: 0, landing: anchor2(4, -311.84) }
+];
+function roofVolumes(add) {
+  for (const q of stairs) {
+    add(q.x, q.z - 0.469, 1.054, 0.122, q.landing.y + 1.58);
+    for (const s of [-1, 1]) add(q.x + s * 1.068, q.z - 0.696, 0.189, 0.184, q.landing.y);
+    add(q.x, q.z - 1.731, 2.36, 2.368, q.landing.y, q.landing.y - 0.29);
+  }
+  for (const { a, b } of cables) {
+    for (const q of [a, b]) add(q.x, q.z, 3.94, 1.63, q.y + cableY + 1.27, q.y + 0.025);
+    for (let i = 0; i < 9; i++) {
+      const q = wire(a, b, (i + 0.5) / 9);
+      add(q.x, q.z, abs(a.x - b.x) / 9 + 0.103, abs(a.z - b.z) / 9 + 0.103, q.y + 0.237, q.y - 0.258);
+    }
+  }
+  for (const q of fixtures) add(q.x, q.z, q.w, q.d, q.y + (q.bar ? 2.353 : q.h), q.y - 0.042);
+  for (const q of boards) if (!q.launch && q.y === q.y1) add(q.x, (q.z + q.z1) * 0.5, q.w, q.length, q.y + 1.33, q.y - 2.36);
+}
+var roofCards = [
+  { ...anchor2(2, -313.21), title: "蓝染", message: "哈芝巷的第一家染坊，一把伞撑起三代人的雨天。" },
+  { ...anchor2(1, -332.01), title: "制香", message: "调香师说，檀香的尾调要等到关店以后。" },
+  { ...anchor2(3, -370.64), title: "候鸟", message: "我爬上来寻找一只风筝，等到了一队飞过海峡的雁。" },
+  { ...anchor2(5, -331.9), title: "锦缎", message: "金线穿过布梭时，窗外的夕阳也落进织机。" },
+  { ...anchor2(7, -314.76), title: "星图", message: "旧航海图上，一粒红点在季风里发亮。" },
+  { ...anchor2(10, -440.19), title: "锡壶", message: "午后的第一壶奶茶，从空中划出一道弧线。" },
+  { ...anchor2(9, -440.15), title: "风向", message: "北风送来飞机的声音，海风带着码头的汽笛。" },
+  { ...anchor2(11, -399.24), title: "天线", message: "八张录音卡拼在一起，听见整条街在唱歌。" }
+];
+var roofCount = roofCards.length;
+var gate = (i, z, line) => ({ ...anchor2(i, z), line });
+var rooftopRoutes = [
+  { title: "随风漫游", sub: "随时爬楼 · 收集八张街区录音卡", name: "FREE ROAM", from: stairs[0].landing, limit: 0, gold: 0, pay: 0, gates: [] },
+  {
+    title: "黄昏急件",
+    sub: "翻过风箱，跳过后巷，沿滑索抵达街对面",
+    name: "LAST LIGHT",
+    from: anchor2(0, -311.43),
+    limit: 85,
+    gold: 16.85,
+    pay: 880,
+    gates: [gate(0, -319.4), gate(0, -333.32), gate(0, -354.44), gate(0, -370.48, 0), gate(1, -356.16), gate(1, -335.83), gate(1, -312.03)]
+  },
+  {
+    title: "高空换带",
+    sub: "横越北巷，借检修平台完成两次连续起跳",
+    name: "SPLICE",
+    from: anchor2(4, -312.71),
+    limit: 119,
+    gold: 30.34,
+    pay: 1620,
+    gates: [
+      gate(4, -332.13),
+      gate(4, -354.27),
+      gate(4, -370.01, 1),
+      gate(8, -405.1),
+      gate(8, -436.81),
+      gate(10, -436.81),
+      gate(10, -414.68),
+      gate(10, -396.85),
+      { x: x[6], z: -384, y: 14.388 },
+      gate(6, -370.66),
+      gate(6, -354.32),
+      gate(6, -337.12),
+      gate(6, -312.4)
+    ]
+  },
+  {
+    title: "穿城广播",
+    sub: "从阿拉伯街出发，跨过三条长街，逆向滑过星空",
+    name: "AIRWAVES",
+    from: anchor2(11, -440.8),
+    limit: 145,
+    gold: 33.76,
+    pay: 2050,
+    gates: [
+      gate(11, -436.81),
+      gate(9, -436.81),
+      gate(9, -422.1),
+      gate(9, -398.04, 2),
+      gate(5, -362.51),
+      gate(3, -362.51),
+      gate(1, -362.51),
+      gate(1, -370.48, 0),
+      gate(0, -362.51),
+      gate(2, -362.51),
+      gate(4, -362.51),
+      gate(6, -363.43),
+      gate(6, -354.941),
+      gate(6, -336.8),
+      gate(6, -312.41)
+    ]
+  }
+];
 
 // src/world.ts
 var X = [-900, -705, -520, -350, -175, 0, 200, 400, 610, 825, 1020];
@@ -4558,21 +4862,22 @@ var ramps = [
   { x: -784, z: 666, yaw: -Math.PI / 2 }
 ];
 var trapSites = [at(-705, 382), at(200, -576), at(944, 465), at(-110, -290), at(610, 164), at(-520, 790)];
-function district(x, z) {
-  if (x < island.left || x > island.right || z < island.top || z > island.bottom) return "causeway";
-  if (z < -465 && x >= 610) return "airport";
-  if (z > 274 && x < -705) return "port";
-  if (x >= 610 && z >= -290 && z < 90) return "gardens";
-  if (x > 610 && z >= 90 || x > 200 && z >= 465) return "coast";
-  if (x < -175 && z > 275 || z > 465 && x <= 200) return "cbd";
-  if (x < -175 && z > -290) return "chinatown";
+function district(x2, z) {
+  if (x2 < island.left || x2 > island.right || z < island.top || z > island.bottom) return "causeway";
+  if (z < -465 && x2 >= 610) return "airport";
+  if (z < -290 && x2 >= 610 && x2 <= 829) return "gelam";
+  if (z > 274 && x2 < -705) return "port";
+  if (x2 >= 610 && z >= -290 && z < 90) return "gardens";
+  if (x2 > 610 && z >= 90 || x2 > 200 && z >= 465) return "coast";
+  if (x2 < -175 && z > 275 || z > 465 && x2 <= 200) return "cbd";
+  if (x2 < -175 && z > -290) return "chinatown";
   if (z < -635) return "estate";
-  if (x > 0 && z < -290) return "india";
+  if (x2 > 0 && z < -290) return "india";
   if (z < -290) return "orchard";
   return "bay";
 }
-function water(x, z) {
-  return x < island.left || x > island.right || z < island.top || z > island.bottom || x > BAY.left && x < BAY.right && z > BAY.top && z < BAY.bottom && !galleryLand(x, z) && (x >= -123 || x > quayEdge(z)) || x >= BAY.right && z > 122 && z < 245;
+function water(x2, z) {
+  return x2 < island.left || x2 > island.right || z < island.top || z > island.bottom || x2 > BAY.left && x2 < BAY.right && z > BAY.top && z < BAY.bottom && !galleryLand(x2, z) && (x2 >= -123 || x2 > quayEdge(z)) || x2 >= BAY.right && z > 122 && z < 245;
 }
 function height(e, t) {
   const u = lerp(e.from, e.to, t);
@@ -4623,9 +4928,9 @@ var RoadNetwork = class {
   }
   constructor() {
     for (let i = 0; i < X.length; i++) for (let j = 0; j < Z.length; j++) {
-      const x = X[i], z = Z[j], p = at(x, z);
-      if (i && !(z > -110 && z < 465 && x > -175 && x <= 610)) this.edge(at(X[i - 1], z), p);
-      if (j && !(x > -175 && x < 610 && z > -110 && z <= 465)) this.edge(at(x, Z[j - 1]), p, x >= 610 && z === 275 ? 3 : 0);
+      const x2 = X[i], z = Z[j], p = at(x2, z);
+      if (i && !(z > -110 && z < 465 && x2 > -175 && x2 <= 610)) this.edge(at(X[i - 1], z), p);
+      if (j && !(x2 > -175 && x2 < 610 && z > -110 && z <= 465)) this.edge(at(x2, Z[j - 1]), p, x2 >= 610 && z === 275 ? 3 : 0);
     }
     this.bridge = this.edge(CROSS_A, CROSS_B, 1);
     this.curve([at(-520, 855), at(-520, 1130), at(-130, 1080), at(205, 1e3), at(576, 910), at(834, 1170), at(1115, 881), at(1259, 732), at(1190, 465), at(1020, 465)]);
@@ -4660,8 +4965,8 @@ var RoadNetwork = class {
     let d = Infinity, t = 0, e = this.edges[0];
     const arr = local ? this.near(p) : this.edges;
     for (const a of arr) {
-      const u = project(p, a.a, a.b), x = lerp(a.a.x, a.b.x, u), z = lerp(a.a.z, a.b.z, u);
-      const dd = (p.x - x) ** 2 + (p.z - z) ** 2;
+      const u = project(p, a.a, a.b), x2 = lerp(a.a.x, a.b.x, u), z = lerp(a.a.z, a.b.z, u);
+      const dd = (p.x - x2) ** 2 + (p.z - z) ** 2;
       if (dd < d) {
         d = dd;
         t = u;
@@ -4694,12 +4999,12 @@ var RoadNetwork = class {
     return ps.filter((p2, i) => !i || dist2(p2, ps[i - 1]) > 1);
   }
 };
-function cell(x, z) {
-  return floor(x / 64) * 256 + floor(z / 64);
+function cell(x2, z) {
+  return floor(x2 / 64) * 256 + floor(z / 64);
 }
 function fillGrid(grid, x12, z12, x2, z2, value) {
-  for (let x = floor(x12 / 64); x <= floor(x2 / 64); x++) for (let z = floor(z12 / 64); z <= floor(z2 / 64); z++) {
-    const key = x * 256 + z;
+  for (let x3 = floor(x12 / 64); x3 <= floor(x2 / 64); x3++) for (let z = floor(z12 / 64); z <= floor(z2 / 64); z++) {
+    const key = x3 * 256 + z;
     if (!grid.has(key)) grid.set(key, []);
     grid.get(key).push(value);
   }
@@ -4719,8 +5024,8 @@ var World = class {
   grid = /* @__PURE__ */ new Map();
   units = 0;
   seed = new RNG(61683);
-  building(x, z, w2, d, h2, style, side = 0) {
-    const b = { x, z, w: w2, d, h: h2, style, side, seed: this.seed.int(1e7) + 1 };
+  building(x2, z, w2, d, h2, style, side = 0) {
+    const b = { x: x2, z, w: w2, d, h: h2, style, side, seed: this.seed.int(1e7) + 1 };
     if (style === "hdb") {
       b.clearance = 4.1;
       b.unit = this.units++;
@@ -4728,33 +5033,37 @@ var World = class {
       this.fixture(core.x, core.z, 7.2, 7.5, 5);
       for (const p of pillars(b)) this.fixture(p.x, p.z, 0.79, 0.79, 4.23);
     } else if (style === "glass" || style === "hotel" || style === "mall") {
-      this.fixture(x, z, w2 + 0.89, d + 0.89, 6.13);
-      if (h2 > 71 && district(x, z) === "cbd") {
+      this.fixture(x2, z, w2 + 0.89, d + 0.89, 6.13);
+      if (h2 > 71 && district(x2, z) === "cbd") {
         const roof2 = profileOf(h2, b.seed);
-        this.fixture(x, z, w2 * 0.84, d * 0.84, h2 + roof2.shell, h2 - 0.7);
-        if (roof2.mast) this.fixture(x, z, 1.528, 1.528, roof2.top, h2 + roof2.shell - 1.02);
+        this.fixture(x2, z, w2 * 0.84, d * 0.84, h2 + roof2.shell, h2 - 0.7);
+        if (roof2.mast) this.fixture(x2, z, 1.528, 1.528, roof2.top, h2 + roof2.shell - 1.02);
       }
       const s = z < -465 ? 1 : -1;
-      if (orchardFront(b, s === 1 ? 2 : 0)) this.fixture(x, z + s * d * 0.5, w2 + 0.44, 1.69, 13.2);
+      if (orchardFront(b, s === 1 ? 2 : 0)) this.fixture(x2, z + s * d * 0.5, w2 + 0.44, 1.69, 13.2);
     }
     this.buildings.push(b);
-    fillGrid(this.grid, x - w2 / 2 - 7, z - d / 2 - 7, x + w2 / 2 + 7, z + d / 2 + 7, b);
+    fillGrid(this.grid, x2 - w2 / 2 - 7, z - d / 2 - 7, x2 + w2 / 2 + 7, z + d / 2 + 7, b);
   }
-  fixture(x, z, w2, d, h2, clearance) {
-    const b = { x, z, w: w2, d, h: h2, style: "landmark", seed: 0, side: 0, clearance };
-    fillGrid(this.grid, x - w2 / 2 - 7, z - d / 2 - 7, x + w2 / 2 + 7, z + d / 2 + 7, b);
+  fixture(x2, z, w2, d, h2, clearance) {
+    const b = { x: x2, z, w: w2, d, h: h2, style: "landmark", seed: 0, side: 0, clearance };
+    fillGrid(this.grid, x2 - w2 / 2 - 7, z - d / 2 - 7, x2 + w2 / 2 + 7, z + d / 2 + 7, b);
   }
   constructor() {
     const rng = this.seed;
     for (let i = 1; i < X.length; i++) for (let j = 1; j < Z.length; j++) {
-      const x = (X[i - 1] + X[i]) / 2, z = (Z[j - 1] + Z[j]) / 2, w2 = X[i] - X[i - 1] - SIDE * 2, d = Z[j] - Z[j - 1] - SIDE * 2;
-      if (water(x, z)) continue;
-      const zone = district(x, z);
-      const special = j === 4 && i >= 6 || j === 5 && i === 9 || helipads.some((p) => abs(p.x - x) < w2 / 2 && abs(p.z - z) < d / 2);
+      const x2 = (X[i - 1] + X[i]) / 2, z = (Z[j - 1] + Z[j]) / 2, w2 = X[i] - X[i - 1] - SIDE * 2, d = Z[j] - Z[j - 1] - SIDE * 2;
+      if (water(x2, z)) continue;
+      const zone = district(x2, z);
+      const special = j === 4 && i >= 6 || j === 5 && i === 9 || helipads.some((p) => abs(p.x - x2) < w2 / 2 && abs(p.z - z) < d / 2);
       const park = special || zone === "gardens" || zone === "coast" && rng.chance(0.45) || zone === "airport" || rng.chance(0.065);
-      const block = { x, z, w: w2, d, zone, park, seed: rng.int(9e6) + 1 };
+      const block = { x: x2, z, w: w2, d, zone, park, seed: rng.int(9e6) + 1 };
       this.blocks.push(block);
       if (park) continue;
+      if (zone === "gelam") {
+        for (let i2 = 0; i2 < 2 * (12 * 2 + 5 * 2 + 1); i2++) rng.next();
+        continue;
+      }
       if (zone === "chinatown" || zone === "india") {
         for (const side of [0, 1, 2, 3]) {
           const turn = side % 2 === 1, span = turn ? d - 53 : w2 - 6, n = Math.floor(span / 13), step = span / n;
@@ -4764,15 +5073,15 @@ var World = class {
             this.building(p.x, p.z, turn ? 20 : step - 0.15, turn ? step - 0.15 : 20, 10 + 3.6 * rng.int(3), "shophouse", side);
           }
         }
-        this.building(x, z, w2 * 0.37, d * 0.34, rng.range(10, 30), "mall");
+        this.building(x2, z, w2 * 0.37, d * 0.34, rng.range(10, 30), "mall");
       } else if (zone === "port") {
         for (let r2 = -2; r2 <= 2; r2++) for (let c = -2; c <= 2; c++) {
           if (rng.chance(0.18)) continue;
-          this.building(x + r2 * 24, z + c * 25, 15, 13, rng.range(4, 14), "container");
+          this.building(x2 + r2 * 24, z + c * 25, 15, 13, rng.range(4, 14), "container");
         }
       } else if (zone === "estate" || zone === "coast") {
         for (const dx of [-1, 1]) for (const dz of [-1, 1])
-          this.building(x + dx * w2 * 0.28, z + dz * d * 0.28, w2 * 0.38, 24, 31 + rng.int(10) * 3.3, "hdb");
+          this.building(x2 + dx * w2 * 0.28, z + dz * d * 0.28, w2 * 0.38, 24, 31 + rng.int(10) * 3.3, "hdb");
       } else {
         const tall = zone === "cbd", medium = zone === "orchard";
         for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
@@ -4780,25 +5089,25 @@ var World = class {
           let h2 = tall ? rng.range(55, 203) : medium ? rng.range(24, 108) : rng.range(28, 136);
           if (rng.chance(0.24)) h2 = rng.range(13, 29);
           if (i === 5 && j === 7 && dx === 1 && dz === 1) h2 = 244;
-          this.building(x + dx * w2 * 0.26, z + dz * d * 0.26, bw, bd, h2, h2 < 31 ? "mall" : rng.chance(0.65) ? "glass" : "hotel");
+          this.building(x2 + dx * w2 * 0.26, z + dz * d * 0.26, bw, bd, h2, h2 < 31 ? "mall" : rng.chance(0.65) ? "glass" : "hotel");
         }
       }
     }
-    for (const x of hotelX) this.building(x, -192, 75, 61, 173, "landmark");
+    for (const x2 of hotelX) this.building(x2, -192, 75, 61, 173, "landmark");
     supertrees.forEach((p, i) => this.building(p.x, p.z, 8, 8, crowns[i], "landmark"));
-    deckVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
+    deckVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
     this.building(wheel.x, wheel.z, 58, 15, 12, "landmark");
-    galleryVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
-    quayVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
-    railFixtures((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
-    shopVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
-    dockVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
+    galleryVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
+    quayVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
+    railFixtures((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
+    shopVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
+    dockVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
     for (const z of [-689, -760]) this.building(727, z, 96, 49, 18, "shed");
-    airportVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
-    platformVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
-    festiveVolumes(this.buildings, (x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
-    guildVolumes((x, z, w2, d, h2, clearance) => this.fixture(x, z, w2, d, h2, clearance));
-    for (const x of crosswalks) this.fixture(x, -465, 7.82, 62.5, 14.91, 8.44);
+    airportVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
+    platformVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
+    festiveVolumes(this.buildings, (x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
+    guildVolumes((x2, z, w2, d, h2, clearance) => this.fixture(x2, z, w2, d, h2, clearance));
+    for (const x2 of crosswalks) this.fixture(x2, -465, 7.82, 62.5, 14.91, 8.44);
     this.building(875, -538, 20, 20, 64, "landmark");
     for (const stall of stalls) {
       const q = counter(stall), side = abs(cos(stall.yaw)) < 0.5;
@@ -4809,6 +5118,8 @@ var World = class {
     }
     for (const q of dining) if (!q.quay) this.fixture(q.x, q.z, 2.084, 2.084, 1.192);
     serviceVolumes(this.fixture.bind(this));
+    gelamVolumes(this.fixture.bind(this));
+    roofVolumes(this.fixture.bind(this));
   }
   near(p) {
     return this.grid.get(cell(p.x, p.z)) || [];
@@ -4820,6 +5131,7 @@ var World = class {
     return (!water(p.x, p.z) || this.road.nearest(p, true).d < ROAD - r2) && !this.inside(p, r2);
   }
   ground(p) {
+    if (p.x > 626 && p.x < 809 && p.z > -449 && p.z < -306) return 0.19;
     if (nearBoutique(p)) return 0.183;
     if (abs(p.x + 499) < 10 && abs(p.z + 10) < 39.5) return 0.223;
     if (p.x > -164.8 && p.x < -148 && (abs(p.z) < 75 || abs(p.z - 160) < 56)) return 0.173;
@@ -4836,8 +5148,8 @@ function roadPose(e, t, forward = true, lane = 2.55) {
 var spawn = (w2) => roadPose(w2.road.bridge, 0.092, true, 2.58);
 
 // src/content.ts
-function goal(x, z, text, voice, extra = {}) {
-  return { x, z, text, voice, radius: 21, ...extra };
+function goal(x2, z, text, voice, extra = {}) {
+  return { x: x2, z, text, voice, radius: 21, ...extra };
 }
 var chapters = [
   { name: "跨湾暗号", title: "THE CROSSING", pay: 640, summary: "电台的最后一次直播，少了一卷关键录音。", stages: [
@@ -4913,7 +5225,7 @@ var tapes = [
   [-900, -403, "西堤"],
   [-522, 754, "车库旧事"],
   [16, 95, "水下频道"]
-].map(([x, z, name], id) => ({ x: Number(x), z: Number(z), name: String(name), id, sea: id === 17 }));
+].map(([x2, z, name], id) => ({ x: Number(x2), z: Number(z), name: String(name), id, sea: id === 17 }));
 function courses(world) {
   const curves = world.road.curves.map((path) => [path[0].a, ...path.map((e) => e.b)]);
   const sample = (points, n) => Array.from({ length: n }, (_, i) => along(points, polyLength(points) * (i + 1) / n));

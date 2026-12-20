@@ -2,24 +2,28 @@ import * as T from 'three'
 import {Batch,S,V,Ink,add,between,signUV,color} from './geometry'
 import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,sin,smooth,TAU} from './math'
 import {BAY,Edge,Node,X,Z,World,bayShoulder,docks,garages,height,helipads,island,ramps,roadPose,stations,trapSites,water,wheel} from './world'
-import {Display,GROUND,SMALL,DETAIL,FINE,REFLECT} from './render'
+import {Display,GROUND,SMALL,DETAIL,FINE,REFLECT,SHADE,SUN_ONLY} from './render'
 import {murals} from './postcards'
 import {plate,streetIndex} from './streets'
 import {wordmarkUV} from './wayfinding'
 import {atPlatform} from './line'
 import {stationHalls} from './stations'
+import {DepthShell,depthMaterial,depthShell} from './prepass'
 
 const ice=0xb8ffff,orange=0xffb25f,metal=0x84919c,steel=0x596574,black=0x242837,white=0xf5e7d3,amber=0xfeb933,red=0xff4538
-type Sector=P&{mesh:T.Mesh,range:number,layer:number}
+type Sector=P&{mesh:T.Mesh,range:number,layer:number,box:T.Box3,mask?:number,occluder?:DepthShell}
 export type LightingMap=Pick<Scenery,'glow'|'shade'>
-export type StreetRole='trunk'|'leaf'
+export type StreetRole='trunk'|'leaf'|'awning'
 export type Seat=P & {yaw:number;seed:number;cover:boolean}
 export type StreetBuilder=LightingMap & {
  attach(b:Batch,layer:number,range:number,x:number,z:number,role?:StreetRole):void
  placeBench?(a:Seat):void
 }
 export class Scenery{
+ private solid=depthMaterial()
+ prepass=true
  sectors:Sector[]=[]
+ awnings:(P&{mesh:T.Mesh})[]=[]
  benches:Seat[]=[]
  // Project the spill from many static lamps into one low-cost ground map.
  // One texel covers 2.25 m. Night, wetness and height are applied in GLSL.
@@ -52,19 +56,44 @@ export class Scenery{
   if(!b.count)return
   return this.addGeometry(b.geometry(true),layer,range,x,z)
  }
- addGeometry(g:T.BufferGeometry,layer:number,range:number,x:number,z:number){
+ addGeometry(g:T.BufferGeometry,layer:number,range:number,x:number,z:number,animated=false){
   const m:T.Mesh=new T.Mesh(g,this.display.mat);m.layers.set(layer);m.matrixAutoUpdate=false
   if(layer===GROUND)m.renderOrder=5
   this.display.scene.add(m)
-  if(isFinite(range))this.sectors.push({mesh:m,x,z,range,layer})
+  if(isFinite(range)){
+   g.computeBoundingBox()
+   const opaque=!animated&&(layer===0||layer===GROUND||layer===DETAIL||layer===SMALL)
+   const occluder=opaque?depthShell(g,this.solid,FINE):undefined
+   if(occluder)m.add(occluder.mesh)
+   this.sectors.push({mesh:m,x,z,range,layer,box:g.boundingBox!,occluder})
+  }
   return m
  }
  update(p:P){
   const quality=this.display.quality,f=[.68,.85,1][quality]
   const reflected=quality===2?225:152
+  const sight=this.display.sight
+  sight?.update(this.display.camera.position)
   for(const s of this.sectors){
    const d=dist2(s,p)
    s.mesh.visible=d<(s.range*f)**2
+   if(!s.mesh.visible)continue
+   const group=s.mesh.layers
+   if(s.mask!==undefined){group.mask=s.mask;s.mask=undefined}
+   const {min:lo,max:hi}=s.box
+   if(sight?.blocks(lo.x,lo.z,hi.x,hi.z,hi.y)){
+    if(s.occluder)s.occluder.mesh.visible=false
+    if(s.layer===0||s.layer===SMALL||group.isEnabled(SHADE)&&quality===2){
+     s.mask=group.mask;group.set(SUN_ONLY)
+    }else s.mesh.visible=false
+    continue
+   }
+   if(s.occluder){
+    const {mesh,near,far}=s.occluder
+    const length=d<221**2?near:d<550**2?far:0
+    mesh.visible=this.prepass&&length>0&&s.mesh.material===this.display.mat
+    if(mesh.visible)mesh.geometry.setDrawRange(0,length)
+   }
    if(s.layer===DETAIL){
     if(d<reflected**2)s.mesh.layers.enable(REFLECT)
     else s.mesh.layers.disable(REFLECT)

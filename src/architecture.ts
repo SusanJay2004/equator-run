@@ -25,6 +25,10 @@ import {flowerStreet,shopDisplay} from './serangoon'
 import {guildBlock} from './guild'
 import {buildGuild} from './guildScene'
 import {nearStation} from './rail'
+import {buildMasjid} from './finial'
+import {palmSites} from './gelam'
+import {buildShops} from './kampong'
+import {roofscape} from './roofscape'
 const white=0xe4ded3,black=0x1f2933,steel=0x697481,silver=0x9aa9b3,aqua=0x56e6ed,amber=0xffb263,red=0xfe3924,roof=0xb44932
 const stems=[0x5e4b3a,0x86735b,0x685345],leafColors=[0x529440,0x30724a,0x428550,0x395e3f,0x6f9a38,0x5d904c]
 const storefront=[0xc4ddc6,0xe0ab68,0xefc6cb,0xd4d0b3,0x7ad0c3,0xd5a562,0xe68d76,0xb8d8d3,0xeac682]
@@ -51,7 +55,7 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
     const p=offset(block,yaw,depth*.5+2.4,i)
     if(nearStation(p,11)>=0||stallNear(p,9)>=0||atPlatform(p,3.48))continue
     if(zone==='airport'||zone==='port')continue
-    const ch=zone==='chinatown'||zone==='india'
+    const ch=zone==='chinatown'||zone==='india'||zone==='gelam'
     if(ch&&r.chance(.6))continue
     if(r.chance(zone==='estate'||zone==='orchard'?.32:.51)||zone==='bay')palm(branches,p.x,p.z,r.range(6.5,11.4),r)
     else rainTree(branches,crowns,p.x,p.z,r.range(6.5,12.3),seeds)
@@ -106,6 +110,16 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
    else {
     tower(base,mid,near,flowers,b,rnd,sc)
     if(orchardFront(b,b.z< -465?2:0))frontage(b,base,mid,near,flowers,sc)
+   }
+  }
+  if(zone==='gelam'){
+   buildMasjid(sc)
+   buildShops(base,sc)
+   roofscape(sc)
+   ground.tile(x,.181,z,w,d,0xd6a989,S.cobbles)
+   for(const p of palmSites){
+    palm(branches,p.x,p.z,r.range(7.61,10.984),r)
+    sc.shade(p,7,8,.69)
    }
   }
   if(zone==='port'&&!park)logistics(mid,near,sc,block)
@@ -275,6 +289,7 @@ function shop(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG,sc:LightingMap,in
  sc.glow(offset(p,angle,18.3),11.5,light,.24)
  base.place(x,0,z,angle,()=>{
   base.box(0,h/2,0,w,h,d,col,S.wall,0,false)
+  for(const s of [-1,1])base.box(s*w*.5,(h-.02)*.5,0,.166,h-.02,18.88,col,S.wall,0,false)
   base.box(0,h+.09,0,w+.18,.44,d+.36,trim)
   base.tri([-w*.5,h+.27,-10],[w*.5,h+.27,-10],[0,h+2.15,-10],col,0)
   for(const s of [-1,1])base.quad([s*w*.52,h+.3,-10.5],[s*w*.52,h+.3,10.5],[0,h+2.25,10.5],[0,h+2.25,-10.5],roof,S.tileRoof,[0,0,21,w*.53])

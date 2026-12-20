@@ -112,12 +112,16 @@ export class BusFleet{
    }
    // A turning car can be released just before an express service rounds
    // the corner. Check its projected path before entering the crossing.
+   const bx=bus.x,bz=bus.z,ux=sin(bus.yaw),uz=cos(bus.yaw)
    if(traffic&&!bus.hold)for(const v of traffic.vehicles){
-    if(!v.visible||v.y>2||dist2(v,bus)>48**2)continue
-    const ahead=front(bus,v)
+    const dx=v.x-bx
+    if(dx< -48||dx>48)continue
+    const dz=v.z-bz
+    if(dx*dx+dz*dz>48**2||!v.visible||v.y>2)continue
+    const ahead=dx*ux-dz*uz
     if(ahead<=0)continue
     const dv=v.yaw-bus.yaw,flow=cos(dv),cross=sin(dv)
-    const side=right(bus,v),span=1.34+.97*abs(flow)+2.22*abs(cross)
+    const side=dx*uz+dz*ux,span=1.34+.97*abs(flow)+2.22*abs(cross)
     if(abs(side)>span){
      if(side*cross>=0||abs(cross)<.36)continue
      const dt=clamp((ahead-5.83)/max(5,bus.speed-v.speed*flow),0,2.43)

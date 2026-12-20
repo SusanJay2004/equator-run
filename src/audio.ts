@@ -7,6 +7,7 @@ import {dedication} from './dedication'
 import {activeTrains,Train,trackHeight} from './rail'
 import type {Game,Sound} from './game'
 import type {Preferences} from './save'
+import {FieldDeck} from './fieldDeck'
 
 export const stationsFM=[
  {name:'电台关闭',freq:'OFF',tag:'仅保留环境音',bpm:0,track:''},
@@ -24,6 +25,7 @@ const maps=[
 ]
 function param(p:AudioParam,value:number,t:number,speed=.05){p.setTargetAtTime(value,t,speed)}
 export class Soundscape{
+ deck?:FieldDeck
  ctx?:AudioContext
  private main!:GainNode
  private music!:GainNode
@@ -77,6 +79,7 @@ export class Soundscape{
    limiter.threshold.value=-14;limiter.knee.value=13;limiter.ratio.value=5;limiter.attack.value=.004;limiter.release.value=.19
    limiter.connect(c.destination)
    this.main=this.gain(limiter,this.prefs.volume);this.fx=this.gain(this.main,.73)
+   this.deck=new FieldDeck(c,this.main)
    this.music=this.gain(this.main,.34)
    this.live=this.gain(this.main)
    this.orchestra=this.gain(this.main)
@@ -386,10 +389,12 @@ export class Soundscape{
   const c=this.ctx
   if(!c)return
   const p=game.p,t=c.currentTime,fm=this.prefs.radio
+  if(game.roofs?.free)void this.deck?.prepare()
+  this.deck?.update()
   param(this.main.gain,this.muted?0:this.prefs.volume,t)
   param(this.fx.gain,paused?.06:game.bay?.171:.74,t)
   const show=game.concert,bay=game.bay
-  param(this.music.gain,fm&&!show&&!bay?this.prefs.songs*(paused?.32:.67):0,t,.12)
+  param(this.music.gain,fm&&!show&&!bay&&!this.deck?.playing?this.prefs.songs*(paused?.32:.67):0,t,.12)
   param(this.live.gain,show&&!paused?.35+this.prefs.songs*.38:bay?.playing&&!paused?.51:0,t,.046)
   param(this.orchestra.gain,bay?.playing&&!paused?this.prefs.songs*1.03:0,t,.072)
   if(bay?.playing&&!paused&&c.state==='running')this.accompaniment(bay,t)
@@ -429,7 +434,7 @@ export class Soundscape{
    param(this.whine.frequency,(360+836*jet.power)*doppler,t,.081)
    param(this.turbine.gain,(.23+.72*jet.power)/(1+(jd/105)**2),t,.16)
   }else param(this.turbine.gain,0,t,.22)
-  param(this.air.gain,v*(game.flight?.554:.216)+(p.mode==='boat'?.09:.017),t)
+  param(this.air.gain,v*(game.flight?.554:.216)+(p.mode==='boat'?.09:.017)+(game.roofs?.line&&!paused?.117:0),t)
   param(this.tyres.gain,p.skid*.15,t)
   const nearest=game.traffic.police.reduce((r,a)=>min(r,dist(p,a)),480)
   param(this.siren.frequency,722+sin(t*4.7)*239,t)

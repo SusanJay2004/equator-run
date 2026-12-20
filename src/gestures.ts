@@ -53,7 +53,7 @@ function utensils(spoon:boolean){
 }
 type SetPiece=T.InstancedMesh
 function mesh(d:Display,b:Batch){
- const o=new T.InstancedMesh(b.geometry(),d.mat,128)
+ const o=d.copies(b.geometry(),128)
  o.count=0;o.layers.set(PASSERS);o.frustumCulled=false
  d.scene.add(o);return o
 }

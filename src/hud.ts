@@ -8,6 +8,7 @@ import {icon,key,Icon} from './icons'
 import {stationsFM} from './audio'
 import {districtNames,water} from './world'
 import {streetOf} from './streets'
+import {laneTitle,onBlock} from './gelam'
 import {stops} from './line'
 import {railNames,stations as metroStations} from './rail'
 import {doorSeconds} from './bus'
@@ -65,7 +66,7 @@ export class HUD{
   const p=g.p,j=g.job,o=g.current,s=g.stage,t=g.t
   const loc=districtNames[g.location]
   if(t>=this.mapAt||!this.prevZone){
-   const a=g.w.road.nearest(p,true),st=a.d<18&&p.y<4?streetOf(a.e):null
+   const a=g.w.road.nearest(p,true),st=onBlock(p)?['Kampong Gelam',laneTitle(p)]:a.d<18&&p.y<4?streetOf(a.e):null
    const zone=p.deck==='roof'?'云舟 · '+(p.swim>.5?'天际泳池':'空中花园'):p.deck?'滨海花园 · 树冠步道':st&&st[1]!==loc[0]?loc[0]+'  ·  '+st[1]:loc[0]
    if(this.prevZone!==zone){
     this.prevZone=zone;html('zone','<b>'+zone+'</b><small>'+(st?.[0].toUpperCase()||loc[1])+'</small>')
@@ -217,7 +218,7 @@ export class HUD{
    j?.sea?key('Shift')+' 加速　'+key('空格')+' 急减速　'+key('A D')+' 转向':
    air?key('空格')+' 上升　'+key('X')+' 降低　'+key('Q E')+' 横移　'+key('F')+(r?' 悬停救援':' 降落'):
    yard?key('X')+' 潜行　'+key('J')+' 脉冲　'+key('E')+' 取证　'+key('F')+' 上车':
-   foot?key('W A S D')+' 移动　'+key('Shift')+' 奔跑　'+key('空格')+' 跳跃　'+key('F')+' 上车':
+   foot?key('W A S D')+' 移动　'+key('Shift')+' 奔跑　'+key('空格')+' 跳跃　'+key('F')+' 上车　'+key('V')+' 视角':
    p.mode==='boat'?key('W S')+' 油门　'+key('A D')+' 转向　'+key('E')+' 靠岸':
    j?.bike?key('W X')+' 抬前轮　'+key('X')+' 空中特技　'+key('空格')+' 后刹　'+key('R')+' 回正':
    p.bike?key('W X')+' 抬前轮　'+key('空格')+' 后刹　'+key('Shift')+' 氮气　'+key('V')+' 视角':

@@ -49,7 +49,7 @@ function unit(d:Display,f:Fleet){
 type Unit=ReturnType<typeof unit>
 function gate(d:Display,side:number){
  const base=screenGate(side).mesh(d.mat,true)
- const o=new T.InstancedMesh(base.geometry,d.mat,stations.length*2)
+ const o=d.copies(base.geometry,stations.length*2)
  o.frustumCulled=false;o.layers.set(SMALL);d.scene.add(o)
  return o
 }

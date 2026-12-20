@@ -19,6 +19,9 @@ import {stalls,Shift,shiftLength,orderTarget} from './food'
 import {collection} from './wardrobe'
 import {fares} from './fares'
 import {cabList,receiptHTML} from './cabUI'
+import {roofCards,rooftopRoutes} from './roofs'
+import {roofPar} from './rooftopRun'
+import {mixerPanel} from './fieldDeck'
 
 export type Tab='atlas'|'jobs'|'collection'|'options'|'guide'|'network'
 const tabs:[Tab,string,Icon][]=[['atlas','城市地图','map'],['jobs','任务电台','radio'],['collection','夜航档案','trophy'],['options','设置','settings'],['guide','操作指南','book'],['network','联机','wave']]
@@ -39,6 +42,7 @@ function range(id:string,name:string,value:number){
  return '<label class="setting"><span>'+name+'</span><input type="range" data-setting="'+id+'" value="'+round(value*100)+'" min="0" max="100"></label>'
 }
 export const howTo:[string,string[][]][]=[
+ ['屋脊电台',[['Tab','选择「屋脊」，逛甘榜格南或参加挑战'],['V','步行时按两次进入第一人称'],['Y','锁定鼠标环视，再按释放'],['E','上下爬梯 / 抓住滑索'],['W','向前跑，开启辅助会沿标记转弯'],['Shift','冲刺，跨越宽巷'],['Space','跳过风箱，踩橙色跳板跨巷'],['X','滑铲穿过横梁'],['R','回到最近的检查点，计时加 2.8 秒']]],
  ['夜班来客',[['Tab','选「来客」接一位乘客'],['E','在黄格附近减速到 21 km/h 以内，靠边停稳'],['1 / 2','直接送达或绕道停靠'],['R','车位附近调头，载客时有扣分'],['V','切换跟随、远景、驾驶和车厢视角'],['结算','把本次车票保存为图片']]],
  ['港湾车行',[['G','进入车行，选车换漆'],['T','切换动力与外观工坊'],['拖动','绕车查看，滚轮变焦'],['V','切换工场与三处街景'],['P','保存车辆海报'],['J','免费试驾，直线对决'],['Enter','确认并驾驶']]],
  ['402 米直线赛',[['1–3','换赛道，重新发车'],['Space','准备，亮绿灯后再按起步'],['Space','金色区域升挡，冲线后绿色区域刹车'],['V','追车、车头、驾驶席'],['Tab','暂停 / 继续'],['R','再来一场'],['C','完赛后复制直线赛战书'],['Esc','退出试驾']]],
@@ -87,6 +91,8 @@ export class Panels{
  letter=false
  dash=false
  cab=-1
+ roof=-1
+ gelam=false
  invite=''
  title(hasSave:boolean){
   const options:[string,string,string,Icon][]=[['story',hasSave?'继续故事':'开始故事',hasSave?'CONTINUE':'STORY','play'],['free','自由漫游','FREE ROAM','compass'],['challenges','街头挑战','CHALLENGES','flag']]
@@ -94,6 +100,8 @@ export class Panels{
   if(this.invite)options.unshift(['cinema','查看追光战书','TIME TRIAL','flag'])
   if(this.dash)options.unshift(['dash','直线赛战书','402 M','flag'])
   if(this.cab>=0)options.unshift(['nightcab','接 '+fares[this.cab].name,'NIGHT TAXI','car'])
+  if(this.roof>=0)options.unshift(['rooftops',rooftopRoutes[this.roof].title,'ROOFTOPS','flag'])
+  if(this.gelam)options.unshift(['gelam','逛甘榜格南','KAMPONG GELAM','compass'])
   el('modes').innerHTML=options.map(([a,title,small,symbol],i)=>'<button type="button" class="mode" data-action="'+a+'" data-index="'+i+'">'+icon(symbol)+'<span>'+title+'</span><span class="titleCaption">'+small+'</span><span class="end">'+key('Enter')+icon('next')+'</span></button>').join('')
   this.selectTitle(0)
  }
@@ -125,6 +133,7 @@ export class Panels{
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
   const filters=[['all','全部'],['race','计时赛'],['cab','来客'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场'],['spar','擂台'],['bay','演出'],['shop','洋服']]
+  filters.splice(3,0,['gelam','老街'],['roofs','屋脊'])
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
@@ -147,6 +156,8 @@ export class Panels{
     (a?.kind==='race'?button('race-'+a.id,'开始计时赛','flag','primary',g.inRun):'')+
     (a?.kind==='cab'?'<p>'+fares[a.id].title+'　·　'+fares[a.id].profession+'</p>'+button('fare-'+a.id,'出车接客','car','primary',g.inRun||g.online):'')+
     (a?.kind==='garage'?button('garage','进入车行','car','primary',g.inRun):'')+
+    (a?.kind==='gelam'?button('stroll','逛布索拉街','compass','primary',g.inRun):'')+
+    (a?.kind==='roofs'?button('ladder-'+a.id,'前往爬梯 · 按 E 上楼','map','primary',g.inRun):'')+
     (a?.kind==='shop'?button('tryOn','进入试衣间','play','primary',g.inRun)+button('boutique','到店门口','map','secondary',g.inRun):'')+
     (g.waypoint?button('resume','跟随导航','next','primary')+(a?.kind==='lift'||a?.kind==='view'?'':button('warp','快移到附近道路','bolt','secondary',g.inRun))+button('unpin','清除标记','close','simple'):button('resume','继续游戏','play','primary'))+
    '</div>'
@@ -173,7 +184,8 @@ export class Panels{
   const g=this.g,a=g.profile
   const c=g.chapter,job=g.job
   const dial=(id:string)=>'<div class="dial" id="dial'+id+'"></div>'
-  return '<nav id="dispatchBar">'+['主线','竞速','委托','来客','滑翔','观光','街球','夜市'].map((t,i)=>button('dispatch-'+i,t,undefined,'jumpJob')).join('')+'</nav>'+
+  const channels=['主线','竞速','委托','来客','滑翔','观光','街球','夜市','屋脊']
+  return '<nav id="dispatchBar">'+[0,1,2,8,3,4,5,6,7].map(i=>button('dispatch-'+i,channels[i],undefined,'jumpJob')).join('')+'</nav>'+
    '<div class="jobsLeft">'+dial('0')+section('任务电台','DISPATCH')+
    '<article class="storyCard"><div class="storyHead"><div class="portrait" style="background-position:'+portrait(c?.stages[a.stage]?.voice[0]??2)+'"></div><div><small>'+(c?'CHAPTER '+pad(g.storyIndex)+'　/　08':'EPILOGUE')+'</small><h3>'+(c?.name||finales[a.ending]?.name||'日出之后')+'</h3></div></div>'+
    '<p>'+(c?.summary||'故事已完结。重玩会从第一章开始，并保留车库、收集品和个人纪录。')+'</p>'+
@@ -192,6 +204,15 @@ export class Panels{
     const record=v.id==='relay'&&a.relayBest?'　最佳 '+a.relayBest+' 分':v.id==='bike'&&a.bikeBest?'　最佳 '+a.bikeBest+' 分':v.id==='spar'&&a.sparBest?'　最佳 '+a.sparBest+' 分':v.id==='bus'&&a.busBest?'　★ '+(a.busBest/10).toFixed(1):v.id==='concert'&&a.concertBest?'　最佳 '+(a.concertBest/100).toFixed(2)+'%':best?'　最佳 '+fmtTime(best):''
     return '<button class="jobCard" data-action="job-'+v.id+'"><div class="jobSymbol">'+icon((['car','speed','star','bolt','wave','sea','rescue','music','car','trophy','speed','star','bolt'] as Icon[])[i],24)+'</div><div><h3>'+v.name+'</h3><small>'+v.info+'</small><b>'+v.pay+record+'</b></div>'+icon('next',17)+'</button>'
    }).join('')+'</div>'+
+   dial('8')+section('屋脊电台　'+a.roofCards.length+' / '+roofCards.length,'KAMPONG GELAM')+
+   '<div class="models">'+button('stroll','逛布索拉街','compass','secondary',g.inRun&&!g.roofs)+button('eaves-0','上屋顶拾录音卡','music','secondary',g.online)+'</div>'+
+   '<p class="fine">沿布索拉街走向金顶，在哈芝巷寻找壁画。按两次 V 切到第一人称。走到青色梯子前按 E 上楼，在店屋之间听一听街坊的声音。</p>'+
+   '<div class="courtGrid">'+rooftopRoutes.slice(1).map((s,i)=>{
+    const best=a.roofBest[i]
+    return '<button class="hoopCard roofCard" data-action="eaves-'+(i+1)+'"><small>0'+(i+1)+'　/　'+s.name+'</small><strong>'+s.title+'</strong><span>'+s.sub+'</span><b>'+(best?roofPar(i+1,best)+'牌　'+fmtTime(best):'金牌　'+fmtTime(s.gold))+'</b></button>'
+   }).join('')+'</div>'+
+   '<p class="fine">按住 W 沿标记跑。提示变金时，空格跳、X 滑铲、E 抓索。首次跑通前，靠近障碍会放慢时间。按 Shift 全速冲刺，按 R 返回检查点。关闭辅助可自己掌握方向。</p>'+
+   '<div class="roofStudio">'+button('listening','巷声混音台 · 回放与导出','music','secondary')+'</div>'+
    dial('3')+cabList(g)+
    section('潮线洋服　'+a.closet.length+' / '+collection.length,'SELA  /  ORCHARD')+
    '<div class="models">'+button('tryOn','试衣间 · '+collection[a.kit].name,'play','secondary',g.inRun)+button('boutique','逛逛乌节路','map','secondary',g.inRun)+'</div>'+
@@ -219,6 +240,7 @@ export class Panels{
  private collection(){
   const g=this.g,a=g.profile
   return '<div class="statStrip">'+[[meters(a.distance),'总里程'],[a.top+' km/h','最高车速'],[round(a.jump)+' m','最远飞跃'],[String(a.escapes),'摆脱追捕'],[String(a.drift),'漂移纪录'],[Math.floor(a.time/60)+' min','在线时长']].map(([value,k])=>'<div><small>'+k+'</small><b>'+value+'</b></div>').join('')+'</div>'+
+   mixerPanel(a.roofCards)+
    section('城市明信片　'+a.pictures.filter(Boolean).length+' / '+views.length,'POSTCARDS')+
    '<div class="models">'+button('gallery','参观莲花影廊','camera','secondary',g.inRun)+button('poster','导出明信片合集','save','secondary',!a.pictures.some(Boolean))+'</div>'+
    '<div class="album">'+views.map((v,i)=>'<button data-action="view-'+i+'" class="postcard">'+(a.pictures[i]?'<img alt="'+v.name+'" src="'+a.pictures[i]+'">':icon('camera',25))+'<span><b>'+pad(i+1)+'　'+v.name+'</b><small>'+v.subtitle+'</small></span></button>').join('')+'</div>'+
@@ -242,7 +264,7 @@ export class Panels{
    setting('weather','天气',p.weather,['自然变化','晴天','阵雨','季风暴雨'])+
    check('autoTime','昼夜流动',p.autoTime)+
    '<label class="setting"><span>城市时间　<b id="setTime">'+clock(this.g.hour)+'</b></span><input type="range" data-setting="hour" min="0" max="1439" value="'+Math.floor(this.g.hour*60)+'"></label>'+
-   check('shake','镜头震动',p.shake)+check('assist','道路引导和滑翔准星',p.assist)+check('hud','显示仪表和导航',p.hud)+check('touch','显示触屏按键',p.touch)+
+   check('shake','镜头震动',p.shake)+check('assist','道路引导、屋顶辅助与滑翔准星',p.assist)+check('hud','显示仪表和导航',p.hud)+check('touch','显示触屏按键',p.touch)+
    '</article><article>'+section('声音','AUDIO')+range('volume','主音量',p.volume)+range('songs','电台音量',p.songs)+
    setting('radio','车载电台',p.radio,stationsFM.map(a=>a.name+' '+a.freq))+
    '<div class="saveBox">'+section('本地进度','SAVE DATA')+'<p>自动保存在当前浏览器。移动 HTML 文件或换浏览器前，可将进度导出为 JSON。</p>'+
@@ -341,6 +363,12 @@ export class Panels{
    content+='<p>按 E 候车或 X 快进上车，V 换视角，R 出站。也可以在下面选站直接到达。</p>'+this.railDiagram('travel')+button('resume','返回街道','back','simple')
   }
   if(panel==='retry'||panel==='result')content=section(r.name,panel==='retry'?'RETRY':r.win?'COMPLETE':'CHALLENGE')+'<p>'+r.copy+'</p>'+(r.pay?chip('奖金 + '+cash(r.pay)):'')+button(panel==='retry'?'retryStage':'again',panel==='retry'?'重试本段':'再来一次','retry','primary')+(panel==='result'&&r.job==='race'&&g.lastRun?button('reel-last','回放 · 发战书','play','secondary'):'')+button(panel==='retry'?'stopStory':'resume','自由漫游','compass','secondary')+button('jobs','任务列表','flag','simple')
+  if(panel==='result'&&r.job==='roofs'){
+   const next=r.track%3+1
+   content=section(r.name,r.win?'ON AIR':'ROOFTOPS')+'<p>'+(r.copy||'超出配送时限，再跑一遍试试。')+'</p>'+(r.pay?chip('奖金 + '+cash(r.pay)):'')+
+    button('again','再来一次','retry','primary')+button('eaves-'+next,'下一条 · '+rooftopRoutes[next].title,'flag','secondary')+
+    button('eaves-0','自由探索屋顶','music','secondary')+button('resume','回到布索拉街','compass','simple')
+  }
   if(panel==='result'&&r.receipt){
    const next=(r.track+1)%fares.length
    content=receiptHTML(r.receipt,r.pay)+button('fare-'+next,'下一位 · '+fares[next].name,'car','primary')+

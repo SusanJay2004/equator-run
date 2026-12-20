@@ -3,17 +3,20 @@ import {World,water,island,BAY,hotelX,supertrees,wheel} from './world'
 import {Game,PointOfInterest} from './game'
 import {badges,Member} from './link'
 import {linePoints} from './line'
+import {masjid,lots,lotBounds} from './gelam'
 import {bridges,roof,pool} from './decks'
 const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
  bus:['B','#c5f053'],
  cab:['T','#ffc447'],
+ gelam:['巷','#ff986d'],roofs:['⇧','#5fffd2'],
  lift:['↑','#e3abff'],
  gallery:['展','#ffbea3'],bay:['演','#fc96be'],spar:['拳','#ff805e'],shop:['衣','#ffbd73'],
  garage:['G','#ff8660'],heli:['H','#e5e6ff'],tape:['♫','#ffcd68'],metro:['M','#f77287'],race:['⚑','#ff785a'],dock:['⚓','#73d8ff'],trap:['»','#ad93fa'],view:['◎','#a8dae3'],food:['食','#f7b06c'],hoops:['球','#ff9145']
 }
 const labels:[number,number,string,string][]=[
+ [717,-409,'甘榜格南','KAMPONG GELAM'],
  [-465,20,'牛车水','CHINATOWN'],[-571,-474,'乌节路','ORCHARD'],[97,214,'滨海湾','MARINA BAY'],[842,-205,'滨海湾花园','GARDENS'],[-748,556,'丹戎港区','TANJONG PORT'],
  [-208,619,'莱佛士坊','RAFFLES PLACE'],[831,546,'东海岸','EAST COAST'],[288,-439,'小印度','LITTLE INDIA'],[824,-678,'樟宜空港','CHANGI'],[-159,-726,'大巴窑','TOA PAYOH']
 ]
@@ -98,6 +101,12 @@ export class Navigator{
   for(const a of w.buildings){
    ctx.fillStyle=a.style==='landmark'?'#62848e':a.h>77?'#49606a':'#3c505a';ctx.fillRect(a.x-a.w/2,a.z-a.d/2,a.w,a.d)
   }
+  for(const b of lots){
+   const a=lotBounds(b)
+   ctx.fillStyle=b.row<2?'#526363':'#455963';ctx.fillRect(a.x-a.w/2,a.z-a.d/2,a.w,a.d-.7)
+  }
+  ctx.fillStyle='#746354';ctx.fillRect(masjid.x-27,masjid.z-22,54,44)
+  disc(ctx,masjid.x,masjid.z,14,'#ac8956')
   for(const a of supertrees)disc(ctx,a.x,a.z,14,'#32846c')
   line(ctx,at(43,-85),at(43,-68),'#9c7b6a',13);disc(ctx,43,-48,26,'#be9991')
   disc(ctx,wheel.x,wheel.z,43,'#307066')

@@ -13,6 +13,8 @@ import {guildVolumes,stallPitch} from './guild'
 import {quayEdge,quayVolumes} from './quay'
 import {railFixtures} from './rail'
 import {serviceVolumes} from './serviceLots'
+import {gelamVolumes} from './gelam'
+import {roofVolumes} from './roofs'
 export {garages} from './serviceLots'
 export {stations} from './rail'
 export {supertrees} from './decks'
@@ -39,13 +41,15 @@ export const ramps=[
  {x:-355,z:38,yaw:0},{x:30,z:-815,yaw:Math.PI/2},{x:-784,z:666,yaw:-Math.PI/2}
 ]
 export const trapSites=[at(-705,382),at(200,-576),at(944,465),at(-110,-290),at(610,164),at(-520,790)]
-export type District='bay'|'chinatown'|'cbd'|'airport'|'port'|'orchard'|'estate'|'gardens'|'coast'|'ocean'|'causeway'|'india'
+export type District='bay'|'chinatown'|'cbd'|'airport'|'port'|'orchard'|'estate'|'gardens'|'coast'|'ocean'|'causeway'|'india'|'gelam'
 export const districtNames:Record<District,[string,string]>={
+ gelam:['甘榜格南','KAMPONG GELAM'],
  bay:['滨海湾','MARINA BAY'],chinatown:['牛车水','CHINATOWN'],cbd:['莱佛士坊','RAFFLES PLACE'],airport:['樟宜空港','CHANGI AIRFIELD'],port:['丹戎港区','TANJONG PORT'],orchard:['乌节路','ORCHARD ROAD'],estate:['大巴窑','TOA PAYOH'],gardens:['滨海湾花园','BAY GARDENS'],coast:['东海岸','EAST COAST'],ocean:['新加坡海峡','SINGAPORE STRAIT'],causeway:['环岛高架','ISLAND EXPRESSWAY'],india:['小印度','LITTLE INDIA']
 }
 export function district(x:number,z:number):District{
  if(x<island.left||x>island.right||z<island.top||z>island.bottom)return 'causeway'
  if(z< -465&&x>=610)return 'airport'
+ if(z< -290&&x>=610&&x<=829)return 'gelam'
  if(z>274&&x< -705)return 'port'
  if(x>=610&&z>=-290&&z<90)return 'gardens'
  if(x>610&&z>=90||x>200&&z>=465)return 'coast'
@@ -225,6 +229,12 @@ export class World{
    const block={x,z,w,d,zone,park,seed:rng.int(9e6)+1}
    this.blocks.push(block)
    if(park)continue
+   if(zone==='gelam'){
+    // Reserve the old block's two samples per lot. Save files, races and
+    // recorded trajectories in the other districts keep their exact layout.
+    for(let i=0;i<2*(12*2+5*2+1);i++)rng.next()
+    continue
+   }
    if(zone==='chinatown'||zone==='india'){
     for(const side of [0,1,2,3]){
      const turn=side%2===1,span=turn?d-53:w-6,n=Math.floor(span/13),step=span/n
@@ -279,11 +289,14 @@ export class World{
   }
   for(const q of dining)if(!q.quay)this.fixture(q.x,q.z,2.084,2.084,1.192)
   serviceVolumes(this.fixture.bind(this))
+  gelamVolumes(this.fixture.bind(this))
+  roofVolumes(this.fixture.bind(this))
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}
  inside(p:P,r=1,y=0){return this.near(p).some(b=>b.h>y&&(!b.clearance||y+1.94>b.clearance)&&abs(b.x-p.x)<b.w*.5+r&&abs(b.z-p.z)<b.d*.5+r)}
  canStand(p:P,r=.6){return (!water(p.x,p.z)||this.road.nearest(p,true).d<ROAD-r)&&!this.inside(p,r)}
  ground(p:P){
+  if(p.x>626&&p.x<809&&p.z> -449&&p.z< -306)return .19
   if(nearBoutique(p))return .183
   if(abs(p.x+499)<10&&abs(p.z+10)<39.5)return .223
   if(p.x> -164.8&&p.x< -148&&(abs(p.z)<75||abs(p.z-160)<56))return .173

@@ -74,8 +74,9 @@ export class BlockLoader{
    if(block.costume)cast.packets.set(...block.costume)
    if(!this.packets[id])this.progress(++this.count,this.packets.length)
    for(const m of block.meshes){
-    const mesh=sc.addGeometry(unpack(m.data),m.layer,m.range,m.x,m.z)
+    const mesh=sc.addGeometry(unpack(m.data),m.layer,m.range,m.x,m.z,m.role==='leaf')
     if(m.role==='leaf')mesh.material=green.material
+    else if(m.role==='awning')sc.awnings.push({x:m.x,z:m.z,mesh})
     else if(m.role==='trunk')mesh.layers.enable(SHADE)
    }
    for(const a of block.lights)sc.glow(...a)

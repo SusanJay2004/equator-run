@@ -53,6 +53,8 @@ void main(){
  vUV=uv;
  high=vPos.y-config.x;
  gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.);
+ // Remove the head only for the eye-level camera. Keep it in the sun pass.
+ if(j==1&&fetch(47).w<0.&&distance(cameraPosition,vPos)<1.53)gl_Position=vec4(2.,2.,2.,1.);
 }`
 const fragment=`
 uniform sampler2D uStreet;
@@ -142,7 +144,7 @@ class CastGroup{
 export class Cast{
  private data=new Float32Array(stride*capacity*4)
  private tex=new T.DataTexture(this.data,stride,capacity,T.RGBAFormat,T.FloatType)
- private mat:T.ShaderMaterial
+ readonly mat:T.ShaderMaterial
  private groups=new Map<number,CastGroup>()
  packets=new Map<number,Garment>()
  private start=0
@@ -180,8 +182,9 @@ export class Cast{
   a[i++]=y;a[i++]=seed%613;a[i++]=Math.min(1,Math.abs(f-.092)/.081);a[i++]=Math.min(speed/5,1)
   a[i++]=1+build*.82;a[i++]=1+build;a[i++]=1+build*.63;a[i]=0
  }
- player(kit:number,foe:number,y:number,speed:number){
+ player(kit:number,foe:number,y:number,speed:number,head=false){
   this.slot(1200+(foe?foe+256:kit),()=>mainLook(kit,foe),foe?contestants[foe-1]:selection(kit).swatch,119+foe,y,speed,0,2)
+  if(head)this.data[this.start+47*4+3]=-1
  }
  passenger(id:number,swatch:number[],y:number,speed:number,speaking=0){
   this.slot(1500+id,()=>guestLook(id),swatch,317+id*13,y,speed,0,2)

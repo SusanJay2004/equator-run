@@ -14,13 +14,14 @@ export interface Pedestrian extends Pose{
  step:number;speed:number;skin:number;seed:number;block:Block;s:number;dir:number;panic:number
 }
 export interface Cop extends CarPose{speed:number;vx:number;vz:number;stuck:number;life:number;route:P[];timer:number}
-function sidewalk(b:Block,d:number){
+function sidewalk(b:Block,d:number,p={x:0,z:0,yaw:0}){
  const w=b.w+1.1,h=b.d+1.1
  let s=(d%(2*(w+h))+2*(w+h))%(2*(w+h))
- if(s<w)return {x:b.x-w*.5+s,z:b.z-h*.5,yaw:Math.PI*.5}
- if((s-=w)<h)return {x:b.x+w*.5,z:b.z-h*.5+s,yaw:Math.PI}
- if((s-=h)<w)return {x:b.x+w*.5-s,z:b.z+h*.5,yaw:-Math.PI*.5}
- return {x:b.x-w*.5,z:b.z+h*.5-(s-w),yaw:0}
+ if(s<w){p.x=b.x-w*.5+s;p.z=b.z-h*.5;p.yaw=Math.PI*.5}
+ else if((s-=w)<h){p.x=b.x+w*.5;p.z=b.z-h*.5+s;p.yaw=Math.PI}
+ else if((s-=h)<w){p.x=b.x+w*.5-s;p.z=b.z+h*.5;p.yaw=-Math.PI*.5}
+ else{p.x=b.x-w*.5;p.z=b.z+h*.5-(s-w);p.yaw=0}
+ return p
 }
 export class Traffic{
  private flow=new Junctions()
@@ -35,9 +36,9 @@ export class Traffic{
   for(let i=0;i<284;i++)this.add(i)
   for(const b of world.blocks){
    if(b.zone==='airport'||b.zone==='port')continue
-   for(let i=0;i<(b.zone==='chinatown'||b.zone==='india'?16:8);i++){
+   for(let i=0;i<(b.zone==='chinatown'||b.zone==='india'||b.zone==='gelam'?16:8);i++){
     const s=this.rng.range(0,(b.w+b.d+2.2)*2),a=sidewalk(b,s)
-    this.people.push({...a,y:.14,s,dir:this.rng.chance(.5)?1:-1,step:this.rng.range(0,6),speed:this.rng.range(.85,1.78),seed:this.rng.int(1e6),skin:this.rng.int(12),block:b,panic:0})
+    this.people.push({x:a.x,z:a.z,yaw:a.yaw,y:.14,s,dir:this.rng.chance(.5)?1:-1,step:this.rng.range(0,6),speed:this.rng.range(.85,1.78),seed:this.rng.int(1e6),skin:this.rng.int(12),block:b,panic:0})
    }
   }
  }
@@ -64,7 +65,8 @@ export class Traffic{
   }
   const model=r.pick([0,1,1,2,2,2,3,4,5,5,7]),color=model===5?10:r.pick([0,1,2,3,3,3,4,5,6,6,7,8,9,10,11])
   const lane=id%2,n=other(e,from),next=this.choose(e,n,lane)
-  this.vehicles.push({id,...place(e,from,s,lane),e,from,next,model,color,s,
+  const q=place(e,from,s,lane)
+  this.vehicles.push({id,x:q.x,y:q.y,z:q.z,yaw:q.yaw,e,from,next,model,color,s,
     lane,key:driveKey(from,e,lane),exit:driveKey(n,next,lane),path:pathFor(e,n,next,lane),wait:0,granted:false,crossed:false,dodge:0,skew:0,yieldUntil:-1,
     speed:r.range(8,16),maxSpeed:r.range(12,21),stopped:0,flash:0,indicator:0,visible:true,wheel:0,braking:false,bend:0})
  }
@@ -103,10 +105,10 @@ export class Traffic{
    b.panic=max(0,b.panic-dt)
    const v=b.speed*(b.panic?3.1:1)
    b.s+=dt*v*b.dir;b.step+=dt*v*(b.panic?2.4:3.65)
-   const pos=sidewalk(b.block,b.s)
    const away=close&&b.panic?clamp(1-dist(p,b)/11)*2.8:0
-   b.x=pos.x+cos(pos.yaw)*away;b.z=pos.z+sin(pos.yaw)*away
-   b.yaw=pos.yaw+(b.dir===-1?Math.PI:0)
+   sidewalk(b.block,b.s,b)
+   if(away){b.x+=cos(b.yaw)*away;b.z+=sin(b.yaw)*away}
+   if(b.dir===-1)b.yaw+=Math.PI
   }
   this.pursuit(dt,p,heat)
  }

@@ -1,4 +1,7 @@
 import {Display,Lighting} from './render'
+import {Sight} from './sight'
+import {RooftopView} from './rooftopView'
+import {prepareWorkshop} from './workshop'
 import {Actors,ChaseCam} from './actors'
 import {buildDistricts} from './architecture'
 import {buildRoads,Scenery} from './roads'
@@ -52,6 +55,7 @@ export class City{
  private service:ServiceStations
  private cabs:CabView
  private relay?:RelayView
+ private roofs?:RooftopView
  private letters?:LightLetters
  effects:Effects
  private vegetation:Greenery
@@ -70,18 +74,21 @@ export class City{
   try{
    if(__DEV__)performance.mark('city.start')
    const display=new Display(canvas)
+   display.sight=new Sight(world)
    const scenery=new Scenery(display)
    const vegetation=new Greenery(scenery)
    if(__DEV__)performance.mark('city.shaders')
+   display.prepare()
+   prepareWorkshop(display)
    await stage(23,'铺设跨湾大桥与环岛高架')
    buildRoads(world,scenery)
    if(__DEV__)performance.mark('city.roads')
-   display.prepare()
    await stage(32,'搭建天际线与海湾花园')
    const gallery=buildDistricts(world,scenery,vegetation)
    if(__DEV__)performance.mark('city.landmarks')
    await stage(39,'调度车流与航班')
    const city=new City(display,scenery,gallery,vegetation,world)
+   display.prepareStreet(city.people.cast.mat)
    if(__DEV__)performance.mark('city.models')
    landmarks=true
    blocks(installed,world.blocks.length)
@@ -117,7 +124,9 @@ export class City{
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game){
   const run=g?.quarter
-  let hide=run?run.view===2&&!run.completed:photo?false:this.cam.update(p,dt,light.time,snap)
+  const head=!photo&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
+   !p.rail?.aboard&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball
+  let hide=run?run.view===2&&!run.completed:photo?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
   if(this.cabs.draw(g,photo))hide=false
   if(g?.basketball&&!photo)this.sport.camera(g.basketball)
   this.spar.update(g?.duel,dt,!!g?.prefs.shake)
@@ -148,11 +157,15 @@ export class City{
   this.display.helmet=hide&&p.bike&&!this.cam.reverse
   this.display.radio=g?.prefs.radio??1
   this.scenery.update(this.display.camera.position)
+  if(g?.roofs){
+   this.roofs??=new RooftopView(this.display)
+   this.roofs.update(g.roofs,p,this.scenery,photo,g.prefs.assist)
+  }else if(this.roofs)this.roofs.group.visible=false
   const rivals=g?.job?.rivals
   this.actors.kit=g?.profile.kit||0
   this.actors.update(p,t,parked,light.time,hide,rivals,!!g?.ride||!!g?.flight||!!g?.duel||!!p.rail?.aboard||!!g?.relay,photo&&!g,!!g?.job?.bike,g?.cab?.door)
   this.cabs.cabin(g,this.actors.body,photo)
-  this.people.update(p,t.people,light.time,g?.basketball,light.rain,g)
+  this.people.update(p,t.people,light.time,g?.basketball,light.rain,g,head?this.cam.yaw:undefined)
   this.yard.update(g)
   if(g)this.effects.update(g,photo&&!run?0:dt,photo,light.rain)
   else this.effects.hide()

@@ -8,6 +8,14 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[逛甘榜格南](https://susanjay2004.github.io/equator-run/#gelam)**　·　**[第一跳 · 黄昏急件](https://susanjay2004.github.io/equator-run/#roofs=1)**　·　[屋顶找录音卡](https://susanjay2004.github.io/equator-run/#roofs=0)
+
+| 布索拉街 · 雨后 | 哈芝巷 · 布庄壁画 |
+|:---:|:---:|
+| ![金顶下的行人和店屋](docs/screens/bussorah.webp) | ![布庄外的缝纫师壁画](docs/screens/batik.webp) |
+| **屋脊电台 · 踩板起跳** | **越过街心 · 双向滑索** |
+| ![从店屋之间起跳](docs/screens/launch.webp) | ![滑索上的夕阳](docs/screens/skywire.webp) |
+
 [夜班来客 · 去小印度接花艺师](https://susanjay2004.github.io/equator-run/#cab=2)。按 Enter 上车。按 W 开向前方黄格，松开油门，按 S 减速到 21 km/h 以内，按 E 靠边接客。妹妹的婚礼就要开始。你是把他直接送到宴会厅，还是绕道去取留给妈妈的那串茉莉？
 
 | 小印度 · 花环街上客 | 车厢视角 · 经过莲花灯 |
@@ -69,6 +77,20 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 金顶下的街区
+
+点上面的老街链接按 Enter，或在游戏中按 Tab 选择「屋脊」。V 切肩后、远景和第一人称，按住鼠标拖动环视。走路时按 Y 锁定鼠标，再按一次释放。布索拉街两侧有布料、香水和灯具店，拐进哈芝巷能找到露天桌和壁画。沿南侧街面走，找到三座青色爬梯，按 E 爬上店屋。街区采用为游戏重排的平面，金顶只供从外面欣赏。
+
+| 接力线路 | 途中要做的事 | 金牌 |
+|:---|:---|---:|
+| [黄昏急件](https://susanjay2004.github.io/equator-run/#roofs=1) | 跨过风箱，沿缆绳滑到街对面 | 16.85 秒 |
+| [高空换带](https://susanjay2004.github.io/equator-run/#roofs=2) | 沿窄桥转弯，在检修平台落地再跳 | 30.34 秒 |
+| [穿城广播](https://susanjay2004.github.io/equator-run/#roofs=3) | 借两条滑索和东西向跳板穿越街区 | 33.76 秒 |
+
+1. 按住 W 跟随标记。看到金色提示就按空格跳过风箱或跨巷，X 滑过横梁，E 抓索。Shift 冲刺，R 从检查点重来，加 2.8 秒。辅助开启时，新路线首次完成前会在障碍前放慢动作，冲刺保留正常速度。关闭辅助后需要手动转向。
+2. 选 [随风漫游](https://susanjay2004.github.io/equator-run/#roofs=0) 找八张录音卡。按 T 或点小图查看全区，数字 1–8 或点图上的编号锁定目标。沿金线走，橙色是跳板，青色线连接双向滑索，紫色是爬梯。走到梯口再按 E 返回街道。
+3. 打开「夜航档案」里的「巷声混音台」。点亮不同的音轨，把雨声、短笛、布机、锡壶和汽笛排在一起。点「保存 WAV」可以带走当前的 19.2 秒立体声混音。声音在浏览器中合成，无需麦克风。
 
 ## 夜班来客
 
@@ -228,11 +250,15 @@ npm ci
 npm run dev
 npm run verify
 npm run test:invite
+npm run test:roofs
+npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
 
 `npm run test:cab` 在 Chrome 断网环境用正式版跑完整单。测试从标题开始，用键盘驾驶、制动和交谈，按车速和目标距离决定停车时机，检查结局和车票文件，接第二位乘客。截图保存在 `output/cab`。
+
+`npm run test:roofs` 断网打开正式版，用键盘按界面提示跑完三条屋顶接力，捡第一张卡并导出混音，检查第一人称鼠标锁定和地图。截图在 `output/roofs`。`npm run test:view` 在相同时间和相机位置分别开启和关闭遮挡剔除、深度预绘，逐像素检查画面差异并统计三角形数。
 
 已安装 Chrome 时，执行 `npm run test:invite` 可用两份独立存档跑完发战书、应战、回赠和重试。执行 `npm run test:browser` 会在独立的无头浏览器中打开断网测试包，操作菜单和演出，跨越日夜、画质档位和屏幕方向检查 WebGL 帧缓冲区。测试包和截图位于 `output`，不会改动正式版。使用 Edge 时把环境变量 `ER_BROWSER` 设为 `msedge`。
 

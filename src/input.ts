@@ -24,13 +24,18 @@ export class Controls{
    surface.setPointerCapture(e.pointerId)
   })
   surface.addEventListener('pointermove',e=>{
+   if(document.pointerLockElement===surface)return
    const m=this.prevMouse
    if(m&&m.id===e.pointerId){this.drag(e.clientX-m.x,e.clientY-m.y);m.x=e.clientX;m.y=e.clientY}
   })
+  document.addEventListener('mousemove',e=>{
+   if(document.pointerLockElement===surface)this.drag(e.movementX*.65,e.movementY*.65)
+  })
+  document.addEventListener('pointerlockchange',()=>this.prevMouse=undefined)
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(evt,()=>this.prevMouse=undefined)
   surface.addEventListener('contextmenu',e=>e.preventDefault())
   surface.addEventListener('wheel',e=>{e.preventDefault();this.zoom(e.deltaY)},{passive:false})
-  for(const container of ['controls','sparBoard','relayBoard'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
+  for(const container of ['controls','sparBoard','relayBoard','roofBoard'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
    const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-key],[data-spar],[data-relay]')
    if(!b)return
    e.preventDefault()
@@ -94,11 +99,13 @@ export class Controls{
   const touchE=Array.from(this.touch.values()).includes('KeyE')
   const lift=space-max(ctrl,touchE&&g.p.mode==='heli'?1:0)
   const strafe=(touchE||g.stealth?.copying?0:this.get('KeyE'))-this.get('KeyQ')
-  if(g.p.mode==='foot')city.cam.yaw+=strafe*dt*2.52
+  if(g.p.mode==='foot'&&(!g.roofs||strafe<0))city.cam.yaw+=strafe*dt*2.52
   if(abs(axis(2))>.05||abs(axis(3))>.05)city.cam.orbit(axis(2)*680*dt,axis(3)*470*dt)
   city.cam.reverse=this.keys.has('KeyC')
   const jump=this.pressJump
-  this.pressJump=false
-  return {gas:g.duel||g.relay?clamp(gas-axis(1),-1,1):gas,steer,lift,strafe,brake:!!space&&g.p.mode!=='heli',boost:shift,jump,view:city.cam.yaw}
+  return {gas:g.duel||g.relay||g.roofs?clamp(gas-axis(1),-1,1):gas,steer,lift,strafe,brake:!!space&&g.p.mode!=='heli',boost:shift,jump,view:city.cam.yaw}
  }
+ // A render frame can be shorter than a simulation step on a high-refresh
+ // monitor. Keep the edge until physics has actually read it.
+ consume(){this.pressJump=false}
 }

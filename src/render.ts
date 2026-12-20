@@ -6,12 +6,15 @@ import {color} from './geometry'
 import {marks} from './marks'
 import {wayfinding} from './wayfinding'
 import {loadGalleria,loadPaving,loadFestival} from './textures'
+import {loadGelam} from './bussorah'
+import type {Sight} from './sight'
 import {Driver,paint} from './vehicles'
 import {Cockpit} from './cockpit'
 import {Enamel} from './autoglass'
 import {decodeFinish,pinstripe} from './finish'
 
 export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5,DETAIL=6,FINE=7,REFLECT=8,SHADE=9,PASSERS=10,COACH=11
+export const SUN_ONLY=12
 export type Lighting={time:number;hour:number;rain:number;wet:number;flash:number;damage:number;alert:number;boost:number;braking:number;filter:number}
 export type Quality=0|1|2
 const v3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
@@ -19,12 +22,14 @@ const tint=(c:number|string)=>new T.Vector3(...color(c))
 const rt=(hdr:boolean,depth=false)=>new T.WebGLRenderTarget(4,4,{type:hdr?T.HalfFloatType:T.UnsignedByteType,depthBuffer:depth})
 const full=(fragmentShader:string,uniforms:T.ShaderMaterialParameters['uniforms'])=>new T.ShaderMaterial({vertexShader:quadVertex,fragmentShader,uniforms,depthTest:false,depthWrite:false})
 export class Display{
+ sight?:Sight
  renderer:T.WebGLRenderer
  camera=new T.PerspectiveCamera(61,1,.12,3400)
  scene=new T.Scene()
  quality:Quality=2;scale=1
  sky:T.Mesh
  mat:T.ShaderMaterial
+ private prop:T.ShaderMaterial
  enamel:Enamel
  parkedDriver:Driver|null=null
  cabLive=false
@@ -70,7 +75,9 @@ export class Display{
   const r=this.renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false,stencil:false})
   r.info.autoReset=false;r.setClearColor(0x203146);r.setPixelRatio(1)
   this.camera.layers.enableAll()
+  this.camera.layers.disable(SUN_ONLY)
   this.sunCam.layers.set(0);this.sunCam.layers.enable(PLAYER);this.sunCam.layers.enable(SMALL)
+  this.sunCam.layers.enable(SUN_ONLY)
   this.hdr=!!r.extensions.get('EXT_color_buffer_float')
   this.color=rt(this.hdr,true);this.glow=rt(this.hdr);this.blur=rt(this.hdr)
   this.color.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType)
@@ -78,15 +85,17 @@ export class Display{
    uTime:{value:0},uDay:{value:.5},uDusk:{value:1},uWet:{value:.45},uRain:{value:0},uFlash:{value:0},
    uShow:{value:new T.Vector4()},
    uUnderglow:{value:v3()},
-   uSun:{value:v3()},uLight:{value:v3()},uZenith:{value:v3()},uHorizon:{value:v3()},uFog:{value:1},
+   uSun:{value:v3()},uSolar:{value:v3()},uMoon:{value:v3()},uLight:{value:v3()},uZenith:{value:v3()},uHorizon:{value:v3()},uFog:{value:1},
    uCar:{value:v3()},uHeading:{value:v3()},uDownwash:{value:0},uBike:{value:0},uBrake:{value:0},uBoost:{value:0},uAlert:{value:0},uPaint:{value:tint(paint[0])},
    uAds:{value:loadPosters()},uClouds:{value:loadSky()},uSigns:{value:makeSigns()},uNoise:{value:noiseTexture()},uInside:{value:loadInteriors()},
    uMurals:{value:loadMurals()},uFood:{value:loadFood()},uPrint:{value:marks()},
    uGalleria:{value:loadGalleria()},uPaving:{value:loadPaving()},uWay:{value:wayfinding()},uFestival:{value:loadFestival()},
+   uGelam:{value:loadGelam()},
    uShadows:{value:0},uShadowTex:{value:null},uShadowVP:{value:this.shadowVP},
    uMirrorVP:{value:this.mirrorVP},uMirror:{value:null},uMirrorOn:{value:0},uMirrorPass:{value:0}
   }
   this.mat=new T.ShaderMaterial({vertexShader:cityVertex,fragmentShader:cityFragment,side:T.DoubleSide,uniforms:u})
+  this.prop=new T.ShaderMaterial({defines:{ER_PROP:1},vertexShader:cityVertex,fragmentShader:cityFragment,side:T.DoubleSide,uniforms:u})
   this.enamel=new Enamel(this)
   this.sky=new T.Mesh(new T.SphereGeometry(8,28,16),new T.ShaderMaterial({vertexShader:skyVertex,fragmentShader:skyFragment,side:T.BackSide,depthWrite:false,depthTest:true,uniforms:u}))
   this.sky.frustumCulled=false;this.sky.renderOrder=100;this.sky.layers.set(SKY);this.scene.add(this.sky)
@@ -97,11 +106,23 @@ export class Display{
   this.plane.frustumCulled=false
   this.resize()
  }
+ // All small repeated props use one colour-capable instanced program.
+ // White defaults let unpainted props share it without changing their tint.
+ copies(geometry:T.BufferGeometry,count:number){
+  const mesh=new T.InstancedMesh(geometry,this.prop,count)
+  mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(count*3).fill(1),3)
+  return mesh
+ }
  // Queue the large city shader and grading passes while the CPUs are still
  // assembling buildings. Reuse the material instances for the first frame.
  prepare(){
-  this.renderer.compile(this.scene,this.camera)
+  // The city is always rendered into a linear offscreen target. Preparing
+  // it against the canvas would compile a different output colour variant.
   this.renderer.setRenderTarget(this.frame)
+  const sample=new T.Group()
+  sample.add(new T.Mesh(this.sky.geometry,this.mat),this.copies(this.sky.geometry,1))
+  this.renderer.compile(sample,this.camera,this.scene)
+  this.renderer.compile(this.scene,this.camera)
   for(const material of [this.output,this.bloomPass]){
    this.plane.material=material
    this.renderer.compile(this.plane,this.ortho)
@@ -109,6 +130,22 @@ export class Display{
   this.renderer.setRenderTarget(null)
   this.plane.material=this.output
   this.renderer.compile(this.plane,this.ortho)
+ }
+ prepareStreet(people:T.ShaderMaterial){
+  // Queue shadow variants and the first pedestrians, shutters and signs
+  // even when the player's first view is the open bay.
+  const r=this.renderer
+  r.setRenderTarget(this.frame)
+  const extras=new T.Group()
+  extras.add(new T.Mesh(this.sky.geometry,this.depth),new T.Mesh(this.sky.geometry,people))
+  for(const colored of [false,true]){
+   const m=new T.InstancedMesh(this.sky.geometry,this.depth,1)
+   if(colored)m.setColorAt(0,new T.Color(1,1,1))
+   extras.add(m)
+  }
+  r.compile(extras,this.camera,this.scene)
+  r.compile(this.scene,this.camera)
+  r.setRenderTarget(null)
  }
  resize(quality:Quality=this.quality,scale=this.scale,print?:[number,number],adaptive=false){
   this.quality=quality;this.scale=scale;this.lastMirror=this.lastShadow=-100
@@ -138,9 +175,16 @@ export class Display{
  private lighting(p:Driver,state:Lighting){
   const u=this.uniforms,t=state.hour,r=state.rain
   const s=sin((t-6.45)/24*TAU),day=smooth(-.205,.225,s),dusk=1-smooth(.025,.39,abs(s))
-  const angle=1.045+(t<12?Math.PI:0)+s*.27
+  // Rotate through midday and midnight continuously, including when
+  // the player scrubs past the clock seam in the photo studio.
+  const spin=smooth(-3,3,t)+smooth(21,27,t)+smooth(9.4,14.6,t)
+  const angle=1.045+Math.PI*spin+s*.27
+  const rise=s*1.39+.098,arc=(t<12?t+24:t)-18.578
+  const azimuth=-.712-arc*.174
   u.uDay.value=day;u.uDusk.value=dusk
-  u.uSun.value.set(sin(angle),max(.085,s*1.39+.089),-cos(angle)).normalize()
+  u.uSun.value.set(sin(angle),max(.085,rise),-cos(angle)).normalize()
+  u.uSolar.value.set(sin(angle),rise,-cos(angle)).normalize()
+  u.uMoon.value.set(sin(azimuth),.73*sin(arc*.246)-.007,-cos(azimuth)).normalize()
   u.uLight.value.copy(tint(0x768cd8)).lerp(tint(0xfff4e4),day).lerp(tint(0xffad6d),dusk)
   u.uHorizon.value.copy(tint(0x32456a)).lerp(tint(0xc3e1ef),day).lerp(tint(0xf79473),dusk).lerp(tint(day>.4?0x929fae:0x273853),r*.84)
   u.uZenith.value.copy(tint(0x061127)).lerp(tint(0x2886bb),day).lerp(tint(0x164371),dusk).lerp(tint(day>.4?0x3e536c:0x081427),r*.87)

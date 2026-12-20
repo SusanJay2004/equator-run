@@ -121,7 +121,7 @@ export class StuntStage{
   }
   const b=new Batch()
   for(const s of [-1,1])b.beam([s*1.077,0,.442],[0,0,-.416],.232,lime,S.guide,.037)
-  this.streak=new T.InstancedMesh(b.geometry(),d.mat,32)
+  this.streak=d.copies(b.geometry(),32)
   this.streak.layers.set(FX);this.streak.frustumCulled=false;this.course.add(this.streak)
   for(const s of [-1,1]){
    b.beam([s*1.34,.742,0],[0,-.028,0],.241,lime,S.neon)

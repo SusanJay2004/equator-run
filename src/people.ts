@@ -19,6 +19,7 @@ import {commuters} from './ridership'
 import {tourists} from './decks'
 import {quayCrowd} from './quay'
 import {guild,guildVisitors,ringRadius} from './guild'
+import {gelamCrowd} from './gelamPeople'
 import type {Fighter} from './spar'
 
 import {Cast} from './cast'
@@ -31,9 +32,11 @@ import {fares} from './fares'
 const ankle=new T.Object3D()
 const down=new T.Vector3(0,-1,0),forearm=new T.Vector3(),undo=new T.Quaternion()
 const root=new T.Object3D(),hip=new T.Object3D(),joint=new T.Object3D(),child=new T.Object3D()
-function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,hand:((m:T.Matrix4,s:number)=>void)|null,duck=0,sport?:CourtSession,cheer=0,umbrella=false,caseGrip=false,swim=0,sitting=0,strap=false,runRoof?:import('./relay').Relay,style=-1,props?:StreetProps,activity?:Activity,gaze=0,fold=sitting?1:0,reachDoor=0){
+function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phase:number,speed:number,air:boolean,time:number,hand:((m:T.Matrix4,s:number)=>void)|null,duck=0,sport?:CourtSession,cheer=0,umbrella=false,caseGrip=false,swim=0,sitting=0,strap=false,runRoof?:import('./relay').Relay|import('./rooftopRun').Rooftops,style=-1,props?:StreetProps,activity?:Activity,gaze=0,fold=sitting?1:0,reachDoor=0){
  const run=clamp((speed-1.5)/4),move=clamp(speed/.85),amt=cos(phase)*move
  const cable=runRoof?.lift||0,dive=runRoof?.leapArc||0,slide=runRoof?.slide||0
+ const runUp=runRoof&&'vault' in runRoof?runRoof:null
+ const ascending=runUp?.fromGround,hang=runUp?.mantle,climbing=!!(ascending||hang),pull=runUp?.vault||0
  root.position.set(x,y,z);root.rotation.set(0,-yaw,0);root.scale.setScalar(height)
  root.updateMatrix()
  const fitting=style>=0,sway=sin(time*1.716)
@@ -52,6 +55,10 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
  if(cable)hip.rotation.set(.017,.023,.035*sin(cable*4))
  else if(slide){hip.position.y=.268;hip.rotation.set(.494,.05,.036)}
  else if(dive)hip.rotation.set(-.338*dive,0,-.12*dive)
+ if(climbing){
+  hip.position.y-=hang?.354*sin(Math.PI*pull):.098
+  hip.rotation.set(hang?-.337-.63*sin(Math.PI*pull):-.117,0,.048*sin(phase))
+ }
  if(swim>.001){
   hip.position.y-=swim*(1.135-.252*move+.038*sin(time*3.91))
   hip.rotation.set(-swim*(.23+move*1.08),0,.278*swim*amt)
@@ -67,7 +74,7 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
  joint.updateMatrix();joint.matrix.premultiply(hip.matrix);cast.write(1,joint.matrix)
  for(const s of [-1,1]){
   const a=amt*s,bone=s<0?2:6
-  const anchored=!air&&!fold&&swim<=.001&&!slide&&!cable
+  const anchored=!air&&!fold&&swim<=.001&&!slide&&!cable&&!climbing
   const swing=max(0,-sin(phase)*s)
   const reach=fitting?(s<0?style===1?.127:.086:-.028):a*(.325+.048*run)*(1-duck*.236)
   const drop=pelvis-.117-move*(.115+.24*run)*swing**1.42
@@ -83,11 +90,13 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
   if(slide)joint.rotation.set(s===1?1.291:1.024,0,s*.182)
   if(cable)joint.rotation.set(.11+s*.23*sin(cable*4.72),0,.125*s)
   if(dive)joint.rotation.x+=s*.484*dive
+  if(climbing)joint.rotation.set(hang?.97+s*.43*sin(Math.PI*pull):.92-.379*s*sin(phase),0,.064*s)
   joint.updateMatrix();joint.matrix.premultiply(anchored?root.matrix:hip.matrix);cast.write(bone,joint.matrix)
   child.position.set(0,-.396,0);child.rotation.set(bend,0,0)
   if(fold)child.rotation.x=lerp(bend,-1.418+.064*sin(1.137*time),fold)
   if(slide)child.rotation.x=s===1?-.642:-.199
   if(cable)child.rotation.x=-.588+s*.124*cos(cable*4.72)
+  if(climbing)child.rotation.x=hang?-1.16:-1.093+.549*s*sin(phase)
   child.updateMatrix();child.matrix.premultiply(joint.matrix);cast.write(bone+1,child.matrix)
   ankle.position.set(0,-.344,0)
   ankle.rotation.set(anchored?-angle-bend-swing*.426*move:.02,-.079*s,0)
@@ -114,6 +123,7 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
   if(slide)joint.rotation.set(s===1?.842:-.345,0,s*.539)
   if(cable)joint.rotation.set(2.633,0,.061*s)
   if(dive)joint.rotation.set(.079-.885*s*dive,0,s*(.76+.45*dive))
+  if(climbing)joint.rotation.set(hang?2.415-1.57*pull:1.742+.649*s*sin(phase),0,s*.238)
   if(swim>.001)joint.rotation.set(swim*(move>.15?phase+(s>0?Math.PI:0):.42+.32*sin(time*3)),0,s*(.11+swim*(1.06-move*.76)))
   child.position.set(0,-.273,0);child.rotation.set(air?.76:.24+.87*run+.82*duck,.055*s,-.025*s)
   if(fitting){
@@ -134,6 +144,7 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
   if(strap&&s===1)child.rotation.x=.483
   if(cable)child.rotation.set(.454,0,0)
   if(slide)child.rotation.x=.312
+  if(climbing)child.rotation.set(hang?.381+.419*pull:.672-.265*s*sin(phase),0,.071*s)
   if(activity&&(s===1||!hand))props?.arm(activity,time,s,hip,joint,child)
   joint.updateMatrix();joint.matrix.premultiply(hip.matrix);cast.write(bone+2,joint.matrix)
   child.updateMatrix();child.matrix.premultiply(joint.matrix);cast.write(bone+3,child.matrix)
@@ -215,7 +226,7 @@ export class People{
   bag.box(-.067,-.168,0,.208,.029,.342,0x574240,S.cloth)
   for(const s of [-1,1])bag.beam([-.062,-.166,.11*s],[0,0,0],.013,0xa39364)
   bag.box(-.175,-.309,0,.006,.103,.116,0x322f2e)
-  this.bags=new T.InstancedMesh(bag.geometry(),d.mat,126)
+  this.bags=d.copies(bag.geometry(),126)
   this.bags.layers.set(SMALL);this.bags.frustumCulled=false;this.bags.count=0;d.scene.add(this.bags)
   const b=new Batch()
   const pt=(r:number,y:number,i:number):V=>[r*cos(TAU*i/10),y,r*sin(TAU*i/10)]
@@ -225,7 +236,7 @@ export class People{
    b.quad(pt(.441,2.204,i),pt(.753,1.942,i),pt(.753,1.942,i+1),pt(.441,2.204,i+1),col,S.cloth)
   }
   b.cyl(0,1.69,0,.015,1.283,0x777777,S.chrome,6)
-  this.umbrellas=new T.InstancedMesh(b.geometry(),d.mat,192)
+  this.umbrellas=d.copies(b.geometry(),192)
   this.umbrellas.layers.set(SMALL);this.umbrellas.frustumCulled=false;this.umbrellas.count=0;d.scene.add(this.umbrellas)
   const roll=new Batch()
   roll.box(0,.357,0,.359,.573,.246,0xffffff,S.cloth)
@@ -236,12 +247,12 @@ export class People{
    for(let i=-1;i<=1;i++)roll.box(i*.094,.37,s*.127,.021,.468,.018,0xcccccc,S.cloth)
   }
   roll.box(0,.859,-.052,.176,.037,.026,0x5a5754)
-  this.cases=new T.InstancedMesh(roll.geometry(),d.mat,passengerCount)
+  this.cases=d.copies(roll.geometry(),passengerCount)
   this.cases.layers.set(SMALL);this.cases.frustumCulled=false;this.cases.count=0;d.scene.add(this.cases)
   this.cast=new Cast(d)
   this.props=new StreetProps(d)
  }
- update(p:Driver,crowd:Pedestrian[],t:number,sport?:CourtSession,rain=0,game?:Game){
+ update(p:Driver,crowd:Pedestrian[],t:number,sport?:CourtSession,rain=0,game?:Game,head?:number){
   const cast=this.cast
   cast.begin(t);this.props.begin()
   const foot=p.mode==='foot',eye=this.d.camera.position,duel=game?.duel
@@ -271,9 +282,10 @@ export class People{
    fightPose(duel.me,cast,1,t,bow)
    cast.player(kit,duel.level+1,duel.foe.y,duel.foe.speed)
    fightPose(duel.foe,cast,[1.044,.987,1.083][duel.level],t+.8,bow)
-  }else if(visible){
-   cast.player(kit,0,p.y,p.speed)
-   pose(cast,p.x,p.y,p.z,p.yaw,1,p.step,p.speed,p.air,t,null,p.duck,sport,0,false,false,p.swim,0,false,game?.relay,game?.fitting?.pose,this.props,greeting<2.12?'wave':undefined)
+  }else if(visible||head!==undefined){
+   cast.player(kit,0,p.y,p.speed,head!==undefined)
+   const body=head===undefined?p.yaw:head+.433*sin(p.yaw-head)*clamp(p.speed/3)
+   pose(cast,p.x,p.y,p.z,body,1,p.step,p.speed,p.air,t,null,p.duck,sport,0,false,false,p.swim,0,false,game?.roofs||game?.relay,game?.fitting?.pose,this.props,greeting<2.12?'wave':undefined)
   }
   if(game&&!game.fitting)for(const q of this.friends){
    if(dist2(q,eye)>123**2||dist2(q,p)<.212&&abs(q.y-p.y)<1.5)continue
@@ -327,7 +339,7 @@ export class People{
   const hidden=(p:{x:number;z:number},h:number)=>{
    if(dist2(p,cam)<2.02**2)return false
    this.sphere.center.set(p.x,h+.86,p.z)
-   return !this.view.intersectsSphere(this.sphere)
+   return !this.view.intersectsSphere(this.sphere)||this.d.sight?.object(p.x,p.z,h+2.71,1.484)
   }
   this.cases.count=0
   if(dist2(hall,cam)<(range+118)**2)for(let i=0;i<passengerCount;i++){
@@ -380,6 +392,7 @@ export class People{
   }
   if(!game?.relay)commuters(game?.railTime??t,cam,range,show)
   if(cam.y<22){
+   gelamCrowd(cam,t,rain,show)
    streetLife(this.benches,cam,range,t,rain,show)
    shoppingGroups(this.world,cam,Math.min(77,range),t,show)
   }

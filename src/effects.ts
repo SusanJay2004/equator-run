@@ -90,7 +90,7 @@ export class Effects{
   const m=new Batch()
   m.ring([0,0,0],3.6,.18,0x18d3c9,S.guide,30)
   m.ring([0,0,0],3.82,.061,0x9ee7d5,S.guide,30)
-  this.markers=new T.InstancedMesh(m.geometry(),d.mat,38)
+  this.markers=d.copies(m.geometry(),38)
   this.markers.layers.set(FX);this.markers.frustumCulled=false;d.scene.add(this.markers)
   const gate=this.gate=new T.Group()
   const a=new Batch()
@@ -116,7 +116,7 @@ export class Effects{
   gate.traverse(o=>o.layers.set(FX));d.scene.add(gate)
   const chevron=new Batch()
   for(const sign of [-1,1])chevron.quad([sign*.57,0,.16],[sign*.57,0,.47],[0,0,.054],[0,0,-.32],0xffcf69,S.guide)
-  this.guide=new T.InstancedMesh(chevron.geometry(),d.mat,38)
+  this.guide=d.copies(chevron.geometry(),38)
   this.guide.frustumCulled=false;this.guide.layers.set(FX);d.scene.add(this.guide)
   this.ghost=new T.Mesh(carShell(0,0x2ffcef,false).geometry(),new T.ShaderMaterial({
    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,

@@ -52,7 +52,7 @@ export class TrafficDetail {
  private v=new T.Vector3()
  constructor(public d:Display){
   const create=(geometry:T.BufferGeometry,capacity:number,mat=d.mat,layer=SMALL)=>{
-   const m=new T.InstancedMesh(geometry,mat,capacity)
+   const m=mat===d.mat?d.copies(geometry,capacity):new T.InstancedMesh(geometry,mat,capacity)
    m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false
    m.count=0;m.layers.set(layer);d.scene.add(m)
    return m

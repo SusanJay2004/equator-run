@@ -46,8 +46,17 @@ function insignia(variant:number){
  return mat
 }
 let texture:T.Texture
+// A shutter can first appear in the middle of a fast road segment. Upload
+// the shared mural and the four shop signs during the initial city build.
+export function prepareWorkshop(d:Display){
+ if(!texture){
+  texture=new T.TextureLoader().load(mural,t=>d.renderer.initTexture(t))
+  texture.anisotropy=6
+ }
+ for(const a of serviceLots)d.renderer.initTexture(insignia(a.id).map!)
+}
 function paintedDoor(w:number,h:number,x:number,y:number,z:number,row:number,d:Display){
- if(!texture){texture=new T.TextureLoader().load(mural);texture.anisotropy=6}
+ if(!texture)prepareWorkshop(d)
  const surface=new T.ShaderMaterial({
   uniforms:{lift:{value:0},sheet:{value:texture},day:d.uniforms.uDay,variant:{value:row}},
   vertexShader:`varying vec2 tex;uniform float lift;

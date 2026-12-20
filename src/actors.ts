@@ -8,6 +8,8 @@ import {Motorcycle,streetBike} from './motorcycle'
 import {Traffic} from './traffic'
 import {TrafficDetail} from './trafficDetail'
 import type {Opponent} from './pilot'
+import type {Rooftops} from './rooftopRun'
+import {surface} from './roofs'
 import {COACH,Display,FX,PLAYER,SMALL} from './render'
 import {carShell,wheelSpecs,boat,speedboatPilot,helicopter,rotor} from './models'
 import {caliper,carBody,seatKit,tyre} from './otherCar'
@@ -190,6 +192,7 @@ export class Actors{
    if(dist2(a,p)>range*range)return
    const eye=this.display.camera.position
    if(dist2(eye,a)<(a.model===bikeModel?1.45:8)&&abs(a.y+1-eye.y)<3.25)return
+   if(this.display.sight?.object(a.x,a.z,a.y+2.54,2.831))return
    let o=this.pool[count]
    const slope=a.y>.21?clamp((this.w.ground(offset(a,a.yaw,1))-this.w.ground(offset(a,a.yaw,-1)))*.5,-.13,.13):0
    const hi=a.model!==bikeModel&&this.roadside.add(a,t,dist(eye,a),slope,moving)
@@ -211,25 +214,68 @@ export class Actors{
  }
 }
 export class ChaseCam{
+ walkView=0
  yaw=0;pitch=.143;view=0;lookTime=0;shake=0;reverse=false
  private subject=new T.Vector3()
  private position=new T.Vector3()
  private prevMode=''
+ private roofLevel=0
  constructor(public d:Display,public w:World){}
  orbit(dx:number,dy:number){
   this.yaw+=dx*.004;this.pitch=clamp(this.pitch+dy*.003,-1.16,1.26);this.lookTime=2.5
  }
- update(p:Driver,dt:number,t:number,snap=false){
+ update(p:Driver,dt:number,t:number,snap=false,head=false,bob=true,roofs?:Rooftops,assist=true){
   const cam=this.d.camera,walk=p.mode==='foot',air=p.mode==='heli',boat=p.mode==='boat',dash=this.view===2&&!walk&&!air
-  if(snap||p.mode!==this.prevMode){this.yaw=p.yaw;this.lookTime=0;this.pitch=.143;this.prevMode=p.mode;snap=true}
+  if(snap||p.mode!==this.prevMode){this.yaw=p.yaw;this.lookTime=0;this.pitch=head?.015:.143;this.prevMode=p.mode;snap=true}
   this.lookTime=max(0,this.lookTime-dt)
+  if(roofs){
+   if(snap){this.pitch=head?.09:.296;this.roofLevel=p.y}
+   if((roofs.line||!roofs.free&&assist)&&this.lookTime<=0){
+    this.yaw=snap?roofs.facing(p):turn(this.yaw,roofs.facing(p),roofs.line?6.9:7.631,dt)
+    this.pitch=decay(this.pitch,head?.095:roofs.line?.137:.31,3.86,dt)
+   }
+  }
   if(this.lookTime<=0&&!walk){
    this.yaw=turn(this.yaw,p.yaw,air?5.7:abs(p.speed)>2?6:2.6,dt)
    this.pitch=decay(this.pitch,air?.228:this.view===1?.26:.156,5,dt)
   }
   const a=(dash?p.yaw:this.yaw)+(this.reverse?Math.PI:0)
   const v=clamp(abs(p.speed)/64)
-  const length=walk?(this.view===1?6:3.64):air?16.5:boat?12:p.bus?(this.view===1?21.4:15.47):p.bike?(this.view===1?8.46:4.69+v*.86):this.view===1?11.97:7.65+v*.88
+  if(head){
+   const stride=bob&&!p.air?clamp(p.speed/6):0
+   const pitch=this.pitch,side=sin(p.step)*stride*.023
+   const eye=offset(p,a,.137+.143*p.duck+.045*stride,side)
+   const height=1.555-(roofs?.742:.312)*p.duck-.893*p.swim
+   const eyeY=p.y+height+stride*(.023*sin(p.step*2)-.041)+.022*p.swim*sin(t*3.2)
+   this.position.set(eye.x,eyeY,eye.z)
+   this.subject.set(eye.x+sin(a)*cos(pitch),eyeY-sin(pitch),eye.z-cos(a)*cos(pitch))
+   cam.position.copy(this.position);cam.lookAt(this.subject)
+   const fov=71+smooth(3,8,p.speed)*4+(cam.aspect<1?13:0)
+   cam.fov=snap?fov:decay(cam.fov,fov,7,dt)
+   cam.updateProjectionMatrix();cam.updateMatrixWorld()
+   return false
+  }
+  if(roofs){
+   const speed=clamp(p.speed/10),zoom=this.walkView===1?1.43:1
+   const pitch=clamp(this.pitch,-.37,1.175)
+   this.roofLevel=decay(this.roofLevel,p.y,p.air&&!roofs.line?9:19,dt)
+   const lift=this.roofLevel
+   const swing=roofs.line?.elapsed||0,side=roofs.fromGround?1.56:swing?.46+1.21*sin(swing*1.23):.571
+   const boom=(4.096+.57*speed)*zoom
+   const eye=offset(p,a,-boom*cos(pitch),side),focus=offset(p,a,roofs.fromGround?0:2.668,.223)
+   const impact=bob?.118*sin(19*(t%6))*max(0,1-(roofs.clock-roofs.landingTime)*3.562):0
+   const height=lift+1.464+boom*sin(pitch)+.246+impact
+   const low=surface(eye.x,eye.z)
+   this.position.set(eye.x,max(height,low+.631),eye.z)
+   this.subject.set(focus.x,lift+1.27+(roofs.fromGround?.62:0)+min(1.77,-sin(pitch)*1.74)-.22*p.duck,focus.z)
+   cam.position.copy(this.position);cam.lookAt(this.subject)
+   if(bob)cam.rotateZ(.011*sin(swing*2.48)+.023*roofs.stretch*sin(p.step))
+   const fov=63.8+speed*4+roofs.stretch*3+(cam.aspect<1?18:0)
+   cam.fov=snap?fov:decay(cam.fov,fov,8,dt)
+   cam.updateProjectionMatrix();cam.updateMatrixWorld()
+   return false
+  }
+  const length=walk?(this.walkView===1?6:3.64):air?16.5:boat?12:p.bus?(this.view===1?21.4:15.47):p.bike?(this.view===1?8.46:4.69+v*.86):this.view===1?11.97:7.65+v*.88
   const h=walk?1.35-.25*p.duck-.62*p.swim:air?2.5:boat?2.21:p.bus?3.87:p.bike?1.48:1.41
   const baseY=p.y+h
   const f=air?8:walk?2:boat?6:p.bus?12:4.65+v*1.7

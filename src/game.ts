@@ -23,6 +23,9 @@ import {Shift,stalls,stallNear,orderTarget} from './food'
 import {activities,cast,chapters,challenges,courses,finales,Line,Race,Stage,tapeLines,tapes,taxiStops} from './content'
 import {cleanProfile,defaultOptions,GhostFrame,Preferences,Profile} from './save'
 import {Relay,relayStart,finalPickup} from './relay'
+import {Rooftops,roofPar} from './rooftopRun'
+import {nearStairs,roofCards,roofSpawn,rooftopRoutes,stairs} from './roofs'
+import {gelamGate} from './gelam'
 import {outside,atBoutique,runway,dress} from './atelier'
 import {collection} from './wardrobe'
 import {factory,validFinish} from './finish'
@@ -33,12 +36,12 @@ import type {Quarter} from './quarter'
 import {Lap,RecordLine,readLap,writeLap,playback,signedTime} from './timecard'
 import type {Lighting} from './render'
 
-export type JobId='race'|'taxi'|'courier'|'drift'|'heat'|'yard'|'hoops'|'sea'|'rescue'|'concert'|'bus'|'flight'|'spar'|'bike'|'bay'|'relay'|'cab'
+export type JobId='race'|'taxi'|'courier'|'drift'|'heat'|'yard'|'hoops'|'sea'|'rescue'|'concert'|'bus'|'flight'|'spar'|'bike'|'bay'|'relay'|'cab'|'roofs'
 export type Sound='click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab'|'horn'|'enter'|'exit'|'boost'|'pass'|'thunder'|'snap'|'stamp'|'pulse'|'bell'|'busDoor'|'busNext'|'railOpen'|'railApproach'|'railClose'|PlaySound|TapSound|SparSound
 type Trial=Omit<RecordLine,'ghost'|'elapsed'|'track'>&{target?:Lap;delta?:number}
-export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[];lap?:Trial;yard?:Infiltration;hoops?:CourtSession;sea?:Regatta;rescue?:Airlift;concert?:Concert;bus?:BusShift;flight?:Wings;spar?:Sparring;bike?:StuntRun;bay?:BayShow;relay?:Relay;cab?:CabTrip}
+export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[];lap?:Trial;yard?:Infiltration;hoops?:CourtSession;sea?:Regatta;rescue?:Airlift;concert?:Concert;bus?:BusShift;flight?:Wings;spar?:Sparring;bike?:StuntRun;bay?:BayShow;relay?:Relay;cab?:CabTrip;roofs?:Rooftops}
 export type Panel='choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'|'outfit'
-export type Event={sound?:Sound;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
+export type Event={sound?:Sound;sample?:number;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
 export type PointOfInterest=P&{name:string;kind:string;id:number}
 export type Objective=P&{text:string;name:string;kind:string;radius:number;alt?:number}
 export type Result={name:string;copy:string;pay:number;win:boolean;job:JobId|'story';track:number;receipt?:Receipt}
@@ -123,6 +126,7 @@ export class Game{
   return this.online||this.inRun||p.y>1.8||p.mode!=='car'&&p.mode!=='foot'?-1:fareNear(p)
  }
  get relay(){return this.job?.relay}
+ get roofs(){return this.job?.roofs}
  get bay(){return this.job?.bay}
  get duel(){return this.job?.spar}
  get concert(){return this.job?.concert}
@@ -149,7 +153,7 @@ export class Game{
  get state():Lighting{return {hour:this.hour,rain:this.rain,wet:this.wet,flash:this.flash,time:this.t,damage:this.damage,alert:this.heat?1:0,braking:this.braking,boost:this.boost,filter:0}}
  get current():Objective|null{
   const j=this.job
-  if(j?.hoops||j?.concert||j?.spar||j?.bay||j?.relay||this.ride||this.rail)return null
+  if(j?.hoops||j?.concert||j?.spar||j?.bay||j?.relay||j?.roofs||this.ride||this.rail)return null
   if(j?.cab)return j.cab.locked?null:{...j.cab.target,text:j.cab.instruction,name:j.title,kind:'cab',radius:cabRadius}
   if(j?.bike)return {...j.bike.target,text:j.bike.line,name:j.title,kind:'bike',radius:j.bike.target.r}
   if(j?.flight)return {...j.flight.current,text:j.flight.instruction(this.p),name:j.title,kind:'flight',alt:j.flight.current.y,radius:j.flight.current.r}
@@ -207,6 +211,8 @@ export class Game{
    ...stops.map((p,i)=>add(p.wait,'36 · '+p.name,'bus',i)),
    ...lifts.map((p,i)=>add(p,p.name,'lift',i)),
    add(showSpot,'滨海来信 · 水上光影秀','bay',0),
+   add(gelamGate,'甘榜格南 · 布索拉街','gelam',0),
+   ...stairs.map((q,i)=>add(q,'屋脊电台 · 爬梯','roofs',i)),
    add(pier,'莲花影廊','gallery',0),
    add(outside,'潮线洋服 · 乌节路','shop',0),
    add(guild,dojoName+' · 南拳擂台','spar',0),
@@ -264,6 +270,7 @@ export class Game{
   }
   if(this.job?.bike){this.warp(this.job.bike.reset());this.job.elapsed+=6;this.notice('返回赛道','用时 +6 秒');this.navigate();return}
   if(this.relay){this.relay.retry();this.relay.place(this.p);this.sound('snap');return}
+  if(this.roofs){this.roofs.reset(p);this.emit({sound:'snap',snap:true});return}
   if(this.flight){this.startJob('flight',this.job!.track);return}
   if(p.deck&&!stuck){this.descend();return}
   if(this.rail){this.street();return}
@@ -307,6 +314,12 @@ export class Game{
  arrive(place:P){
   if(this.inRun){this.notice('当前无法快移','先结束挑战或摆脱追捕');return false}
   if(dist2(place,outside)<.25)return this.tailor(false)
+  const ladder=nearStairs(place)
+  if(ladder>=0||dist2(place,gelamGate)<.25){
+   this.warp(stairs[ladder]||gelamGate,'foot');this.waypoint=null;this.navigate()
+   this.notice('甘榜格南',ladder>=0?'按 E 爬到屋顶':'按 V 换视角 · 左侧青色爬梯可以上楼')
+   return true
+  }
   const spot=views.find(a=>dist2(a,place)<.38**2)
   if(dist2(place,pier)<.25){
    this.warp(pier,'foot');this.waypoint=null;this.navigate()
@@ -438,6 +451,8 @@ export class Game{
   if(this.ride)return this.ride.canExit?'下车 · '+stops[this.ride.exit].name:this.ride.requested?'已按铃 · 取消下车':'按铃 · 下一站下车'
   if(this.job?.bus)return this.job.bus.prompt(p)
   if(this.cab)return this.cab.prompt(p)
+  if(this.roofs)return ''
+  if(!this.inRun&&!this.online&&p.mode==='foot'&&nearStairs(p)>=0)return '爬上店屋 · 屋脊电台'
   const fare=fares[this.fareIndex]
   if(fare)return '夜班来客 · 接 '+fare.name
   if(this.relay||this.flight||this.job?.bike)return ''
@@ -546,6 +561,8 @@ export class Game{
  }
  use(){
   const p=this.p,s=this.stage,d=this.dock()
+  if(this.roofs){this.roofs.request();return}
+  if(!this.inRun&&!this.online&&p.mode==='foot'&&nearStairs(p)>=0){this.startJob('roofs');return}
   if(this.cab){
    const why=this.cab.stop(p)
    if(why)this.notice(why,this.cab.target.name)
@@ -704,7 +721,7 @@ export class Game{
    return
   }
   if(this.job?.sea){this.notice('挑战期间请留在艇上');return}
-  if(this.duel||this.bay||this.relay)return
+  if(this.duel||this.bay||this.relay||this.roofs)return
   if(this.basketball){this.notice('按 Tab 可离开球场');return}
   const y=this.stealth,j=this.job
   if(y&&j){
@@ -892,7 +909,7 @@ export class Game{
  setStory(enable:boolean,retry=false){
   if(this.rail)this.street()
   if(this.ride)this.alight()
-  if(this.flight||this.relay)this.warp(spawn(this.w))
+  if(this.flight||this.relay||this.roofs)this.warp(spawn(this.w))
   if(this.p.deck)this.descend()
   if(this.job?.bus||this.job?.bike||this.job?.lap?.target||this.cab||this.job?.kind==='taxi')this.applyCar()
   this.pausedFor=null;this.kitchen=null;this.waypoint=null;this.job=null;this.ghost=null
@@ -922,6 +939,8 @@ export class Game{
   this.advance()
  }
  startJob(kind:JobId,index=0,group=false,opponent?:Lap){
+  if(kind==='roofs'&&(!rooftopRoutes[index]||this.online||group))return
+  const stairsId=kind==='roofs'&&index===0&&!this.inRun&&this.p.mode==='foot'?nearStairs(this.p):-1
   if(kind==='cab'&&(!fares[index]||this.online))return
   if(opponent&&(kind!=='race'||opponent.track!==index||group))return
   this.rematch=opponent
@@ -943,6 +962,10 @@ export class Game{
    }
    const pos=offset(c.start,c.yaw,2.3,group?-3.83:-2.55)
    this.warp({...pos,yaw:c.yaw,y:this.w.ground(pos)})
+  }else if(kind==='roofs'){
+   const path=rooftopRoutes[index]
+   title=path.title;points=path.gates;limit=path.limit
+   this.warp(stairs[stairsId]||roofSpawn(index),'foot')
   }else if(kind==='relay'){
    limit=finalPickup;this.warp(relayStart,'foot')
   }else if(kind==='bike'){
@@ -1013,6 +1036,7 @@ export class Game{
   if(kind==='bus')this.job.bus=new BusShift(this.fleet)
   if(kind==='cab')this.job.cab=new CabTrip(index,this.w)
   if(kind==='relay')this.job.relay=new Relay()
+  if(kind==='roofs')this.job.roofs=new Rooftops(index,this.profile.roofCards,max(0,stairsId),stairsId>=0)
   if(kind==='bay')this.job.bay=new BayShow()
   if(kind==='concert')this.job.concert=new Concert()
   if(kind==='spar'){
@@ -1028,7 +1052,7 @@ export class Game{
    this.parked=this.parked.filter(a=>courtNear(a)!==index)
   }
   if(kind==='heat')this.raiseHeat(3)
-  if(kind!=='spar'&&kind!=='bay'&&kind!=='relay')this.emit({banner:title,detail:opponent?'追光战书 · '+opponent.name+'  '+fmtTime(limit):kind==='race'?this.courses[index].title:kind==='flight'?glideRoutes[index].title:activities.find(a=>a.id===kind)?.title,sound:'enter'})
+  if(kind!=='spar'&&kind!=='bay'&&kind!=='relay'&&kind!=='roofs')this.emit({banner:title,detail:opponent?'追光战书 · '+opponent.name+'  '+fmtTime(limit):kind==='race'?this.courses[index].title:kind==='flight'?glideRoutes[index].title:activities.find(a=>a.id===kind)?.title,sound:'enter'})
   this.navigate();this.save()
  }
  stopJob(){
@@ -1036,6 +1060,7 @@ export class Game{
   if(this.flight){this.warp(lifts[0].top,'foot');this.p.deck='roof'}
   if(this.job.kind==='taxi'||this.job.bus||this.job.bike||this.job.lap?.target||this.cab)this.applyCar()
   if(this.relay)this.warp(spawn(this.w))
+  if(this.roofs)this.warp(this.roofs.free?stairs[this.roofs.entry]:gelamGate,'foot')
   if(this.duel)this.warp({...guild,y:.14,yaw:0},'foot')
   this.job=null;this.ghost=null;this.clearHeat();this.waypoint=null;this.navigate();this.notice('已结束挑战')
  }
@@ -1054,6 +1079,16 @@ export class Game{
     copy=j.cab.fare.endings[receipt.path]
    }
    this.applyCar()
+  }else if(j.roofs){
+   const r=j.roofs
+   if(ok){
+    const key=j.track-1,t=j.elapsed,previous=a.roofBest[key]
+    const medal=roofPar(j.track,t),best=!previous||t<previous
+    if(best)a.roofBest[key]=t
+    pay=r.path.pay+(medal==='金'?600:medal==='银'?300:0)+(r.falls?0:180)
+    copy=medal+'牌　'+fmtTime(t)+(best?' · 新纪录':'')+'　起跳 '+r.jumped+' 次，滑铲 '+r.rolled+' 次，复位 '+r.falls+' 次。'
+   }
+   this.warp(gelamGate,'foot')
   }else if(j.relay){
    const r=j.relay,best=r.total>a.relayBest
    if(ok){
@@ -1181,6 +1216,22 @@ export class Game{
    j.elapsed=a.seconds;j.index=a.index
    if(event==='finish'){this.finishJob(true);return}
    if(event){this.sound(event);this.navigate();if(event==='stamp')this.emit({snap:true})}
+   return
+  }
+  if(j.roofs){
+   const r=j.roofs,event=r.update(p,k,dt,this.prefs.assist)
+   j.elapsed=r.elapsed;j.index=r.gate
+   if(event==='end'||event==='time'){this.finishJob(event==='end');return}
+   if(event==='street'){this.stopJob();return}
+   if(event==='tape'){
+    const all=this.profile.roofCards.length===roofCards.length
+    this.collect(all?1750:250,'屋脊录音 · '+roofCards[r.card].title)
+    this.emit({sample:r.card})
+    this.checkAwards()
+   }else if(event){
+    this.sound(({zip:'grab',drop:'land',goal:'gate',lift:'bell',land:'land',jump:'jump',kick:'boost',slide:'pass',save:'snap',fall:'alert',bump:'bump',climb:'grab'} as const)[event])
+    if(event==='save')this.emit({snap:true})
+   }
    return
   }
   if(j.relay){
@@ -1432,7 +1483,7 @@ export class Game{
    const event=this.ride.update(p)
    if(event==='exit'){this.alight();return}
    if(event==='arrived'){this.sound('busNext');this.notice(this.ride.label,'按 E 下车')}
-  }else if(!this.jobWaiting&&!this.basketball&&!this.concert&&!this.flight&&!this.duel&&!this.bay&&!this.relay&&!this.cab?.locked){
+  }else if(!this.jobWaiting&&!this.basketball&&!this.concert&&!this.flight&&!this.duel&&!this.bay&&!this.relay&&!this.roofs&&!this.cab?.locked){
    const last=p.odometer,boost=p.boosting
    p.update(this.w,this.job?.bus?.open?{...neutral(),brake:true}:this.job?.rescue?.control(p,k)??k,this.wet,dt,this.job?.bike?.launchPads)
    this.nourished=max(0,this.nourished-dt)
@@ -1464,7 +1515,7 @@ export class Game{
   if(this.waypoint&&dist2(p,this.waypoint)<(this.current?.radius??14)**2){this.waypoint=null;this.sound('gate');this.notice('到达标记点');this.navigate()}
   if(this.job)this.activity(dt,k);else this.story(dt)
   if(this.pausedFor)return
-  if(!this.ride&&!this.rail&&!p.bus&&!p.deck&&!this.flight&&!this.duel&&!this.job?.bike&&!this.bay&&!this.relay&&!this.cab?.locked)this.extras(dt)
+  if(!this.ride&&!this.rail&&!p.bus&&!p.deck&&!this.flight&&!this.duel&&!this.job?.bike&&!this.bay&&!this.relay&&!this.roofs&&!this.cab?.locked)this.extras(dt)
   this.routeTime-=dt
   if(this.routeTime<=0){this.navigate();this.routeTime=.165}
   this.saveIn-=dt
