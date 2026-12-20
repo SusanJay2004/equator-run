@@ -8,6 +8,14 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[东岸 · 丽华戏院](https://susanjay2004.github.io/equator-run/?v=3.0.0#rivoli)**　Enter 到戏院，按 E 选片。想开敞篷车就按 2。空格开拍，A / D 对准标记，倒数结束时按下空格，让星辰 68 撞破纸幕。
+
+| [坤成路的花窗](https://susanjay2004.github.io/equator-run/?v=3.0.0#katong) | [红线 · 片场飞车](https://susanjay2004.github.io/equator-run/?v=3.0.0#rivoli) |
+|:---:|:---:|
+| ![星辰 68 停在店屋外，游戏实机](docs/screens/katong-68.webp) | ![敞篷跑车冲破纸幕](docs/screens/paper-run.webp) |
+| [斑斓边车 · 随车摄影](https://susanjay2004.github.io/equator-run/?v=3.0.0#sidecar) | [龙珠过海 · 双人合奏](https://susanjay2004.github.io/equator-run/?v=3.0.0#pearl) |
+| ![雨后骑行](docs/screens/rattan.webp) | ![在台上操控龙偶](docs/screens/pearl.webp) |
+
 **[破浪 · 水上摩托](https://susanjay2004.github.io/equator-run/#wake)**　Enter 进入月贝冲浪杯。按住 W，越过第一座跳台，在空中按 X + D 来个桶滚。完赛后点「复制战书」，把航迹寄给朋友。
 
 | [双桅船之间的急弯](https://susanjay2004.github.io/equator-run/#wake=1) | [在海峡上空翻](https://susanjay2004.github.io/equator-run/#wake=3) |
@@ -137,6 +145,64 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 东岸 · 三卷胶片的周末
+
+在单人漫游里按 **Tab → 东岸 → 东岸手册**。点地名直接过去，点图钉保留当前位置、沿导航自己开。也可从下面十个入口之一开始。网页版到标题后按 Enter，到了现场按 E，触屏点「互动」。
+
+### [丽华戏院](https://susanjay2004.github.io/equator-run/?v=3.0.0#rivoli)
+
+1968 年，一箱拷贝掉进海里。先把胶片抢回来，再赶去首映，最后拍下被浪冲走的结局。
+
+| 片名 | 上场的人 | 需要你完成的镜头 |
+|:---|:---|:---|
+| 1　翡翠潮 | 林翡，白浪号舵手 | 14 镜。穿桥、跃浪，开着木艇从红帆边捞拷贝 |
+| 2　红线 | 阿迪，星辰 68 车手 | 15 镜。压弯、穿纸幕，把最后一卷交给放映员 |
+| 3　夜兰 | 兰姐，天台演唱会 | 24 镜。让乐手、独奏和主唱轮流入画，点亮终场 |
+
+| 海峡的白浪 | 如切的天台 |
+|:---:|:---:|
+| ![跑艇与红帆](docs/screens/jade.webp) | ![夜兰的天台演唱会](docs/screens/malam.webp) |
+
+- **开拍**　选片后按空格。用 A / D 或点按把游标移到目标，按画面提示点一下或按住空格。W / S 调整速度。天台允许第二个人在同一键盘上用 J / K / L 切镜。V 换机位，P 拍照，R 重拍，F 退出。
+- **拿到车钥匙**　每部片达到 43 分，即可回戏院借星辰 68 兜风。70 分两星，90 分三星。借车资格与最佳成绩随进度保存。
+- **带一份回家**　结束后可放映全片或精彩剪辑。空格暂停，方向键跳转，V 切镜，H 藏起字幕和按钮。支持视频录制的浏览器可保存带游戏原声的 MP4 或 WebM。支持 [WebCodecs](https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API/Using_the_WebCodecs_API) 且有可用编解码器时，游戏按每秒 30 帧逐帧渲染，用 [Mediabunny](https://mediabunny.dev/guide/writing-media-files) 在本机合成图像和声音。其他浏览器尝试实时录制，未能解码首帧时会提示失败。录制时请让页面保持在前台，F 可取消。不会使用麦克风。回看只保留在本次游戏里，想留底请在刷新或关闭页面前下载。
+
+### 从骑楼下走进夜市
+
+| [坤成路 · 彩窗和矮门](https://susanjay2004.github.io/equator-run/?v=3.0.0#katong) | 如切路 · 雨后 |
+|:---:|:---:|
+| ![红车经过彩色店屋](docs/screens/koon-seng.webp) | ![斑马线和湿路面](docs/screens/joo-chiat.webp) |
+| 五脚基 · 过街 | [狮城夜市 · 认摊找菜](https://susanjay2004.github.io/equator-run/?v=3.0.0#hawker) |
+| ![走过骑楼](docs/screens/east-path.webp) | ![灯笼下的餐桌](docs/screens/market-east.webp) |
+
+坤成路有 40 座带院子的店屋，其中六家可以进去。沿街能找到通到橱窗前的廊道和供人歇脚的长椅。两座跨海桥把这里和主城连在一起，船能从桥下穿过。
+
+- **狮城夜市**　入口看菜单，按导航到柜台再按 E。16 个摊位轮班，集齐六味可得 S$ 860。想上手炒两道，选「帮厨开火」。48 秒同时看三口灶，火候进绿区时按 1 / 2 / 3 或点对应的锅。空格暂停。上桌 4、8、14 份分别拿到一至三星。
+- **[南屏雅苑](https://susanjay2004.github.io/equator-run/?v=3.0.0#peony)**　旋转、换位，补好三幅花砖壁画。中途可离开，修好后带回大巴窑南窗工作室挂起来。
+- **[东岸车房](https://susanjay2004.github.io/equator-run/?v=3.0.0#sidecar)**　挑车漆和胶卷。三条线路每条四站，E 在自驾和领航之间切换，V 换座。到站后拖动画面，滚轮变焦，H 辅助对准，V 换滤镜，空格拍照。R 重拍，回车留下。冲印页面点单张下载 JPG，也能保存整版 PNG。浏览器相册只留最近一卷。
+- **[珍珠戏台](https://susanjay2004.github.io/equator-run/?v=3.0.0#pearl)**　WASD 或触屏拖动龙头追珠，空格击拍。合作模式由同伴按 J 敲鼓、K 击钹。连续击中八次看台上的焰火。
+
+| 南屏雅苑 · 花砖 | 边车摄影 · 一卷四张 |
+|:---:|:---:|
+| ![三幅花砖](docs/screens/tile-gallery.webp) | ![摄影社实拍样张](docs/screens/film-roll.webp) |
+
+### 顺着海风去运动
+
+| [海风车社](https://susanjay2004.github.io/equator-run/?v=3.0.0#peloton) | [珊瑚泳会](https://susanjay2004.github.io/equator-run/?v=3.0.0#pool) |
+|:---:|:---:|
+| ![海堤公路赛](docs/screens/east-sprint.webp) | ![六人自由泳](docs/screens/east-swim.webp) |
+| [组屋羽球](https://susanjay2004.github.io/equator-run/?v=3.0.0#shuttle) | [翡翠棋亭](https://susanjay2004.github.io/equator-run/?v=3.0.0#congkak) |
+| ![同机对战的球场](docs/screens/pair.webp) | ![贝壳播棋](docs/screens/shell-table.webp) |
+
+- **公路车**　借车，或选三场赛中的一场。W 踩踏，A / D 变线，Shift 冲刺。用前车挡风恢复体力，积分赛终点分值翻倍。想散步就沿跑道往海边走，走进水里也能游泳。
+- **短池赛**　第三道黄帽。25、50 和 100 米选一项。空格就位，发令再按一次起跳，J / K 交替划水，L 切换冲刺。转身前按空格蹬壁。V 有四个视角。
+- **羽毛球**　WASD 瞄准，J / K / L 打高远球、吊球或扣杀，Q 切换跑位。T 重看上一分，回车继续。两人共用键盘时，第二位使用方向键与 1 / 2 / 3。
+- **贝壳播棋**　点棋穴，或左右选择后按回车。L 看本桌规则，H 提示，Z 悔棋，V 换速度。可与三位棋手对局、和朋友在同一台设备上轮流下，或解新加坡当地日期的「今日一手」。
+
+![东海岸公园的傍晚](docs/screens/east-beach.webp)
+
+以上活动可在单人模式离线游玩。同机合作和对战共用一台设备，局域网房间另见下文。
 
 ## 破浪 · 一封航迹战书
 
@@ -546,11 +612,14 @@ npm run test:room
 npm run test:home
 npm run test:spiral
 npm run test:island
+npm run test:katong
 npm run test:wake
 npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+`npm run test:katong` 用 Chrome 逐个完成丽华戏院的 53 个镜头，检查剪辑、借车和重载后的成绩，再按东岸手册走遍十站。模拟触屏用 `node tools/check-katong.mjs index.html katong-touch touch`。只走十站可再加 `walk` 参数。 在支持录制的浏览器中，`node tools/check-katong.mjs index.html katong-print touch record` 会额外下载并检查《翡翠潮》的精彩剪辑。
 
 `npm run test:wake` 用 Chrome 检查两圈竞速、压缩航迹、过门差值、空中花式、自由玩水和重载后的记录。模拟双指触控用 `node tools/check-wake.mjs index.html wake-touch touch`。
 
