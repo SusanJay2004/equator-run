@@ -227,6 +227,7 @@ export function coachGap(a:Pick<Vehicle,'x'|'z'|'yaw'|'speed'>,p:Pick<Driver,'x'
 }
 export class Junctions {
  private t=0
+ cordon?:P
  private horn=false
  private emergency=false
  private parked:CarPose[]=[]
@@ -238,7 +239,7 @@ export class Junctions {
  prepare(cars:Vehicle[],t:number,p:Driver,horn:boolean,heat:number,parked:CarPose[],fleet?:Coach[],response:readonly Cop[]=[]){
   this.t=t
   this.response=response
-  this.horn=horn;this.emergency=p.mode==='car'&&(horn||heat>0||p.boosting||p.speed>32)
+  this.horn=horn;this.emergency=p.mode==='car'&&(horn||p.siren||heat>0||p.boosting||p.speed>32)
   this.parked=parked
   for(const q of this.live)q.length=0
   this.live.length=0;this.applicants.length=0
@@ -253,7 +254,7 @@ export class Junctions {
    const d=approach(a)
    if(d>scope)continue
    const release=a.path.stop-.652
-   if(a.granted&&d>=release&&a.speed<.47&&a.wait>.52)a.granted=false
+   if(a.granted&&d>=release&&(a.speed<.47&&a.wait>.52||p.siren&&dist2(n,p)<154**2&&this.cutAcross(a,p)))a.granted=false
    if(a.granted||d<release){
     this.enter(a)
    }else if(signalOpen(a,t))this.applicants.push(a)
@@ -262,7 +263,10 @@ export class Junctions {
   for(const a of this.applicants){
    const d=approach(a),{path}=a
    if(d>path.stop+max(5.3,a.speed*1.246))continue
-   if(this.emergency&&dist2(p,path.n)<126**2&&abs(p.y)<3&&this.cutAcross(a,p))continue
+   // A long bend onto the diagonal bridge takes several seconds to
+    // vacate. Reserve that approach while the engine is still on the rise.
+    if(this.emergency&&dist2(p,path.n)<(p.siren?232:126)**2&&
+     (abs(p.y)<3||p.siren&&path.stop>30&&p.y<11.7)&&this.cutAcross(a,p))continue
     // Hold a conflicting turn before entering the junction. Units on an
     // elevated road cannot stop traffic on a street below them.
     if(response.length&&response.some(c=>c.speed>8.4&&abs(c.y)<2.4&&dist2(path.n,c)<95**2&&this.cutAcross(a,c)))continue
@@ -281,13 +285,14 @@ export class Junctions {
    this.enter(a)
   }
  }
- private cutAcross(a:Vehicle,p:Pick<Driver,'x'|'z'|'yaw'|'speed'>){
-  if(p.speed<5)return false
+ private cutAcross(a:Vehicle,p:Pick<Driver,'x'|'z'|'yaw'|'speed'>&{siren?:boolean}){
+  if(p.speed<(p.siren?.68:5))return false
   const {path}=a,dx=path.n.x-p.x,dz=path.n.z-p.z
   const headingX=sin(p.yaw),headingZ=-cos(p.yaw)
   const ahead=dx*headingX+dz*headingZ,side=dx*headingZ-dz*headingX
-  if(ahead< -6||ahead>p.speed*2.49+9||abs(side)>12)return false
+  if(ahead< -6||ahead>(p.siren?max(74,p.speed*6.51+36):p.speed*2.49+9)||abs(side)>12)return false
   const dot=path.ax*headingX+path.az*headingZ
+  if(p.siren)return true
   return abs(dot)<.65||dot<-.7&&path.bank>.6
  }
  private yieldLane(a:Vehicle,p:Driver,dt:number,near:boolean){
@@ -298,6 +303,17 @@ export class Junctions {
    const v=path.ax*p.vx+path.az*p.vz-a.speed
    if(back>-.7&&back<max(12,v*2.33)+(this.horn?27:0)&&abs(side)<3.63&&
        (v>6.88||this.horn&&v> -8)&&cos(a.yaw-p.yaw)>.814)a.yieldUntil=this.t+(this.horn?2.35:1.11)
+  }
+  // The appliance travels down the central gap. Make room on both
+  // approaches, even when the column is already stopped at a light.
+  const alert=near&&p.siren
+  if(alert){
+   const ax=sin(p.yaw),az=-cos(p.yaw)
+   const x=a.x-p.x,z=a.z-p.z
+   const front=x*ax+z*az
+   if(front>-12&&front<max(53,p.speed*3.16+21)&&abs(x*az-z*ax)<22.32){
+    a.yieldUntil=this.t+1.73
+   }
   }
   let target=0
   if(this.t<a.yieldUntil){
@@ -312,8 +328,9 @@ export class Junctions {
      target*=f>0?smooth(6,24,f):smooth(6,12,-f)
     }
    }else if(!a.lane&&path.laneOffset>2.21)target=-.318*room
+   if(p.siren&&!a.lane)target=(path.laneOffset<2.2?1.113:1.65)*(abs(path.bank)<.16?1:smooth(2,14,d))
   }
-  const prev=a.dodge,step=clamp(a.speed*.158,.74,3.3)*dt
+  const prev=a.dodge,step=clamp(a.speed*.158,alert?2.192:.74,3.3)*dt
   a.dodge+=clamp((target-a.dodge)*dt*5.14,-step,step)
   if(abs(a.dodge)<.003&&target===0)a.dodge=0
   a.skew=clamp((a.dodge-prev)/(max(4,a.speed)*dt),-.204,.204)
@@ -343,6 +360,11 @@ export class Junctions {
    limit=min(limit,8.1+19*smooth(.012,.078,u))
   }
   if(waiting)clearance=max(0,d-path.stop)
+  if(this.cordon&&dist2(a,this.cordon)<61**2&&a.y<2.3){
+   const x=this.cordon.x-a.x,z=this.cordon.z-a.z
+   const ahead=x*sin(a.yaw)-z*cos(a.yaw)
+   if(ahead>0&&abs(x*cos(a.yaw)+z*sin(a.yaw))<13.8)clearance=min(clearance,max(0,ahead-22.41))
+  }
   if(bend&&d<24&&a.granted){
    const remaining=distanceLeft(a)
    if(path.waitForWalkers(this.t,remaining,min(turnSpeed,a.speed)))clearance=min(clearance,max(0,remaining-(path.transit&&path.bank>.7?10.12:5.6)))
@@ -366,10 +388,10 @@ export class Junctions {
   }
   const close=abs(a.y-p.y)<3&&p.mode!=='boat'&&dist2(a,p)<92**2
   if(close){
-   if(p.bus)clearance=min(clearance,coachGap(a,p))
+   if(p.large)clearance=min(clearance,coachGap(a,p))
    const dx=p.x-a.x,dz=p.z-a.z,front=dx*sin(a.yaw)-dz*cos(a.yaw)
-   if(front>1&&abs(dx*cos(a.yaw)+dz*sin(a.yaw))<(p.bus?2.86:2.19)){
-    const room=max(0,front-(p.bus?12.4:p.mode==='car'?7.15:5.11))
+   if(front>1&&abs(dx*cos(a.yaw)+dz*sin(a.yaw))<(p.large?2.86:2.19)){
+    const room=max(0,front-(p.large?12.4:p.mode==='car'?7.15:5.11))
     limit=min(limit,max(room*1.079,min(room*3.25,p.vx*sin(a.yaw)-p.vz*cos(a.yaw))))
    }
   }

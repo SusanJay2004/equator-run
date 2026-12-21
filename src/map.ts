@@ -26,7 +26,7 @@ import {berth,gang,hull,flightPad,skyPool,skiff} from './liner'
 const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
- katong:['东','#71e4cf'],star:['岛','#ffcb75'],
+ ember:['消','#ff8961'],katong:['东','#71e4cf'],star:['岛','#ffcb75'],
  bus:['B','#c5f053'],
  spiral:['P','#74ffe1'],home:['家','#95ebca'],dragon:['龙','#ff8d4d'],chess:['棋','#ffce91'],wild:['影','#bde779'],
  cab:['T','#ffc447'],
@@ -211,6 +211,11 @@ export class Navigator{
   this.center=g.p.x>1170&&g.p.z<1064?at(1840,148):g.p.z>1110?at(120,1546):at(20,-4);this.zoom=g.p.x>=eastX&&g.p.z<1064?2.96:g.p.z>1110?2.89:1.48;this.selection=null;this.filter='all';this.refresh(g)
  }
  refresh(g:Game){this.cachedGame=g;this.icons=g.poi;this.found=g.profile.found.length}
+ stationOverview(){
+  const q=this.icons.find(a=>a.kind==='ember')
+  if(!q)return
+  this.selection=q;this.focus(q)
+ }
  katongOverview(){
   const w=this.large.clientWidth||this.width,h=this.large.clientHeight||this.height
   this.selection=null;this.center=at(1909,185)
@@ -224,9 +229,9 @@ export class Navigator{
  focus(p:P){this.center=at(p.x,p.z);this.zoom=max(this.zoom,3.16)}
  zoomBy(k:number){this.zoom=clamp(this.zoom*k,.81,9)}
  private limit(){this.center.x=clamp(this.center.x,-X0,WIDTH-X0);this.center.z=clamp(this.center.z,-Z0,HEIGHT-Z0)}
- draw(g:Game,full:boolean,yaw:number){
+ draw(g:Game,full:boolean,yaw:number,mini?:HTMLCanvasElement){
   if(this.cachedGame!==g||this.found!==g.profile.found.length)this.refresh(g)
-  const canvas=full?this.large:this.small,ctx=full?this.bg:this.radar
+  const canvas=full?this.large:mini??this.small,ctx=full?this.bg:mini?.getContext('2d')??this.radar
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
   const dpi=min(2,devicePixelRatio||1)
@@ -236,7 +241,7 @@ export class Navigator{
   const p=g.p,center=full?this.center:p,angle=full?0:yaw
   const walking=!full&&p.mode==='foot'&&!p.deck&&p.y<2&&!g.inRun&&p.x>1480
   const east=walking?marketZoom(p):100
-  const factor=g.wake?192:g.soar?218:g.heat?(p.mode==='foot'?74:121+clamp(p.kmh/180)*124):g.stealth?66:p.mode==='foot'?east:g.job?.rescue?clamp(dist(p,g.job.rescue.target)*1.54,66,440):p.mode==='heli'?440:196+clamp(p.kmh/180)*120
+  const factor=g.dispatch?116+clamp(p.kmh/120)*101:g.wake?192:g.soar?218:g.heat?(p.mode==='foot'?74:121+clamp(p.kmh/180)*124):g.stealth?66:p.mode==='foot'?east:g.job?.rescue?clamp(dist(p,g.job.rescue.target)*1.54,66,440):p.mode==='heli'?440:196+clamp(p.kmh/180)*120
   const scale=full?min(w/WIDTH,h/HEIGHT)*this.zoom:w/(factor*2)
   if(full){this.scale=scale;this.width=w;this.height=h}
   ctx.fillStyle=waterColor;ctx.fillRect(0,0,w,h)
@@ -374,7 +379,7 @@ export class Navigator{
    return at(x*cos(angle)+y*sin(angle)+w/2,y*cos(angle)-x*sin(angle)+h/2)
   }
   if(east<56)doorSigns(g,ctx,to,w,h)
-  for(const q of full?this.filtered():g.heat?[]:this.icons){
+  for(const q of full?this.filtered():g.heat||g.dispatch?[]:this.icons){
    const a=to(q)
    if(!full&&dist(a,at(w/2,h/2))>w*.449||a.x<0||a.z<0||a.x>w||a.z>h)continue
    if(east<56&&q.kind==='katong')continue

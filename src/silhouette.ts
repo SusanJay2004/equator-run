@@ -15,6 +15,42 @@ export function tailorBuffers(q:Variant){
  const {body,legs,arms,head}=q.design===44?aquaKit(q):q.level===2?{...tailoring(q),head:portrait(q)}:streetwear(q)
  if(q.design>=24&&q.design<30)personal(body,head,q.design-24)
  if(q.design===21)patrolVest(body,head,q.level)
+ if(q.design===46){
+  const glow=0xf1fa68,steel=0x263139
+  body.box(0,.198,.011,.34,.462,.308,0x172833,M.textile)
+  body.box(0,.017,0,.393,.07,.341,steel,M.rubber)
+  for(const y of [.319,.127]){
+   body.box(0,y,.011,.353,.032,.327,glow,M.glow)
+   body.box(0,y,.011,.357,.013,.331,0xbdd7d6,M.thread)
+  }
+  body.box(0,.397,.014,.019,.142,.334,0x273849,M.textile)
+  for(let i=0;i<2;i++){
+   const t=i?1:-1
+   body.box(t*.113,.245,-.163,.084,.092,.044,steel,M.textile)
+   body.box(t*.113,.264,-.188,.082,.014,.018,0xa0b3b0,M.metal)
+   arms[i][0].cyl(0,-.159,0,.076,.036,glow,M.glow,9)
+   arms[i][1].cyl(0,-.211,0,.062,.043,glow,M.glow,9)
+   legs[i][1].cyl(0,-.16,0,.083,.041,glow,M.glow,9)
+   legs[i][1].cyl(0,-.16,0,.085,.016,0xb6c1b1,M.thread,9)
+   head.beam([.107*t,.18,0],[.067*t,.004,-.049],.014,steel,M.rubber)
+   head.beam([.067*t,.004,-.049],[0,-.012,-.078],.014,steel,M.rubber)
+  }
+  body.box(0,.219,-.154,.022,.405,.016,steel,M.rubber)
+  body.box(.117,.398,-.149,.067,.094,.042,0x202733,M.rubber)
+  body.beam([.132,.406,-.151],[.162,.554,-.149],.009,steel,M.rubber)
+  head.oval(0,.207,-.004,.152,.119,.158,lining,M.rubber,14,7)
+  head.oval(0,.186,-.008,.17,.013,.197,lining,M.rubber,16,5)
+  head.oval(0,.201,-.007,.154,.013,.164,steel,M.rubber,16,4)
+  head.box(0,.249,-.152,.088,.067,.026,0x963534,M.rubber)
+  head.box(0,.248,-.169,.06,.011,.008,0xffecb2,M.metal)
+  head.box(0,.248,-.169,.011,.048,.008,0xffecb2,M.metal)
+ }
+ if(q.design===47){
+  body.oval(0,.476,-.016,.137,.041,.129,0xfff2d4,M.textile,14,6)
+  body.beam([-.095,.457,-.106],[-.11,.32,-.144],.061,0xfff9da,M.textile,.019)
+  body.beam([-.11,.32,-.144],[-.089,.217,-.133],.063,0xfff6df,M.textile,.019)
+  body.box(-.086,.233,-.141,.062,.012,.016,0xcd3b29,M.thread)
+ }
  if(q.design===18){
   body.box(0,.129,-.14,.294,.53,.026,lining,M.textile)
   body.box(0,.067,-.157,.191,.13,.013,belt,M.textile)

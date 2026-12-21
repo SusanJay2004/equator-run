@@ -1,4 +1,5 @@
 import {abs,at,clamp,cos,dist,dist2,floor,heading,hypot,lerp,max,min,mix,offset,P,project,RNG,sin,smooth,TAU} from './math'
+import {atBay,fireVolumes,garageFloor,swift} from './firePlot'
 import {eastVolumes,eastFloor,throughLane} from './eastLots'
 import {eastSpan,eastStreets,eastSurface,eastX,inEast} from './katong'
 import {bendPoint,capePad,drives,islandDocks,lanes,onStar,overlap,spanY,starLand,starGate} from './star'
@@ -236,6 +237,7 @@ export function pillars(b:Building){
 }
 export class World{
  road=new RoadNetwork()
+ readonly restingEngine:Building
  blocks:Block[]=[]
  buildings:Building[]=[]
  private grid=new Map<number,Building[]>()
@@ -264,6 +266,7 @@ export class World{
  private fixture(x:number,z:number,w:number,d:number,h:number,clearance?:number){
   const b:Building={x,z,w,d,h,style:'landmark',seed:0,side:0,clearance}
   fillGrid(this.grid,x-w/2-7,z-d/2-7,x+w/2+7,z+d/2+7,b)
+  return b
  }
  constructor(){
   const rng=this.seed
@@ -348,6 +351,8 @@ export class World{
   wildVolumes(this.fixture.bind(this))
   neighbourhoodVolumes(this.blocks,this.buildings,this.fixture.bind(this))
   eastVolumes(this.fixture.bind(this))
+  fireVolumes(this.fixture.bind(this))
+  this.restingEngine=this.fixture(swift.x,swift.z,2.6,10.03,4.59)
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}
  inside(p:P,r=1,y=0){return towerHit(p,r,y)||this.near(p).some(b=>b.h>y&&(!b.clearance||y+1.94>b.clearance)&&abs(b.x-p.x)<b.w*.5+r&&abs(b.z-p.z)<b.d*.5+r)}
@@ -357,6 +362,7 @@ export class World{
   if(deck!==undefined)return deck
   if(p.x>626&&p.x<809&&p.z> -449&&p.z< -306)return .19
   if(nearBoutique(p))return .183
+  if(atBay(p))return garageFloor
   if(abs(p.x+499)<10&&abs(p.z+10)<39.5)return .223
   if(p.x> -164.8&&p.x< -148&&(abs(p.z)<75||abs(p.z-160)<56))return .173
   const a=this.road.nearest(y!==undefined&&overlap(p.x,p.z)?{x:p.x,z:p.z,y}:p,true)

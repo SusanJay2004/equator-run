@@ -149,10 +149,10 @@ export class Actors{
   }
   this.display.parkedDriver=idle?this.idle:null
   const car=idle?this.idle:p,rim=decodeFinish(car.finish).rim
-  if((car.model!==this.prevModel||rim!==this.rim)&&car.model!==sidecarModel&&car.model!==cycleModel&&car.model!==bikeModel&&car.mode==='car'&&!car.bus)this.switchCar(car.model,rim)
+  if((car.model!==this.prevModel||rim!==this.rim)&&car.model!==sidecarModel&&car.model!==cycleModel&&car.model!==bikeModel&&car.mode==='car'&&!car.large)this.switchCar(car.model,rim)
   if(!this.body)this.switchCar(0)
   this.cabDoor?.move(door)
-  this.car.visible=car.mode==='car'&&(!hide||!!idle)&&!car.bus&&!car.bike&&!car.sidecar&&!car.bicycle;this.boat.visible=p.mode==='boat'&&!p.ski&&!hide;this.heli.visible=p.mode==='heli'&&!hide
+  this.car.visible=car.mode==='car'&&(!hide||!!idle)&&!car.large&&!car.bike&&!car.sidecar&&!car.bicycle;this.boat.visible=p.mode==='boat'&&!p.ski&&!hide;this.heli.visible=p.mode==='heli'&&!hide
   this.rider.visible=this.car.visible&&!garage&&!idle
   if(this.rider.visible){
    const who=seatKit(this.kit)
@@ -193,7 +193,7 @@ export class Actors{
    this.shadow.position.set(p.x,onBoard?base+.096:walk?Math.min(base+.036,p.y+.019):base+.09,p.z)
    this.shadow.visible=!walk||Math.abs(p.y-base)<1.25
    if(walk)this.shadow.scale.set(.321,.175,1)
-   else if(p.bus)this.shadow.scale.set(1.28,2.427,1)
+   else if(p.large)this.shadow.scale.set(1.28,2.427,1)
    else if(p.bicycle)this.shadow.scale.set(.286,.442,1)
    else if(p.sidecar)this.shadow.scale.set(.893,.516,1)
    else if(p.bike)this.shadow.scale.set(.397,.523,1)
@@ -295,10 +295,10 @@ export class ChaseCam{
    cam.updateProjectionMatrix();cam.updateMatrixWorld()
    return false
   }
-  const length=walk?(this.walkView===1?6:3.64):air?16.5:boat?12:p.bus?(this.view===1?21.4:15.47):p.bicycle?(this.view===1?6.081:3.779+v*1.486):p.sidecar?(this.view===1?7.873:4.214+v*1.16):p.bike?(this.view===1?8.46:4.69+v*.86):this.view===1?11.97:7.65+v*.88
-  const h=walk?1.35-.25*p.duck-.62*p.swim:air?2.5:boat?2.21:p.bus?3.87:p.bicycle?1.128:p.sidecar?1.227:p.bike?1.48:1.41
+  const length=walk?(this.walkView===1?6:3.64):air?16.5:boat?12:p.large?(this.view===1?21.4:15.47):p.bicycle?(this.view===1?6.081:3.779+v*1.486):p.sidecar?(this.view===1?7.873:4.214+v*1.16):p.bike?(this.view===1?8.46:4.69+v*.86):this.view===1?11.97:7.65+v*.88
+  const h=walk?1.35-.25*p.duck-.62*p.swim:air?2.5:boat?2.21:p.large?3.87:p.bicycle?1.128:p.sidecar?1.227:p.bike?1.48:1.41
   const baseY=p.y+h
-  const f=air?8:walk?2:boat?6:p.bus?12:4.65+v*1.7
+  const f=air?8:walk?2:boat?6:p.large?12:4.65+v*1.7
   let pos=offset(p,a,-length*cos(this.pitch),walk?.47:0),alt=baseY+sin(this.pitch)*length+.29
   const target=offset(p,a,f,walk?.35:0)
   let lookY=baseY-f*sin(this.pitch)*.48+(walk?.14:0)
@@ -313,7 +313,7 @@ export class ChaseCam{
    alt-=dh*.8;lookY+=dh*.42
   }
   if(dash){
-   pos=offset(p,a,p.bus?-6.41:boat?-1.4:.16,boat?0:.39);alt=p.y+(p.bus?2.43:boat?2.34:p.model===1||p.model===7?1.77:1.28)
+   pos=offset(p,a,p.bus?-6.41:p.truck?4.072:boat?-1.4:.16,boat?0:.39);alt=p.y+(p.bus?2.43:p.truck?2.347:boat?2.34:p.model===1||p.model===7?1.77:1.28)
    if(!boat){
     const forward=offset(pos,a,f)
     target.x=forward.x;target.z=forward.z

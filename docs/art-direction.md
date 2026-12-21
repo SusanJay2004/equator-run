@@ -231,3 +231,9 @@ Use case: original painted backdrop texture for a 3D indie game's outdoor Chines
 ## 珍珠戏台的小夜场
 
 [国家文物局牛车水文物馆的街戏资料](https://www.roots.gov.sg/stories-landing/stories/kreta-ayer-heritage-gallery-chinese)介绍了街边临时戏台、戏服的造型与木偶表演，文中也收录了演员在后台整装的照片。[国家图书馆的影像说明](https://exhibitions.nlb.gov.sg/punggolstories/credits/wtm/)记录了灯笼、台上装饰和台下观众。加东的珍珠戏台是游戏虚构的露天剧场。两边的衣架、梳妆台、乐器和观众席都是用几何体搭建的。台上表演《龙珠过海》采用原创的杆控龙偶、三组鼓点和旋律。幕布上的满月和海面来自上面的独立画稿。
+
+## 海峡消防所与雨燕 42
+
+消防所用红砖、白色抹灰线脚和一座高塔呼应新加坡中央消防局的街道立面。参考了[新加坡国家文物局 Jubilee Walk 图册](https://www.roots.gov.sg/~/media/Roots/Files/jubilee-walk/nhb-jubilee-walk-booklet.pdf#page=33)和[新加坡民防部队的消防局介绍](https://www.scdf.gov.sg/home/about-scdf/our-organisation/departments-and-units)。吊篮、伸缩梯、支腿和水炮的外形参考了[新加坡民防部队的登高车辆介绍](https://www.scdf.gov.sg/home/about-scdf/media-room/our-stories/storyarticledetail/scaling-greater-heights-for-the-rescue)。游戏中的车体、徽章、街区、故事和关卡由本项目原创。操控和水流按游戏节奏设计，不能作为真实救援操作指南。
+
+`assets/swift.webp` 是调度台的竖幅宣传画，用本作雨燕 42 驶出消防所的实机截图作为构图和车辆参考，由图像生成工具绘制。左侧画消防车和红砖拱门，右侧是抱着虎斑猫的虚构队员，雨里的蓝红灯光映在路上。游戏里的云梯、火焰、水柱、救援动作与街景都由实时 3D 场景呈现。

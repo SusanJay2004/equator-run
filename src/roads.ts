@@ -7,6 +7,8 @@ import {eastCrossing,foreshore} from './seaWall'
 import {starCoast} from './littoral'
 import {murals} from './postcards'
 import {plate,streetIndex} from './streets'
+import {ladderApron} from './alarms'
+import {turningApron} from './firePlot'
 import {koonLane} from './eastLots'
 import {easternName} from './katong'
 import {plaqueUV} from './eastIndex'
@@ -224,8 +226,10 @@ export function buildRoads(world:World,sc:StreetBuilder){
      p=point((target-e.a.z)/(e.b.z-e.a.z),s*11.5)
     }
     if(e.kind===4&&p[2]>981&&p[2]<1028)continue
-    if(!e.kind&&(atPlatform(at(p[0],p[2]),.95)||koonLane(at(p[0],p[2]),.43)))continue
+    if(!e.kind&&(atPlatform(at(p[0],p[2]),.95)||koonLane(at(p[0],p[2]),.43)||turningApron(at(p[0],p[2]))))continue
     if(!e.kind&&garages.some(q=>abs(q.x-p[0])<6.83&&abs(q.z-p[2])<5))continue
+    const loc=at(p[0],p[2])
+    if(!e.kind&&ladderApron(loc,.574)){p[0]=loc.x;p[2]=loc.z}
     lamp(small,p,dir,s,e.kind?1:0)
     sc.glow(offset({x:p[0],z:p[2]},dir,0,-s*2.5),16,e.kind?0xdfffff:0xffcf8f,.49)
    }
@@ -325,7 +329,7 @@ function streetSurface(e:Edge,b:Batch){
   const len=e.length
   for(const s of [-1,1]){
    const v=b.pos([10.141*s,0,-len*.5])
-   const cut=koonLane(at(v[0],v[2]))?(e.a.x===e.b.x?4.76:3.668):0
+   const cut=turningApron(at(v[0],v[2]))?22:koonLane(at(v[0],v[2]))?(e.a.x===e.b.x?4.76:3.668):0
    const kerb=(z:number,d:number)=>{
     b.box(10.141*s,.083,z,.354,.156,d,0xb1aea3,S.curb)
     b.tile(10.141*s,.169,z,.354,d,0xb7b7af,S.curb)

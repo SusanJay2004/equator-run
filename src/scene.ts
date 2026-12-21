@@ -2,6 +2,12 @@ import {Display,Lighting} from './render'
 import {HomeView,closeToBlock} from './homeView'
 import {RainBell} from './rainBell'
 import {EastBeacon} from './eastBeacon'
+import {FireFront} from './fireFront'
+import {FireFX} from './fireFX'
+import {SwiftView} from './swiftView'
+import {fireLens} from './fireLens'
+import {FleetSigns,WatchHouse} from './stationType'
+import {station as fireStation} from './firePlot'
 import {Fountain} from './fountain'
 import {waterClub} from './waterClub'
 import {IslandGrove} from './isleGrove'
@@ -67,6 +73,10 @@ export class City{
  postRoute:PostRoute
  lighthouse:EastBeacon
  fountain:Fountain
+ private station?:WatchHouse
+ private swift?:SwiftView
+ private fireEffects?:FireFX
+ private sceneFront?:FireFront
  islandGrove:IslandGrove
  skyline:Skyline
  parking?:SpiralView
@@ -186,9 +196,20 @@ export class City{
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game,manualLens=false){
   const run=g?.quarter
+  const shift=g?.dispatch
+  let grade=0
+  if(shift?.driving){
+   const x=Math.sin(p.yaw)*3.612,z=-Math.cos(p.yaw)*3.612
+   grade=Math.atan((this.world.ground({x:p.x+x,z:p.z+z},p.y)-this.world.ground({x:p.x-x,z:p.z-z},p.y))/7.224)
+  }
   const head=!photo&&!g?.soar&&!g?.cable&&!g?.home&&!g?.dragon&&!g?.chess&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
    !p.rail?.aboard&&!g?.tide?.locksCamera&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball&&!g?.matinee&&!g?.pearl&&!g?.swimRace&&!g?.congkak&&!g?.rally
+  const view=this.cam.view
+  if(shift)this.cam.view=shift.camera===2?1:0
   let hide=run?run.view===2&&!run.completed:photo||g?.soar||g?.wake||g?.matinee?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
+  this.cam.view=view
+  this.display.truckCab=false
+  const cab=!!shift&&!photo&&fireLens(this.display.camera,this.cam,p,shift,grade)
   if(g&&g.clubIntro>0&&!photo){clubArrival(this.display,g);hide=false}
   if(g?.lab&&!g.lab.race&&!photo&&this.cam.view!==2&&!this.cam.reverse&&this.cam.lookTime<=0){
    coachCam(this.display,g,this.cam.view===1)
@@ -266,10 +287,14 @@ export class City{
   this.gallery.update(g?.profile)
   this.dockside.update(light.time)
   this.sport.update(g?.basketball)
-  this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse&&!p.bus&&!p.bike&&!p.sidecar&&!p.bicycle
+  this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse&&!p.large&&!p.bike&&!p.sidecar&&!p.bicycle
   this.display.helmet=hide&&(p.bike||p.sidecar)&&!this.cam.reverse
   this.display.radio=g?.prefs.radio??1
   this.fountain.draw(light.time)
+  const eye=this.display.camera.position
+  if(shift||Math.abs(eye.x-fireStation.x)<442&&Math.abs(eye.z-fireStation.z)<442)this.station??=new WatchHouse(this.display,new FleetSigns(this.display))
+  this.station?.draw(eye,light.hour)
+  if(this.station&&(shift||Math.hypot(eye.x-fireStation.x,eye.z-fireStation.z)<226))this.swift??=new SwiftView(this.display,this.station.signs)
   this.bell.update(g,light.time,this.display)
   this.lighthouse.draw(light.time,light.hour,light.rain)
   this.islandGrove.refresh(this.display.camera.position)
@@ -285,6 +310,11 @@ export class City{
   const rivals=g?.job?.rivals
   if(g?.heat)this.search??=new SearchView(this.display)
   this.search?.update(g)
+  if(shift)this.fireEffects??=new FireFX(this.display)
+  this.fireEffects?.show(shift)
+  if(shift&&this.station)this.sceneFront??=new FireFront(this.display,this.station.signs)
+  this.sceneFront?.draw(shift,dt)
+  this.swift?.show(p,shift,light.time,g?.profile.dispatch.paint??0,cab,!!g?.heat,grade)
   if(g?.chase?.track===1||g?.chase?.track===2){
    this.beacons??=new ChaseMarkers(this.display)
    this.beacons.update(g,photo)

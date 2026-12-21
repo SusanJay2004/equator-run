@@ -5,6 +5,7 @@ export type {Cop} from './intercept'
 import {eastX} from './katong'
 import {lanes} from './star'
 import {sidecarModel,bikeModel,CarPose,Driver,modelRadius} from './vehicles'
+import {bodyRuns} from './swiftRig'
 import {bodyOffsets,coachModel} from './line'
 import {Junctions,Path,updatePose,direction,driveKey,pathFor,place,turnAngle} from './junction'
 export {carPosition,direction} from './junction'
@@ -28,6 +29,15 @@ function sidewalk(b:Block,d:number,p={x:0,z:0,yaw:0}){
 }
 export class Traffic{
  private flow=new Junctions()
+ private held:TrafficCar[]=[]
+ cordon(p?:P){
+  for(const a of this.held)a.visible=true
+  this.held.length=0
+  this.flow.cordon=p
+  if(p)for(const a of this.vehicles)if(a.visible&&dist2(a,p)<21.6**2&&a.y<2.3){
+   this.held.push(a);a.visible=false
+  }
+ }
  whistle=-10
  rng=new RNG(58409)
  watch:Nightwatch
@@ -92,7 +102,7 @@ export class Traffic{
     a.granted=false
    }
    updatePose(a)
-   if(!parkBrake&&p.mode==='car'&&dist2(a,p)<(p.bus?90:23)&&abs(a.y-p.y)<1.8){
+   if(!parkBrake&&p.mode==='car'&&dist2(a,p)<(p.large?90:23)&&abs(a.y-p.y)<1.8){
     const v=resolveVehicle(p,a,a.speed)
     // A single collision can last many ticks. Reapplying the stop on every
     // tick used to permanently pin cross traffic against a car's bonnet.
@@ -129,7 +139,7 @@ export class Traffic{
 export function resolveVehicle(p:Driver,a:CarPose,speed:number){
  const radius=p.radius+modelRadius(a.model)
  let deepest=0,nx=0,nz=0,axle=0
- for(const i of (a.model===coachModel?bodyOffsets:a.model===sidecarModel?[-.25,.25]:a.model===bikeModel?[-.603,.603]:[-1,1]))for(const j of (p.bus?bodyOffsets:p.mode==='foot'?[0]:p.sidecar?[-.25,.25]:p.bike?[-.603,.603]:[-1,1])){
+ for(const i of (a.model===coachModel?bodyOffsets:a.model===sidecarModel?[-.25,.25]:a.model===bikeModel?[-.603,.603]:[-1,1]))for(const j of (p.bus?bodyOffsets:p.truck?bodyRuns:p.mode==='foot'?[0]:p.sidecar?[-.25,.25]:p.bike?[-.603,.603]:[-1,1])){
   const dx=a.x+sin(a.yaw)*i-p.x-sin(p.yaw)*j,dz=a.z-cos(a.yaw)*i-p.z+cos(p.yaw)*j
   const d=hypot(dx,dz)||.001
   if(radius-d>deepest){deepest=radius-d;nx=dx/d;nz=dz/d;axle=j}

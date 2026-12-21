@@ -8,6 +8,14 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[火线来电 · 雨燕 42](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember)**　从消防局开车出发，架起云梯，在窗里找最后一抹火光。按两次 Enter 接第一单，按 E 出车。现场用鼠标按住火圈，灭火后按住阳台标记，接回陈叔。
+
+| [海峡消防所 · 归队](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember) | [牛车水 · 最后一笼](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=2) |
+|:---:|:---:|
+| ![消防站前的红砖拱廊和湿地倒影](docs/screens/watch-house.webp) | ![猫咪跃进救援吊篮](docs/screens/tabby.webp) |
+| [樟宜 · 风眼中的航班](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=5) | [珊顿道 · 灯光师的暗号](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=3) |
+| ![暮色中驶向东岸的雨燕 42](docs/screens/swift.webp) | ![放映厅的双层灯箱起火](docs/screens/lumen.webp) |
+
 **[东岸 · 丽华戏院](https://susanjay2004.github.io/equator-run/?v=3.0.0#rivoli)**　Enter 到戏院，按 E 选片。想开敞篷车就按 2。空格开拍，A / D 对准标记，倒数结束时按下空格，让星辰 68 撞破纸幕。
 
 | [坤成路的花窗](https://susanjay2004.github.io/equator-run/?v=3.0.0#katong) | [红线 · 片场飞车](https://susanjay2004.github.io/equator-run/?v=3.0.0#rivoli) |
@@ -145,6 +153,31 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 火线来电 · 雨燕 42
+
+[从调度台出发](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember)，也可以在漫游时按 **Tab → 消防 → 查看警情**。想先逛逛就按 M 选「消防」，去广场看看雨后钟楼的倒影。走过两列车库，穿过拱廊便到了公园。02 号位的六轮云梯车可以驾驶，其余三辆是站内陈列。消防所、车辆和警情均为游戏创作。
+
+| 值班记录 | 地点 | 接应 | 日常 / 季风暴雨 |
+|:---|:---|:---|:---|
+| 01 雨停之前 | 莱佛士坊 · 霞光旅店 | 晒衣服的陈叔 | [傍晚](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=1) / [暴雨](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=6) |
+| 02 最后一笼 | 牛车水 · 旧点心行 | 晾衣架上的虎斑 | [上午](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=2) / [暴雨](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=7) |
+| 03 灯光师的暗号 | 珊顿道 · 光路放映厅 | 阿成、宁 | [夜间](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=3) / [暴雨](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=8) |
+| 04 北窗来信 | 大巴窑 · 第七组屋 | 阿婵、点点 | [清晨](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=4) / [暴雨](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=9) |
+| 05 风眼中的航班 | 樟宜 · 海风机库 | 柔、柯伯 | [日落](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=5) / [暴雨](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=10) |
+
+- **接警**　按 1–5 选地点，左右键换天气，回车出勤。E 或 W 启动辅助驾驶，自动循路、转向和就位。V 切机位，按住 C 回望。驾驶室里能看到车速、转速、路线和后视镜。按 J 切换警笛，留意路口让行的车和雨中的刹车距离。
+- **自己开**　A、D 转向或 S 减速会接管驾驶。此时用 WASD 开车，空格刹车。U 在手动和辅助间切换，R 回到路线。手动到达后进入目标圈，减速到时速 24 公里以下，按 E 就位。
+- **水炮**　支腿落稳后用鼠标或手指按住火圈。水柱需要时间才能飞抵墙面，压力过低会暂时停泵。季风模式的侧风更强，邻窗的火能让没浇透的火点回升。黑掉的窗口不会复燃。
+- **云梯**　清掉全部火点后，把准星放到阳台的环上，按住鼠标或手指直到接应。六节梯臂会跟随瞄点，吊篮接到人或猫就自动返回地面。一趟接一位。
+- **键盘瞄准**　Q 跳到下一个目标，WASD 移动，按住 Shift 微调。按住空格工作，或点 E 保持开关。触屏也能点「下一个」「锁定」「保持」。P 拍照，F 归队。
+- **归队**　准时、少碰撞、少复位、节水都有助于评分。超时仍能完成救援。每单 74 分拿两星，93 分拿三星。日常和暴雨分开记录，累计 6、15 星可换深海蓝、香槟金两款车漆。重复任务只结算提高的分数和新增星数。
+
+| 驾驶室里的雨夜 | 暴雨中的十处火点 |
+|:---:|:---:|
+| ![右舵驾驶位](docs/screens/swift-cab.webp) | ![水炮视角和压力表](docs/screens/stormline.webp) |
+| 大巴窑 · 北窗来信 | 三位队员接应小猫 |
+| ![云梯停在组屋的阳台旁](docs/screens/north-window.webp) | ![猫回到街边](docs/screens/firecrew.webp) |
 
 ## 东岸 · 三卷胶片的周末
 
@@ -612,12 +645,15 @@ npm run test:room
 npm run test:home
 npm run test:spiral
 npm run test:island
+npm run test:fire
 npm run test:katong
 npm run test:wake
 npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+`npm run test:fire` 从空存档进入消防站，按屏幕上的圆环瞄准，在两种天气中完成两次救援，再重新载入核对星数、涂装和站外入口。模拟触屏用 `node tools/check-fire.mjs index.html swift-touch touch`。
 
 `npm run test:katong` 用 Chrome 逐个完成丽华戏院的 53 个镜头，检查剪辑、借车和重载后的成绩，再按东岸手册走遍十站。模拟触屏用 `node tools/check-katong.mjs index.html katong-touch touch`。只走十站可再加 `walk` 参数。 在支持录制的浏览器中，`node tools/check-katong.mjs index.html katong-print touch record` 会额外下载并检查《翡翠潮》的精彩剪辑。
 

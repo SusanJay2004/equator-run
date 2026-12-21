@@ -64,7 +64,7 @@ export class Controls{
     e.preventDefault();e.stopImmediatePropagation()
    }
   },true)
-  for(const container of ['controls','filmBoard','pearlBoard','poolBoard','rallyBoard','sparBoard','relayBoard','roofBoard','raid','home'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
+  for(const container of ['controls','fireBoard','filmBoard','pearlBoard','poolBoard','rallyBoard','sparBoard','relayBoard','roofBoard','raid','home'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
    const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-key],[data-spar],[data-relay]')
    if(!b)return
    e.preventDefault()
@@ -97,7 +97,7 @@ export class Controls{
   this.keys.clear();this.touch.clear();this.pressJump=this.usingObject=false;this.prevMouse=undefined;this.steering=0
   document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))
  }
- pollPad(playing:boolean,concert=false,duel=false,tide?:Phase,wild=false,chess=false,rally=false,pool=false,pearl=false,film=false){
+ pollPad(playing:boolean,concert=false,duel=false,tide?:Phase,wild=false,chess=false,rally=false,pool=false,pearl=false,film=false,dispatch=false){
   try{this.pad=Array.from(navigator.getGamepads?.()||[]).find((g):g is Gamepad=>!!g)}catch{return}
   const pad=this.pad
   if(!pad)return
@@ -106,6 +106,9 @@ export class Controls{
     if(!playing){
      const k:Record<number,string>={0:'Enter',1:'Escape',9:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}
      if(k[i])this.hotkey(k[i])
+    }else if(dispatch){
+     const key:Record<number,string>={1:'KeyF',2:'KeyE',4:'KeyV',5:'KeyU',8:'KeyM',9:'Escape',10:'KeyP',11:'KeyJ',12:'KeyQ',13:'KeyR'}
+     if(key[i])this.hotkey(key[i])
     }else if(film){
      const key:Record<number,string>={0:'Space',1:'KeyF',2:'KeyP',3:'KeyV',4:'ArrowLeft',5:'ArrowRight',8:'KeyH',9:'Escape',11:'KeyR'}
      if(key[i])this.hotkey(key[i])
@@ -159,6 +162,13 @@ export class Controls{
    g.wake.reverse=this.keys.has('KeyC')
    return {...neutral(),gas:clamp(gas-axis(1),-1,1),steer,boost:shift,brake:!!space,
     lift:max(this.get('KeyJ'),button(2)),fire:!!ctrl}
+  }
+  if(g.dispatch){
+   const drive=g.dispatch.driving
+   if(drive&&(abs(axis(2))>.05||abs(axis(3))>.05))city.cam.orbit(axis(2)*680*dt,axis(3)*470*dt)
+   city.cam.reverse=drive&&!!this.get('KeyC')
+   return {...neutral(),steer,gas:clamp((drive?gas:this.get('KeyW')+this.get('ArrowUp')-this.get('KeyS')-this.get('ArrowDown'))-axis(1),-1,1),
+    brake:!!space,boost:shift,fire:!drive&&button(7)>.25}
   }
   if(g.matinee)return {...neutral(),gas:clamp(gas-axis(1),-1,1),steer:clamp(steer+button(15)-button(14),-1,1),brake:!!space}
   if(g.pearl)return {...neutral(),

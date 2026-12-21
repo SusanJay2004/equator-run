@@ -3979,6 +3979,40 @@ function validState(v) {
   return v && carTypes.includes(v.mode) && Number.isInteger(v.model) && v.model >= 0 && v.model < 13 && Number.isInteger(v.color) && v.color >= 0 && v.color < 12 && [v.roll, v.pitch, v.wheelie].every((n2) => n2 === void 0 || typeof n2 === "number" && Number.isFinite(n2) && Math.abs(n2) <= 1) && (v.kit === void 0 || Number.isInteger(v.kit) && v.kit >= 0 && v.kit < 8) && (v.air === void 0 || typeof v.air === "boolean") && (v.step === void 0 || Number.isFinite(v.step) && Math.abs(v.step) <= 3.142) && (v.dance === void 0 || Number.isInteger(v.dance) && v.dance >= 0 && v.dance <= 3) && (v.finish === void 0 || validFinish(v.finish)) && (v.dents === void 0 || Array.isArray(v.dents) && v.dents.length === 4 && [0, 1, 2, 3].every((i) => Number.isFinite(v.dents[i]) && v.dents[i] >= 0 && v.dents[i] <= 1)) && [v.swim, v.duck].every((n2) => n2 === void 0 || Number.isFinite(n2) && n2 >= 0 && n2 <= 1) && [v.x, v.y, v.z, v.yaw, v.speed].every((n2) => typeof n2 === "number" && Number.isFinite(n2)) && v.x > -1600 && v.x < 2760 && v.z > -1500 && v.z < 2460 && v.y >= -3 && v.y <= 400 && Math.abs(v.speed) < 150;
 }
 
+// src/firePlot.ts
+var station = { x: -612.5, z: 626 };
+var garageFloor = 0.224;
+var swift = { x: station.x - 8.18, z: station.z + 5.61, y: garageFloor, yaw: Math.PI };
+var fleetBays = [
+  { u: -17.022, z: 5.218, w: 2.53, d: 8.4, h: 3.54 },
+  { u: 8.18, z: 6.212, w: 2.155, d: 6.604, h: 2.85 },
+  { u: 17.022, z: 5.828, w: 2.144, d: 5.987, h: 2.773 }
+];
+var watchDesk = { x: station.x - 0.82, z: station.z + 15.872, y: garageFloor, yaw: -0.875 };
+var atBay = (p) => abs(p.x - station.x) < 42 && p.z > 609.5 && p.z <= 660;
+function fireVolumes(add3) {
+  const { x: x2, z } = station;
+  for (const b of fleetBays) add3(x2 + b.u, z + b.z, b.w, b.d, garageFloor + b.h);
+  add3(x2, z, 44.25, 24.56, 16.24, 5.22);
+  for (const s2 of [-1, 1]) {
+    add3(x2 + s2 * 29.76, z, 15.42, 25, 15.24);
+    add3(x2 + s2 * 3.79, z, 1.36, 24.5, 7.53);
+    add3(x2 + s2 * 21.48, z, 1.51, 24.5, 7.53);
+    add3(x2 + s2 * 12.62, z + 11.667, 1.46, 1.19, 7.53);
+    add3(x2 + s2 * 12.62, z - 11.75, 17.82, 1.23, 7.53);
+  }
+  for (const u of [-17.022, -8.18, 8.18, 17.022]) {
+    for (const s2 of [-1, 1]) add3(x2 + u + 2.959 * s2, z + 12.62, 0.187, 0.187, 1.728);
+    add3(x2 + u, z - 10.716, 7.866, 1.562, 3.432);
+  }
+  for (const s2 of [-1, 1]) {
+    add3(x2 + s2 * 29.76, z + 13.427, 0.964, 0.56, 1.483);
+    add3(x2 + s2 * 2.883, z + 0.92, 0.642, 3.177, 2.463);
+  }
+  add3(x2 - 29.76, z + 5.24, 10.24, 10.24, 33.75, 14.25);
+  add3(x2 - 29.76, z + 5.24, 0.435, 0.435, 36.861, 33.5);
+}
+
 // src/katong.ts
 var avenues = [1554, 1740, 1934, 2122, 2320];
 var crossings = [-318, -110, 78, 275, 461, 642];
@@ -7299,6 +7333,7 @@ function pillars(b) {
 }
 var World = class {
   road = new RoadNetwork();
+  restingEngine;
   blocks = [];
   buildings = [];
   grid = /* @__PURE__ */ new Map();
@@ -7328,6 +7363,7 @@ var World = class {
   fixture(x2, z, w4, d, h2, clearance) {
     const b = { x: x2, z, w: w4, d, h: h2, style: "landmark", seed: 0, side: 0, clearance };
     fillGrid(this.grid, x2 - w4 / 2 - 7, z - d / 2 - 7, x2 + w4 / 2 + 7, z + d / 2 + 7, b);
+    return b;
   }
   constructor() {
     const rng = this.seed;
@@ -7410,6 +7446,8 @@ var World = class {
     wildVolumes(this.fixture.bind(this));
     neighbourhoodVolumes(this.blocks, this.buildings, this.fixture.bind(this));
     eastVolumes(this.fixture.bind(this));
+    fireVolumes(this.fixture.bind(this));
+    this.restingEngine = this.fixture(swift.x, swift.z, 2.6, 10.03, 4.59);
   }
   near(p) {
     return this.grid.get(cell2(p.x, p.z)) || [];
@@ -7425,6 +7463,7 @@ var World = class {
     if (deck2 !== void 0) return deck2;
     if (p.x > 626 && p.x < 809 && p.z > -449 && p.z < -306) return 0.19;
     if (nearBoutique(p)) return 0.183;
+    if (atBay(p)) return garageFloor;
     if (abs(p.x + 499) < 10 && abs(p.z + 10) < 39.5) return 0.223;
     if (p.x > -164.8 && p.x < -148 && (abs(p.z) < 75 || abs(p.z - 160) < 56)) return 0.173;
     const a = this.road.nearest(y !== void 0 && overlap(p.x, p.z) ? { x: p.x, z: p.z, y } : p, true);

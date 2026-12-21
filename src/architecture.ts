@@ -21,6 +21,9 @@ import {shelters} from './busstop'
 import {skypark} from './skypark'
 import {financial} from './cbd'
 import {flowerStreet,shopDisplay} from './serangoon'
+import {ladderApron} from './alarms'
+import {byStation,turningApron,watchBlock} from './firePlot'
+import {buildStation} from './firehouse'
 import {spiralBlock} from './spiral'
 import {guildBlock} from './guild'
 import {buildGuild} from './guildScene'
@@ -54,6 +57,8 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
    const yaw=side*Math.PI/2,span=side%2?d:w,depth=side%2?w:d
    for(let i=-span/2+5;i<span*.5;i+=r.range(23,37)){
     const p=offset(block,yaw,depth*.5+2.4,i)
+    if(turningApron(p))continue
+    ladderApron(p,3.45)
     if(spiralBlock(block)&&((side===1&&abs(p.z-567.5)<17)||(side%2===0&&abs(p.x-(side===0?352.212:325.7))<17)))continue
     if(nearStation(p,11)>=0||stallNear(p,9)>=0||atPlatform(p,3.48))continue
     if(zone==='airport'||zone==='port')continue
@@ -79,6 +84,7 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
    }
    if(!park&&r.chance(.44)){
     const pos=offset(block,yaw,depth*.5+3.4,span*.22)
+    ladderApron(pos,4.114)
     if(stallNear(pos,11)<0&&!atPlatform(pos,6)){
      near.place(pos.x,0,pos.z,yaw,()=>shelter(near,r))
      sc.placeBench?.({...offset(pos,yaw,.4,-1.4),yaw,seed:block.seed+side*937,cover:true})
@@ -88,7 +94,7 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
   if(green){
    for(let i=0;i<Math.round(w*d/580);i++){
     const a=x+r.range(-w*.45,w*.45),b=z+r.range(-d*.45,d*.45)
-    if(world.inside(at(a,b),9)||dist(at(a,b),wheel)<50||abs(b-z)<3||abs(a-x)<3||abs(abs(a-x)-w*.34)<2.7)continue
+    if(byStation(at(a,b))||world.inside(at(a,b),9)||dist(at(a,b),wheel)<50||abs(b-z)<3||abs(a-x)<3||abs(abs(a-x)-w*.34)<2.7)continue
     if(r.chance(.32))palm(branches,a,b,r.range(6,11),r)
     else rainTree(branches,crowns,a,b,r.range(7.1,13.46),seeds)
     sc.shade(at(a,b),16,14,.56)
@@ -124,6 +130,7 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
     sc.shade(p,7,8,.69)
    }
   }
+  if(watchBlock(block))buildStation(sc)
   if(zone==='port'&&!park)logistics(mid,near,sc,block)
   if(!park&&(zone==='estate'||zone==='coast'))communityCourt(mid,near,sc,block)
   if(zone==='estate')courtyards(block,mid,near,sc,branches,flowers,crowns)
@@ -397,9 +404,10 @@ function shop(base:Batch,mid:Batch,near:Batch,p:Building,r:RNG,sc:LightingMap,in
   }
   if(p.seed%3===0)near.box(w*.419,5.989,-10.64,1.028,.79,.82,0xbfc1b7,S.grate)
   if(r.chance(.42)){
-   near.box(-3.5,5.83,-11.64,.17,.17,2.82,black)
-   near.box(-3.5,5.77,-12.94,.24,2.56,2.1,ac)
-   for(const s of [-1,1])near.poster(-3.5+s*.137,5.77,-12.94,1.96,2.36,s*Math.PI/2,r.int(6))
+   const hanger=abs(x+665.955)<.07&&abs(z-119)<.07?w*.406:-3.5
+   near.box(hanger,5.83,-11.64,.17,.17,2.82,black)
+   near.box(hanger,5.77,-12.94,.24,2.56,2.1,ac)
+   for(const s of [-1,1])near.poster(hanger+s*.137,5.77,-12.94,1.96,2.36,s*Math.PI/2,r.int(6))
   }
  })
 }

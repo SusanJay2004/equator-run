@@ -3,6 +3,7 @@
 export const watchLights=`
 uniform vec4 uGimbal,uAim,uWatchA,uWatchB,uPulse,uTorch;
 uniform vec3 uAxisEnd,uTorchEnd;
+uniform vec4 uBlaze[3];
 vec3 beacon(vec4 unit,vec3 p,vec3 n,float flash){
  vec3 d=unit.xyz-p;
  float intensity=max(0.,1.-dot(d,d)*.00309);
@@ -13,6 +14,16 @@ vec3 beacon(vec4 unit,vec3 p,vec3 n,float flash){
 vec3 responseLight(vec3 p,vec3 n,float time,float day){
  float f=sin(17.*time);
  vec3 extra=(beacon(uWatchA,p,n,f)+beacon(uWatchB,p,n,f))*(1.-.55*day);
+ if(uBlaze[0].w>0.){
+  float spill=0.;
+  for(int j=0;j<3;j++){
+   vec3 delta=uBlaze[j].xyz-p;
+   float t=dot(delta,delta);
+   float lamp=max(0.,1.-.002263*t);
+   spill+=uBlaze[j].w*lamp*lamp*(.18+max(0.,dot(n,delta*inversesqrt(.08+t))))/(.76+.035*t);
+  }
+  extra+=vec3(1.234,.291,.024)*spill*(1.-.386*day);
+ }
  if(uGimbal.w>.015){
   vec3 d=uAim.xyz-uGimbal.xyz;
   float inverse=1./max(1.,dot(d,d));

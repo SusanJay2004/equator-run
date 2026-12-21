@@ -51,15 +51,14 @@ export function readOutings(o?:Partial<OutingLog>|null):OutingLog{
 export type Mark=Spot&{s:number;yaw:number}
 type Bend={start:number;end:number;speed:number}
 type Light={s:number;x:number;z:number;vertical:boolean}
-export class FilmRoute{
+export class StreetCurve{
  points:P[]=[]
  along:number[]=[]
  stops:Mark[]=[]
  slow:Bend[]=[]
- lights:Light[]=[]
  get end(){return this.along.at(-1)!}
- constructor(public trip:TripCard,w:World){
-  const corners=trip.points.map(q=>Array.isArray(q)?at(q[0],q[1]):at(q.x,q.z))
+ constructor(waypoints:(Spot|Guide)[]){
+  const corners=waypoints.map(q=>Array.isArray(q)?at(q[0],q[1]):at(q.x,q.z))
   const add=(p:P)=>{
    const n=this.points.length
    if(n&&dist2(p,this.points[n-1])<1e-7)return
@@ -67,7 +66,7 @@ export class FilmRoute{
    this.points.push(p)
   }
   for(let i=0;i<corners.length;i++){
-   const q=trip.points[i],p=corners[i],last=corners[i-1]
+   const q=waypoints[i],p=corners[i],last=corners[i-1]
    const r=Array.isArray(q)?q[2]:0
    if(!r){
     add(p)
@@ -85,14 +84,6 @@ export class FilmRoute{
    }
    this.slow.push({start,end:this.end,speed:Math.sqrt(4.86*r)})
   }
-  for(const n of w.road.nodes){
-   if(n.x<987||!n.signal)continue
-   const near=this.project(n)
-   if(near.d>18.91||near.s>this.end-3||near.s<15)continue
-   const q=this.point(max(0,near.s-21))
-   this.lights.push({s:near.s-19.639,x:n.x,z:n.z,vertical:abs(cos(q.yaw))>.693})
-  }
-  this.lights.sort((a,b)=>a.s-b.s)
  }
  point(d:number){
   const a=this.points,s=this.along
@@ -112,6 +103,25 @@ export class FilmRoute{
    d=dd;s=lerp(this.along[i-1],this.along[i],u)
   }
   return {s:clamp(s,low,high),d:Math.sqrt(d)}
+ }
+ pose(w:World,s:number):Pose{
+  const q=this.point(s)
+  return {...q,y:w.ground(q)}
+ }
+}
+
+export class FilmRoute extends StreetCurve{
+ lights:Light[]=[]
+ constructor(public trip:TripCard,w:World){
+  super(trip.points)
+  for(const n of w.road.nodes){
+   if(n.x<987||!n.signal)continue
+   const near=this.project(n)
+   if(near.d>18.91||near.s>this.end-3||near.s<15)continue
+   const q=this.point(max(0,near.s-21))
+   this.lights.push({s:near.s-19.639,x:n.x,z:n.z,vertical:abs(cos(q.yaw))>.693})
+  }
+  this.lights.sort((a,b)=>a.s-b.s)
  }
  speed(at:number){
   let v=this.trip===outings[2]?20.12:13.21
@@ -133,9 +143,5 @@ export class FilmRoute{
    if(amber(t)||amber(t+min(2.84,arrival-t))||amber(arrival)&&v>1.73)return d
   }
   return Infinity
- }
- pose(w:World,s:number):Pose{
-  const q=this.point(s)
-  return {...q,y:w.ground(q)}
  }
 }

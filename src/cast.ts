@@ -222,6 +222,19 @@ export class Cast{
   this.slot(1810+id,()=>({femme:id===1,style:[0,1,10][id],top:[0,3,2][id],player:true,fight:false,level:2,design:31+id}),colors,113+id*11,.183,0,id===2?.063:id===0?.054:0,2)
   this.data[this.start+47*4+3]=speaking
  }
+ swift(id:number,y:number,speed:number){
+  const unit=id>=6
+  const swatch=palette(1006+id*13,id%12).slice()
+  if(unit)swatch.splice(0,7,0x1b2b3c,id===6?0xf4eddb:0xffad22,0xd5ef45,0x1a222a,0x27323b,0x1a2331,0x201d1b)
+  else{
+   swatch[0]=[0x188789,0x955324,0x893424,0x375188,0xbc5371,0xe35922][id]
+   swatch[1]=0xf4e5c8
+   if(id===0||id===4)swatch[6]=0xc2b9a3
+  }
+  const femme=id===3||id===4||id===5||id===8
+  this.slot(2420+id,()=>({femme,top:unit?1:[2,2,1,0,2,4][id],style:unit?0:[10,0,0,2,3,1][id],player:true,
+   fight:false,level:2,design:unit?46:47}),swatch,106+id*7,y,speed,unit?.039:0,2)
+ }
  patrol(id:number,y:number,speed:number,distance:number){
   const level=distance<18**2?2:1,femme=id%2===1
   const colors=palette(907+id*18,id%12).slice()

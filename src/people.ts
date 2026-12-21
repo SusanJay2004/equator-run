@@ -34,6 +34,8 @@ import {islandLife} from './islandLife'
 import {reception} from './reception'
 import type {Fighter} from './spar'
 
+import {rescuePosition,receptionLine} from './responders'
+import {watchDesk} from './firePlot'
 import {Cast} from './cast'
 import {tops as outfits} from './wardrobe'
 import {shop} from './atelier'
@@ -343,6 +345,34 @@ export class People{
   const visible=foot&&!game?.matinee&&!game?.swimRace&&!game?.congkak&&!game?.rally&&!game?.soar&&(!game?.home||game.home.showBody)&&!(game?.cable?.seated&&game.cable.view===1)&&!game?.wild&&!game?.ride&&!p.rail?.aboard&&!(game?.flight&&game.flight.time>0)&&(game?.relay?.boarding??0)<.774&&(dist2(p,eye)>.89||eye.y>p.y+2.62)
   const kit=game?.home?.displayKit??game?.fitting?.kit??game?.profile.kit??0
   const greeting=game?.canWave&&!game.fitting?game.t-game.greeting:100
+  const dispatch=game?.dispatch
+  if(dispatch&&dist2(eye,dispatch.call.wall)<128**2){
+   for(let j=0;j<dispatch.call.seats.length;j++){
+    const q=rescuePosition(dispatch,j)
+    if(q.skin===1)continue
+    const size=q.skin===4?.925:q.skin===0?1.052:1
+    cast.swift(q.skin,q.y,q.speed)
+    if(q.status==='safe')this.props.shadow(q.x,q.y,q.z)
+    pose(cast,q.x,q.y,q.z,q.yaw,size,q.step,q.speed,false,t+j,null,q.duck,undefined,0,false,false,
+     0,0,false,undefined,-1,this.props,q.wave?'wave':undefined,.067*sin(j+t*1.517))
+   }
+   for(let j=0;j<5;j++){
+    const q=receptionLine(dispatch,j)
+    cast.swift(6+j,q.y,0)
+    this.props.shadow(q.x,q.y,q.z)
+    const signal=dispatch.driving&&j===2||dispatch.saved&&j===0
+    pose(cast,q.x,q.y,q.z,q.yaw,j===1?1.076:1,t,0,false,t+j,null,0,undefined,dispatch.stage==='fold'?.922:0,
+     false,false,0,0,false,undefined,-1,this.props,signal?'wave':j===4?'text':undefined,.16*sin(j+t*.671))
+   }
+  }
+  if(!dispatch&&dist2(eye,watchDesk)<65**2){
+   for(const [id,x,z,yaw] of [[6,-610.64,638,2.79],[7,-627.96,632.43,-1.463],[8,-627.04,632.765,1.788]]){
+    if(dist2({x,z},p)<1.13)continue
+    cast.swift(id,.229,0);this.props.shadow(x,.229,z)
+    pose(cast,x,.229,z,yaw,1,t,0,false,t+id,null,0,undefined,0,false,false,0,0,false,undefined,-1,this.props,
+     id===6?'wave':id===7?'text':undefined,.092*sin(t+id))
+   }
+  }
   const cab=game?.cab
   if(cab){
    const q=cab.passenger(p),f=cab.fare
@@ -531,6 +561,7 @@ export class People{
   if(this.cases.instanceColor)this.cases.instanceColor.needsUpdate=true
   this.bags.count=0
   const show=(a:Walker)=>{
+   if(dispatch&&dist2(a,dispatch.call.truck)<20**2)return
    if(game?.matinee?.id===1&&inPictureLane(a))return
    if(table&&dist2(a,table)<1.41**2)return
    if(game?.wild&&(dist2(a,cam)<dist2(game.wild.site.at,cam)+2.72||dist2(a,game.wild.site.at)<1.423))return

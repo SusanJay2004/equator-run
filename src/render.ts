@@ -36,6 +36,7 @@ export class Display{
  enamel:Enamel
  parkedDriver:Driver|null=null
  cabLive=false
+ truckCab=false
  uniforms:any
  private mirrorCam=new T.PerspectiveCamera()
  private lastMirror=-100
@@ -90,6 +91,7 @@ export class Display{
    uSwell:{value:new T.Vector4(0,0,0,0)},uWake:{value:Array.from({length:4},()=>new T.Vector4())},
    uLaneTrail:{value:Array.from({length:6},()=>new T.Vector4())},
    uWakePower:{value:new T.Vector4(0,0,0,0)},
+   uBlaze:{value:Array.from({length:3},()=>new T.Vector4(0,0,0,0))},
    uGimbal:{value:new T.Vector4(0,0,0,0)},uAim:{value:new T.Vector4()},uAxisEnd:{value:v3()},
    uWatchA:{value:new T.Vector4(0,0,0,0)},uWatchB:{value:new T.Vector4(0,0,0,0)},uPulse:{value:new T.Vector4(0,0,0,0)},
    uTorch:{value:new T.Vector4(0,0,0,0)},uTorchEnd:{value:v3(0,0,-1)},
@@ -218,7 +220,8 @@ export class Display{
   u.uZenith.value.copy(tint(0x061127)).lerp(tint(0x2886bb),day).lerp(tint(0x164371),dusk).lerp(tint(day>.4?0x3e536c:0x081427),r*.87)
   u.uTime.value=state.time;u.uWet.value=state.wet;u.uRain.value=r;u.uFlash.value=state.flash
   u.uFog.value=this.quality===0?1.36:1
-  u.uCar.value.set(p.x+(p.bus?3.68*sin(p.yaw):0),p.mode==='foot'?p.y+40:p.y,p.z-(p.bus?3.68*cos(p.yaw):0))
+  const overhang=p.bus?3.68:p.truck?2.757:0
+  u.uCar.value.set(p.x+overhang*sin(p.yaw),p.mode==='foot'?p.y+40:p.y,p.z-overhang*cos(p.yaw))
   u.uDownwash.value=p.mode==='heli'?1-smooth(11,45,p.y):0
   u.uBike.value=p.sidecar?.63:p.bicycle?1.072:p.bike?1:0
   u.uHeading.value.set(sin(p.yaw),0,-cos(p.yaw))
@@ -292,12 +295,12 @@ export class Display{
  // Player geometry and reflective surfaces are excluded from this pass.
  private rearPass(p:Driver,t:number){
   if(abs(t-this.lastRear)<(this.quality===0?.141:.068))return
-  const a=offset(p,p.yaw,p.sidecar?-.87:p.bike?-.68:-2.46,p.sidecar?.253:p.bike?0:.19),b=offset(p,p.yaw,-95,.19)
+  const a=offset(p,p.yaw,p.sidecar?-.87:p.bike?-.68:p.truck?-5.068:-2.46,p.sidecar?.253:p.bike?0:.19),b=offset(p,p.yaw,-95,.19)
   const lens=this.rear,u=this.uniforms
   lens.layers.set(0)
   for(const z of [GROUND,SKY,SMALL,GROVE,PASSERS])lens.layers.enable(z)
   if(this.quality===2)lens.layers.enable(DETAIL)
-  lens.position.set(a.x,p.y+(p.bike||p.sidecar?1.23:1.37),a.z)
+  lens.position.set(a.x,p.y+(p.bike||p.sidecar?1.23:p.truck?2.252:1.37),a.z)
   lens.lookAt(b.x,p.y-1.65,b.z)
   if(p.bike)lens.rotateZ(-p.roll*.41)
   lens.updateMatrixWorld()
@@ -313,7 +316,7 @@ export class Display{
   const car=this.parkedDriver??p
   r.info.reset();this.lighting(car,state)
   this.shadows(p);this.enamel.update(car,state);this.mirror(car)
-  if(this.inCar||this.helmet||this.cabLive)this.rearPass(p,state.time)
+  if(this.inCar||this.helmet||this.cabLive||this.truckCab)this.rearPass(p,state.time)
   if(this.inCar){
    this.cockpit??=new Cockpit(this)
    this.cockpit.prepare(p,state,this.radio)

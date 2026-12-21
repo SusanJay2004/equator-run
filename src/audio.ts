@@ -1,4 +1,5 @@
 import {clamp,dist,floor,heading,hypot,lerp,max,min,P,RNG,sin,smooth} from './math'
+import type {DispatchFX} from './fireShift'
 import {beachDepth} from './star'
 import {waterline} from './marinePark'
 import {onSand} from './tracks'
@@ -1126,6 +1127,85 @@ export class Soundscape{
  // "Last Ramp" runs at 109 BPM. The visible dancers and the stage LED
  // clock share the game timeline, so pausing does not advance the beat.
  private roofSequence=-1
+ private aerial?:ReturnType<Soundscape['aerialMix']>
+ private aerialMix(){
+  const c=this.ctx!,pan=c.createStereoPanner()
+  pan.connect(this.fx)
+  const wail=this.gain(this.fx),water=this.gain(pan),flame=this.gain(this.fx),jack=this.gain(pan),motor=this.gain(this.fx)
+  const horn=this.osc(wail,'triangle',550),double=this.osc(this.gain(wail,.253),'sawtooth',1150)
+  const servo=this.osc(jack,'triangle',128),drive=this.osc(this.gain(jack,.21),'sine',396)
+  const pump=this.osc(motor,'sine',79)
+  for(const o of [horn,double,servo,drive,pump])o.start()
+  this.loopNoise(this.gain(water,.71),698,'lowpass',1.179)
+  this.loopNoise(this.gain(water,.89),2408,'bandpass',.673)
+  this.loopNoise(this.gain(jack,.571),834,'bandpass',1.381)
+  this.loopNoise(this.gain(flame,1.94),218,'lowpass',1.211)
+  this.loopNoise(this.gain(flame,.29),960,'bandpass',1.061)
+  return {pan,wail,water,flame,jack,motor,horn,double,servo,drive,pump,crackle:0,active:false}
+ }
+ private responder(g:Game,t:number,paused:boolean){
+  const a=g.dispatch
+  if(!a||paused){
+   const m=this.aerial
+   if(m?.active){
+    for(const node of [m.wail,m.water,m.flame,m.jack,m.motor])param(node.gain,0,t,.068)
+    m.active=false
+   }
+   return
+  }
+  const m=this.aerial??=this.aerialMix(),w=a.rig
+  m.active=true
+  const siren=a.driving&&a.guide.siren&&a.guide.moving
+  const cabin=a.camera===1
+  const cycle=a.clock%6.73,quick=cycle>4.517
+  const whine=quick?864+236*sin(cycle*14.75):797+287*sin(cycle*2.414-.941)
+  param(m.horn.frequency,whine,t,quick?.027:.06);param(m.double.frequency,whine*2.012,t,.053)
+  param(m.wail.gain,siren?(cabin?.032:.056):0,t,.122)
+  const flow=w.flow,raising=a.stage==='set'||a.stage==='fold'
+  const work=!a.driving&&a.stage!=='park'
+  const move=work&&(raising||w.moving)
+  const tilt=177+58*w.reach+31*sin(w.pitch*2.15)
+  param(m.servo.frequency,tilt,t,.12);param(m.drive.frequency,tilt*4.037,t,.098)
+  param(m.jack.gain,move?.057:0,t,.084)
+  param(m.pan.pan,work?clamp(.63*a.cursor.u/(.5*a.call.width),-.79,.79):0,t,.268)
+  param(m.pump.frequency,83+flow*42+(1-w.pressure)*41,t,.068)
+  param(m.motor.gain,work?.026+flow*.045:0,t,.197)
+  param(m.water.gain,.235*flow,t,.061)
+  const burning=(1-smooth(33,99,a.guide.distance(g.p)))*a.currentHeat/a.spots.length
+  param(m.flame.gain,burning*(.195+sin(t*4.63)*.062),t,.079)
+  if(burning>.017&&m.crackle<t){
+   m.crackle=t+this.rand.range(.026,.186)
+   this.burst(t+.002,this.rand.range(.021,.128),.105*burning,this.rand.range(590,2810))
+  }
+ }
+ turnout(s:DispatchFX){
+  if(!this.ctx||this.muted)return
+  const t=this.ctx.currentTime+.005
+  const ping=(h:number,after=0)=>this.note(h,t+after,.181,.074,'sine',this.fx,h*.996)
+  const latch=(after=0)=>{
+   this.note(187,t+after,.118,.121,'triangle',this.fx,42)
+   this.burst(t+after,.058,.213,2481)
+  }
+  if(s==='cat'){this.kitten(1);return}
+  if(s==='alarm'){
+   this.burst(t,.126,.091,1203)
+   for(const k of [0,.421]){
+    this.note(693,t+k,.228,.096,'triangle')
+    this.note(924,t+.19+k,.314,.078,'triangle')
+   }
+  }else if(s==='line'||s==='valve'){
+   latch();latch(.11)
+   this.burst(t+.06,.731,.226,s==='line'?648:1649)
+  }else if(s==='turn'||s==='lock')ping(s==='turn'?523:932)
+  else if(s==='low'){ping(277);ping(196,.166)}
+  else if(s==='cold'){
+   this.burst(t,.492,.197,3717)
+   this.note(1579,t+.05,.194,.037,'sine',this.fx,1328)
+  }else if(s==='ready'){ping(523);ping(785,.085)}
+  else if(s==='rescue')for(const [i,key] of [392,493.88,587.33,783.99].entries())ping(key,.124*i)
+  else if(s==='board'||s==='home'){latch();ping(s==='board'?660:880,.215)}
+  else if(s==='lift'){latch();ping(392,.04);ping(587,.16)}
+ }
  private nightShift(g:Game,t:number,paused:boolean){
   const p=g.p,d=dist(p,stage)
   const close=1-smooth(8,75,d),above=smooth(12.4,20.41,p.y)*(1-smooth(25,40,p.y))
@@ -1225,7 +1305,7 @@ export class Soundscape{
   const c=this.ctx
   if(!c)return
   const p=game.p,t=c.currentTime,vinyl=this.prefs.radio===frequency
-  const fm=game.matinee||vinyl||game.wild||game.tide||game.pausedFor==='result'&&game.result.take?0:this.prefs.radio
+  const fm=game.dispatch||game.matinee||vinyl||game.wild||game.tide||game.pausedFor==='result'&&game.result.take?0:this.prefs.radio
   this.naturalist(game,t,paused)
   if(game.roofs?.free)void this.deck?.prepare()
   this.deck?.update()
@@ -1235,7 +1315,7 @@ export class Soundscape{
   const show=game.concert,bay=game.bay,silk=game.matinee?score:this.sing(game,t,paused)
   this.operation(game,t,paused)
   const blend=Math.max(smooth(.01,.33,this.reception(game,t,paused)),smooth(.032,.413,this.nightShift(game,t,paused)),game.home&&game.sleeve>=0?1-smooth(7.927,8.297,game.t-game.playAt):0)
-  this.turntable?.update(game,vinyl&&!game.matinee&&!game.wild&&!this.deck?.playing&&!bay&&!show&&!game.pearl,paused,blend)
+  this.turntable?.update(game,vinyl&&!game.dispatch&&!game.matinee&&!game.wild&&!this.deck?.playing&&!bay&&!show&&!game.pearl,paused,blend)
   param(this.music.gain,fm&&!game.pearl&&!show&&!bay&&!this.deck?.playing?this.prefs.songs*(paused?.32:.67)*(1-blend):0,t,.12)
   param(this.live.gain,show&&!paused?.35+this.prefs.songs*.38:bay?.playing&&!paused?.51:silk,t,.046)
   param(this.orchestra.gain,bay?.playing&&!paused?this.prefs.songs*1.03:0,t,.072)
@@ -1244,7 +1324,7 @@ export class Soundscape{
   if(show&&!paused&&c.state==='running')this.soundtrack(show,t)
   if(!show)this.performing=undefined
   const on=p.mode!=='foot'&&!p.bicycle&&!paused&&!game.matinee?.paused,v=clamp(p.kmh/195)
-  const hz=p.mode==='heli'?39+p.rpm*18:p.ski?49+p.rpm*117+(p.air?17:0):p.mode==='boat'?54+p.rpm*69:p.sidecar?34+p.rpm*131:p.bike?47+p.rpm*196:31+p.rpm*94
+  const hz=p.mode==='heli'?39+p.rpm*18:p.ski?49+p.rpm*117+(p.air?17:0):p.mode==='boat'?54+p.rpm*69:p.sidecar?34+p.rpm*131:p.bike?47+p.rpm*196:p.truck?35+(game.dispatch?.driving?p.rpm*47:7):31+p.rpm*94
   this.motor.forEach((o,i)=>param(o.frequency,hz*(p.ski?[.667,1,1.339,2.006,3.003]:[.504,1,1.019,2.014,3.005])[i],t,.033))
   param(this.motorFilter.frequency,172+p.rpm*(p.sidecar?980:p.bike?1250:p.ski?978:630)+(p.boosting?418:0),t)
   param(this.hum.gain,on&&!p.bus?(.111+p.rpm*.128)*(p.bike?.78:p.ski?.871:1):0,t)
@@ -1301,6 +1381,7 @@ export class Soundscape{
   const sand=!p.deck&&p.y<1&&onSand(p)
   param(this.tyres.gain,p.skid*(sand?.043:.15),t)
   this.pursuit(game,t,cameraYaw,paused)
+  this.responder(game,t,paused)
   if(p.mode==='foot'&&!p.air&&p.speed>.5&&t>this.lastStep&&!paused){
    this.lastStep=t+.41/clamp(p.speed/4,.48,1.79)
    if(p.swim>.32)this.burst(t,.439,.171,1030)
