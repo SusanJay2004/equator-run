@@ -22,6 +22,7 @@ import {queueAtStops} from './commuters'
 import {commuters} from './ridership'
 import {tourists} from './decks'
 import {deckHost,clubFloor} from './riverPlan'
+import {amberLife} from './amberLife'
 import {stepInside} from './clubCrowd'
 import {riversideLife} from './riverLife'
 import {quayCrowd} from './quay'
@@ -625,6 +626,7 @@ export class People{
   if(!game?.relay)commuters(game?.railTime??t,cam,range,show)
   if(cam.y<22){
    if(game?.cycle)supporters(game.cycle,cam,range,t,show)
+   amberLife(cam,t,game?.hour??16,show)
    stepInside(cam,this.d.uniforms.uClub.value.x,game?.hour??16,show,!!game?.mix)
    riversideLife(cam,range,t,game?.hour??16,rain,show,game?.cruise?.launches)
    eastLife(cam,range,t,game?.hour??16,rain,show)

@@ -242,6 +242,23 @@ export class Soundscape{
   if(!this.ctx||this.muted)return
   const t=this.ctx.currentTime+.006
   const arp=(notes:number[],d:number,v:number,type:Timbre='sine')=>notes.forEach((n,i)=>this.note(hz(n),t+i*d,.31,v,type))
+  if(s==='pinshoot'){
+   this.burst(t,.071,.118,1849)
+   this.note(132,t,.229,.172,'triangle',this.fx,679,.004)
+  }else if(s==='pinflip'||s==='pinroll'||s==='pinkick'){
+   const hard=s==='pinkick',soft=s==='pinroll'
+   this.note(soft?281:hard?219:183,t,soft?.07:.136,soft?.041:.139,'triangle',this.fx,82,.001)
+   this.burst(t,hard?.049:.028,soft?.032:.097,soft?1214:2184)
+  }else if(s==='pinpop'||s==='pinbell'||s==='pinslip'){
+   const h=s==='pinpop'?988:s==='pinslip'?749:1318
+   this.note(h,t,.191,.091,'sine',this.fx,h*.992,.002)
+   this.note(h*2.143,t,.096,.029,'sine',this.fx,h*1.994,.003)
+   this.note(291,t,.076,.11,'triangle',this.fx,159,.001)
+  }else if(s==='pinextra'||s==='pinfinish'||s==='pinlock'){
+   arp(s==='pinextra'?[69,76,81,83,88,93]:s==='pinfinish'?[72,76,74,67,72]:[64,69,76],.073,.138,'triangle')
+  }else if(s==='pinsave'||s==='pinout'||s==='pintilt'){
+   this.note(s==='pinsave'?392:324,t,.291,.123,'triangle',this.fx,s==='pinsave'?784:65,.003)
+  }
   if(s==='click'){this.note(790,t,.075,.094,'sine',undefined,480)}
   if(s==='wok'||s==='chop'||s==='burn'){
    const wok=s==='wok',fail=s==='burn'

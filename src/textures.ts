@@ -7,6 +7,8 @@ import posters from '../assets/posters.webp'
 import cloudSky from '../assets/sky.webp'
 import interiors from '../assets/interiors.webp'
 import workshops from '../assets/river-workshops.webp'
+import amberArcade from '../assets/amber-arcade.webp'
+import {amberInk} from './amberInk'
 import nightlife from '../assets/river-nightlife.webp'
 import arcades from '../assets/arcades.webp'
 import galleria from '../assets/galleria.webp'
@@ -33,7 +35,7 @@ export const signText=[
  'MRT   牛车水','MRT   滨海湾','MRT   樟宜','MRT   丹戎巴葛','MRT   花柏山','MRT   东海岸','JETTY    01','GARAGE    24H'
 ]
 export function makeSigns(){
- const a=document.createElement('canvas');a.width=3072;a.height=2112
+ const a=document.createElement('canvas');a.width=3072;a.height=3456
  const ctx=a.getContext('2d')!
  ctx.scale(.75,.75)
  const themes=[['#ac2531','#fff3c0'],['#195452','#b2f2ba'],['#fbba4f','#2b1923'],['#451a57','#ffd2e6'],['#1e3649','#ffdf74'],['#d94925','#fff3dc'],['#086063','#fcf2bf'],['#f4dfb4','#b42d23']]
@@ -76,6 +78,7 @@ export function makeSigns(){
   ctx.restore()
  })
  riverInk(ctx)
+ amberInk(ctx)
  const tex=new T.CanvasTexture(a);tex.anisotropy=4;return tex
 }
 export function noiseTexture(){
@@ -114,10 +117,10 @@ export function loadPosters(){
 export function loadSky(){return new T.TextureLoader().load(cloudSky)}
 export function loadInteriors(){
  const c=document.createElement('canvas')
- c.width=1254;c.height=3134
+ c.width=1254;c.height=4074
  const t=new T.CanvasTexture(c);t.anisotropy=8
  const g=c.getContext('2d')!
- for(const [src,y,h] of [[interiors,0,1254],[workshops,1254,940],[nightlife,2194,940]] as const){
+ for(const [src,y,h] of [[interiors,0,1254],[workshops,1254,940],[nightlife,2194,940],[amberArcade,3134,940]] as const){
   const img=new Image()
   img.onload=()=>{
    g.drawImage(img,0,y,1254,h)

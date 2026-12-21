@@ -246,3 +246,11 @@ Use case: original painted backdrop texture for a 3D indie game's outdoor Chines
 - [club-sleeves.webp](../assets/club-sleeves.webp) 是九幅原创唱片封面，图像生成工具按三行三列生成。游戏中同一首歌在封套、点唱单、台前展架和舞台影像中沿用相同图案。九首音乐通过音符、鼓组、声部参数和现场操作实时合成。
 - [quay-cut.webp](../assets/quay-cut.webp) 是为河岸指南绘制的原创竖幅海报，图像生成工具按夜间木船、唱片骑师与河面灯光的构图绘制。
 - [morning.webp](../assets/morning.webp) 和 [afterglow.webp](../assets/afterglow.webp) 从南风号昼夜航程的实机画面截取。旅行卡和橱窗展示玩家拍摄的游戏画面。
+
+## 美芝路与金阶里
+
+金阶里以[市区重建局的黄金坊保护资料](https://www.ura.gov.sg/conservation/find-a-building/conservation-portal/gmc-00001/)和[建筑设计团队的 Golden Mile Complex 项目页](https://www.dpa.com.sg/projects/golden-mile-complex/)为形态参考。主要借鉴沿街的退台、斜梁和采光中庭。游戏另行设计了楼层平面、室内双钟、长途站、花廊、商号和虚构落成年份。建筑位置和班次遵循游戏内道路系统，不能用于现实导航。
+
+- [amber-arcade.webp](../assets/amber-arcade.webp) 是图像生成工具绘制的十二间虚构店铺内景。图集提供橱窗深处的货架、柜台和墙面，室内外的栏杆、招牌、铺地、桌椅、商场开间、四间可进入店铺的陈设、人物、时钟和扶梯由实时三维场景绘制。
+- [amber-mile.webp](../assets/amber-mile.webp) 是游戏内黄昏时从车站上方拍摄的建筑实景。加载页和楼层指南共用这张图。
+- 弹珠台的台面是 [pinPrint.ts](../src/pinPrint.ts) 程序绘制的原创线稿。机柜、拨片、钟铃、弹簧和金属球在 [pinMachine.ts](../src/pinMachine.ts) 中建模。击球、弹射、转门和开锁音效由 Web Audio 实时合成。

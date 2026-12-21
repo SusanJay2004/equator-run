@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {abs,clamp,cos,lerp,max,min,offset,sin,smooth,TAU} from './math'
+import {apron,amY,inAmber,stepRise} from './amberPlan'
 import {loadPosters,loadSky,makeSigns,noiseTexture,loadInteriors,loadMurals,loadFood} from './textures'
 import {bloomFragment,cityFragment,cityVertex,postFragment,quadVertex,skyFragment,skyVertex} from './shaders'
 import {Batch,color} from './geometry'
@@ -269,7 +270,8 @@ export class Display{
  }
  private mirror(p:Driver){
   const r=this.renderer,cam=this.camera,mirror=this.mirrorCam,u=this.uniforms
-  const h=p.mode==='boat'||p.y>1.6&&p.mode!=='foot'?-1.7:0
+  const mall=p.mode==='foot'&&p.y<18.83&&inAmber(p,-.55)
+  const h=mall?amY(clamp(Math.floor((p.y-apron+.118)/stepRise),0,2)):p.mode==='boat'||p.y>1.6&&p.mode!=='foot'?-1.7:0
   u.uMirrorY.value=h
   u.uMirrorOn.value=this.quality>0&&cam.position.y>h+.05&&!(p.rail?.aboard&&p.rail.view<3&&Math.abs(cam.position.z-p.rail.train.z)<1.6)?1:0
   if(u.uMirrorOn.value===0)return
@@ -282,7 +284,8 @@ export class Display{
   this.reflectPos.copy(cam.position);this.reflectRot.copy(cam.quaternion)
   this.reflectHeight=h;this.reflectFov=cam.fov;this.lastMirror=this.frames
   mirror.copy(cam);mirror.layers.set(0);mirror.layers.enable(SKY);mirror.layers.enable(REFLECT)
-  mirror.far=min(cam.far,high?1050:714);mirror.updateProjectionMatrix()
+  if(mall){mirror.layers.enable(DETAIL);mirror.layers.enable(PLAYER);mirror.layers.enable(PASSERS)}
+  mirror.far=min(cam.far,mall?218:high?1050:714);mirror.updateProjectionMatrix()
   if(high){mirror.layers.enable(SMALL);mirror.layers.enable(GROVE)}
   if((high||this.enamel.showroom)&&p.mode==='car'&&p.y<1.6&&u.uWet.value>.275&&!this.inCar)mirror.layers.enable(COACH)
   mirror.position.y=2*h-cam.position.y
@@ -312,12 +315,13 @@ export class Display{
   u.uMirrorOn.value=previous
   this.lastRear=t
  }
- render(p:Driver,state:Lighting){
+ render(p:Driver,state:Lighting,macro=false){
   this.frames++
   const r=this.renderer,cam=this.camera
   const car=this.parkedDriver??p
   r.info.reset();this.lighting(car,state)
-  this.shadows(p);this.enamel.update(car,state);this.mirror(car)
+  if(macro)this.uniforms.uMirrorOn.value=this.uniforms.uShadows.value=0
+  else{this.shadows(p);this.enamel.update(car,state);this.mirror(car)}
   if(this.inCar||this.helmet||this.cabLive||this.truckCab)this.rearPass(p,state.time)
   if(this.inCar){
    this.cockpit??=new Cockpit(this)

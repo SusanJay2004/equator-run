@@ -2,6 +2,8 @@ import {Display,Lighting} from './render'
 import {HomeView,closeToBlock} from './homeView'
 import {RainBell} from './rainBell'
 import {EastBeacon} from './eastBeacon'
+import {PinMachine,machineSpot} from './pinMachine'
+import {AmberDrive} from './amberDrive'
 import {RiverNight,boothLens,boatLens} from './riverNight'
 import {FireFront} from './fireFront'
 import {FireFX} from './fireFX'
@@ -94,6 +96,8 @@ export class City{
  spar:SparView
  yard:YardFX
  river?:RiverNight
+ amber?:AmberDrive
+ pinMachine?:PinMachine
  wake?:WakeView
  marine:Maritime
  flights:FlightTraffic
@@ -197,6 +201,17 @@ export class City{
   this.cabs=new CabView(this.display)
  }
  draw(p:Driver,t:Traffic,parked:CarPose[],light:Lighting,dt:number,snap=false,photo=false,g?:Game,manualLens=false){
+  if(g?.pins&&!photo){
+   const d=this.display,a=g.pins
+   d.cabLive=d.inCar=d.helmet=d.truckCab=false
+   this.pinMachine??=new PinMachine(d)
+   this.pinMachine.step(d,a,a.clock);this.pinMachine.frame(d,a,g.prefs.shake)
+   const far=d.camera.far
+   d.camera.far=8.78;d.camera.updateProjectionMatrix()
+   d.render(p,{...light,rain:0,wet:0,flash:0},true)
+   d.camera.far=far;d.camera.updateProjectionMatrix()
+   return
+  }
   const run=g?.quarter
   const shift=g?.dispatch
   let grade=0
@@ -296,6 +311,10 @@ export class City{
   if(g?.mix&&!photo)boothLens(this.display.camera,g.mix,g.prefs.shake)
   this.fountain.draw(light.time)
   const eye=this.display.camera.position
+  if(Math.abs(eye.x-922.5)<166&&Math.abs(eye.z+377.5)<165)this.amber??=new AmberDrive(this.display)
+  if(Math.abs(eye.x-machineSpot.x)<84&&Math.abs(eye.z-machineSpot.z)<84)this.pinMachine??=new PinMachine(this.display)
+  this.pinMachine?.step(this.display,undefined,light.time)
+  this.amber?.update(eye,light.time,light.hour)
   if(Math.abs(eye.x+89.5)<456&&Math.abs(eye.z+200)<456)this.river??=new RiverNight(this.display)
   this.river?.update(eye,light.time,light.hour,g?.mix,g?.cruise,g?.profile.river)
   if(shift||Math.abs(eye.x-fireStation.x)<442&&Math.abs(eye.z-fireStation.z)<442)this.station??=new WatchHouse(this.display,new FleetSigns(this.display))

@@ -52,7 +52,11 @@ export class Traffic{
   const walk:Block[]=lanes.slice(1).map((x,i)=>({zone:'star',x:(x+lanes[i])*.5,z:1585,w:x-lanes[i]-27,d:263,seed:1428+i,park:false}))
   for(const b of [...world.blocks,...walk]){
    if(b.zone==='airport'||b.zone==='port')continue
-   for(let i=0;i<(b.zone==='star'?24:b.zone==='chinatown'||b.zone==='india'||b.zone==='gelam'?16:8);i++){
+   // Beach Road retained the old shophouse frontage. Keep its sixteen
+   // street walkers independent of the new indoor shoppers. The same
+   // draw order also preserves traffic routes on the island and east coast.
+   const busy=b.zone==='chinatown'||b.zone==='india'||b.zone==='gelam'||b.zone==='beach'
+   for(let i=0;i<(b.zone==='star'?24:busy?16:8);i++){
     const s=this.rng.range(0,(b.w+b.d+2.2)*2),a=sidewalk(b,s)
     this.people.push({x:a.x,z:a.z,yaw:a.yaw,y:.14,s,dir:this.rng.chance(.5)?1:-1,step:this.rng.range(0,6),speed:this.rng.range(.85,1.78),seed:this.rng.int(1e6),skin:this.rng.int(12),block:b,panic:0})
    }

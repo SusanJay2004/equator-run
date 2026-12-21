@@ -7,6 +7,7 @@ import {bodyOffsets,coachModel,wheelRadius} from './line'
 import {inPlunge} from './terraces'
 import {constrainDeck,Deck,deckY,inPool} from './decks'
 import {galleryLand,lotus} from './lotus'
+import {inAmber,glide} from './amberPlan'
 import {atQuay,shoreStop} from './quay'
 import {Dent,deform,factory} from './finish'
 import {platformBounds,platformHeight,RailTrip} from './rail'
@@ -262,6 +263,7 @@ export class Driver implements Pose{
   else if(mode==='boat')this.sail(dt,k)
   else this.fly(dt,k)
   this.x+=this.vx*dt;this.z+=this.vz*dt
+  if(mode==='foot'&&inAmber(this))glide(this,dt)
   this.odometer+=dist(this,prev)
   if(mode==='boat'){
    if(!water(this.x,this.z)||this.x< -1520||this.x>eastSea||this.z< -1380||this.z>starSeaLimit||road.d<11&&road.y<1.1||this.x<-930&&w.inside(this,1.98,0)||shipHit(this)||eastPier(this)||swimmers(this,2.472)||offDock(this,2)||touchesSailboat(this)||offLimits(this)){
@@ -350,7 +352,7 @@ export class Driver implements Pose{
   if(this.air){
    this.vy-=dt*16;this.y+=this.vy*dt;this.jumpDistance+=dt*abs(this.speed)
    if(mode==='car')this.pitch=decay(this.pitch,clamp(this.vy*.024,-.17,.24),5,dt)
-   if(this.y<=ground&&this.vy<=0){
+   if(this.y<=ground&&(this.vy<=0||inAmber(this))){
     this.air=false;this.vy=0;this.y=ground;this.landed=this.jumpDistance;this.jumpDistance=0
    }
   }else this.y=ground
@@ -417,7 +419,7 @@ export class Driver implements Pose{
 export function landingPose(w:World,p:P,yaw:number):Pose|undefined{
  for(const s of [1,-1])for(const d of [2.1,3,4,5,6,8])for(const f of [0,-1,1]){
   const q=offset(p,yaw,f,s*d)
-  if(inGrounds(p)){
+  if(inGrounds(p)||inAmber(p)){
    const h=(p as Partial<Pose>).y??w.ground(p),y=w.ground(q,h)
    if(abs(y-h)>.681||w.inside(q,.481,y))continue
    return {...q,yaw,y}

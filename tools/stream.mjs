@@ -24,7 +24,8 @@ const chapters=[
  ['南岸码头',['tideline','galleria','pitArt','porcelain','diwali','malamis','souk','fanlights','undertow']],
  ['东岸店屋',['arcades','katongrooms','majolica','tilemasters','pasarmalam','rivoli','eastwind','pearl-tide']],
  ['星沙岛与海峡',['nightwatch','swift','wildfolio','jetsprint','isleprint']],
- ['克拉码头',['river-workshops','river-nightlife','club-sleeves','morning','afterglow','quay-cut']]
+ ['克拉码头',['river-workshops','river-nightlife','club-sleeves','morning','afterglow','quay-cut']],
+ ['美芝路',['amber-arcade','amber-mile']]
 ]
 const order=chapters.flatMap(([_,ids])=>ids.map(id=>id+'.webp'))
 export async function mediaPage(html,sheets,metafile){
@@ -65,7 +66,7 @@ export async function mediaPage(html,sheets,metafile){
   const status=i===total-1?'装入游戏程序':'载入'+phase
   pages.push('<script data-part="'+(i+1)+'">'+body+'__ER_STEP__('+(i+1)+','+JSON.stringify(status)+');document.currentScript.remove()</script>')
  }
- pages.push('<style>'+replace(css.join('\n'))+'</style>')
+ pages.push('<style>'+replace(css.join('\n'))+'\n</style>')
  const out=html.replace('/*STYLE*/',()=>first).replace('<!--STREAM-->',()=>pages.join('\n')).replace('@@MEDIA_TOTAL@@',String(total))
  if(!out.includes('data-part=')||out.includes('@@MEDIA_TOTAL@@'))throw Error('Loading markup missing')
  return out

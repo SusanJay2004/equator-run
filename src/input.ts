@@ -64,7 +64,7 @@ export class Controls{
     e.preventDefault();e.stopImmediatePropagation()
    }
   },true)
-  for(const container of ['controls','rrBoard','mxBoard','fireBoard','filmBoard','pearlBoard','poolBoard','rallyBoard','sparBoard','relayBoard','roofBoard','raid','home'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
+  for(const container of ['controls','pinBoard','rrBoard','mxBoard','fireBoard','filmBoard','pearlBoard','poolBoard','rallyBoard','sparBoard','relayBoard','roofBoard','raid','home'])document.getElementById(container)!.addEventListener('pointerdown',e=>{
    const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-key],[data-spar],[data-relay]')
    if(!b||b.disabled)return
    e.preventDefault()
@@ -97,7 +97,7 @@ export class Controls{
   this.keys.clear();this.touch.clear();this.pressJump=this.usingObject=false;this.prevMouse=undefined;this.steering=0
   document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))
  }
- pollPad(playing:boolean,concert=false,duel=false,tide?:Phase,wild=false,chess=false,rally=false,pool=false,pearl=false,film=false,dispatch=false,mix=false,cruise=false){
+ pollPad(playing:boolean,concert=false,duel=false,tide?:Phase,wild=false,chess=false,rally=false,pool=false,pearl=false,film=false,dispatch=false,mix=false,cruise=false,pins=false){
   try{this.pad=Array.from(navigator.getGamepads?.()||[]).find((g):g is Gamepad=>!!g)}catch{return}
   const pad=this.pad
   if(!pad)return
@@ -105,6 +105,9 @@ export class Controls{
    if(!this.gamepadButtons[i]&&button.pressed){
     if(!playing){
      const k:Record<number,string>={0:'Enter',1:'Escape',9:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}
+     if(k[i])this.hotkey(k[i])
+    }else if(pins){
+     const k:Record<number,string>={0:'Space',1:'KeyF',2:'KeyX',3:'KeyV',4:'KeyA',5:'KeyD',6:'KeyA',7:'KeyD',8:'KeyR',9:'Escape',14:'KeyA',15:'KeyD'}
      if(k[i])this.hotkey(k[i])
     }else if(cruise){
      const k:Record<number,string>={0:'Space',1:'Escape',2:'KeyR',3:'KeyV',4:'KeyU',5:'KeyC',6:'Minus',7:'Equal',8:'KeyH',9:'Escape',10:'KeyX',11:'Space'}
@@ -151,6 +154,14 @@ export class Controls{
    }
    this.gamepadButtons[i]=button.pressed
   })
+ }
+ pinInput(g:Game){
+  const pad=(i:number)=>!!this.pad?.buttons[i]?.pressed
+  const k=g.pinKeys
+  k.left||=!!(this.get('KeyA')||this.get('ArrowLeft')||pad(4)||pad(6)||pad(14))
+  k.right||=!!(this.get('KeyD')||this.get('ArrowRight')||pad(5)||pad(7)||pad(15))
+  k.pull||=!!(this.get('Space')||pad(0))
+  k.bump||=!!(this.get('KeyX')||pad(2))
  }
  get(k:string){return this.keys.has(k)?1:0}
  aimCruise(g:Game,dt:number){

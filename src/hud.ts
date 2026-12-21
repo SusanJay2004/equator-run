@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {abs,clamp,clock,cos,decay,dist,floor,fmtTime,heading,lerp,max,meters,min,mod,pad,round,sin,TAU,wrap} from './math'
+import {buildingZone} from './amberVisit'
 import {attempts} from './hoops'
 import {copyTime} from './harbor'
 import {wakeCue,wakeGoal,wakeHint,wakeTelemetry} from './wakeHUD'
@@ -73,7 +74,7 @@ export class HUD{
  clearDialogue(){this.voices=[];this.newsUntil=this.lineUntil=this.titleUntil=0}
  update(g:Game,c:City,touch:boolean){
   const p=g.p,j=g.job,o=g.current,s=g.stage,t=g.t
-  const loc=bySpiral(p)?[parkLabel(p),'SOUTH SPIRAL']:g.touring||aboard(p)?['潮汐号 · '+(p.z<884?'南岸码头':roomName(p)),'TIDELINE  /  SOUTH PIER']:districtNames[g.location]
+  const loc=buildingZone(p)??(bySpiral(p)?[parkLabel(p),'SOUTH SPIRAL']:g.touring||aboard(p)?['潮汐号 · '+(p.z<884?'南岸码头':roomName(p)),'TIDELINE  /  SOUTH PIER']:districtNames[g.location])
   if(t>=this.mapAt||!this.prevZone){
    const a=g.w.road.nearest(p,true),st=p.y<4&&lanePoint(p)?eastRoads[12]:onBlock(p)?['Kampong Gelam',laneTitle(p)]:a.d<18&&p.y<4?streetOf(a.e):null
    const zone=p.deck==='crescent'?'星潮酒店 · 珊瑚天池':p.deck==='beacon'?'东岬灯塔 · 观海环廊':p.deck==='roof'?'云舟 · '+(p.swim>.5?'天际泳池':'空中花园'):p.deck?'滨海花园 · 树冠步道':st&&st[1]!==loc[0]?loc[0]+'  ·  '+st[1]:loc[0]

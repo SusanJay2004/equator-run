@@ -8,6 +8,14 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[新街区 · 美芝路金阶里](https://susanjay2004.github.io/equator-run/?v=3.3.0#amber)**　按 Enter 抵达南门。沿斑马线走进商场，抬头找两座大钟。按 E 打开楼层指南，按 6 去电幻游艺，再按 E、Enter 打一局弹珠。也可以 [直达弹珠台](https://susanjay2004.github.io/equator-run/?v=3.3.0#flipper)。
+
+| [美芝路 · 南门](https://susanjay2004.github.io/equator-run/?v=3.3.0#amber) | [一角钟摆 · 电幻游艺](https://susanjay2004.github.io/equator-run/?v=3.3.0#flipper) |
+|:---:|:---:|
+| ![雨后美芝路南门，实机截图](docs/screens/amber-front.webp) | ![一角钟摆实机球台](docs/screens/amber-pins.webp) |
+| [上行 · 去钟表街](https://susanjay2004.github.io/equator-run/?v=3.3.0#atrium) | [空中花廊 · 黄昏](https://susanjay2004.github.io/equator-run/?v=3.3.0#skygarden) |
+| ![一楼食街和通往二楼的扶梯](docs/screens/amber-escalators.webp) | ![花廊远眺滨海湾](docs/screens/amber-roof.webp) |
+
 **[克拉码头 · 南风号](https://susanjay2004.github.io/equator-run/?v=3.2.0#boat)**　坐船出发，去拍河面上的烟花。按 Enter 进游戏，再按 Enter 登船。看右下角倒数，到 0 秒按空格。靠岸后可以下载一张有六处风景的旅行卡。
 
 | [沿河散步](https://susanjay2004.github.io/equator-run/?v=3.2.0#quay) | [不眠仓库 · 今晚你来打碟](https://susanjay2004.github.io/equator-run/?v=3.2.0#mix) |
@@ -161,6 +169,26 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 美芝路 · 金阶里
+
+![老商场北面的长途客车月台](docs/screens/amber-coach.webp)
+
+从南门过斑马线，经过青柠船面和两只往复的钟摆，可以一直走到北门的长途客车站。商场里有三层公共空间、72 个独立招牌。四间店有可走入的柜台，其余是沿街橱窗。六辆长途客车停在月台。要开车值班，可以到车站报到，再前往 36 路驾驶双层巴士。
+
+- **找路**　单人漫游按 M 选「金阶」，或按 Tab 选「金阶」进入楼层指南。进商场后也能按 E 打开指南。数字键和触屏都能直接去十处地点。
+- **扶梯**　看小地图上的绿色标记。踏上入口，松开前进键也会被带到下一层。两翼升降机通往三层商场和屋顶，站在门前按 E，再按 4 到空中花廊。
+- **一楼**　去 [青柠船面](https://susanjay2004.github.io/equator-run/?v=3.3.0#lime) 花 S$ 6，漫游时氮气回充加快四分钟。[光圈相机](https://susanjay2004.github.io/equator-run/?v=3.3.0#iris) 有两个拍照点。
+- **二楼**　去 [分秒钟表](https://susanjay2004.github.io/equator-run/?v=3.3.0#seconds) 把时钟调到清晨、黄昏或深夜。在 [双钟连廊](https://susanjay2004.github.io/equator-run/?v=3.3.0#twinclocks) 看钟盘走针。
+- **三楼**　到电幻游艺柜台按 E，选「开始打弹珠」。三球一局，38,000 分达标。个人最高分、多球次数和达标次数随存档保留。
+
+### 一角钟摆
+
+按住空格蓄力，松开发射。等球靠近挡板尖端，用 **A / D** 或 **← / →** 单侧击回，有机会获得 2.45 秒双倍分。两侧挡板共用蓄能线圈，青色条回满后下一次击球更有力。按 **X** 晃台可以救球，连续猛晃会短暂锁住挡板。每球开出后 6.2 秒内掉落可免费重发一次。
+
+打亮 A、B、C 三盏钟灯，或集齐两侧四块铜片。钟门打开后，在 18 秒内把球打进中央金环，三球齐发。连续开启金环可以叠到五倍。**V** 换视角，**Esc** 暂停，**F** 返回街机厅，结算后 **R** 再来。触屏直接点球台两侧或下方的按钮。
+
+![青柠船面和柜台外的食客](docs/screens/amber-noodles.webp)
 
 ## 克拉码头 · 今晚不打烊
 
@@ -681,6 +709,9 @@ npm ci
 npm run dev
 npm run verify
 npm run test:invite
+npm run test:cab
+npm run test:browser
+npm run test:amber
 npm run test:roofs
 npm run test:liner
 npm run test:tide
@@ -702,6 +733,10 @@ npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+运行 `npm run test:all` 可以依次完成类型检查、模拟测试、正式构建和下面所有浏览器测试。结果和各项日志写在 `output/regression-时间戳/`。驱动浏览器需要已安装的 Chrome。只复查几个场景时，可在构建后运行 `node tools/check-all.mjs amber arrival`。为减少显卡争用，浏览器场景逐项执行。
+
+`npm run test:amber` 从南门进入金阶里，检查楼层指南、点餐消费、调整时钟、直达屋顶、弹珠台的蓄力与双挡板、暂停、结算和读档。用 `node tools/check-amber.mjs index.html amber-touch touch` 模拟双指触控。
 
 `npm run test:arrival` 在本机让 HTML 分段传输，检查标题画面能提前显示，资源计数分段前进，并在完整接收后进入 3D 场景。
 

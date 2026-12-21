@@ -23,6 +23,10 @@ import {financial} from './cbd'
 import {flowerStreet,shopDisplay} from './serangoon'
 import {ladderApron} from './alarms'
 import {byStation,turningApron,watchBlock} from './firePlot'
+import {amberBlock} from './amberPlan'
+import {buildPlaza} from './amberPlaza'
+import {buildHall} from './amberHall'
+import {buildTerraces} from './amberTower'
 import {riverBlock} from './riverPlan'
 import {buildRiver} from './riverStreet'
 import {buildStation} from './firehouse'
@@ -47,6 +51,13 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
   const crowns=new Batch(),branches=new Batch(),flowers=new Batch(),seeds=new RNG(block.seed+812)
   if(!riverBlock(block))ground.box(x,.047,z,w+12,.188,d+12,0xc4bca9,S.concrete,0,false)
   else buildRiver(sc)
+  if(amberBlock(block)){
+   sc.attach(ground,GROUND,760,x,z)
+   buildHall(sc)
+   buildTerraces(sc)
+   buildPlaza(sc,palm)
+   return
+  }
   const green=park&&!spiralBlock(block)&&!guildBlock(block)&&zone!=='airport'&&!helipads.some(p=>dist(p,block)<55)&&!(z===-200&&x<600)
   if(green){
    ground.tile(x,.17,z,w-1,d-1,0x61864a,S.grass)

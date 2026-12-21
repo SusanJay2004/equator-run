@@ -1,6 +1,16 @@
 // Short field notes while city geometry is prepared. A loading card
 // only names controls that will still exist when its destination opens.
 type Card=[art:string,kicker:string,title:string,lines:string[]]
+const amber:Card=['amber-mile','BEACH ROAD　/　AMBER MILE','金阶里',[
+ '南门进去就是食街。穿过两座大钟，北门外有长途客车。',
+ '小地图上，绿线标出能搭乘的扶梯。两侧的升降机可以直达屋顶花廊。',
+ '按 E 翻看楼层指南。去二楼调校大钟，或者上三楼打弹珠。'
+]]
+const pins:Card=['amber-mile','AMBER MILE　/　03','一角钟摆',[
+ '长按空格蓄力，松开发射。用 A、D 或左右方向键击球。',
+ '点亮 ABC 三盏钟灯，或撞齐四块铜片。18 秒内打进金环，就能同时打三颗球。',
+ '晃台有用，别连着晃。三球拿下 38,000 分，赢一份额外奖金。'
+]]
 const river:Card=['quay-cut','CLARKE QUAY　/　96.2 FM','沿河走走',[
  '走过朱桥，在河对岸的伞廊里找一家老照相馆。',
  '舞厅就在西岸。越靠近门口，越能听清鼓点。',
@@ -47,6 +57,7 @@ const road:Card=['nightwatch','EQUATOR RUN　/　NIGHT SHIFT','出发上路',[
  '打开地图，找到车行。把车停进维修工位，就能恢复车况。'
 ]]
 function arrival(kind:string,visit:string,island:number):Card{
+ if(kind==='amber')return visit==='pins'?pins:amber
  if(kind==='quay')return visit==='boat'?sail:visit==='mix'||visit==='take'?booth:river
  if(kind==='ember')return fire
  if(kind==='katong')return coast

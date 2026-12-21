@@ -121,6 +121,7 @@ void main(){
  vShadow=(uShadowVP*world).xyz*.5+.5;
  gl_Position=projectionMatrix*viewMatrix*world;
 }`
+import {amberSurfaces} from './amberLight'
 export const cityFragment=skyCommon+watchLights+`
 uniform vec4 uLaunch[2],uClub;
 uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals,uFood,uPrint;
@@ -167,7 +168,7 @@ vec3 env(vec3 r){
 float line(float x,float w){return 1.-smoothstep(w,w+max(.001,fwidth(x)),abs(x));}
 void main(){
  int id=int(vSurf+.5);
- if(uMirrorPass>.5&&vWorld.y<.155)discard;
+ if(uMirrorPass>.5&&vWorld.y<max(.155,uMirrorY+.033))discard;
  vec3 v=cameraPosition-vWorld;
  float dist=length(v);
  v/=max(.001,dist);
@@ -190,6 +191,14 @@ void main(){
   street*=(1.-smoothstep(4.,14.,vWorld.y))*(.1+.73*night+.24*uDusk);
  }
  vec3 light=amb+direct+uFlash*.4+street;
+ if(vWorld.x>857.5&&vWorld.x<987.5&&vWorld.y<19.39){
+  vec2 hall=abs(vWorld.xz-vec2(922.5,-377.5));
+  if(hall.x<64.95&&hall.y<34.97){
+   float skylight=(1.-smoothstep(3.2,12.9,hall.y))*(1.-smoothstep(44.,54.,hall.x));
+   vec3 room=mix(vec3(.73,.654,.542),vec3(.484,.54,.61)+.34*amb,skylight);
+   light=mix(light,room*(.72+.35*up)+street*.12,.937);
+  }
+ }
  vec3 rgb=c*light;
  vec3 emission=vec3(0.);
  float shine=max(dot(r,uSun),0.);
@@ -1153,6 +1162,7 @@ void main(){
   rgb=texture2D(uMurals,uv).rgb*(.34+light*.55+lamps*.36);
   break;
  }
+${amberSurfaces}
  case 40: {
   float tile=floor(c.r*255.+.5);
   vec2 cell=vec2(mod(tile,2.),3.-floor(mod(tile,8.)*.5));
@@ -1162,10 +1172,10 @@ void main(){
   vec3 room;
   if(tile>=24.){
    float k=tile-24.;
-   vec2 shop=vec2(mod(k,3.),7.-floor(k/3.));
+   vec2 shop=vec2(mod(k,3.),11.-floor(k/3.));
    vec2 recess=clamp(uv*vec2(.86,.934)+vec2(.07,.033)-parallax*vec2(.071,.037),.024,.976);
-   room=texture2D(uInside,(shop+recess)*vec2(1./3.,235./3134.)).rgb;
-  }else if(tile<8.)room=texture2D(uInside,vec2(atlas.x,(1880.+1254.*atlas.y)/3134.)).rgb;
+   room=texture2D(uInside,(shop+recess)*vec2(1./3.,235./4074.)).rgb;
+  }else if(tile<8.)room=texture2D(uInside,vec2(atlas.x,(2820.+1254.*atlas.y)/4074.)).rgb;
   else room=texture2D(uGalleria,vec2(atlas.x,atlas.y*.5+(tile<16.?.5:0.))).rgb;
   vec2 edge=abs(uv-.5)*2.;
   room*=1.-.32*smoothstep(.84,1.,max(edge.x,edge.y));

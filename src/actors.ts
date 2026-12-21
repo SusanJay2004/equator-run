@@ -2,6 +2,8 @@ import * as T from 'three'
 import {Batch,S,color} from './geometry'
 import {abs,at,clamp,cos,decay,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,Pose,RNG,sin,smooth,TAU,turn,wrap} from './math'
 import {World,docks,helipads,wheel,water} from './world'
+import {amberPlot} from './amberPlan'
+import {pointAt} from './amberVisit'
 import {deckY} from './decks'
 import {Driver,CarPose,paint,Input,cycleModel,bikeModel,sidecarModel} from './vehicles'
 import {RoadRider} from './roadRider'
@@ -246,7 +248,15 @@ export class ChaseCam{
  }
  update(p:Driver,dt:number,t:number,snap=false,head=false,bob=true,roofs?:Rooftops,assist=true){
   const cam=this.d.camera,walk=p.mode==='foot',air=p.mode==='heli',boat=p.mode==='boat',dash=this.view===2&&!walk&&!air
-  if(snap||p.mode!==this.prevMode){this.yaw=p.yaw;this.lookTime=0;this.pitch=walk&&sleeveNear(p)>=0?head?-.231:-.049:head?.015:.143;this.prevMode=p.mode;snap=true}
+  if(snap||p.mode!==this.prevMode){
+   this.yaw=p.yaw;this.lookTime=0;this.pitch=walk&&sleeveNear(p)>=0?head?-.231:-.049:head?.015:.143
+   if(walk&&amberPlot(p)){
+    const landing=pointAt(p)
+    if(landing===8||landing===1||landing===0)this.pitch=head?-.22:landing===8?-.229:landing===0?-.217:-.17
+    else if(landing===7||landing===6)this.pitch=.017
+   }
+   this.prevMode=p.mode;snap=true
+  }
   this.lookTime=max(0,this.lookTime-dt)
   if(roofs){
    if(snap){this.pitch=head?.09:.296;this.roofLevel=p.y}

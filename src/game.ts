@@ -3,6 +3,8 @@ import {RoadNetwork,World,district,districtNames,docks,garages,helipads,roadPose
 import {station,swift,turningApron,watchDesk} from './firePlot'
 import {FireShift,validShift,type DispatchFX,type ServiceCard} from './fireShift'
 import {StuntRun,meetStart,meetTime} from './stunt'
+import {destinations as amStops,directions,floorLabel,liftSide,pointAt} from './amberVisit'
+import {amberPlot,deckOf,visitSky} from './amberPlan'
 import {boothNear,booths,stamps,showSpot} from './quay'
 import {BayShow,bayLength} from './bay'
 import {RailTrip,Direction,direction,nearStation,platformPose,platformHeight,goesFrom,coachDoor,railNames} from './rail'
@@ -74,7 +76,7 @@ import {sites} from './habitats'
 import {summary as raidSummary,type Take} from './undertow'
 
 export type JobId='fire'|'picture'|'puppet'|'splash'|'congkak'|'shuttle'|'cycle'|'outing'|'race'|'taxi'|'courier'|'drift'|'heat'|'yard'|'hoops'|'sea'|'rescue'|'concert'|'bus'|'flight'|'spar'|'bike'|'bay'|'relay'|'cab'|'roofs'|'tide'|'wild'|'chess'|'dragon'|'home'|'spiral'
-export type Sound='chop'|'wok'|'plate'|'burn'|'click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab'|'horn'|'enter'|'exit'|'boost'|'pass'|'thunder'|'snap'|'stamp'|'pulse'|'rainBell'|'bell'|'busDoor'|'busNext'|'railOpen'|'railApproach'|'railClose'|'myna'|'stone'|'captureStone'|'checkStone'|PlaySound|TapSound|SparSound
+export type Sound=`pin${PinCue}`|'chop'|'wok'|'plate'|'burn'|'click'|'win'|'gate'|'alert'|'bump'|'fail'|'jump'|'land'|'grab'|'horn'|'enter'|'exit'|'boost'|'pass'|'thunder'|'snap'|'stamp'|'pulse'|'rainBell'|'bell'|'busDoor'|'busNext'|'railOpen'|'railApproach'|'railClose'|'myna'|'stone'|'captureStone'|'checkStone'|PlaySound|TapSound|SparSound
 type Trial=Omit<RecordLine,'ghost'|'elapsed'|'track'>&{target?:Lap;delta?:number}
 export type Job={kind:JobId;title:string;elapsed:number;index:number;points:P[];score:number;streak:number;count:number;limit:number;held:number;wear:number;track:number;ghost:GhostFrame[];rivals:Opponent[];lap?:Trial;yard?:Infiltration;hoops?:CourtSession;sea?:Regatta;rescue?:Airlift;concert?:Concert;bus?:BusShift;flight?:Wings;spar?:Sparring;bike?:StuntRun;bay?:BayShow;relay?:Relay;trip?:Outing;cycle?:Peloton;dispatch?:FireShift;matinee?:Matinee;pearl?:PearlShow;swimRace?:ShortCourse;congkak?:ShellMatch;rally?:Rally;cab?:CabTrip;roofs?:Rooftops;tide?:TideRaid;wild?:Fieldwork;chase?:Chase;chess?:TableGame;dragon?:Slide;home?:Flat;spiral?:DriveLab}
 import {launchIndex,runways} from './wingRoutes'
@@ -87,10 +89,11 @@ import {chime,nearChime,scopeAt} from './paths'
 import {CableRide,cabins,cableDoor,stationNear} from './cable'
 import {kitchens,tasted,underAwning} from './tasting'
 import {bookSize,fullBook,mailboxes,nearbyBox,onHoliday,stampBit,visits} from './isle'
+import {PinTable,buttons,pinGoal,type PinCue} from './pins'
 import {RiverFilm,reels} from './riverFilm'
 import {NightSet,parseGroove,type SetMode} from './nightSet'
 import {deckHost,ticketDesk,deskSpot,clubDeck,clubNeedle,stairsQuay,glassHall,riverClub,riverGates,riverTitles,clubFloor} from './riverPlan'
-export type Panel='quay'|'ember'|'east'|'wake'|'island'|'spiral'|'choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'|'outfit'
+export type Panel='amber'|'quay'|'ember'|'east'|'wake'|'island'|'spiral'|'choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'|'outfit'
 export type Event={sound?:Sound;dispatch?:DispatchFX;foley?:ProductionSound;drum?:BanSound;splash?:WaterCue;seed?:ShellSound;volley?:RallySound;scope?:number;raid?:RaidCue;sample?:number;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
 export type PointOfInterest=P&{name:string;kind:string;id:number}
 export type Objective=P&{text:string;name:string;kind:string;radius:number;alt?:number}
@@ -440,7 +443,7 @@ export class Game{
  }
  get chapter(){return chapters[this.profile.chapter]}
  get stage(){return this.profile.story&&!this.cruise&&!this.mix&&!this.job&&!this.ride&&!this.wake&&!this.soar&&!this.cable&&!this.rail&&!this.p.deck?this.chapter?.stages[this.profile.stage]:undefined}
- get inRun(){return !!this.cruise||!!this.mix||!!this.wake||!!this.soar||!!this.cable||!!this.rail||!!this.ride||!!this.job||!!this.quarter||this.stageTimer>0||this.heat>0}
+ get inRun(){return !!this.pins||!!this.cruise||!!this.mix||!!this.wake||!!this.soar||!!this.cable||!!this.rail||!!this.ride||!!this.job||!!this.quarter||this.stageTimer>0||this.heat>0}
  get location(){return (this.p.mode==='boat'||this.p.mode==='heli')&&district(this.p.x,this.p.z)==='causeway'?'ocean':district(this.p.x,this.p.z)}
  get weather(){return this.rain>.68?'季风暴雨':this.rain>.18?'阵雨':this.wet>.32?'雨后':'晴朗'}
  get storyIndex(){return this.profile.chapter+1}
@@ -512,6 +515,76 @@ export class Game{
  mix?:NightSet
  lastSet?:NightSet
  archived=false
+ pins?:PinTable
+ pinKeys=buttons()
+ paidAtPins=0
+ startPins(){
+  if(this.online||this.inRun||pointAt(this.p)!==5||!this.amberDoor)return false
+  this.profile.story=false;this.waypoint=null;this.pausedFor=null
+  this.pinKeys=buttons();this.paidAtPins=0
+  this.pins=new PinTable()
+  this.sound('stamp');return true
+ }
+ leavePins(){
+  if(!this.pins)return
+  this.pins=undefined;this.pinKeys=buttons()
+  this.warp(amStops[5].q,'foot');this.navigate()
+  this.sound('exit')
+ }
+ replayPins(){
+  if(!this.pins?.over)return false
+  this.leavePins()
+  return this.startPins()
+ }
+ private pinRound(dt:number){
+  const a=this.pins!
+  if(!a.pause&&!a.over){this.t+=dt;this.profile.time+=dt}
+  a.update(dt,this.pinKeys)
+  for(const cue of a.cues)this.sound(`pin${cue}`)
+  a.cues.length=0
+  if(!a.over||a.paid)return
+  a.paid=true
+  const b=this.profile.pins
+  b.balls+=3;b.jackpots+=a.jackpots
+  const record=a.score>b.best
+  b.best=max(a.score,b.best)
+  const won=a.score>=pinGoal
+  this.paidAtPins=(record?120:0)+(won?180:0)+(won&&!b.clears?650:0)+min(900,floor(a.score/100)*2)
+  if(won)b.clears++
+  this.profile.money+=this.paidAtPins;this.save()
+ }
+ directory='guide'
+ directoryPlace=-1
+ get amberDoor(){
+  const p=this.p
+  if(!amberPlot(p)||p.mode!=='foot'||this.inRun||this.online||p.air)return ''
+  return directions(p)
+ }
+ directoryOpen(place=-1,guide=false){
+  if(this.inRun||this.online)return false
+  const lift=!!this.amberDoor&&liftSide(this.p)
+  const spot=place>=0?place:this.amberDoor?pointAt(this.p):-1
+  this.directoryPlace=spot
+  this.directory=guide?'guide':lift?'lift':spot>=2&&spot<=5||spot===7||spot===9?'shop':'guide'
+  this.open('amber')
+  return true
+ }
+ visitAmber(id:number,inside=false){
+  const stop=amStops[id]
+  if(this.inRun||this.online||!stop)return false
+  this.profile.story=false;this.waypoint=null;this.directoryPlace=id
+  this.applyCar();this.warp(stop.q,'foot');this.navigate();this.sound('enter')
+  if(inside)this.directoryOpen(id)
+  else this.notice(stop.name,'美芝路　·　E 楼层指南')
+  return true
+ }
+ takeAmberLift(level:number){
+  const side=liftSide(this.p)
+  if(!Number.isInteger(level)||level<0||level>3||!side||!this.amberDoor)return false
+  this.warp(visitSky(level,side),'foot');this.navigate();this.sound('bell')
+  this.notice(floorLabel[deckOf(this.p.y)],'金阶里　·　'+(side>0?'东翼':'西翼')+'升降机')
+  return true
+ }
  guestTake=''
  takePay=0
  quayPage:'walk'|'mix'|'take'|'boat'|'prints'='walk'
@@ -748,6 +821,7 @@ export class Game{
  get poi():PointOfInterest[]{
   const add=(p:P,name:string,kind:string,id:number)=>({x:p.x,z:p.z,name,kind,id})
   return [
+   ...amStops.map((o,i)=>add(o.q,o.name,'amber',i)),
    ...riverGates.map((p,i)=>add(p,riverTitles[i],'quay',i)),
    add(watchDesk,'中央消防局 · 火线来电','ember',0),
    ...eastVisits.map((p,i)=>add(p,p.name,'katong',i)),
@@ -815,6 +889,7 @@ export class Game{
   this.emit({snap:true});this.routeTime=0
  }
  reset(stuck=false){
+  if(this.pins)return
   if(this.mix)return
   if(this.cruise){this.cruise.reset();return}
   const p=this.p
@@ -1096,6 +1171,7 @@ export class Game{
   if(this.atBell)return '敲响雨铃'
   if(this.telescope>=0)return '望远镜 · 环视与变焦'
   const quay=this.quayDoor
+  if(this.amberDoor)return this.amberDoor
   if(quay)return quay==='boat'?'南风号 · 河上摄影':quay==='mix'?'不眠仓库 · 上台混音':quay==='prints'?'星海照相 · 查看照片':'克拉码头 · 夜游指南'
   if(this.inkPrompt)return this.inkPrompt
   const kitchen=this.snack
@@ -1231,6 +1307,7 @@ export class Game{
  }
  use(){
   const quay=this.quayDoor
+  if(this.amberDoor){this.directoryOpen();return}
   if(quay){this.quayPage=quay;this.open('quay');return}
   if(this.dispatch){this.dispatch.use(this.p);return}
   if(this.byWatch){this.booth();return}
@@ -2109,6 +2186,7 @@ export class Game{
   this.sound('win');this.east.show(this,'album',a.id)
  }
  stopJob(){
+  if(this.pins){this.leavePins();return}
   if(this.mix){this.leaveBooth();return}
   if(this.cruise){this.disembark();return}
   if(this.trip)this.p.aimCamera=0
@@ -2775,6 +2853,7 @@ export class Game{
  }
  update(k:Input,dt:number){
   if(this.pausedFor)return
+  if(this.pins){this.pinRound(dt);return}
   const p=this.p
   if(this.guide?.active){
    if(!this.touring)this.guide.cancel()

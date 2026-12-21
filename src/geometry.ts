@@ -20,7 +20,7 @@ export const S={
  marine:85,porthole:86,onyx:87,floorLight:88,gilt:89,flute:90,granite:91,
  mosaic:92,sand:93,beach:94,shallows:95,forest:96,flag:97,buoy:98,swell:99,
  majolica:100,parlour:101,blinds:102,grille:103,fanlight:104,stucco:105,ricepaper:106,theatre:107,membrane:108,prism:109,
- sleeve:110,musicWall:111,danceFloor:112,volt:113
+ sleeve:110,musicWall:111,danceFloor:112,volt:113,arcadeTile:114,bronze:115,pebble:116,soffit:117
 } as const
 export const add=(a:V,b:V):V=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
 export const sub=(a:V,b:V):V=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
@@ -249,4 +249,4 @@ export class Batch {
  }
  mesh(material:T.Material,compact=false){return new T.Mesh(this.geometry(compact),material)}
 }
-export const signUV=(i:number):UV=>[i%8/8+.0008,1-(Math.floor(i/8)+1)/22+.0007,(i%8+1)/8-.0008,1-Math.floor(i/8)/22-.0007]
+export const signUV=(i:number):UV=>[i%8/8+.0008,1-(Math.floor(i/8)+1)/36+.000428,(i%8+1)/8-.0008,1-Math.floor(i/8)/36-.000428]

@@ -1,0 +1,193 @@
+#loading[data-art="amber-mile"]{--place:asset(amber-mile.webp);--center:right center;--ratio:100% auto}
+.amLogo{
+ display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;overflow:hidden;flex-shrink:0;
+ width:56px;height:56px;background:#331b1d;border-radius:50%;padding:0 9px;transform:rotate(0);box-shadow:0 0 0 1.5px #e99452
+}
+.amLogo i{width:100%;height:5px;background:#ffbd58;border-radius:1px}
+.amLogo i:first-child{width:33%;background:#f54d28}.amLogo i:nth-child(2){width:56%;background:#ff6f35}
+.amLogo i:nth-child(3){width:78%;background:#ff9237}
+.amberAd{
+ display:flex;width:100%;padding:22px 18px;gap:1.2em;justify-content:flex-start;
+ align-items:center;background:linear-gradient(99deg,#271d20 5%,#501f17ee 36%,#5e271322 90%),asset(amber-mile.webp) center 63%/cover;
+ border-radius:12px;border:1px solid #f69d5488;color:#fff3cf
+}
+.amberAd:hover{border-color:#ffe496;color:#fff}
+.amberAd span:nth-child(2){display:grid;text-align:left;gap:4px}
+.amberAd small{font:700 12px Space;letter-spacing:1.9px;color:#ffd889}
+.amberAd b{font:900 1.8em/1.4 var(--font);letter-spacing:.14em}
+.amberAd em{font-style:normal;font-size:.9em}
+.amberAd svg{margin-left:auto}
+.dialog.amDialog{
+ --amGold:#ffc162;--amSea:#a6f6de;--amLine:#e5bd8138;
+ position:relative;background:#242021;color:#ffe8c1;border:1px solid #ffbc6373;padding:0;
+ border-radius:13px;width:min(955px,94vw);max-height:92dvh;text-align:left;
+ display:grid;grid-template-columns:minmax(155px,34%) minmax(0,1fr);isolation:isolate;
+ font-size:clamp(12px,1.76vh,16px);overflow-y:auto;touch-action:pan-y
+}
+.amHero{position:relative;overflow:hidden;background:asset(amber-mile.webp) 58% center/cover}
+.amHero:before{
+ content:"";display:block;position:absolute;inset:0;
+ background:linear-gradient(13deg,#231519da,#371f1100 56%);pointer-events:none
+}
+.amHero:after{
+ content:"AMBER\A MILE";white-space:pre;font:italic 800 clamp(46px,7.77vw,88px)/.85 Drive;
+ letter-spacing:-.011em;color:#fff1ce;position:absolute;bottom:.33em;left:.27em;
+}
+.amDesk{padding:1.63em 1.76em 1.33em;min-width:0}
+.amHead{position:relative;display:flex;align-items:center;gap:1.18em;border-bottom:2px solid var(--amGold);padding-bottom:1.1em}
+.amHead small,.amHead em,.amList small,.amDesk footer small,.amShop>small{display:block;font:700 .74em/1.48 var(--font);letter-spacing:.094em;color:var(--amGold)}
+.amHead strong{display:block;letter-spacing:.086em;font-size:1.88em;color:#fff1d4;font-weight:900;line-height:1.33}
+.amHead em{font:800 1.04em "Barlow Condensed";letter-spacing:.176em;color:#f49c50}
+.amHead .amLogo{background:#25171a}
+.amHead .amNow{margin-left:auto;text-align:right}
+.amHead .amNow b{font:800 2.26em/1 "Barlow Condensed";letter-spacing:.043em;color:#fff5de}
+.amClose{width:39px;height:39px;border:1px solid var(--amLine);border-radius:50%}
+.amList{margin:.87em 0;display:grid;grid-template-columns:repeat(2, minmax(0,1fr));gap:.383em}
+.amList button,.amFloors button{
+ display:flex;justify-content:flex-start;border:1px solid #ffd99023;padding:.791em .786em;border-radius:5px;
+ background:#3a2d2a;min-width:0;gap:.738em
+}
+.amList button:hover,.amFloors button:not(:disabled):hover{
+ border-color:var(--amGold);color:#fff7db;background:#544031
+}
+.amList button>em,.amFloors button>em{display:flex;align-items:center;justify-content:center;font:800 1.161em "Barlow Condensed";color:#f6c783;border:1px solid #f6c7836a;min-width:1.587em;height:1.837em;border-radius:3px}
+.amList button svg,.amList button i,.amFloors button i{margin-left:auto;font-style:normal;font-size:.786em;color:var(--amSea);flex-shrink:0}
+.amList b,.amFloors b{font-weight:800;color:#ffefcf;display:block;font-size:1.049em}
+.amList small{letter-spacing:.064em;color:#e3b87c;font-size:.707em}
+.amFloors{display:grid;gap:.538em;margin:1.5em 0}
+.amFloors button{display:flex;gap:1em;min-height:4.9em;background:#343532;border-color:#ffffff24}
+.amFloors button small{color:#ddc6a7;font-size:.82em}
+.amFloors button:disabled{opacity:1;color:#9dc1b7;border-color:#70eecc5e;background:#213d38}
+.amShop{padding:2em 0 3.3em;min-height:18em}
+.amShop h2{font:900 1.906em/1.32 var(--font);margin:.324em 0;color:#ffedc4}
+.amShop p{color:#e5d5c7;font-size:1em;margin:.713em 0;line-height:1.721}
+.amDesk footer{display:flex;gap:.95em;justify-content:space-between;align-items:center;border-top:1px solid var(--amLine);padding-top:1em}
+.amDesk footer small{color:#d9bd9f;letter-spacing:.014em;font-size:.821em}
+.amGo{padding:.69em 1.026em;letter-spacing:.023em;font-weight:800;background:var(--amGold);color:#241917;border-radius:6px;min-height:40px;white-space:nowrap}
+.amGo:hover{background:#fff2bd;color:#18130c}
+.amBuy{display:flex;gap:.745em;flex-wrap:wrap;align-items:center;margin-top:1.1em}
+.amBuy span{font-size:.86em;color:#e6ae6c}
+@media(max-height:645px),(max-width:820px){
+ .dialog.amDialog{width:min(815px,96vw);font-size:13px;max-height:94dvh}
+ .amDesk{padding:1.04em 1.2em}
+ .amList button,.amFloors button{padding:.456em .611em}
+ .amHead .amLogo{width:42px;height:42px;gap:3px;padding:0 7px}
+ .amHead .amLogo i{height:4px}
+ .amHead{padding-bottom:.738em}.amHead strong{font-size:1.522em}
+ .amHead small{font-size:.714em}
+ .amGo{padding:.417em .974em}
+ .amDesk footer{padding-top:.704em}
+ .amShop{padding:1.34em 0}
+}
+@media(max-width:685px),(max-height:485px){
+ .dialog.amDialog{display:block;width:min(619px,96vw);max-height:96dvh}
+ .amHero{display:none}
+ .amList button{padding:.389em .511em;gap:.657em}
+ .amDesk{padding:.845em}
+ .amFloors{margin:.739em 0}.amFloors button{min-height:3.7em}
+ .amList{margin:.656em 0;gap:.231em}
+ .amHead .amLogo{width:36px;height:36px}
+ .amHead .amNow b{font-size:1.8em}
+ .amHead{gap:.893em}
+ .amShop{min-height:11em;padding:1em 0}
+}
+@media(max-height:405px){
+ .amDesk{padding:.597em .931em}.amHead em{display:none}
+ .amList{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .amList button>span{display:flex;flex-direction:row-reverse;align-items:center;gap:.61em}
+ .amList small{font-size:.654em;letter-spacing:0}
+ .amList button{padding:.276em .728em;min-height:35px}
+ .amFloors button,.amGo{min-height:34px}
+}
+@media(max-width:415px){
+ .amHead .amLogo,.amList button>svg,.amList button i{display:none}
+ .amDesk{font-size:12.5px}
+ .amList button{min-height:52px}
+ .amList b{font-size:.966em}
+ .amHead strong{font-size:1.419em}
+ .amList small{letter-spacing:0}
+ .amFloors button{gap:.656em}
+}
+
+#pinBoard{
+ --p:#ffcb68;--m:#8ef1df;--r:#ff7452;--ink:#1e1325;--s:clamp(12px,1.87vh,20px);--px:max(3.5vw,env(safe-area-inset-left));
+ --py:max(4.2dvh,env(safe-area-inset-top));--pad:max(4.9dvh,env(safe-area-inset-bottom));--w:min(25vw,18.3em);
+ position:fixed;inset:0;z-index:38;font:700 var(--s)/1.43 var(--font);color:#ffeed5;
+ background:linear-gradient(90deg,#120e1afa 0%,#170e22eb 13%,#1a101bc2 24%,transparent 32%,transparent 68%,#1a101bc2 76%,#170e22eb 87%,#120e1afa);
+ touch-action:none;user-select:none;overflow:hidden;isolation:isolate
+}
+#pinBoard button{
+ color:#fff4e5;background:#422b39;border:1px solid #ffcb6854;border-radius:.7em;padding:.72em .91em;gap:.56em;
+ font:800 .93em/1.3 var(--font);min-height:41px;white-space:nowrap;box-shadow:0 4px #150d19;touch-action:none
+}
+#pinBoard button:hover{border-color:var(--p);color:#fff}
+#pinBoard button:active,#pinBoard .held{transform:translateY(3px);box-shadow:0 1px #180e14}
+#pinBoard kbd{font:800 1em/1.18 "Barlow Condensed",var(--font);padding:.12em .42em;letter-spacing:0;color:inherit;border-radius:4px;border:1px solid currentColor;background:none;box-shadow:none}
+#pinBoard small{font:700 .85em/1.2 Space;letter-spacing:.17em;color:var(--p)}
+.piScore,.piHelp,.piLeft,.piRight{position:absolute;width:var(--w)}
+.piScore,.piHelp{top:var(--py)}
+.piScore,.piLeft{left:var(--px)}
+.piHelp,.piRight{right:var(--px);text-align:right}
+.piLeft,.piRight{bottom:var(--pad);display:flex;flex-direction:column;gap:.91em}
+.piScore h1{font:900 1.97em/1.46 var(--font);letter-spacing:.18em;margin:.23em 0 .46em}
+.piDigits{font:800 4.143em/.99 'Barlow Condensed';letter-spacing:.011em;color:var(--p);text-shadow:0 0 .38em #ff8c273b;font-variant-numeric:tabular-nums}
+.piBest{color:#edc8aa;font-size:.83em;margin:.6em 0 2em}
+.piBalls{font-size:1.15em;color:var(--m)}
+.piCoil{height:4px;background:#5e404b;max-width:13em;border-radius:1px;margin:.63em 0 1.36em}
+.piCoil i{display:block;height:100%;width:100%;background:var(--m);transform-origin:left}
+.piPlay,.piTask,.piStop p{font-weight:600;line-height:1.68;margin:.56em 0;color:#ffebd5}
+#pinBoard nav{display:flex;justify-content:flex-end;gap:.69em}
+.piHint{margin:7.3dvh 0 0 auto;max-width:14em}
+.piTask{min-height:3.4em;font-size:.961em}
+.piLamps,.piTargets{display:flex;justify-content:flex-end;gap:.42em;margin:.691em 0}
+.piLamps b{font:800 1.64em/1.57 'Barlow Condensed';text-align:center;width:1.57em;background:#413040;color:#be9294;border:1.4px solid #936465;border-radius:50%}
+.piTargets i{display:block;height:.535em;width:1.92em;border-radius:.15em;background:#613844}
+.piLamps .lit,.piTargets .lit{background:var(--p);border-color:#ffe3a6;color:#552300;box-shadow:0 0 .821em #ffb9318a}
+.piTimer{font:800 1.96em/1 'Barlow Condensed',var(--font);color:var(--m)}
+#pinBoard .piBat{width:100%;font-size:1.21em;height:clamp(50px,11dvh,94px);border:1px solid #ff9873;background:#ca422e;box-shadow:0 5px #7c241b,inset 0 3px #fa7551}
+#pinBoard .piBat.held{background:#f58544;box-shadow:0 2px #7c241b}
+#pinBoard .piDraw,#pinBoard .piNudge{height:clamp(41px,8dvh,73px);color:var(--p);background:#39242e;border-color:#ce8e52}
+#pinBoard .piDraw{color:#311422;border-color:#ffe1a7;background:linear-gradient(90deg,#6de8bf var(--pull),var(--p) var(--pull));box-shadow:0 4px #99603a}
+.piStop{display:grid;place-items:center;position:absolute;inset:0;background:#140e1bc9;z-index:4;backdrop-filter:blur(8px)}
+.piStop article{max-width:min(92vw,31.6em);padding:2.1em;background:#271d2d;border:1px solid #995451;border-radius:1em;box-shadow:0 .9em 4em #11091a7a}
+.piStop h2{font:900 2.51em/1.16 var(--font);margin:.63em 0 .286em}
+.piStop b{font:800 1.6em/1.61 'Barlow Condensed',var(--font);color:var(--m)}
+.piStop p{margin:.93em 0 1.8em;color:#ebc5ae}
+#pinBoard .piStop nav{justify-content:flex-start}
+#pinBoard .piReplay,#pinBoard .piResume{color:#251720;background:var(--p)}
+@media(pointer:coarse),(max-height:545px){#pinBoard kbd{display:none}}
+@media(max-height:570px){
+ #pinBoard{--py:max(3dvh,env(safe-area-inset-top));--pad:max(4dvh,env(safe-area-inset-bottom))}
+ .piScore h1{font-size:1.32em;margin:.13em 0 .23em}.piDigits{font-size:2.773em}
+ .piBest{margin:.43em 0 .86em}.piHint{margin-top:3.2dvh}.piTask{font-size:.914em;margin:.22em 0}
+ .piLamps,.piTargets{margin:.34em 0}.piLamps b{font-size:1.16em}.piTimer{font-size:1.43em}
+ .piCoil{margin:.35em 0 .64em}
+ .piStop article{padding:1.26em}.piStop p{margin:.5em 0 1em}
+ #pinBoard button{min-height:34px}.piRight{gap:.58em}
+}
+@media(max-aspect-ratio:13/10){
+ #pinBoard{--px:2.3vw;--w:21vw;--s:clamp(11px,1.6vw,17px)}
+ #pinBoard kbd{display:none}
+ .piDigits{font-size:3.265em}
+ .piBest{font-size:.86em}
+ .piHint{margin-top:4dvh}
+}
+@media(max-aspect-ratio:1/1){
+ #pinBoard{--px:max(3vw,env(safe-area-inset-left));--w:47vw;--py:max(1.5dvh,env(safe-area-inset-top));--pad:max(1.68dvh,env(safe-area-inset-bottom));--s:clamp(11px,2.68vw,15px);
+  background:linear-gradient(180deg,#110c1c 3%,#1e1121db 12%,transparent 19%,transparent 79%,#1e1121db 88%,#110c1c 96%)}
+ #pinBoard .piScore small,.piScore h1,.piBest,#pinBoard .piHint small,.piLamps,.piTargets{display:none}
+ #pinBoard .piHelp nav{gap:.46em}
+ #pinBoard .piHelp button{padding:.38em .931em;min-height:34px}
+ .piDigits{font-size:2.71em}.piBalls{font-size:1em;margin-top:.27em}
+ .piHint{margin:.36em 0 0 auto;width:40vw}
+ .piTask{min-height:0;font-size:1em;line-height:1.28}.piTimer{font-size:1.31em}
+ .piCoil{margin:.22em 0;width:28vw;height:2px}
+ .piLeft,.piRight{width:29vw}
+ #pinBoard .piBat{height:9dvh;min-height:39px}
+ #pinBoard .piDraw,#pinBoard .piNudge{position:absolute;right:32.5vw;width:29vw;height:9dvh;min-height:39px;font-size:1.123em}
+ .piPlay{position:fixed;bottom:calc(var(--pad) + 9.4dvh);left:0;width:100vw;text-align:center;text-shadow:0 1px 6px #000}
+}
+@media(max-height:362px){
+ .piHint .piTask{min-height:0}.piHint .piLamps,#pinBoard .piHint small{display:none}
+ .piStop article{max-height:95dvh;overflow:auto;touch-action:pan-y}
+}

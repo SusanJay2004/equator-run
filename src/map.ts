@@ -4,6 +4,8 @@ import {Game,PointOfInterest} from './game'
 import {terminal,tip,slip,headWidth,dockWidth} from './jetty'
 import {followLine} from './raceTrace'
 import {streetFootprints} from './eastLots'
+import {destinations,mallInk} from './amberVisit'
+import {amberPlot,amber,deckOf} from './amberPlan'
 import {basin,bridges as footbridges,godowns,tavern,mansion} from './riverPlan'
 import {eastX,koonZ,precincts,sunrise} from './katong'
 import {skiPort,stuntLoop} from './regatta'
@@ -27,7 +29,7 @@ import {berth,gang,hull,flightPad,skyPool,skiff} from './liner'
 const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
- quay:['河','#ffcf73'],ember:['消','#ff8961'],katong:['东','#71e4cf'],star:['岛','#ffcb75'],
+ amber:['金','#ffbf64'],quay:['河','#ffcf73'],ember:['消','#ff8961'],katong:['东','#71e4cf'],star:['岛','#ffcb75'],
  bus:['B','#c5f053'],
  spiral:['P','#74ffe1'],home:['家','#95ebca'],dragon:['龙','#ff8d4d'],chess:['棋','#ffce91'],wild:['影','#bde779'],
  cab:['T','#ffc447'],
@@ -135,6 +137,7 @@ export class Navigator{
   for(const a of w.buildings){
    ctx.fillStyle=a.style==='landmark'?'#62848e':a.h>77?'#49606a':'#3c505a';ctx.fillRect(a.x-a.w/2,a.z-a.d/2,a.w,a.d)
   }
+  mallInk(ctx)
   for(const b of lots){
    const a=lotBounds(b)
    ctx.fillStyle=b.row<2?'#526363':'#455963';ctx.fillRect(a.x-a.w/2,a.z-a.d/2,a.w,a.d-.7)
@@ -218,6 +221,9 @@ export class Navigator{
   this.center=g.p.x>1170&&g.p.z<1064?at(1840,148):g.p.z>1110?at(120,1546):at(20,-4);this.zoom=g.p.x>=eastX&&g.p.z<1064?2.96:g.p.z>1110?2.89:1.48;this.selection=null;this.filter='all';this.refresh(g)
  }
  refresh(g:Game){this.cachedGame=g;this.icons=g.poi;this.found=g.profile.found.length}
+ amberOverview(){
+  this.selection=this.icons.find(a=>a.kind==='amber')||null;this.center={...amber};this.zoom=10
+ }
  quayOverview(){
   const q=this.icons.find(a=>a.kind==='quay')
   if(!q)return
@@ -252,14 +258,16 @@ export class Navigator{
   if(!full&&bySpiral(g.p)&&(g.lab||!g.inRun&&!g.waypoint&&!g.online))return garageRadar(g,ctx,w,h,yaw)
   const p=g.p,center=full?this.center:p,angle=full?0:yaw
   const walking=!full&&p.mode==='foot'&&!p.deck&&p.y<2&&!g.inRun&&p.x>1480
+  const localMall=!full&&p.mode==='foot'&&amberPlot(p)&&!g.heat
   const east=walking?marketZoom(p):100
-  const factor=g.dispatch?116+clamp(p.kmh/120)*101:g.wake?192:g.soar?218:g.heat?(p.mode==='foot'?74:121+clamp(p.kmh/180)*124):g.stealth?66:p.mode==='foot'?east:g.job?.rescue?clamp(dist(p,g.job.rescue.target)*1.54,66,440):p.mode==='heli'?440:196+clamp(p.kmh/180)*120
+  const factor=g.dispatch?116+clamp(p.kmh/120)*101:g.wake?192:g.soar?218:g.heat?(p.mode==='foot'?74:121+clamp(p.kmh/180)*124):g.stealth?66:localMall?43:p.mode==='foot'?east:g.job?.rescue?clamp(dist(p,g.job.rescue.target)*1.54,66,440):p.mode==='heli'?440:196+clamp(p.kmh/180)*120
   const scale=full?min(w/WIDTH,h/HEIGHT)*this.zoom:w/(factor*2)
   if(full){this.scale=scale;this.width=w;this.height=h}
   ctx.fillStyle=waterColor;ctx.fillRect(0,0,w,h)
   ctx.save();ctx.translate(w/2,h/2);ctx.rotate(-angle);ctx.scale(scale,scale);ctx.translate(-center.x,-center.z)
   ctx.drawImage(this.texture,-X0,-Z0)
   if(walking)floorGuide(g,ctx)
+  if(localMall)mallInk(ctx,deckOf(p.y))
   ctx.lineCap='round';ctx.lineJoin='round'
   if(full){
    for(const [x,z,cn,en] of labels){
@@ -395,7 +403,8 @@ export class Navigator{
    const a=to(q)
    if(!full&&dist(a,at(w/2,h/2))>w*.449||a.x<0||a.z<0||a.x>w||a.z>h)continue
    if(east<56&&q.kind==='katong')continue
-   const [l,c]=pois[q.kind],label=q.kind==='katong'?'巷食映画车台球泳滩'[q.id]||l:l
+   if(localMall&&q.kind==='amber'&&deckOf(destinations[q.id].q.y)!==deckOf(p.y))continue
+   const [l,c]=pois[q.kind],label=q.kind==='amber'?destinations[q.id].sign:q.kind==='katong'?'巷食映画车台球泳滩'[q.id]||l:l
    const size=full?10.7:7.4
    if(q===this.selection&&full)disc(ctx,a.x,a.z,size+4.5,'#f8fafb')
    disc(ctx,a.x,a.z,size+1.5,'#0a1923');disc(ctx,a.x,a.z,size,c)

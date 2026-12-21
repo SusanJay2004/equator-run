@@ -46,6 +46,10 @@ import {gelamGate} from './gelam'
 import {landing} from './liner'
 import {RaidBoard} from './raidBoard'
 import {neutral} from './vehicles'
+import {PinHUD} from './pinHud'
+import {buttons} from './pins'
+import {amberLink,pointAt} from './amberVisit'
+import {directoryKey} from './amberMenu'
 import {currentCut,quayHash,quayKey,saveCut,shareCut} from './quayMenu'
 import {renderRoll,takePicture,keepWindow,printCard,printOne} from './filmLab'
 import {arrivalCard} from './arrival'
@@ -100,6 +104,7 @@ class Application{
  board=new Scoreboard(i=>this.hotkey('Key'+laneKeys[i]))
  duelHUD=new SparHUD()
  shells=new ShellHUD()
+ pinHud=new PinHUD()
  firefighter=new FireHUD()
  films=new FilmHUD()
  printer=new PrintRoom()
@@ -232,7 +237,7 @@ class Application{
  syncTouch(){
   this.touch=this.prefs.touch||matchMedia('(pointer:coarse)').matches
   document.body.classList.toggle('touching',this.touch)
-  show('controls',this.state==='play'&&this.touch&&!this.g.cruise&&!this.g.mix&&!this.g.dispatch&&!this.g.matinee&&!this.g.pearl&&!this.g.swimRace&&!this.g.congkak&&!this.g.rally&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.home&&!this.g.dragon)
+  show('controls',this.state==='play'&&this.touch&&!this.g.pins&&!this.g.cruise&&!this.g.mix&&!this.g.dispatch&&!this.g.matinee&&!this.g.pearl&&!this.g.swimRace&&!this.g.congkak&&!this.g.rally&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.home&&!this.g.dragon)
  }
  private persist(){
   if(!this.started)return
@@ -251,6 +256,11 @@ class Application{
   if(this.state==='modal'&&this.modal==='east'&&this.g.east.service?.running){this.g.east.service.toggle();this.ui.modal('east')}
   this.persist()
   if(this.state==='play'){
+   if(this.g.pins){
+    if(!this.g.pins.over)this.g.pins.pause=true
+    this.g.pinKeys=buttons()
+    return
+   }
    if(this.g.cruise||this.g.mix){this.dialog('quay');return}
    if(this.g.chess)return
    if(this.g.wild)this.g.wild.frozen=true
@@ -273,6 +283,7 @@ class Application{
   this.board.active(next==='play'&&!!this.g.concert)
   if(next!=='play'||!this.g.congkak)this.shells.hide()
   if(next!=='play')this.printer.finish(!this.g.matinee&&next==='modal'&&this.modal==='east'&&this.g.east.page==='premiere')
+  if(next!=='play'||!this.g.pins)this.pinHud.hide()
   if(next!=='play'||!this.g.mix)this.mixer.hide()
   if(next!=='play'||!this.g.cruise)this.riverHud.hide()
   this.firefighter.active(next==='play'&&!!this.g.dispatch)
@@ -293,7 +304,7 @@ class Application{
   if(next!=='play'||!this.g.dragon)this.park.hide()
   if(next!=='play'||!this.g.trip?.aim)this.finder.hide()
   if(next!=='play'||!this.g.wild||this.wildlife.reading)this.wildlife.hide()
-  const freeHUD=next==='play'&&!this.g.cruise&&!this.g.mix&&!this.g.dispatch&&!this.g.matinee&&!this.g.pearl&&!this.g.swimRace&&!this.g.congkak&&!this.g.rally&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.home&&!this.g.dragon
+  const freeHUD=next==='play'&&!this.g.pins&&!this.g.cruise&&!this.g.mix&&!this.g.dispatch&&!this.g.matinee&&!this.g.pearl&&!this.g.swimRace&&!this.g.congkak&&!this.g.rally&&!this.g.concert&&!this.g.duel&&!this.g.bay&&!this.g.relay&&!this.g.roofs&&!this.g.tide&&!this.g.wild&&!this.g.chess&&!this.g.home&&!this.g.dragon
   show('loading',next==='loading');show('hud',freeHUD&&(this.prefs.hud||!!this.g.cab))
   show('controls',freeHUD&&this.touch);show('menu',next==='menu')
   show('modal',next==='modal');show('garage',next==='garage')
@@ -318,7 +329,7 @@ class Application{
  }
  private async start(kind:string){
   if(this.state==='loading')return
-  arrivalCard(kind,this.ui.quay?.page,this.ui.island)
+  arrivalCard(kind,kind==='amber'&&this.ui.amber===5?'pins':this.ui.quay?.page,this.ui.island)
   this.switchState('loading')
   if(kind==='quay')this.audio.booth?.warm()
   try{
@@ -355,7 +366,12 @@ class Application{
    this.ui.g=this.g
    this.rewind.clear();this.hud.reset(this.g);this.started=true
    this.net.connect()
-   if(kind==='quay'){
+   if(kind==='amber'){
+    const where=Math.max(0,this.ui.amber)
+    this.g.hour=where===6?18.831:where===0?18.493:20.204
+    this.g.wet=.34
+    this.g.visitAmber(where)
+   }else if(kind==='quay'){
     const quay=this.ui.quay
     this.g.hour=quay?.page==='boat'?18.73:quay?.page==='walk'?19.278:22.146
     this.g.wet=.42
@@ -405,6 +421,7 @@ class Application{
    if(__DEV__)performance.mark('city.render')
    if(g.wild)liveView(g,this.city)
    else this.city.draw(g.p,g.traffic,g.parked,g.state,.016,true,false,g)
+   if(kind==='amber'&&this.ui.amber===5)g.startPins()
    if(__DEV__)performance.mark('city.ready')
    await this.loading(97,'准备出发')
    this.snap=true;this.switchState('play')
@@ -682,6 +699,54 @@ class Application{
  private riverHud=new RiverHUD()
  private mixer=new MixerHUD()
  private mixingIn=false
+ private amberAction(raw:string){
+  const g=this.g
+  if(raw==='back'){this.resume();return}
+  if(g.inRun||g.online)return
+  if(raw==='guide'||raw==='lifts'){
+   if(g.directoryOpen(-1,raw==='guide'))this.process()
+   return
+  }
+  const go=/^go([0-9])$/.exec(raw)
+  if(go){
+   const i=Number(go[1])
+   if(g.visitAmber(i)){
+    this.hud.clearDialogue();this.snap=true
+    this.resume();this.process()
+   }
+   return
+  }
+  if(this.modal!=='amber')return
+  if(/^level[0-3]$/.test(raw)){
+   if(g.takeAmberLift(Number(raw[5]))){
+    this.snap=true;this.resume();this.process()
+   }
+   return
+  }
+  const i=g.directoryPlace
+  if(g.directory!=='shop'||!g.amberDoor||pointAt(g.p)!==i)return
+  if(raw==='game'&&i===5){
+   if(!g.startPins())return
+   this.rewind.clear();this.hud.clearDialogue()
+  }else if(raw==='order'&&i===2){
+   if(g.profile.money<6)return
+   g.profile.money-=6;g.nourished=240;g.sound('grab');g.save()
+   g.notice('青柠船面　−S$ 6','漫游驾驶氮气回充加快　·　4 分钟')
+  }else if(i===3&&(raw==='lens6'||raw==='lens8')){
+   if(g.visitAmber(Number(raw[4]))){
+    this.snap=true;this.resume();this.process()
+    if(this.city)this.city.draw(g.p,g.traffic,g.parked,g.state,.016,true,false,g)
+    this.photo()
+   }
+   return
+  }else if(i===4&&['morning','sunset','night'].includes(raw)){
+   g.hour=raw==='morning'?6.75:raw==='sunset'?18+5/6:22.5
+   g.sound('bell');g.notice('分秒钟表','双钟已经对时')
+  }else if(i===7&&raw==='bus'||i===9&&raw==='taxi'){
+   this.hud.clearDialogue();g.startJob(i===7?'bus':'taxi',0)
+  }else return
+  this.snap=true;this.resume();this.process()
+ }
  private async quayAction(raw:string){
   const g=this.g,ui=this.ui
   if(g.online)return
@@ -823,6 +888,8 @@ class Application{
    else this.shells.act(a,raw)
    this.process();return
   }
+  if(id==='pin'&&this.state==='play'&&g.pins){this.hotkey(raw);return}
+  if(id==='am'){this.amberAction(raw);return}
   if(id==='qq'){void this.quayAction(raw);return}
   if(id==='mx'){this.deskAction(raw);return}
   if(id==='ee'){this.eastAction(raw);return}
@@ -838,7 +905,7 @@ class Application{
    if(g.autoSave)this.persist()
    return
   }
-  if(a==='quay'||a==='ember'||a==='katong'||a==='island'){this.start(a);return}
+  if(a==='amber'||a==='quay'||a==='ember'||a==='katong'||a==='island'){this.start(a);return}
   if(id==='sendtrace'){void sendTrace(raw);return}
   if(id==='personal'||id==='rematch'){
    const p=g.profile.wakes[n%4]
@@ -1105,7 +1172,7 @@ class Application{
   if(a==='zoomIn'||a==='zoomOut'){ui.map.zoomBy(a==='zoomIn'?1.3:1/1.3);return}
   if(a==='center'){ui.map.focus(g.p);return}
   if(a==='fit'){ui.map.reset(g);ui.mapInfo();return}
-  if(id==='filter'){ui.map.filter=raw;if(raw==='quay')ui.map.quayOverview();else if(raw==='ember')ui.map.stationOverview();else if(raw==='katong')ui.map.katongOverview();else if(raw==='star')ui.map.islandOverview();else if(raw==='all')ui.map.reset(g);ui.mapInfo();return}
+  if(id==='filter'){ui.map.filter=raw;if(raw==='amber')ui.map.amberOverview();else if(raw==='quay')ui.map.quayOverview();else if(raw==='ember')ui.map.stationOverview();else if(raw==='katong')ui.map.katongOverview();else if(raw==='star')ui.map.islandOverview();else if(raw==='all')ui.map.reset(g);ui.mapInfo();return}
   if(a==='unpin'){g.routeTo(null);ui.map.selection=null;ui.mapInfo();return}
   if(a==='warp'&&g.waypoint){if(g.arrive(g.waypoint))this.resume();return}
   if(id==='travel'){if(g.travel(n))this.resume();return}
@@ -1218,6 +1285,7 @@ class Application{
   if(this.state==='cinema')this.theatre.drag(dx,dy)
  }
  private readChessLink(){
+  this.ui.amber=amberLink(location.hash)
   this.ui.quay=quayHash(location.hash)
   this.ui.ember=emberEntry(location.hash)
   this.ui.eastern=katongEntry(location.hash)
@@ -1235,6 +1303,30 @@ class Application{
   const g=this.g
   if(k==='F2'){this.perf=!this.perf;show('perf',this.perf);return}
   if(k==='KeyB'){this.action('full');return}
+  if(this.state==='play'&&g.pins){
+   const a=g.pins
+   if(k==='KeyK'){this.action('mute');return}
+   if(k==='KeyF'||(a.over&&k==='Escape')){
+    g.leavePins();this.rewind.clear();this.snap=true;this.resume();this.process();return
+   }
+   if(a.over){
+    if(k==='KeyR'||k==='Enter'||k==='Space'){
+     g.replayPins();this.controls.clear();this.process()
+    }
+    return
+   }
+   if(k==='Escape'||k==='Tab'||(a.pause&&k==='Enter')){
+    a.pause=!a.pause;this.controls.clear();g.pinKeys=buttons();return
+   }
+   if(a.pause)return
+   if(k==='KeyV')a.view=1-a.view
+   if(k==='KeyE'||k==='Enter')a.shoot()
+   if(k==='KeyA'||k==='ArrowLeft')g.pinKeys.left=true
+   if(k==='KeyD'||k==='ArrowRight')g.pinKeys.right=true
+   if(k==='KeyX')g.pinKeys.bump=true
+   if(k==='Space')g.pinKeys.pull=true
+   return
+  }
   if(this.state==='play'&&g.cruise){
    const a=g.cruise
    if(k==='Escape'||k==='Tab'){this.dialog('quay');return}
@@ -1431,6 +1523,11 @@ class Application{
    return
   }
   if(this.state==='modal'){
+   if(this.modal==='amber'){
+    const cmd=directoryKey(g,k)
+    if(cmd)this.amberAction(cmd)
+    return
+   }
    if(this.modal==='quay'){
     const action=quayKey(k)
     if(action)void this.quayAction(action)
@@ -1614,6 +1711,16 @@ class Application{
  private play(dt:number){
   const city=this.city!,g=this.g,p=g.p
   if((this.decks.open||this.raidBoard.open)&&!g.online)return
+  if(g.pins){
+   this.tick=0
+   if(document.pointerLockElement)document.exitPointerLock()
+   this.controls.pinInput(g)
+   g.update(neutral(),dt);g.pinKeys=buttons()
+   this.process()
+   city.draw(p,g.traffic,g.parked,g.state,dt,this.snap,false,g)
+   this.pinHud.show(g)
+   this.frames++;this.snap=false;return
+  }
   if(g.cruise){
    this.tick=0
    if(document.pointerLockElement)document.exitPointerLock()
@@ -1820,7 +1927,7 @@ class Application{
  }
  private frame=(now:number)=>{
   const dt=clamp((now-this.last)/1000,0,this.g.mix?.36:.092);this.last=now
-  this.controls.pollPad(this.state==='play',!!this.g.concert,!!this.g.duel,this.g.tide?.phase,!!this.g.wild,!!this.g.chess||!!this.g.congkak||!!this.g.dragon||!!this.g.home,!!this.g.rally,!!this.g.swimRace,!!this.g.pearl,!!this.g.matinee,!!this.g.dispatch,!!this.g.mix,!!this.g.cruise)
+  this.controls.pollPad(this.state==='play',!!this.g.concert,!!this.g.duel,this.g.tide?.phase,!!this.g.wild,!!this.g.chess||!!this.g.congkak||!!this.g.dragon||!!this.g.home,!!this.g.rally,!!this.g.swimRace,!!this.g.pearl,!!this.g.matinee,!!this.g.dispatch,!!this.g.mix,!!this.g.cruise,!!this.g.pins)
   if(this.started&&this.state!=='title'&&this.state!=='loading'){
    this.net.update(this.g,now,this.state==='play',()=>{
     this.hud.clearDialogue();this.ui.fromTitle=false;this.modal=undefined;this.switchState('play')

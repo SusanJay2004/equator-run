@@ -1,6 +1,7 @@
 import {clamp,mod,Pose} from './math'
 import {chapters,tapes,challenges} from './content'
 import {bikeModel,cars,modelsForSale,paint} from './vehicles'
+import {readPins,type PinRecord} from './pins'
 import {readAlbum,type Album} from './riverFilm'
 import {readBooth,type BoothBook} from './nightSet'
 import {readShift,type ShiftBook} from './fireShift'
@@ -46,6 +47,7 @@ export interface Profile{
  chaseBest:number[]
  ceramics:Mosaic[]
  dispatch:ShiftBook
+ pins:PinRecord
  booth:BoothBook
  river:Album
  marquee:Card
@@ -75,7 +77,7 @@ export const defaultOptions=():Preferences=>({quality:3,volume:.62,radio:1,songs
 export function cleanProfile():Profile{
  return {version:1,money:1600,chapter:0,stage:0,ending:-1,time:0,hour:18.42,story:true,model:0,
   unlocked:[0],kit:0,closet:owned(null),colors:cars.map(c=>c.color),tune:cars.map(()=>0),found:[],awards:[],pictures:readPictures(null),
-  finishes:cars.map(()=>0),reels:['','',''],inbox:[],callsign:'林岚',fieldbook:readJournal(),chess:readChess(),slide:readSlide(),flat:restoreHome(),spiral:readBook(),passport:0,flavors:0,skies:skyRecords(),river:readAlbum(),booth:readBooth(),dispatch:readShift(),marquee:restoreCard(),bill:readBill(),aquatic:readSwim(),cowries:readLedger(),swings:rallyLog(),rides:readPeloton(),outing:readOutings(),night:readService(),ceramics:readCeramics(),wakes:wakeRecords(),chaseBest:[0,0,0,0,0],
+  finishes:cars.map(()=>0),reels:['','',''],inbox:[],callsign:'林岚',fieldbook:readJournal(),chess:readChess(),slide:readSlide(),flat:restoreHome(),spiral:readBook(),passport:0,flavors:0,skies:skyRecords(),river:readAlbum(),pins:readPins(),booth:readBooth(),dispatch:readShift(),marquee:restoreCard(),bill:readBill(),aquatic:readSwim(),cowries:readLedger(),swings:rallyLog(),rides:readPeloton(),outing:readOutings(),night:readService(),ceramics:readCeramics(),wakes:wakeRecords(),chaseBest:[0,0,0,0,0],
   stripTimes:Array(30).fill(0),stripGold:[],cabs:Array(12).fill(0),roofCards:[],roofBest:[0,0,0],sleeves:[],tideBest:[0,0,0,0],
   servings:foodRecords(),tasted:foodRecords(),vaults:0,quiet:0,yardBest:0,baskets:courtStats(),
   seaBest:0,seaWins:0,rescueBest:0,rescues:0,
@@ -91,6 +93,7 @@ export function readProfile(data:string):Profile{
  p.skies=skyRecords(obj.skies)
  p.ceramics=readCeramics(obj.ceramics)
  p.river=readAlbum(obj.river)
+ p.pins=readPins(obj.pins)
  p.booth=readBooth(obj.booth)
  p.dispatch=readShift(obj.dispatch)
  p.marquee=restoreCard(obj.marquee)

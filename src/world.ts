@@ -1,4 +1,5 @@
 import {abs,at,clamp,cos,dist,dist2,floor,heading,hypot,lerp,max,min,mix,offset,P,project,RNG,sin,smooth,TAU} from './math'
+import {amberPlot,amberSolids,amberFloor} from './amberPlan'
 import {insideQuay,reedWater,riverBlock,riverFloor,riverSolids} from './riverPlan'
 import {atBay,fireVolumes,garageFloor,swift} from './firePlot'
 import {eastVolumes,eastFloor,throughLane} from './eastLots'
@@ -58,8 +59,9 @@ export const ramps=[
  {x:-355,z:38,yaw:0},{x:30,z:-815,yaw:Math.PI/2},{x:-784,z:666,yaw:-Math.PI/2}
 ]
 export const trapSites=[at(-705,382),at(200,-576),at(944,465),at(-110,-290),at(610,164),at(-520,790)]
-export type District='bay'|'chinatown'|'cbd'|'airport'|'port'|'orchard'|'estate'|'gardens'|'coast'|'ocean'|'causeway'|'india'|'gelam'|'star'|'katong'|'joo'
+export type District='bay'|'chinatown'|'cbd'|'airport'|'port'|'orchard'|'estate'|'gardens'|'coast'|'ocean'|'causeway'|'india'|'gelam'|'star'|'katong'|'joo'|'beach'
 export const districtNames:Record<District,[string,string]>={
+ beach:['美芝路','BEACH ROAD'],
  katong:['加东','KATONG'],joo:['如切','JOO CHIAT'],
  star:['星沙岛','STAR SAND ISLAND'],
  gelam:['甘榜格南','KAMPONG GELAM'],
@@ -71,6 +73,7 @@ export function district(x:number,z:number):District{
  if(x<island.left||x>island.right||z<island.top||z>island.bottom)return 'causeway'
  if(z< -465&&x>=610)return 'airport'
  if(z< -290&&x>=610&&x<=829)return 'gelam'
+ if(z< -290&&x>829)return 'beach'
  if(z>274&&x< -705)return 'port'
  if(x>=610&&z>=-290&&z<90)return 'gardens'
  if(x>610&&z>=90||x>200&&z>=465)return 'coast'
@@ -249,7 +252,7 @@ export class World{
   const b:Building={x,z,w,d,h,style,side,seed:this.seed.int(1e7)+1}
   // Keep the old random draws so other blocks, including the
   // apartments, retain their seeds and the same fixture locations.
-  if(x> -159&&x< -16&&z> -274&&z< -126)return
+  if(x> -159&&x< -16&&z> -274&&z< -126||amberPlot(b))return
   if(style==='hdb'){
    b.clearance=4.1;b.unit=this.units++
    const core=liftCenter(b)
@@ -290,7 +293,7 @@ export class World{
     for(let i=0;i<2*(12*2+5*2+1);i++)rng.next()
     continue
    }
-   if(zone==='chinatown'||zone==='india'){
+   if(zone==='chinatown'||zone==='india'||zone==='beach'){
     for(const side of [0,1,2,3]){
      const turn=side%2===1,span=turn?d-53:w-6,n=Math.floor(span/13),step=span/n
      for(let k=0;k<n;k++){
@@ -358,6 +361,7 @@ export class World{
   eastVolumes(this.fixture.bind(this))
   fireVolumes(this.fixture.bind(this))
   riverSolids(this.fixture.bind(this))
+  amberSolids(this.fixture.bind(this))
   this.restingEngine=this.fixture(swift.x,swift.z,2.6,10.03,4.59)
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}
@@ -370,6 +374,7 @@ export class World{
   if(nearBoutique(p))return .183
   if(atBay(p))return garageFloor
   if(insideQuay(p))return riverFloor(p)
+  if(amberPlot(p))return amberFloor(p,y??(p as P & {y?:number}).y)
   if(abs(p.x+499)<10&&abs(p.z+10)<39.5)return .223
   if(p.x> -164.8&&p.x< -148&&(abs(p.z)<75||abs(p.z-160)<56))return .173
   const a=this.road.nearest(y!==undefined&&overlap(p.x,p.z)?{x:p.x,z:p.z,y}:p,true)

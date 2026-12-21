@@ -119,6 +119,20 @@ try{
   }
   for(let j=0;j<targets;j++){
    await until('#fsMode','已接回')
+   // Keep a history of the visible stages before screenshots can take
+   // longer than a short descent. Capturing the final report alone is not
+   // enough: boarding must precede the descent and street handoff.
+   await p.locator('#fsMode').evaluate(mode=>{
+    const state={list:[],watch:undefined}
+    window.fireStages=state
+    const read=()=>{
+     const value=mode.textContent
+     if(mode.getClientRects().length&&value&&state.list.at(-1)?.value!==value)state.list.push({value,time:Math.round(performance.now())})
+    }
+    state.watch=new MutationObserver(read)
+    state.watch.observe(mode,{subtree:true,characterData:true,childList:true})
+    read()
+   })
    let up
    if(!j){
     const xy=await ring()
@@ -130,8 +144,12 @@ try{
     await until('#fsMode','登篮',29000)
     await wait(294);await shot('rescue-'+i+'-'+j)
    }finally{await up()}
-   await until('#fsMode','下降',6300)
-   await wait(653);await shot('lower-'+i+'-'+j)
+   await p.waitForFunction(()=>window.fireStages.list.some(s=>s.value.includes('下降')),null,{timeout:6300})
+   await wait(154);await shot('lower-'+i+'-'+j)
+   await p.waitForFunction(()=>window.fireStages.list.some(s=>s.value.includes('交接')),null,{timeout:19600})
+   const stages=await p.evaluate(()=>{window.fireStages.watch.disconnect();return window.fireStages.list})
+   console.log('Rescue stages',stages)
+   assert.match(stages.map(s=>s.value).join(' / '),/登篮.*下降.*交接/)
   }
   await see('.fbReport',52900)
   const score=parseInt(await p.locator('.fbSuccess strong').innerText())

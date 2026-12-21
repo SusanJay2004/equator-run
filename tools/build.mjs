@@ -25,7 +25,7 @@ const tables=serve?await context(chessWorker):null
 const read=path=>readFile(path,'utf8')
 async function compile(){
  const [bundle,html,css,licenses,background,recordings,chess]=await Promise.all([
-   ctx?ctx.rebuild():build(app),read('src/shell.html'),Promise.all(['ui','hud','menu','tide','wild','neighbours','home','spiral','isle','east','finder','rally','seeds','pool','pearl','rivoli','ember','quay'].map(a=>read('src/'+a+'.css'))),
+   ctx?ctx.rebuild():build(app),read('src/shell.html'),Promise.all(['ui','hud','menu','tide','wild','neighbours','home','spiral','isle','east','finder','rally','seeds','pool','pearl','rivoli','ember','quay','amber'].map(a=>read('src/'+a+'.css'))),
    Promise.all(['three','@fontsource/barlow-condensed','@fontsource/space-grotesk'].map(async p=>p+'\n'+await read('node_modules/'+p+'/LICENSE'))),
    blocks?blocks.rebuild():build(worker),
    tapes?tapes.rebuild():build(tapeWorker),
