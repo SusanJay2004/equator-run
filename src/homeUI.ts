@@ -4,6 +4,7 @@ import type {Flat} from './flat'
 import type {City} from './scene'
 import {high,local,inside,walls,places,fixtures,pathTo,room} from './apartment'
 import {furnishings,readyIn,plantings,produce,trophies,favourite,wake} from './address'
+import {allowedBand} from './nightSet'
 import {stationsFM} from './audio'
 import {views} from './postcards'
 import {sleeves} from './vinyl'
@@ -190,7 +191,7 @@ export class HomeUI{
   }
   if(page==='vinyl'){
    const lead=g.sleeve>=0&&g.t-g.playAt<8?g.sleeve:-1
-   return card('唱片机','NOW PLAYING',stationsFM.slice(0,profile.tideBest.some(Boolean)?5:4).map((v,i)=>
+   return card('唱片机','NOW PLAYING',stationsFM.map((v,i)=>!allowedBand(i,profile)?'':
     option('tune'+i,v.name+(i?'　'+v.freq:''),g.prefs.radio===i&&lead<0,i?v.tag:'')).join('')+
     pill('潮汐号唱片',profile.sleeves.length+' / 6')+
     profile.sleeves.map(i=>option('song'+i,sleeves[i].name,lead===i,lead===i?'播放中':'试听 8s')).join('')+

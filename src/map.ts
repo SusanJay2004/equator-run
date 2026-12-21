@@ -4,11 +4,12 @@ import {Game,PointOfInterest} from './game'
 import {terminal,tip,slip,headWidth,dockWidth} from './jetty'
 import {followLine} from './raceTrace'
 import {streetFootprints} from './eastLots'
+import {basin,bridges as footbridges,godowns,tavern,mansion} from './riverPlan'
 import {eastX,koonZ,precincts,sunrise} from './katong'
 import {skiPort,stuntLoop} from './regatta'
 import {hotSpots,runways} from './wingRoutes'
 import {plunge,reef,lantern} from './terraces'
-import {contours,contourX,beachLine,south,hillocks,starSeaLimit} from './star'
+import {contours,contourX,beachLine,south as southBeach,hillocks,starSeaLimit} from './star'
 import {fleet} from './roadstead'
 import {promenade} from './paths'
 import {court,resortAxis,shacks,islets,shopfronts,stands,plaza} from './isleLots'
@@ -26,7 +27,7 @@ import {berth,gang,hull,flightPad,skyPool,skiff} from './liner'
 const ink='#0a1c29',waterColor='#0b3040',route='#ffb64e',active='#6ef3d3'
 type Ctx=CanvasRenderingContext2D
 const pois:Record<string,[string,string]>={
- ember:['消','#ff8961'],katong:['东','#71e4cf'],star:['岛','#ffcb75'],
+ quay:['河','#ffcf73'],ember:['消','#ff8961'],katong:['东','#71e4cf'],star:['岛','#ffcb75'],
  bus:['B','#c5f053'],
  spiral:['P','#74ffe1'],home:['家','#95ebca'],dragon:['龙','#ff8d4d'],chess:['棋','#ffce91'],wild:['影','#bde779'],
  cab:['T','#ffc447'],
@@ -160,7 +161,7 @@ export class Navigator{
   line(ctx,at(1837,78),at(1837,275),'#83949d',5.9)
   loop([...contours.map(a=>at(a[0],a[1])),...contours.map(a=>at(a[0],a[2])).reverse()],'#28463f')
   const beach=contourX.filter(x=>x>=-507&&x<=850)
-  loop([...beach.map(x=>at(x,beachLine(x))),...beach.map(x=>at(x,south(x))).reverse()],'#876d50')
+  loop([...beach.map(x=>at(x,beachLine(x))),...beach.map(x=>at(x,southBeach(x))).reverse()],'#876d50')
   for(const x of hillocks){
    ctx.beginPath();ctx.ellipse(x[0],x[1],x[2],x[3],0,0,TAU);ctx.fillStyle='#275c47';ctx.fill()
    for(let i=0;i<4;i++){
@@ -194,6 +195,12 @@ export class Navigator{
    loop([at(0,-22),at(5,-12),at(5,11),at(2,19),at(-2,19),at(-5,11),at(-5,-12)],'#cea57d')
    ctx.restore()
   }
+  const {west,east,north,south}=basin
+  ctx.fillStyle='#69777c';ctx.fillRect(west-9,north-7,east-west+18,south-north+14)
+  ctx.fillStyle=waterColor;ctx.fillRect(west,north,east-west,south-north)
+  for(const b of footbridges)line(ctx,at(west-8,b.z),at(east+8,b.z),'#accece',2*b.wide)
+  ctx.fillStyle='#9faeab'
+  for(const b of [...godowns,tavern,mansion])ctx.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d-1)
   for(const x of hotelX)line(ctx,at(x-34,-192),at(x+34,-192),'#83a2a8',16)
   ctx.lineCap='round';ctx.lineJoin='round'
   for(const e of w.road.edges)line(ctx,e.a,e.b,'#11252f',24)
@@ -211,6 +218,11 @@ export class Navigator{
   this.center=g.p.x>1170&&g.p.z<1064?at(1840,148):g.p.z>1110?at(120,1546):at(20,-4);this.zoom=g.p.x>=eastX&&g.p.z<1064?2.96:g.p.z>1110?2.89:1.48;this.selection=null;this.filter='all';this.refresh(g)
  }
  refresh(g:Game){this.cachedGame=g;this.icons=g.poi;this.found=g.profile.found.length}
+ quayOverview(){
+  const q=this.icons.find(a=>a.kind==='quay')
+  if(!q)return
+  this.selection=q;this.center=at(-89.5,-200);this.zoom=9
+ }
  stationOverview(){
   const q=this.icons.find(a=>a.kind==='ember')
   if(!q)return

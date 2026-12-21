@@ -234,8 +234,8 @@ export class JadeSet{
   line.cyl(0,.5,0,.031,1,0xffaf41,S.lamp,6)
   knot.box(0,0,.053,.112,.014,.116,0xf31817,S.cloth)
   for(const s of sides)knot.box(.041*s,.009,.053,.011,.005,.116,rope,S.cloth)
-  this.lines=new T.InstancedMesh(line.geometry(true),d.mat,12)
-  this.silk=new T.InstancedMesh(knot.geometry(true),d.mat,12)
+  this.lines=d.copies(line.geometry(true),12)
+  this.silk=d.copies(knot.geometry(true),12)
   this.mist=softMist(492)
   this.mist.frustumCulled=this.lines.frustumCulled=this.silk.frustumCulled=false
   this.boat.add(this.silk)

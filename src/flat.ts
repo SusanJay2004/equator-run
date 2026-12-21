@@ -1,3 +1,4 @@
+import {allowedBand} from './nightSet'
 import {at,clamp,decay,dist,dist2,heading,offset,P,turn} from './math'
 import {fromRoof,high,Interaction,local,nearby,Place,places,pathTo,push,room,where} from './apartment'
 import {furnishings,plantings,readyIn,wake} from './address'
@@ -243,7 +244,7 @@ export class Flat{
    this.hour=wake[i].h;this.clockTime=1;this.g.sound('bell')
    this.g.hour=this.hour;this.g.save();this.say(wake[i].name+'　·　灯还亮着')
   }
-  if(this.page==='vinyl'&&id.startsWith('tune')&&Number.isInteger(i)&&i>=0&&i<=(g.profile.tideBest.some(Boolean)?4:3)){
+  if(this.page==='vinyl'&&id.startsWith('tune')&&allowedBand(i,g.profile)){
    g.prefs.radio=i;g.sleeve=-1;this.radioDirty=true
   }
   if(this.page==='vinyl'&&id.startsWith('song')&&g.profile.sleeves.includes(i)){

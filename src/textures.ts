@@ -2,9 +2,12 @@ import * as T from 'three'
 import {RNG,lerp,clamp} from './math'
 import pearl from '../assets/pearl-tide.webp'
 import films from '../assets/rivoli.webp'
+import sleeves from '../assets/club-sleeves.webp'
 import posters from '../assets/posters.webp'
 import cloudSky from '../assets/sky.webp'
 import interiors from '../assets/interiors.webp'
+import workshops from '../assets/river-workshops.webp'
+import nightlife from '../assets/river-nightlife.webp'
 import arcades from '../assets/arcades.webp'
 import galleria from '../assets/galleria.webp'
 import paving from '../assets/paving.webp'
@@ -16,6 +19,7 @@ import {kitchens} from './tasting'
 import food from '../assets/food.webp'
 import malam from '../assets/pasarmalam.webp'
 import {plates} from './nightMenu'
+import {riverInk} from './riverInk'
 import {businesses} from './retail'
 
 export const signText=[
@@ -29,7 +33,7 @@ export const signText=[
  'MRT   牛车水','MRT   滨海湾','MRT   樟宜','MRT   丹戎巴葛','MRT   花柏山','MRT   东海岸','JETTY    01','GARAGE    24H'
 ]
 export function makeSigns(){
- const a=document.createElement('canvas');a.width=3072;a.height=1536
+ const a=document.createElement('canvas');a.width=3072;a.height=2112
  const ctx=a.getContext('2d')!
  ctx.scale(.75,.75)
  const themes=[['#ac2531','#fff3c0'],['#195452','#b2f2ba'],['#fbba4f','#2b1923'],['#451a57','#ffd2e6'],['#1e3649','#ffdf74'],['#d94925','#fff3dc'],['#086063','#fcf2bf'],['#f4dfb4','#b42d23']]
@@ -71,6 +75,7 @@ export function makeSigns(){
   ctx.font='bold 23px "Space Grotesk",Arial,sans-serif';ctx.fillText(subtitle,256,99,443)
   ctx.restore()
  })
+ riverInk(ctx)
  const tex=new T.CanvasTexture(a);tex.anisotropy=4;return tex
 }
 export function noiseTexture(){
@@ -95,10 +100,11 @@ export function noiseTexture(){
 }
 export function loadPosters(){
  const c=document.createElement('canvas')
- c.width=1536;c.height=2560
+ document.documentElement.style.setProperty('--sleeves','url("'+sleeves+'")')
+ c.width=1536;c.height=3840
  const t=new T.CanvasTexture(c);t.anisotropy=4
  const g=c.getContext('2d')!
- for(const [src,y,h] of [[posters,0,1024],[films,1024,768],[pearl,1792,768]] as const){
+ for(const [src,y,h] of [[posters,0,1024],[films,1024,768],[pearl,1792,768],[sleeves,2560,1280]] as const){
   const img=new Image()
   img.onload=()=>{g.drawImage(img,0,y,1536,h);t.needsUpdate=true}
   img.src=src
@@ -107,7 +113,24 @@ export function loadPosters(){
 }
 export function loadSky(){return new T.TextureLoader().load(cloudSky)}
 export function loadInteriors(){
- const t=new T.TextureLoader().load(interiors);t.anisotropy=8;return t
+ const c=document.createElement('canvas')
+ c.width=1254;c.height=3134
+ const t=new T.CanvasTexture(c);t.anisotropy=8
+ const g=c.getContext('2d')!
+ for(const [src,y,h] of [[interiors,0,1254],[workshops,1254,940],[nightlife,2194,940]] as const){
+  const img=new Image()
+  img.onload=()=>{
+   g.drawImage(img,0,y,1254,h)
+   if(src===nightlife){
+    // The juice counter and gallery have slightly wider framing than the noodle bar.
+    const cuts=[0,544,1025,1448]
+    for(let i=0;i<3;i++)g.drawImage(img,cuts[i]+2,1,cuts[i+1]-cuts[i]-4,268,i*418,y,418,235)
+   }
+   t.needsUpdate=true
+  }
+  img.src=src
+ }
+ return t
 }
 export function loadGalleria(){
  // Keep both sets in the same sampler on minimum-spec WebGL2.

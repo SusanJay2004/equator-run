@@ -23,6 +23,8 @@ import {financial} from './cbd'
 import {flowerStreet,shopDisplay} from './serangoon'
 import {ladderApron} from './alarms'
 import {byStation,turningApron,watchBlock} from './firePlot'
+import {riverBlock} from './riverPlan'
+import {buildRiver} from './riverStreet'
 import {buildStation} from './firehouse'
 import {spiralBlock} from './spiral'
 import {guildBlock} from './guild'
@@ -43,13 +45,14 @@ export function buildBlock(world:World,block:Block,sc:StreetBuilder){
   const {x,z,w,d,zone,park}=block,r=new RNG(block.seed)
   const base=new Batch(),near=new Batch(),mid=new Batch(),ground=new Batch()
   const crowns=new Batch(),branches=new Batch(),flowers=new Batch(),seeds=new RNG(block.seed+812)
-  ground.box(x,.047,z,w+12,.188,d+12,0xc4bca9,S.concrete,0,false)
+  if(!riverBlock(block))ground.box(x,.047,z,w+12,.188,d+12,0xc4bca9,S.concrete,0,false)
+  else buildRiver(sc)
   const green=park&&!spiralBlock(block)&&!guildBlock(block)&&zone!=='airport'&&!helipads.some(p=>dist(p,block)<55)&&!(z===-200&&x<600)
   if(green){
    ground.tile(x,.17,z,w-1,d-1,0x61864a,S.grass)
    for(let j=-1;j<=1;j++)ground.tile(x+j*w*.34,.193,z,3.7,d,0xc6b79c,S.concrete)
    ground.tile(x,.202,z,w,4.4,0xc9b99e,S.concrete)
-  }else if(!park){
+  }else if(!park&&!riverBlock(block)){
    ground.tile(x,.165,z,w-1,d-1,zone==='port'?0x555c64:0x7e807d,zone==='port'?S.road:S.concrete)
   }
   // Narrow aprons keep the corners rounded and readable from a moving vehicle.

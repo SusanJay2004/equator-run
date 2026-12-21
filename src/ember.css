@@ -242,3 +242,21 @@
  .fsGuidance{padding:.14em .5em .55em}
  #fsLeg{display:none}
 }
+@media(max-width:550px) and (max-height:700px){
+ .frDialog .fbImage{height:clamp(6em,13.37dvh,9em);padding:.81em .94em;justify-content:flex-end}
+ .frDialog .fbBadge,.frDialog .fbBody header small{display:none}
+ .frDialog .fbImage:after{background:linear-gradient(75deg,#020f1efc,#041426d1 32%,transparent 71%)}
+ .frDialog .fbImage .fbTotal{top:.79em;right:.79em}
+ .fbInk h2{font-size:2.14em}
+ .fbInk b{font-size:.85em}
+ .fbBody{gap:.49em;padding:.96em .94em}
+ .fbBody h3{font-size:1.43em}
+ .fbBody .fbReport{gap:.76em}
+ .fbBody .fbStats{gap:.96em}
+ .fbRows button{padding:.682em .62em}
+ .fbTabs button,.fbPaint button{padding:.63em .34em}
+ .fbBody footer .fbPrimary{padding:.793em .741em}
+}
+@media(max-width:550px) and (max-height:594px){
+ .frDialog.dialog{font-size:clamp(11px,1.954dvh,11.63px)}
+}

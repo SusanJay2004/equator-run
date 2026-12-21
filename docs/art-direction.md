@@ -237,3 +237,12 @@ Use case: original painted backdrop texture for a 3D indie game's outdoor Chines
 消防所用红砖、白色抹灰线脚和一座高塔呼应新加坡中央消防局的街道立面。参考了[新加坡国家文物局 Jubilee Walk 图册](https://www.roots.gov.sg/~/media/Roots/Files/jubilee-walk/nhb-jubilee-walk-booklet.pdf#page=33)和[新加坡民防部队的消防局介绍](https://www.scdf.gov.sg/home/about-scdf/our-organisation/departments-and-units)。吊篮、伸缩梯、支腿和水炮的外形参考了[新加坡民防部队的登高车辆介绍](https://www.scdf.gov.sg/home/about-scdf/media-room/our-stories/storyarticledetail/scaling-greater-heights-for-the-rescue)。游戏中的车体、徽章、街区、故事和关卡由本项目原创。操控和水流按游戏节奏设计，不能作为真实救援操作指南。
 
 `assets/swift.webp` 是调度台的竖幅宣传画，用本作雨燕 42 驶出消防所的实机截图作为构图和车辆参考，由图像生成工具绘制。左侧画消防车和红砖拱门，右侧是抱着虎斑猫的虚构队员，雨里的蓝红灯光映在路上。游戏里的云梯、火焰、水柱、救援动作与街景都由实时 3D 场景呈现。
+
+## 克拉码头的仓房和游船
+
+河岸仓房的体量和沿水界面参考[新加坡市区重建局的克拉码头保护区资料](https://www.ura.gov.sg/conservation/find-a-building/conservation-portal/ckqy/)。云灯街的放射状钢肋和透光顶参考[工程设计团队 Atelier One 的 Clarke Quay 项目](https://www.atelierone.com/clarke-quay)。木船的船头、檐棚和木板色彩参考[新加坡国家文物局 Singapore River Walk](https://www.roots.gov.sg/~/media/Roots/Files/singapore-river-walk/nhb_sgrw-booklet-%282017%29.pdf#page=11)。街道尺度、建筑组合、河道走向、钟楼、桥梁和商号按关卡重新设计，位置和航时不能用于现实导航。
+
+- [river-workshops.webp](../assets/river-workshops.webp) 和 [river-nightlife.webp](../assets/river-nightlife.webp) 是两页原创室内图集。每页三列四行。用图像生成工具绘制正对橱窗的透视房间，留下前景的位置，由游戏补上窗框、铺面、檐棚、灯箱和行人。不同房间有船架、制冰台、工具、黑胶唱片、摄影器材和霓虹灯管等陈设。大型舞厅的吧台、墙壁、舞池、唱台、灯具和人群使用场景几何。
+- [club-sleeves.webp](../assets/club-sleeves.webp) 是九幅原创唱片封面，图像生成工具按三行三列生成。游戏中同一首歌在封套、点唱单、台前展架和舞台影像中沿用相同图案。九首音乐通过音符、鼓组、声部参数和现场操作实时合成。
+- [quay-cut.webp](../assets/quay-cut.webp) 是为河岸指南绘制的原创竖幅海报，图像生成工具按夜间木船、唱片骑师与河面灯光的构图绘制。
+- [morning.webp](../assets/morning.webp) 和 [afterglow.webp](../assets/afterglow.webp) 从南风号昼夜航程的实机画面截取。旅行卡和橱窗展示玩家拍摄的游戏画面。

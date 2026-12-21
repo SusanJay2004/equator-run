@@ -59,6 +59,7 @@ void main(){
 }`
 const fragment=watchLights+`
 uniform sampler2D uStreet;
+uniform vec4 uClub;
 uniform vec3 uSun,uLight,uHorizon,uCar,uHeading;
 uniform float uDay,uDusk,uFlash,uRain,uTime,uAlert;
 varying vec3 vCol,vNormal,vPos;
@@ -85,6 +86,13 @@ void main(){
    vec3 colour=mix(vec3(.187,.874,.97),vec3(.958,.145,.236),.5+.5*sin(uTime*3.+vPos.x*.617+vPos.z*.72));
    light+=colour*(.213+.522*sheen+.166*key);
   }else light+=vec3(.092,.181,.22)*upper;
+ }
+ if(abs(vPos.x+134.6)<13.28&&abs(vPos.z+184.14)<13.61&&vPos.y<6.264){
+  float sweep=.5+.5*sin(uClub.x*.786+vPos.z*.476+vPos.x*.234);
+  float keyLight=pow(max(.0,dot(n,normalize(vec3(.573,.677,1.)))),2.);
+  vec3 hue=mix(vec3(.116,.624,1.),vec3(.993,.081,.293),sweep);
+  light=light*.669+hue*(.411+.412*keyLight+.537*sheen+.319*uClub.w)*(.68+.51*uClub.z);
+  light+=vec3(.248,.031,.264)*(.641+1.337*sheen);
  }
  vec3 diff=col*light;
  float fill=1.-smoothstep(.74,2.2,d);

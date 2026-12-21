@@ -21,6 +21,9 @@ import type {Game} from './game'
 import {queueAtStops} from './commuters'
 import {commuters} from './ridership'
 import {tourists} from './decks'
+import {deckHost,clubFloor} from './riverPlan'
+import {stepInside} from './clubCrowd'
+import {riversideLife} from './riverLife'
 import {quayCrowd} from './quay'
 import {guild,guildVisitors,ringRadius} from './guild'
 import {gelamCrowd} from './gelamPeople'
@@ -64,8 +67,8 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
  hip.position.set(.015*sin(phase)*move,pelvis,.064*duck)
  hip.rotation.set(-.11*run-.033*move-.42*duck,-amt*.17,.038*amt)
  if(dance){
-  hip.position.x=.105*groove
-  hip.rotation.set(-.061-.104*low,.289*cos(beat),groove*(dance===2?.262:.103))
+  hip.position.x=(dance===4?.047:.105)*groove
+  hip.rotation.set(dance===4?-.096:-.061-.104*low,.289*cos(beat),groove*(dance===2?.262:.103))
  }
  if(fitting){
   hip.position.x=style===1?.037:.012
@@ -103,6 +106,7 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
  if(fitting)joint.rotation.set((style===3?-.117:.025)+.022*sway,-.108+.056*sin(time*.87),style===3?.211:style===2?.106:.041)
  if(activity)props?.face(activity,time,joint)
  if(dance)joint.rotation.set(.166*low,.19*groove,-.173*groove)
+ if(dance===4)joint.rotation.set(-.334+.077*low,.166*sin(beat*.271),-.064*groove)
  if(aim)joint.rotation.set(.082+.297*duck+aim.lift*.66,-.138,-.062*amt)
  if(platter)joint.rotation.x=-.222
  joint.rotation.y+=gaze
@@ -197,7 +201,14 @@ function pose(cast:Cast,x:number,y:number,z:number,yaw:number,height:number,phas
   if(activity&&(s===1||!hand))props?.arm(activity,time,s,hip,joint,child)
   if(dance){
    const up=.5+.5*sin(beat*.5+s*1.57)
-   if(dance===1){
+   if(dance===4){
+   // A short reach from the upper arm, followed by a forward forearm
+   // over the faders. The free hand occasionally cues the room.
+   const take=smooth(.04,.41,sin(.0625*beat+s*1.12))
+   const up=s===1?Math.pow(max(0,sin(beat*.0625+.51)),13):0
+   joint.rotation.set(.789+.157*sin(beat*.5+s)+1.512*up,-.132*s,s*(.339+.111*take))
+   child.rotation.set(1.358-.112*groove*s-.991*up,.083*s,s*(-.611+.627*take))
+  }else if(dance===1){
     joint.rotation.set(.263+groove*s*.49,.26*s,s*(.332+.161*low))
     child.rotation.set(1.249-.206*groove*s,0,-s*.447)
    }else if(dance===2){
@@ -413,6 +424,14 @@ export class People{
     cast.player(kit,0,.181,0)
     pose(cast,player.x,.181,player.z,table.yaw,1,0,0,false,t,null,0,undefined,0,false,false,0,.43,false,undefined,-1,this.props,'play')
    }
+  }else if(game?.cruise){
+   const h=game.cruise.passenger
+   cast.player(kit,0,h.y,0)
+   pose(cast,h.x,h.y,h.z,h.yaw,.994,0,0,false,t,null,0,undefined,0,false,false,0,.548,false,undefined,-1,this.props,'camera')
+  }else if(game?.mix){
+   const h=deckHost
+   cast.player(kit,0,h.y,0)
+   pose(cast,h.x,h.y,h.z,h.yaw,1.017,0,0,false,game.mix.beat,null,0,undefined,0,false,false,0,0,false,undefined,-1,this.props,undefined,0,0,0,4)
   }else if(game?.congkak){
    const a=game.congkak,desk=lodges[a.venue]
    const time=1.657+.744*sin(t*1.231)
@@ -430,7 +449,7 @@ export class People{
    cast.player(kit,0,p.y,p.speed,head!==undefined)
    const a=game?.tide,weapon=a?.phase==='fight'?a.fight:undefined,platter=a?.phase==='needle'?clamp((a.age-2.007)*.823):0
    const body=weapon||head===undefined?p.yaw:head+.433*sin(p.yaw-head)*clamp(p.speed/3)
-   pose(cast,p.x,p.y,p.z,body,1,p.step,p.speed,p.air,game?.dance&&p.y>19.9?t*109/60:t,weapon||platter?this.followHand:null,p.duck,sport,0,false,false,p.swim,game?.cable?.seated?.483:0,false,game?.roofs||game?.relay,game?.fitting?.pose,this.props,greeting<2.12?'wave':undefined,0,game?.cable?.seated?1:0,0,game?.dance,weapon,platter,game?.dragon?.pos)
+   pose(cast,p.x,p.y,p.z,body,1,p.step,p.speed,p.air,game?.dance&&clubFloor(p)?this.d.uniforms.uClub.value.x:game?.dance&&p.y>19.9?t*109/60:t,weapon||platter?this.followHand:null,p.duck,sport,0,false,false,p.swim,game?.cable?.seated?.483:0,false,game?.roofs||game?.relay,game?.fitting?.pose,this.props,greeting<2.12?'wave':undefined,0,game?.cable?.seated?1:0,0,game?.dance,weapon,platter,game?.dragon?.pos)
   }
   if(game?.heat)for(const unit of game.patrol.units){
    const q=unit.agent
@@ -590,8 +609,8 @@ export class People{
    const doing=!a.swim&&!a.dance&&depth<=[19,28,36][this.d.quality]**2&&!umbrella?(hello?'wave':occupation(a)):undefined
    const carrying=doing!=='camera'&&a.bag&&this.bags.count<126
    const gaze=hello?sin(a.yaw-heading(a,p))*.792:depth<81&&foot&&!doing&&dist2(p,a)<26&&abs(p.y-a.y)<1.7?sin(a.yaw-heading(a,p))*.621*(1-dist2(a,p)/26):0
-   const playTime=t+(a.activity==='play'||a.activity==='think'?a.step:a.seed%171)
-   pose(cast,a.x,a.y,a.z,a.yaw,a.activity==='cook'?1.066:.925+(a.seed%131)/1000,a.step,a.speed*(a.panic?3:1),false,playTime,carrying?((m,s)=>{
+   const playTime=a.pulse??t+(a.activity==='play'||a.activity==='think'?a.step:a.seed%171)
+   pose(cast,a.x,a.y,a.z,a.yaw,a.dance===4?1.017:a.activity==='cook'?1.066:.925+(a.seed%131)/1000,a.step,a.speed*(a.panic?3:1),false,playTime,carrying?((m,s)=>{
     if(s===-1){
      const id=this.bags.count++
      this.grip.set(0,-.308,-.021).applyMatrix4(m)
@@ -606,6 +625,8 @@ export class People{
   if(!game?.relay)commuters(game?.railTime??t,cam,range,show)
   if(cam.y<22){
    if(game?.cycle)supporters(game.cycle,cam,range,t,show)
+   stepInside(cam,this.d.uniforms.uClub.value.x,game?.hour??16,show,!!game?.mix)
+   riversideLife(cam,range,t,game?.hour??16,rain,show,game?.cruise?.launches)
    eastLife(cam,range,t,game?.hour??16,rain,show)
    fairPeople(cam,range,t,game?.hour??16,show)
    gelamCrowd(cam,t,rain,show)

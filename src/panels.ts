@@ -1,3 +1,4 @@
+import {quayAd,quayHash,quayMenu} from './quayMenu'
 import {fireAd,fireMenu} from './fireMenu'
 import {lanePoint} from './eastLots'
 import type {WakeLine} from './raceTrace'
@@ -20,6 +21,7 @@ import {decodeFinish,updateFinish,finishes,liveries,alloys,pinstripe} from './fi
 import {locations} from './workshop'
 import {districtNames,stations,World} from './world'
 import {Preferences} from './save'
+import {allowedBand} from './nightSet'
 import {stationsFM} from './audio'
 import {glideRoutes} from './glide'
 import {views} from './postcards'
@@ -47,8 +49,8 @@ export const roundBtn=(action:string,symbol:Icon,title:string)=>button(action,''
 const chip=(t:string)=>'<span class="tag">'+t+'</span>'
 const section=(t:string,en='')=>'<header class="sectionTitle"><h2>'+t+'</h2><small>'+en+'</small></header>'
 const dish=(i:number)=>'<div class="dish" style="background-position:'+i%3*50+'% '+Math.floor(i/3)*100+'%"></div>'
-function setting(id:string,name:string,value:number,list:string[]){
- return '<label class="setting"><span>'+name+'</span><select data-setting="'+id+'">'+list.map((a,i)=>'<option value="'+i+'" '+(i===value?'selected':'')+'>'+a+'</option>').join('')+'</select></label>'
+function setting(id:string,name:string,value:number,list:string[],enabled=(i:number)=>true){
+ return '<label class="setting"><span>'+name+'</span><select data-setting="'+id+'">'+list.map((a,i)=>enabled(i)?'<option value="'+i+'" '+(i===value?'selected':'')+'>'+a+'</option>':'').join('')+'</select></label>'
 }
 function check(id:string,name:string,active:boolean){
  return '<label class="setting"><span>'+name+'</span><input type="checkbox" data-setting="'+id+'" '+(active?'checked':'')+'><b class="switch"></b></label>'
@@ -125,6 +127,7 @@ export class Panels{
  chase=-1
  studio=false
  eastern=-1
+ quay?:ReturnType<typeof quayHash>
  ember=-1
  island=-1
  rider?:WakeLine
@@ -150,6 +153,7 @@ export class Panels{
   if(this.chess>=0)options.unshift(['chess',this.score?'查看好友棋谱':boardName(this.chess),'XIANGQI','trophy'])
   if(this.chase>=0)options.unshift(['chase',nightFiles[this.chase].title,'NIGHTWATCH','star'])
   if(this.eastern>=0)options.unshift(['katong',this.eastern===0?'如切与加东':eastVisits[this.eastern].name,eastVisits[this.eastern].area,'compass'])
+  if(this.quay)options.unshift(['quay',this.quay.title,'CLARKE QUAY','wave'])
   if(this.ember>=0)options.unshift(['ember','火线来电 · 雨燕 42','SWIFT 42','rescue'])
   if(this.gelam)options.unshift(['gelam','逛甘榜格南','KAMPONG GELAM','compass'])
   el('modes').innerHTML=options.map(([a,title,small,symbol],i)=>'<button type="button" class="mode" data-action="'+a+'" data-index="'+i+'">'+icon(symbol)+'<span>'+title+'</span><span class="titleCaption">'+small+'</span><span class="end">'+key('Enter')+icon('next')+'</span></button>').join('')
@@ -183,7 +187,7 @@ export class Panels{
  mapInfo(){
   const g=this.g,a=this.map.selection,nav=g.current
   const filters=[['all','全部'],['race','计时赛'],['cab','来客'],['garage','车行'],['dock','码头'],['heli','机场'],['metro','地铁'],['bus','巴士'],['lift','观景台'],['tape','磁带'],['trap','测速'],['view','取景'],['food','美食'],['hoops','球场'],['spar','擂台'],['bay','演出'],['shop','洋服']]
-  filters.splice(3,0,['ember','消防'],['katong','东岸'],['wild','动物'],['chess','棋桌'],['dragon','滑梯'],['home','回家'],['star','星沙'],['spiral','环楼'],['liner','邮轮'],['gelam','老街'],['roofs','屋脊'])
+  filters.splice(3,0,['quay','河岸'],['ember','消防'],['katong','东岸'],['wild','动物'],['chess','棋桌'],['dragon','滑梯'],['home','回家'],['star','星沙'],['spiral','环楼'],['liner','邮轮'],['gelam','老街'],['roofs','屋脊'])
   const info=section('城市地图','SINGAPORE')+
   '<div class="location"><div>'+icon('pin')+districtNames[g.location][0]+'</div><small>'+clock(g.hour)+'　'+g.weather+'</small></div>'+
   '<div class="filters">'+filters.map(([id,t])=>button('filter-'+id,t,undefined,'filter'+(this.map.filter===id?' on':''))).join('')+'</div>'+
@@ -195,6 +199,7 @@ export class Panels{
     (a?.kind==='hoops'?button('hoop-'+a.id,'参加投篮挑战','trophy','secondary',g.inRun):'')+
     (a?.kind==='bus'?'<p>36 路环线　·　12 个站<br>上层前排观景，E 按铃下车。</p>'+button('board-'+a.id,'在此站上车','play','primary',g.inRun):'')+
     (a?.kind==='lift'?'<p>'+(a.id?'步行探索七棵超级树':'在 181 米的高空游泳')+'，按 R 下楼。</p>'+button('lift-'+a.id,'直达观景台','play','primary',g.inRun):'')+
+    (a?.kind==='quay'?'<p>红桥与青桥之间，沿河走进仓库舞厅。</p>'+button('qq-gate'+a.id,'步行抵达','compass','secondary',g.inRun||g.online)+button(a.id===3?'qq-mix':a.id===2?'qq-boat':a.id===5?'qq-prints':'qq-walk','打开夜游指南','book','primary',g.inRun||g.online):'')+
     (a?.kind==='ember'?'<p>02 号库 · 雨燕 42<br>扑灭高层火点，用伸缩云梯接街坊下楼。</p>'+button('fb-station','前往消防局','compass','secondary',g.inRun||g.online)+button('fb-desk','打开调度台','rescue','primary',g.online):'')+
     (a?.kind==='katong'?'<p>'+eastVisits[a.id].tip+'</p>'+button('ee-to'+a.id,'直接前往','compass','primary',g.inRun||g.online)+button('ee-guide','打开东岸手册','book','secondary',g.inRun||g.online):'')+
     (a?.kind==='star'?button('islego-'+a.id,a.id===3?'自驾上桥':'前往这里','compass','primary',g.inRun||g.online)+button('guidebook','打开旅行手册','book','secondary',g.inRun||g.online):'')+
@@ -243,8 +248,8 @@ export class Panels{
   const g=this.g,a=g.profile
   const c=g.chapter,job=g.job
   const dial=(id:string)=>'<div class="dial" id="dial'+id+'"></div>'
-  const channels=['主线','竞速','委托','来客','滑翔','观光','街球','夜市','屋脊','邮轮','动物','追缉','邻里','环楼','星沙','东岸','消防']
-  return '<nav id="dispatchBar">'+[0,16,15,14,1,13,2,12,11,10,9,8,3,4,5,6,7].map(i=>button('dispatch-'+i,channels[i],undefined,'jumpJob')).join('')+'</nav>'+
+  const channels=['主线','竞速','委托','来客','滑翔','观光','街球','夜市','屋脊','邮轮','动物','追缉','邻里','环楼','星沙','东岸','消防','码头']
+  return '<nav id="dispatchBar">'+[0,17,16,15,14,1,13,2,12,11,10,9,8,3,4,5,6,7].map(i=>button('dispatch-'+i,channels[i],undefined,'jumpJob')).join('')+'</nav>'+
    '<div class="jobsLeft">'+dial('0')+section('任务电台','DISPATCH')+
    '<article class="storyCard"><div class="storyHead"><div class="portrait" style="background-position:'+portrait(c?.stages[a.stage]?.voice[0]??2)+'"></div><div><small>'+(c?'CHAPTER '+pad(g.storyIndex)+'　/　08':'EPILOGUE')+'</small><h3>'+(c?.name||finales[a.ending]?.name||'日出之后')+'</h3></div></div>'+
    '<p>'+(c?.summary||'故事已完结。重玩会从第一章开始，并保留车库、收集品和个人纪录。')+'</p>'+
@@ -258,6 +263,7 @@ export class Panels{
    '<div class="reelBar">'+g.courses.map((c,i)=>button('reel-'+i,(a.reels[i]?'最佳回放':'追光战书')+'　0'+(i+1),'play','secondary',g.online)).join('')+'</div>'+
    (this.invite?button('reel-invite','查看 '+this.invite+' 的战书','flag','simple',g.online):'')+
    '<p class="fine">看回放、借同款车追影，或去片库粘贴同学的战书链接。完成比赛还能分享自己的战书。</p>'+
+   dial('17')+section('克拉码头','CLARKE QUAY')+quayAd(g)+
    dial('16')+section('中央消防局','STRAITS FIRE')+fireAd(g)+
    dial('15')+section('东岸','KATONG')+eastAd(g)+
    dial('14')+section('星沙岛','STAR SAND')+(g.wake?clubAd(g):travelPoster(g)+clubAd(g))+
@@ -354,7 +360,7 @@ export class Panels{
    '<label class="setting"><span>城市时间　<b id="setTime">'+clock(this.g.hour)+'</b></span><input type="range" data-setting="hour" min="0" max="1439" value="'+Math.floor(this.g.hour*60)+'"></label>'+
    check('shake','镜头震动',p.shake)+check('assist','道路引导、屋顶辅助与滑翔准星',p.assist)+check('hud','显示仪表和导航',p.hud)+check('touch','显示触屏按键',p.touch)+
    '</article><article>'+section('声音','AUDIO')+range('volume','主音量',p.volume)+range('songs','电台音量',p.songs)+
-   setting('radio','车载电台',p.radio,stationsFM.slice(0,hasMaster(this.g)?stationsFM.length:frequency).map(a=>a.name+' '+a.freq))+
+   setting('radio','车载电台',p.radio,stationsFM.map(a=>a.name+' '+a.freq),i=>allowedBand(i,this.g.profile))+
    '<div class="saveBox">'+section('本地进度','SAVE DATA')+'<p>自动保存在当前浏览器。移动 HTML 文件或换浏览器前，可将进度导出为 JSON。</p>'+
    '<div class="hgroup">'+button('export','导出','save')+button('import','导入','enter')+'</div></div>'+
    '<div class="hgroup">'+button('full','切换全屏','full','simple')+button('mute','切换静音','sound','simple')+'</div></article>'
@@ -432,6 +438,10 @@ export class Panels{
  }
  modal(panel:Panel|'confirmReplay'|'importOK'|'importFail'|'noSave'){
   const g=this.g,a=g.profile,r=g.result
+  if(panel==='quay'){
+   el('modal').innerHTML='<article class="dialog qDialog">'+quayMenu(g)+'</article>'
+   return
+  }
   if(panel==='ember'){
    el('modal').innerHTML='<article class="dialog frDialog">'+fireMenu(g)+'</article>'
    return

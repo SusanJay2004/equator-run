@@ -8,6 +8,8 @@ import {monitor} from './lizard'
 import {animalVS,animalFS} from './wildShader'
 import {dist2} from './math'
 import {habitatMesh} from './wildbank'
+import {littleFisherman} from './riverFilm'
+import {riverLevel} from './riverPlan'
 import {TraceLayer} from './traces'
 import {Flock} from './flock'
 import type {World} from './world'
@@ -69,6 +71,14 @@ export class Reserve{
   const eye=this.display.camera.position
   this.count=0
   this.marks.start()
+  const film=g?.cruise
+  if(film&&film.reel===0&&film.clock>=22&&film.clock<34){
+   for(let i=0;i<3;i++){
+    const q=littleFisherman(film.clock,i)
+    this.draw(q)
+    if(q.y>riverLevel-.31)this.marks.mark(q.x,riverLevel+.018,q.z,q.yaw,1.331,2.171,.665,film.clock+i)
+   }
+  }
   const horn=!!g&&g.t<g.traffic.whistle
   for(const site of sites){
    const range=dist2(eye,site.at)+(eye.y-site.at.y)**2

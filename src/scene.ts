@@ -2,6 +2,7 @@ import {Display,Lighting} from './render'
 import {HomeView,closeToBlock} from './homeView'
 import {RainBell} from './rainBell'
 import {EastBeacon} from './eastBeacon'
+import {RiverNight,boothLens,boatLens} from './riverNight'
 import {FireFront} from './fireFront'
 import {FireFX} from './fireFX'
 import {SwiftView} from './swiftView'
@@ -92,6 +93,7 @@ export class City{
  sport:CourtFX
  spar:SparView
  yard:YardFX
+ river?:RiverNight
  wake?:WakeView
  marine:Maritime
  flights:FlightTraffic
@@ -202,11 +204,11 @@ export class City{
    const x=Math.sin(p.yaw)*3.612,z=-Math.cos(p.yaw)*3.612
    grade=Math.atan((this.world.ground({x:p.x+x,z:p.z+z},p.y)-this.world.ground({x:p.x-x,z:p.z-z},p.y))/7.224)
   }
-  const head=!photo&&!g?.soar&&!g?.cable&&!g?.home&&!g?.dragon&&!g?.chess&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
+  const head=!photo&&!g?.cruise&&!g?.mix&&!g?.soar&&!g?.cable&&!g?.home&&!g?.dragon&&!g?.chess&&p.mode==='foot'&&this.cam.walkView===2&&!this.cam.reverse&&!run&&
    !p.rail?.aboard&&!g?.tide?.locksCamera&&!g?.relay&&!g?.duel&&!g?.ride&&!g?.bay&&!g?.concert&&!g?.flight&&!g?.basketball&&!g?.matinee&&!g?.pearl&&!g?.swimRace&&!g?.congkak&&!g?.rally
   const view=this.cam.view
   if(shift)this.cam.view=shift.camera===2?1:0
-  let hide=run?run.view===2&&!run.completed:photo||g?.soar||g?.wake||g?.matinee?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
+  let hide=run?run.view===2&&!run.completed:photo||g?.cruise||g?.mix||g?.soar||g?.wake||g?.matinee?false:this.cam.update(p,dt,light.time,snap,head,g?.prefs.shake,g?.roofs,g?.prefs.assist)
   this.cam.view=view
   this.display.truckCab=false
   const cab=!!shift&&!photo&&fireLens(this.display.camera,this.cam,p,shift,grade)
@@ -290,8 +292,12 @@ export class City{
   this.display.inCar=hide&&p.mode==='car'&&!this.cam.reverse&&!p.large&&!p.bike&&!p.sidecar&&!p.bicycle
   this.display.helmet=hide&&(p.bike||p.sidecar)&&!this.cam.reverse
   this.display.radio=g?.prefs.radio??1
+  if(g?.cruise&&!photo)boatLens(this.display.camera,g.cruise)
+  if(g?.mix&&!photo)boothLens(this.display.camera,g.mix,g.prefs.shake)
   this.fountain.draw(light.time)
   const eye=this.display.camera.position
+  if(Math.abs(eye.x+89.5)<456&&Math.abs(eye.z+200)<456)this.river??=new RiverNight(this.display)
+  this.river?.update(eye,light.time,light.hour,g?.mix,g?.cruise,g?.profile.river)
   if(shift||Math.abs(eye.x-fireStation.x)<442&&Math.abs(eye.z-fireStation.z)<442)this.station??=new WatchHouse(this.display,new FleetSigns(this.display))
   this.station?.draw(eye,light.hour)
   if(this.station&&(shift||Math.hypot(eye.x-fireStation.x,eye.z-fireStation.z)<226))this.swift??=new SwiftView(this.display,this.station.signs)

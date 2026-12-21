@@ -87,7 +87,10 @@ import {chime,nearChime,scopeAt} from './paths'
 import {CableRide,cabins,cableDoor,stationNear} from './cable'
 import {kitchens,tasted,underAwning} from './tasting'
 import {bookSize,fullBook,mailboxes,nearbyBox,onHoliday,stampBit,visits} from './isle'
-export type Panel='ember'|'east'|'wake'|'island'|'spiral'|'choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'|'outfit'
+import {RiverFilm,reels} from './riverFilm'
+import {NightSet,parseGroove,type SetMode} from './nightSet'
+import {deckHost,ticketDesk,deskSpot,clubDeck,clubNeedle,stairsQuay,glassHall,riverClub,riverGates,riverTitles,clubFloor} from './riverPlan'
+export type Panel='quay'|'ember'|'east'|'wake'|'island'|'spiral'|'choice'|'end'|'garage'|'metro'|'retry'|'result'|'stall'|'picture'|'outfit'
 export type Event={sound?:Sound;dispatch?:DispatchFX;foley?:ProductionSound;drum?:BanSound;splash?:WaterCue;seed?:ShellSound;volley?:RallySound;scope?:number;raid?:RaidCue;sample?:number;notice?:string;detail?:string;banner?:string;line?:Line;panel?:Panel;save?:boolean;snap?:boolean;amount?:number}
 export type PointOfInterest=P&{name:string;kind:string;id:number}
 export type Objective=P&{text:string;name:string;kind:string;radius:number;alt?:number}
@@ -408,6 +411,10 @@ export class Game{
  private hintTime=0
  private trafficClock=0
  constructor(public w:World,public profile=cleanProfile(),public prefs=defaultOptions()){
+  if(profile.river.pick>=0){
+   this.filmReel=floor(profile.river.pick/6)
+   this.grade=profile.river.tint
+  }
   this.p=new Driver(spawn(w));this.traffic=new Traffic(w);this.hour=profile.hour
   this.fleet=new BusFleet(w)
   this.courses=courses(w);this.applyCar()
@@ -432,8 +439,8 @@ export class Game{
   this.navigate()
  }
  get chapter(){return chapters[this.profile.chapter]}
- get stage(){return this.profile.story&&!this.job&&!this.ride&&!this.wake&&!this.soar&&!this.cable&&!this.rail&&!this.p.deck?this.chapter?.stages[this.profile.stage]:undefined}
- get inRun(){return !!this.wake||!!this.soar||!!this.cable||!!this.rail||!!this.ride||!!this.job||!!this.quarter||this.stageTimer>0||this.heat>0}
+ get stage(){return this.profile.story&&!this.cruise&&!this.mix&&!this.job&&!this.ride&&!this.wake&&!this.soar&&!this.cable&&!this.rail&&!this.p.deck?this.chapter?.stages[this.profile.stage]:undefined}
+ get inRun(){return !!this.cruise||!!this.mix||!!this.wake||!!this.soar||!!this.cable||!!this.rail||!!this.ride||!!this.job||!!this.quarter||this.stageTimer>0||this.heat>0}
  get location(){return (this.p.mode==='boat'||this.p.mode==='heli')&&district(this.p.x,this.p.z)==='causeway'?'ocean':district(this.p.x,this.p.z)}
  get weather(){return this.rain>.68?'季风暴雨':this.rain>.18?'阵雨':this.wet>.32?'雨后':'晴朗'}
  get storyIndex(){return this.profile.chapter+1}
@@ -458,6 +465,107 @@ export class Game{
   this.dispatchId=id
   if(!report)this.serviceCard=undefined
   this.open('ember')
+ }
+ cruise?:RiverFilm
+ riverRoll?:RiverFilm
+ filmReel=1
+ showArchive=false
+ grade=0
+ galleryCover=-1
+ boarding(reel:number,free=false){
+  if(this.inRun||this.online||!Number.isInteger(reel)||!reels[reel])return false
+  this.profile.story=false;this.waypoint=null;this.pausedFor=null
+  this.filmReel=reel
+  const a=this.cruise=new RiverFilm(reel,free)
+  this.hour=a.hour;this.rain=0;this.wet=reel?.518:.083
+  this.applyCar();this.warp(a.passenger,'foot');this.navigate()
+  this.sound('bell')
+  return true
+ }
+ disembark(finish=false){
+  const a=this.cruise
+  if(!a)return
+  this.cruise=undefined;this.quayPage='boat'
+  this.warp(ticketDesk,'foot');this.navigate()
+  if(!finish)return
+  if(!a.free){
+   this.riverRoll=a
+   this.galleryCover=-1;this.showArchive=false;this.grade=0
+   const book=this.profile.river
+   book.voyages++
+   book.sheets[a.reel]=max(book.sheets[a.reel],a.score)
+   for(const [i,q] of a.frames.entries()){
+    if(!q)continue
+    if(q.points>=book.best[q.key]){
+     book.best[q.key]=q.points
+     if(a.proofs[i])book.photos[q.key]=a.proofs[i]
+    }
+    if(a.proofs[i]&&book.pick<0)book.pick=q.key
+    if(this.galleryCover<0&&a.proofs[i])this.galleryCover=q.key
+   }
+   this.profile.money+=a.pay
+   this.quayPage='prints'
+  }
+  this.save();this.sound(a.count===6?'win':'bell')
+  this.open('quay')
+ }
+ mix?:NightSet
+ lastSet?:NightSet
+ archived=false
+ guestTake=''
+ takePay=0
+ quayPage:'walk'|'mix'|'take'|'boat'|'prints'='walk'
+ get quayDoor(){
+  const p=this.p
+  if(this.inRun||this.online||p.mode!=='foot'||p.air||p.y>2.5)return
+  if(dist2(p,ticketDesk)<7.1**2||dist2(p,deskSpot)<3.384**2)return 'boat'
+  if(dist2(p,clubDeck)<3.018**2||dist2(p,clubNeedle)<3.317**2||dist2(p,riverClub)<2.816**2)return 'mix'
+  if(dist2(p,riverGates[5])<3.882**2)return 'prints'
+  if(dist2(p,stairsQuay)<2.639**2||dist2(p,glassHall)<3.297**2)return 'walk'
+ }
+ visitQuay(page:Game['quayPage']='walk',take=''){
+  if(this.inRun||this.online)return false
+  if(take&&parseGroove(take))this.guestTake=take
+  this.walkQuay(page==='walk'?0:page==='boat'?2:page==='prints'?5:3)
+  this.quayPage=page
+  this.open('quay')
+  return true
+ }
+ walkQuay(id:number){
+  const dest=riverGates[id]
+  if(this.inRun||this.online||!dest)return false
+  this.profile.story=false;this.waypoint=null
+  this.applyCar();this.warp(dest,'foot');this.navigate()
+  return true
+ }
+ perform(mode:SetMode,take=''){
+  if(this.inRun||this.online||mode==='replay'&&!parseGroove(take))return false
+  this.profile.story=false;this.waypoint=null;this.pausedFor=null
+  this.hour=22.341;this.applyCar();this.warp(deckHost,'foot');this.navigate()
+  this.mix=new NightSet(mode,this.profile.booth.nights,take)
+  this.takePay=0;this.greeting=-9
+  return true
+ }
+ leaveBooth(){
+  this.mix=undefined
+  this.warp(clubDeck,'foot');this.navigate()
+  this.quayPage='mix'
+ }
+ private cutBooth(set:NightSet){
+  this.leaveBooth()
+  this.archived=false
+  this.lastSet=set
+  const log=this.profile.booth
+  if(set.mode!=='replay'&&!log.take)log.take=set.cut
+  if(set.mode==='requests'){
+   this.takePay=set.hits*60+(set.score>log.top?200:0)+(set.hits===8?360:0)
+   this.profile.money+=this.takePay
+   log.top=Math.max(log.top,set.score)
+   log.nights++
+  }
+  this.save();this.sound('win')
+  this.quayPage='take'
+  this.open('quay')
  }
  get matinee(){return this.job?.matinee}
  get pearl(){return this.job?.pearl}
@@ -533,7 +641,7 @@ export class Game{
    this.save()
   }else this.sound('click')
  }
- get canDance(){return !this.job&&this.p.mode==='foot'&&!this.p.air&&(onFloor(this.p)||dancingHere(this.p))}
+ get canDance(){return !this.job&&this.p.mode==='foot'&&!this.p.air&&(onFloor(this.p)||dancingHere(this.p)||clubFloor(this.p))}
  get bay(){return this.job?.bay}
  get duel(){return this.job?.spar}
  get concert(){return this.job?.concert}
@@ -640,6 +748,7 @@ export class Game{
  get poi():PointOfInterest[]{
   const add=(p:P,name:string,kind:string,id:number)=>({x:p.x,z:p.z,name,kind,id})
   return [
+   ...riverGates.map((p,i)=>add(p,riverTitles[i],'quay',i)),
    add(watchDesk,'中央消防局 · 火线来电','ember',0),
    ...eastVisits.map((p,i)=>add(p,p.name,'katong',i)),
    ...visits.map((p,i)=>add(p,p.name,'star',i)),
@@ -706,6 +815,8 @@ export class Game{
   this.emit({snap:true});this.routeTime=0
  }
  reset(stuck=false){
+  if(this.mix)return
+  if(this.cruise){this.cruise.reset();return}
   const p=this.p
   if(this.dispatch){
    if(this.dispatch.reset(p,this.w)){
@@ -796,6 +907,8 @@ export class Game{
  }
  arrive(place:P){
   if(this.inRun){this.notice('当前无法快移','先结束挑战或摆脱追捕');return false}
+  const access=riverGates.findIndex(q=>dist2(q,place)<.35)
+  if(access>=0&&!this.online)return this.walkQuay(access)
   if(dist2(place,fromLobby)<.25&&!this.online){
    this.warp(fromLobby,'foot');this.waypoint=null;this.navigate()
    this.notice('105 座 · 南窗工作室','按 E 搭电梯回家')
@@ -982,6 +1095,8 @@ export class Game{
   if(this.cable)return '直达 · '+this.cable.target.name
   if(this.atBell)return '敲响雨铃'
   if(this.telescope>=0)return '望远镜 · 环视与变焦'
+  const quay=this.quayDoor
+  if(quay)return quay==='boat'?'南风号 · 河上摄影':quay==='mix'?'不眠仓库 · 上台混音':quay==='prints'?'星海照相 · 查看照片':'克拉码头 · 夜游指南'
   if(this.inkPrompt)return this.inkPrompt
   const kitchen=this.snack
   if(kitchen)return kitchen.meal.dish+' · S$ '+kitchen.meal.price+'　'+tasted(this.profile.flavors)+' / 8'
@@ -1115,6 +1230,8 @@ export class Game{
   this.sound('stamp');this.emit({snap:true});this.navigate()
  }
  use(){
+  const quay=this.quayDoor
+  if(quay){this.quayPage=quay;this.open('quay');return}
   if(this.dispatch){this.dispatch.use(this.p);return}
   if(this.byWatch){this.booth();return}
   if(this.matinee){this.matinee.tap();return}
@@ -1992,6 +2109,8 @@ export class Game{
   this.sound('win');this.east.show(this,'album',a.id)
  }
  stopJob(){
+  if(this.mix){this.leaveBooth();return}
+  if(this.cruise){this.disembark();return}
   if(this.trip)this.p.aimCamera=0
   if(this.wake){this.beachClub();return}
   if(this.soar){this.landWing();return}
@@ -2676,6 +2795,19 @@ export class Game{
   if(this.clubIntro>0)this.clubIntro=k.gas||k.steer||k.brake||k.boost?0:max(0,this.clubIntro-dt)
   this.t+=dt;this.profile.time+=dt;this.cooldown-=dt;this.impactCd-=dt
   this.damage=decay(this.damage,0,3.2,dt);this.climate(dt)
+  if(this.cruise){
+   const a=this.cruise
+   a.advance(dt,this.t)
+   this.hour=a.hour
+   Object.assign(p,a.passenger)
+   if(a.over)this.disembark(true)
+   return
+  }
+  if(this.mix){
+   this.mix.advance(dt)
+   if(this.mix.finished)this.cutBooth(this.mix)
+   return
+  }
   if(this.matinee){
    // A closed picture set owns motion, its clock and the vehicles in shot.
    this.activity(dt,k)

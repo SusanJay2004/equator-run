@@ -8,6 +8,14 @@
 
 **[▶ 浏览器在线试玩](https://susanjay2004.github.io/equator-run/)**　·　[下载离线版](https://github.com/SusanJay2004/equator-run/releases/latest)　·　[下载源码](https://github.com/SusanJay2004/equator-run/archive/refs/heads/main.zip)
 
+**[克拉码头 · 南风号](https://susanjay2004.github.io/equator-run/?v=3.2.0#boat)**　坐船出发，去拍河面上的烟花。按 Enter 进游戏，再按 Enter 登船。看右下角倒数，到 0 秒按空格。靠岸后可以下载一张有六处风景的旅行卡。
+
+| [沿河散步](https://susanjay2004.github.io/equator-run/?v=3.2.0#quay) | [不眠仓库 · 今晚你来打碟](https://susanjay2004.github.io/equator-run/?v=3.2.0#mix) |
+|:---:|:---:|
+| ![青桥边的黄昏](docs/screens/quay-wake.webp) | ![从唱机看向仓库舞池](docs/screens/quay-turntable.webp) |
+| [云灯街 · 伞下的店铺](https://susanjay2004.github.io/equator-run/?v=3.2.0#quay) | [星海照相 · 把照片挂进橱窗](https://susanjay2004.github.io/equator-run/?v=3.2.0#prints) |
+| ![两家店铺之间亮起的伞](docs/screens/quay-umbrella.webp) | ![角色在街头看自己刚拍的照片](docs/screens/star-photo.webp) |
+
 **[火线来电 · 雨燕 42](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember)**　从消防局开车出发，架起云梯，在窗里找最后一抹火光。按两次 Enter 接第一单，按 E 出车。现场用鼠标按住火圈，灭火后按住阳台标记，接回陈叔。
 
 | [海峡消防所 · 归队](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember) | [牛车水 · 最后一笼](https://susanjay2004.github.io/equator-run/?v=3.1.0#ember=2) |
@@ -153,6 +161,45 @@
 | ![人行横道的倒计时灯](docs/screens/walk.webp) | ![雨伞下等红灯的人们](docs/screens/umbrellas.webp) |
 | **店屋 · 百叶窗和雕花气窗** | **跑马埔路 · 花街灯火** |
 | ![雨后的店廊和楼上的住户](docs/screens/fanlights.webp) | ![成排灯饰映照路面](docs/screens/deepavali2.webp) |
+
+## 克拉码头 · 今晚不打烊
+
+![木船从西岸的不眠仓库前驶过](docs/screens/club-side.webp)
+
+从 [北岸](https://susanjay2004.github.io/equator-run/?v=3.2.0#quay) 出发，经过会走的时钟，沿着两排仓房慢慢走到码头。朱桥和青桥都能过河。从青桥转进东岸的伞廊，顺着云灯街找相机、霓虹灯和木船。地图按 **M → 河岸**，六个地点可以直接步行抵达。也可以打开 **Tab → 克拉码头**。
+
+| 傍晚的船匠铺 | 早班船出发 |
+|:---:|:---:|
+| ![船架、工具墙与迎面走来的行人](docs/screens/quay-workshop.webp) | ![两艘游船与两座桥](docs/screens/quay-morning.webp) |
+
+### [不眠仓库](https://susanjay2004.github.io/equator-run/?v=3.2.0#mix)
+
+![仓库舞厅里，转动的灯照亮人群和吧台](docs/screens/wake-house.webp)
+
+西岸舞厅里有九张唱片、两台唱机和一块踩着节拍亮起来的地板。进门走到台前按 **E**，或直接打开上面的链接。
+
+- **接点唱**　每 8 秒一轮。按数字 1–9 或点封面，把指定曲目放到备用唱机。按 A 向左推到 A 盘，D 向右推到 B 盘。每轮最后 8 拍跟着亮灯按空格加花。接对得 900 分，节奏奖励最多 350 分。八轮满分 10,000。
+- **自由混音**　拖动推子叠歌，Q / W / E / R 控制鼓组、贝斯、和弦与旋律。满一小节后按 F 可提前收音。演出中按 V 切机位，H 收起面板，Esc 暂停。
+- **开车放给同学听**　表演完点「回放」或「下载 WAV」。第一份母带自动保存在车里，后续可换带。按 N 切到 QUAY 96.2，也能回公寓听。复制的链接带有压缩后的演奏操作。对方打开后进「收听朋友的混音」，用本机的乐器重放。不用上传音频，也不含你的游戏存档。
+
+![用触控或键盘完成八轮点唱](docs/screens/quay-live.webp)
+
+### [南风号](https://susanjay2004.github.io/equator-run/?v=3.2.0#boat) 和 [星海照相](https://susanjay2004.github.io/equator-run/?v=3.2.0#prints)
+
+从西岸上船，绕行约 212 米，正常航速约 79 秒。晨航「沿河醒来」能看到捉鱼的水獭，夜航「桥上有星」从晚霞拍到烟花。每趟六张，分数取决于取景、变焦和快门时机。满卷加 S$340，手动构图每张达到 80 分再加 S$55。
+
+| 操作 | 键盘或鼠标 |
+| --- | --- |
+| 拍照，重拍本段 | 空格或 E，R |
+| 手动 / 自动，回到导览 | U，X |
+| 移动镜头，变焦 | 拖动、WASD 或方向键，滚轮或 ＋ / − |
+| 切换机位，慢放，隐藏面板，暂停 | V，C，H，Esc |
+
+自由游船、非导览机位或隐藏面板时，按快门会直接下载 1440 × 960 PNG。导览任务请在取景框亮起后按快门，指针到中线最好。可以重拍，保留本趟较高分。提前下船会放弃本次未冲印的底片。
+
+靠岸后，点一张当封面，用原色、蜜糖、月光或银盐冲印。可下载单张、导出 2460 × 2076 旅行卡，或点「挂到橱窗」，再点「去照相馆」看实物。当前航次保留大图，下一次完成摄影航程时会更换。历史精选与橱窗用压缩的小图保存在浏览器，能随 JSON 存档带走。想留下大图，请在离开游戏前下载。
+
+![玩家拍摄后在游戏中冲印的南风号夜航旅行卡](docs/screens/quay-card.webp)
 
 ## 火线来电 · 雨燕 42
 
@@ -645,6 +692,9 @@ npm run test:room
 npm run test:home
 npm run test:spiral
 npm run test:island
+npm run test:arrival
+npm run test:boat
+npm run test:mix
 npm run test:fire
 npm run test:katong
 npm run test:wake
@@ -652,6 +702,10 @@ npm run test:view
 ```
 
 本地开发页在 [127.0.0.1:4173](http://127.0.0.1:4173)。修改源文件后刷新开发页。修改构建器后重新启动开发服务器。`npm run verify` 会检查 TypeScript、运行模拟测试并重新生成根目录的 `index.html`。
+
+`npm run test:arrival` 在本机让 HTML 分段传输，检查标题画面能提前显示，资源计数分段前进，并在完整接收后进入 3D 场景。
+
+`npm run test:boat` 和 `npm run test:mix` 在 Chrome 中按照屏幕提示操作。前者重拍、导出单张和旅行卡、走到店前，再自由游船。后者打完八轮、检查立体声 WAV、打开分享链接并回放。可用 `node tools/check-boat.mjs index.html river-touch touch` 测晨航和触控布局，用 `node tools/check-mix.mjs index.html mix-touch touch` 测触屏点唱。
 
 `npm run test:fire` 从空存档进入消防站，按屏幕上的圆环瞄准，在两种天气中完成两次救援，再重新载入核对星数、涂装和站外入口。模拟触屏用 `node tools/check-fire.mjs index.html swift-touch touch`。
 

@@ -9,6 +9,8 @@ import {watchStatus} from './watchHud'
 import {Game,Event} from './game'
 import {Navigator} from './map'
 import {icon,key,Icon} from './icons'
+import {inHouse} from './riverPlan'
+import {crate,houseStep,audible,stepSec} from './nightSet'
 import {stationsFM} from './audio'
 import {districtNames,water} from './world'
 import {lanePoint} from './eastLots'
@@ -138,10 +140,11 @@ export class HUD{
    if(j?.flight)html('missionline',Array.from({length:7},(_,i)=>'<i style="background:'+(['#ed6d57','#ffca57','#3de6c6'][j.flight!.marks[i]]||(i===j.index?'#f5f0dc':'#ffffff33'))+'"></i>').join(''))
    show('missionline',total>0&&!g.waypoint);show('mission',!!o||!!s||!!j||g.holiday||t<this.hintUntil)
   }
-  const station=bySpiral(p)&&p.y>19.81&&p.z<557.586&&!g.inRun?{name:'NIGHT SHIFT',freq:'103.6',track:'Last Ramp'}:stationsFM[g.prefs.radio]
+  const club=inHouse(p)&&p.y<6
+  const station=club?{name:'QUAY',freq:'LIVE',track:crate[audible(houseStep(Math.floor(t/stepSec)))].name}:bySpiral(p)&&p.y>19.81&&p.z<557.586&&!g.inRun?{name:'NIGHT SHIFT',freq:'103.6',track:'Last Ramp'}:stationsFM[g.prefs.radio]
   html('worldInfo',icon(g.rain>.2?'rain':'sun',15)+g.weather+'<i></i>'+clock(g.hour))
   html('wallet',cash(g.profile.money))
-  html('radio',(g.prefs.radio||station.freq==='103.6'?icon('wave',16)+' '+station.name+' '+station.freq:icon('mute',15)+' OFF')+(t<this.radioUntil?'<small>'+station.track+'</small>':''))
+  html('radio',(g.prefs.radio||club||station.freq==='103.6'?icon('wave',16)+' '+station.name+' '+station.freq:icon('mute',15)+' OFF')+(club||t<this.radioUntil?'<small>'+station.track+'</small>':''))
   if(t>=this.lineUntil&&this.voices.length){
    const [who,words]=this.voices.shift()!,box=el('talk')
    box.querySelector<HTMLElement>('.portrait')!.style.backgroundPosition=portrait(who)

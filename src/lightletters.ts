@@ -28,7 +28,7 @@ void main(){
  float strength=exp(-r*43.)+exp(-r*7.5)*.138+(.032-.032*r);
  gl_FragColor=vec4(tone*strength,1.);
 }`
-class Sparks{
+export class Sparks{
  private array=new Float32Array(8*32000)
  private attr=new T.InterleavedBuffer(this.array,8).setUsage(T.DynamicDrawUsage)
  private geo=new T.BufferGeometry()

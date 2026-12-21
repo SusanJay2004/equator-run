@@ -88,6 +88,8 @@ export class Display{
   const u=this.uniforms={
    uTime:{value:0},uDay:{value:.5},uDusk:{value:1},uWet:{value:.45},uRain:{value:0},uFlash:{value:0},
    uShow:{value:new T.Vector4()},
+   uClub:{value:new T.Vector4(0,0,.7,.2)},
+   uLaunch:{value:[new T.Vector4(),new T.Vector4()]},
    uSwell:{value:new T.Vector4(0,0,0,0)},uWake:{value:Array.from({length:4},()=>new T.Vector4())},
    uLaneTrail:{value:Array.from({length:6},()=>new T.Vector4())},
    uWakePower:{value:new T.Vector4(0,0,0,0)},

@@ -8,7 +8,7 @@ export const streetPass=0,shorePass=1,detailPass=2
 export const surfacePass=new Uint8Array(256)
 for(const id of [S.sea,S.shallows,S.beach,S.swell,S.pool,S.forest,S.sand])surfacePass[id]=shorePass
 for(const id of [S.festival,S.quay,S.celadon,S.ivory,S.workfloor,S.screenWrap,S.dome,S.majolica,S.parlour,
- S.blinds,S.grille,S.fanlight,S.theatre,S.ricepaper,S.marine,S.porthole,S.onyx,S.floorLight])surfacePass[id]=detailPass
+ S.sleeve,S.musicWall,S.danceFloor,S.volt,S.membrane,S.prism,S.blinds,S.grille,S.fanlight,S.theatre,S.ricepaper,S.marine,S.porthole,S.onyx,S.floorLight])surfacePass[id]=detailPass
 
 export const mixedPass=-1
 // All three corners of a face use the same surface. Partition indices only

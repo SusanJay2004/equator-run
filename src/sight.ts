@@ -2,6 +2,7 @@ import {abs,atan2,cos,floor,max,min,sin,sqrt,TAU} from './math'
 import {axis,inset,lots,masjid,shopNav} from './gelam'
 import {townFootprints} from './townPlan'
 import {terraces} from './eastLots'
+import {tavern,godowns,mansion,riverBlock} from './riverPlan'
 import type {World} from './world'
 
 type Point={x:number,y:number,z:number}
@@ -23,6 +24,8 @@ export class Sight {
  private z=Infinity
  private y=Infinity
  private active=false
+ private quay=false
+ private inside=false
  enabled=true
  constructor(world:World){
   const add=(x:number,z:number,w:number,d:number,h:number)=>{
@@ -65,6 +68,18 @@ export class Sight {
    const z0=a.open?7.891:.252
    extend('k'+a.row,false,a.x,a.z+a.s*(a.d+z0)*.5,a.w,a.d-z0-.112,7.88)
   }
+  this.quay=!!world.blocks?.some(riverBlock)
+  if(this.quay){
+   for(const a of godowns)add(a.x,a.z,a.w,a.d,a.h-.412)
+   add(mansion.x,mansion.z,mansion.w,mansion.d,10.386)
+   const {x,z,w,d}=tavern
+   add(x-w*.5+.347,z,.66,d,11.63)
+   for(const s of [-1,1]){
+    add(x,z+s*(d*.5-.322),w,.631,11.63)
+    const half=d*.5-2.676
+    add(x+w*.5-.349,z+s*(2.676+half*.5),.664,half,11.63)
+   }
+  }
   townFootprints(add,true)
   for(const row of runs.values())join(row)
   add(axis,masjid.z,51.7,42.15,18.65)
@@ -75,6 +90,7 @@ export class Sight {
   if(!this.active)return
   if(abs(this.x-x)<.121&&abs(this.z-z)<.121&&abs(this.y-y)<.122)return
   this.x=x;this.z=z;this.y=y
+  this.inside=this.quay&&y>.527&&y<5.879&&abs(z-tavern.z)<12.66&&abs(x-tavern.x)<12.22
   const slope=this.slope
   slope.fill(0)
   for(const b of this.walls){
@@ -111,6 +127,19 @@ export class Sight {
  // top of the box and its farthest possible hit lies in front of the box.
  blocks(x0:number,z0:number,x1:number,z1:number,top:number){
   if(!this.active)return false
+  if(this.inside){
+   const {x,z,w,d}=tavern
+   if(x1<x-w*.5||z0>z+d*.5||z1<z-d*.5||x0>x+w*.5){
+    // The eastern doorway is the only opening. Keep boxes straddling
+    // its two limiting rays, including reflected objects. Use an
+    // expanded aperture to cover the cached eye and jamb thickness.
+    const door=x+w*.5-.47
+    if(x1<door-.256)return true
+    const d0=max(.01,x0-this.x-.211),d1=x1-this.x+.211,edge=max(.1,door-this.x)
+    const a=(z-3.039-this.z)/edge,b=(z+3.039-this.z)/edge
+    if(z1+.22<this.z+min(d0*a,d1*a)||z0-.22>this.z+max(d0*b,d1*b))return true
+   }
+  }
   const a=x0-this.x-.191,b=x1-this.x+.191,c=z0-this.z-.191,d=z1-this.z+.191
   const u=max(a,-b,0),v=max(c,-d,0),range=u*u+v*v
   if(range<5)return false

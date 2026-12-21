@@ -6,6 +6,7 @@ import {Display,GROUND,SMALL,DETAIL,FINE,REFLECT,SHADE,SUN_ONLY} from './render'
 import {eastCrossing,foreshore} from './seaWall'
 import {starCoast} from './littoral'
 import {murals} from './postcards'
+import {basin,pierZ,pierHalf} from './riverPlan'
 import {plate,streetIndex} from './streets'
 import {ladderApron} from './alarms'
 import {turningApron} from './firePlot'
@@ -119,7 +120,15 @@ export function buildCoast(world:World,sc:StreetBuilder){
   coast.box(x+w/2,-1.66,z+d/2,w,3.17,d,0x7b7971,S.wall,0,false)
  }
  const l=island.left,r=island.right,t=island.top,b=island.bottom
- slab(l,t,r-l,BAY.top-t);slab(l,BAY.top,BAY.left-l,BAY.bottom-BAY.top)
+ // Leave the channel open to the same water mesh as the bay. Only
+ // the flood walls and the two footbridges cross the river's rectangle.
+ slab(l,t,r-l,basin.north-t)
+ slab(l,basin.north,basin.west-l,pierZ-pierHalf-basin.north)
+ slab(l,pierZ-pierHalf,-110.415-l,pierHalf*2)
+ slab(l,pierZ+pierHalf,basin.west-l,basin.south-pierZ-pierHalf)
+ slab(basin.east,basin.north,r-basin.east,basin.south-basin.north)
+ slab(l,basin.south,r-l,BAY.top-basin.south)
+ slab(l,BAY.top,BAY.left-l,BAY.bottom-BAY.top)
  slab(BAY.right,BAY.top,r-BAY.right,122-BAY.top)
  slab(BAY.right,245,r-BAY.right,BAY.bottom-245)
  slab(l,BAY.bottom,r-l,b-BAY.bottom)

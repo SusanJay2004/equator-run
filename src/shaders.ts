@@ -122,6 +122,7 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*world;
 }`
 export const cityFragment=skyCommon+watchLights+`
+uniform vec4 uLaunch[2],uClub;
 uniform sampler2D uSigns,uAds,uShadowTex,uMirror,uInside,uStreet,uMurals,uFood,uPrint;
 uniform sampler2D uGalleria,uPaving,uWay,uFestival,uGelam;
 uniform mat4 uMirrorVP;
@@ -250,6 +251,33 @@ void main(){
    ocean+=uLight*min(3.41,3.47*sparkle+.071*sunTrail)*(.13+.87*uDay)*(1.-uRain*.83);
    ocean+=vec3(.71,.93,.94)*white*(.09+.124*uDay);
    ocean*=.891+.109*sh;
+   if(abs(p.x+89.5)<16.53&&abs(p.y+200.)<56.04){
+    // Broad-beamed, low-speed launches. A narrow crest wraps the bow
+    // before opening into two diverging trails behind the transom.
+    for(int j=0;j<2;j++){
+     vec4 boat=uLaunch[j];
+     vec2 localBoat=p-boat.xy;
+     float l2=dot(localBoat,localBoat);
+     if(l2>276.)continue;
+     float co=cos(boat.z),si=sin(boat.z);
+     float aft=dot(localBoat,vec2(-si,co));
+     float wing=abs(dot(localBoat,vec2(co,si)));
+     float charge=smoothstep(.15,2.49,boat.w);
+     float width=1.92-1.52*smoothstep(2.97,7.01,-aft)+.262*max(0.,aft-1.4);
+     float cap=smoothstep(-6.86,-5.37,aft)*(1.-smoothstep(6.61,15.927,aft));
+     float gap=wing-width;
+     float side=1.-smoothstep(.01,.449+.099*abs(aft),abs(gap-.273*(chop.r-.5)-.125*freq));
+     float ridge=.46+.54*sin(13.75*gap-uTime*2.842+2.52*b.b);
+     float foam=cap*side*(.107+ridge*.874)*smoothstep(.16,.721,.437*chop.r+.563*a.b);
+     float trail=smoothstep(4.72,6.07,aft)*(1.-smoothstep(7.,14.2,aft));
+     float bubbles=trail*(1.-smoothstep(.052,2.41,wing))*(.13+.52*chop.g+.36*b.r);
+     float shadow=(1.-smoothstep(1.35,2.756,wing))*(1.-smoothstep(3.67,7.77,abs(aft)));
+     ocean*=1.-.631*shadow;
+     ocean+=vec3(.03,.324,.322)*cap*side*(.153+.415*charge);
+     ocean+=vec3(.607,.846,.811)*(.41+.619*uDay)*charge*(foam+bubbles*.844);
+     ocean+=vec3(.499,.213,.065)*night*shadow*(.374+.626*fres)*(.372+chop.b);
+    }
+   }
    rgb=mix(rgb,ocean,fade);
   }
   if(id==95||id==94||id==99){
@@ -525,7 +553,7 @@ void main(){
   vec2 cell=vec2(mod(tile,3.),1.-floor(tile/3.));
   float shrink=.934+.043*cos(fract(time)*3.14159);
   vec2 sampleCoord=(cell+.5+(uv-.5)*shrink)/vec2(3.,2.);
-  rgb=texture2D(uAds,vec2(sampleCoord.x,(6.+4.*sampleCoord.y)*.1)).rgb;
+  rgb=texture2D(uAds,vec2(sampleCoord.x,(11.+4.*sampleCoord.y)/15.)).rgb;
   float sweep=1.-smoothstep(.0,.116,abs(fract(time)*1.29-uv.y-.135));
   float scan=.88+.129*cos(uv.y*490.)*(1.-smoothstep(21.,79.,dist));
   rgb*=scan*(1.07+.38*night);
@@ -615,8 +643,93 @@ void main(){
   rgb=mix(pane,lead,rib);
   break;
  }
+  // The membranes breathe in colour at night. UV height follows the
+  // canopy rather than the ground so its seams stay fixed in the skin.
+  case 108: {
+   float phase=uTime*.38+vWorld.z*.076+vWorld.x*.033;
+   float wave=sin(uv.y*9.-phase*1.9);
+   vec3 hue=.51+.49*cos(phase+vec3(.81,3.36,5.06)+.39*wave);
+   vec3 tint=mix(c,hue,.59);
+   vec2 cell=vec2(24.*uv.x,uv.y*7.);
+   float edge=min(abs(fract(cell.x)-.5),abs(fract(cell.y)-.5));
+   float welt=.887+.113*smoothstep(.0,.12,edge);
+   float pill=sin(cell.x*3.14159265)*sin(cell.y*3.14159265);
+   vec3 lit=mix(vec3(.895,.971,.893),c,.241)*(amb*.49+direct*.16+.469);
+   lit+=.101*skyColor(r)+.199*spec;
+   float lampsOn=(1.-uDay*.976)*(.66+.29*wave+.15*pill);
+   rgb=(lit*(.96-.69*night)+tint*lampsOn*(.62+.646*night))*welt;
+   rgb+=vec3(.184,.262,.221)*night*pow(abs(wave),18.)*max(.0,uv.y);
+   break;
+  }
+  case 109: {
+   // A line of luminous acrylic along each rib shares the same phase.
+   float phase=uTime*.38+vWorld.z*.076+vWorld.x*.033;
+   float pulse=pow(.5+.5*cos(phase*3.-h*1.777),5.);
+   vec3 spark=.693+.573*cos(phase+vec3(.81,3.36,5.06));
+   rgb=c*(.23+.402*uDay)+spark*(.355+.83*night+.734*pulse);
+   break;
+  }
+ case 110: {
+  vec3 vinyl=texture2D(uAds,vec2(uv.x,uv.y/3.)).rgb;
+  float coated=.077*spec+.126*fres;
+  rgb=vinyl*(.678+.621*night+.388*light)+coated*skyColor(r)+lamps*.127;
+  break;
+ }
+ case 111: case 112: {
+  // The DJ screen and the floor are driven from the same musical clock.
+  float beat=uClub.x;
+  float kick=uClub.w;
+  float color=uClub.y;
+  float power=uClub.z;
+  vec2 q=(uv-.5)*vec2(id==111?2.16:1.13,1.);
+  vec2 t=uv*vec2(id==111?301.:57.,id==111?142.:59.);
+  vec3 hue=.52+.48*cos(vec3(.1,2.256,4.172)+color*1.599+beat*.113+.318*kick);
+  float phase=length(q)*29.-beat*1.27;
+  float circle=.5+.5*sin(phase+2.71*q.x);
+  float ring=smoothstep(.63,1.,circle);
+  float bar=floor(abs(q.x)*42.);
+  float gain=.177+.226*cos(bar*.177+beat*.636)+.124*sin(beat*1.21+bar*7.31)+kick*.101;
+  float bands=(1.-smoothstep(.0,.025,abs(q.y)-gain))*(.411+.589*step(.228,fract(q.x*42.)));
+  float kind=mod(floor(beat/32.+color),3.);
+  float vignette=1.-smoothstep(.36,1.07,length(q*vec2(.731,1.1)));
+  vec3 tube=mix(hue,vec3(.7,.935,.95)-.561*hue,ring);
+  vec3 lightBoard=tube*(.226+.712*ring+kick*.211);
+  if(id==111){
+   float spiral=sin(atan(q.y,q.x)*5.+phase*.668+beat*.426);
+   if(kind<.5)lightBoard=mix(tube*.117,lightBoard*1.24+.524*bands,bands);
+   else if(kind<1.5)lightBoard*=.224+pow(abs(spiral),4.);
+   else{
+    // Slowly moving centre, radial stripes, a second rising sun.
+    float disk=1.-smoothstep(.266,.269,length(q-vec2(.281*sin(.33*beat),.025)));
+    float stripes=smoothstep(.17,.239,fract(uv.y*26.+.12*beat));
+    lightBoard=mix(lightBoard*.417,mix(1.06*hue,vec3(1.,.43,.22),uv.y)*stripes,disk);
+   }
+   vec2 led=fract(t)-.5;
+   float fine=1.-smoothstep(.16,.95,max(fwidth(t.x),fwidth(t.y)));
+   float pitch=mix(1.,1.-.472*smoothstep(.193,.588,length(led)),fine);
+   rgb=(lightBoard*(.581+.478*power)+.153*bands*hue)*pitch*vignette;
+   rgb+=.042*light;
+  }else{
+   float lines=smoothstep(.443,.483,max(abs(fract(t.x)-.5),abs(fract(t.y)-.5)));
+   float shine=pow(max(.0,cos(q.x*40.+sin(q.y*9.)+beat*.606)),9.);
+   float pulse=pow(max(.0,cos(phase*.559)),22.);
+   float grid=.538+.462*hash(floor(t));
+   vec3 lit=tube*(.081+grid*(.039+.176*ring+(.546+.44*kick)*pulse+.29*shine));
+   rgb=vec3(.015,.023,.039)+lit*(.158+.899*power)*(1.-.92*lines);
+   rgb+=hue*.057*bands+.045*light;
+   rgb+=.036*env(r)*(.368+fres);
+  }
+  break;
+ }
+ case 113: {
+  float delay=dot(vWorld.xz,vec2(.519,.377))+h;
+  float swing=.5+.5*sin(delay+uClub.x*1.57);
+  vec3 tint=.5+.5*cos(uClub.x*.14+uClub.y*1.261+vec3(.564,4.,2.477));
+  rgb=mix(c,tint,.347)*(.31+.52*swing+uClub.w*.87+uClub.z*.361);
+  break;
+ }
  case 107: {
-  vec3 art=texture2D(uAds,vec2(uv.x,.3*uv.y)).rgb;
+  vec3 art=texture2D(uAds,vec2(uv.x,(5.+3.*uv.y)/15.)).rgb;
   float fold=sin(uv.x*107.)*.023+cos(uv.x*41.)*.033;
   float rim=.086*sin(uv.x*3.14159);
   rgb=art*(.875+rim+fold+.061*light+.047*lamps);
@@ -879,7 +992,7 @@ void main(){
   break;
  }
  case 19: case 20: case 21: case 30: {
-  vec3 tex=id==19?texture2D(uAds,vec2(uv.x,(6.+4.*uv.y)*.1)).rgb:texture2D(uSigns,uv).rgb;
+  vec3 tex=id==19?texture2D(uAds,vec2(uv.x,(11.+4.*uv.y)/15.)).rgb:texture2D(uSigns,uv).rgb;
   rgb=tex*(id==30?.77+.25*uDay:id==21?.6+.37*uDay:1.02+.16*night);
   break;
  }
@@ -1046,7 +1159,14 @@ void main(){
   vec2 parallax=vec2(dot(v,vec3(n.z,0.,-n.x)),v.y);
   vec2 inner=uv*vec2(.83,.91)+vec2(.085,.045)-parallax*vec2(.083,.043);
   vec2 atlas=(cell+clamp(inner,.015,.985))/vec2(2.,4.);
-  vec3 room=tile<8.?texture2D(uInside,atlas).rgb:texture2D(uGalleria,vec2(atlas.x,atlas.y*.5+(tile<16.?.5:0.))).rgb;
+  vec3 room;
+  if(tile>=24.){
+   float k=tile-24.;
+   vec2 shop=vec2(mod(k,3.),7.-floor(k/3.));
+   vec2 recess=clamp(uv*vec2(.86,.934)+vec2(.07,.033)-parallax*vec2(.071,.037),.024,.976);
+   room=texture2D(uInside,(shop+recess)*vec2(1./3.,235./3134.)).rgb;
+  }else if(tile<8.)room=texture2D(uInside,vec2(atlas.x,(1880.+1254.*atlas.y)/3134.)).rgb;
+  else room=texture2D(uGalleria,vec2(atlas.x,atlas.y*.5+(tile<16.?.5:0.))).rgb;
   vec2 edge=abs(uv-.5)*2.;
   room*=1.-.32*smoothstep(.84,1.,max(edge.x,edge.y));
   rgb=mix(room*(.84+.22*night),env(r),.044+.61*fres)+lamps*.28;
@@ -1140,6 +1260,14 @@ void main(){
   float wet=uWet*(.465+.535*smoothstep(.14,.624,wear));
   rgb=mix(rgb,sheen,.036+wet*(.253+.487*fres));
   rgb*=1.-.59*ao;
+  if(abs(vWorld.x+40.)<8.54&&abs(vWorld.z+200.)<69.82){
+   // Coloured pools slide down Lantern Lane in time with the roof.
+   float wash=1.-smoothstep(5.9,8.5,abs(vWorld.x+40.1));
+   float phase=uTime*.38+vWorld.z*.076+vWorld.x*.033;
+   float strobe=pow(.51+.49*sin(1.9*phase+vWorld.x*.358),4.);
+   vec3 lamp=.57+.52*cos(phase+vec3(.81,3.36,5.06));
+   rgb+=lamp*c*wash*(night+.553*uDusk)*(.196+.283*strobe);
+  }
   break;
  }
  case 89: {

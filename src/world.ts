@@ -1,4 +1,5 @@
 import {abs,at,clamp,cos,dist,dist2,floor,heading,hypot,lerp,max,min,mix,offset,P,project,RNG,sin,smooth,TAU} from './math'
+import {insideQuay,reedWater,riverBlock,riverFloor,riverSolids} from './riverPlan'
 import {atBay,fireVolumes,garageFloor,swift} from './firePlot'
 import {eastVolumes,eastFloor,throughLane} from './eastLots'
 import {eastSpan,eastStreets,eastSurface,eastX,inEast} from './katong'
@@ -81,6 +82,7 @@ export function district(x:number,z:number):District{
  return 'bay'
 }
 export function water(x:number,z:number){
+ if(reedWater(x,z))return true
  if(x>=eastX&&inEast(x,z))return false
  if(z>=1206)return !onStar(x,z)
  return x<island.left||x>island.right||z<island.top||z>island.bottom||
@@ -245,6 +247,9 @@ export class World{
  private seed=new RNG(61683)
  private building(x:number,z:number,w:number,d:number,h:number,style:Style,side=0){
   const b:Building={x,z,w,d,h,style,side,seed:this.seed.int(1e7)+1}
+  // Keep the old random draws so other blocks, including the
+  // apartments, retain their seeds and the same fixture locations.
+  if(x> -159&&x< -16&&z> -274&&z< -126)return
   if(style==='hdb'){
    b.clearance=4.1;b.unit=this.units++
    const core=liftCenter(b)
@@ -272,7 +277,7 @@ export class World{
   const rng=this.seed
   for(let i=1;i<X.length;i++)for(let j=1;j<Z.length;j++){
    const x=(X[i-1]+X[i])/2,z=(Z[j-1]+Z[j])/2,w=X[i]-X[i-1]-SIDE*2,d=Z[j]-Z[j-1]-SIDE*2
-   if(water(x,z))continue
+   if(water(x,z)&&!riverBlock({x,z}))continue
    const zone=district(x,z)
    const special=(j===4&&i>=6)||(j===5&&i===9)||helipads.some(p=>abs(p.x-x)<w/2&&abs(p.z-z)<d/2)
    const park=special||zone==='gardens'||(zone==='coast'&&rng.chance(.45))||zone==='airport'||rng.chance(.065)
@@ -352,6 +357,7 @@ export class World{
   neighbourhoodVolumes(this.blocks,this.buildings,this.fixture.bind(this))
   eastVolumes(this.fixture.bind(this))
   fireVolumes(this.fixture.bind(this))
+  riverSolids(this.fixture.bind(this))
   this.restingEngine=this.fixture(swift.x,swift.z,2.6,10.03,4.59)
  }
  near(p:P){return this.grid.get(cell(p.x,p.z))||[]}
@@ -363,6 +369,7 @@ export class World{
   if(p.x>626&&p.x<809&&p.z> -449&&p.z< -306)return .19
   if(nearBoutique(p))return .183
   if(atBay(p))return garageFloor
+  if(insideQuay(p))return riverFloor(p)
   if(abs(p.x+499)<10&&abs(p.z+10)<39.5)return .223
   if(p.x> -164.8&&p.x< -148&&(abs(p.z)<75||abs(p.z-160)<56))return .173
   const a=this.road.nearest(y!==undefined&&overlap(p.x,p.z)?{x:p.x,z:p.z,y}:p,true)
