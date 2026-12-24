@@ -95,7 +95,7 @@ export class DropVisit extends Programme{
  private displayGuide(){
   const f=this.f,p=this.pilot,g=this.cam
   ink(data+'time',fmtTime(f.time))
-  ink(data+'count',f.hits+' / '+f.plan.need+' 环')
+  ink(data+'count',f.hits+' / '+f.plan.gates.length+' 环')
   const marks=f.marks.join('')+'.'+f.index
   if(marks!==this.last){
    this.last=marks
@@ -113,7 +113,8 @@ export class DropVisit extends Programme{
   ink('wg-aim',(f.final?'浮台':'第 '+(f.index+1)+' 环')+'　'+meters(dist(p,q)))
   visible('wg-ready',this.ready>0)
   if(this.ready>0)ink('wg-lift','出发　'+Math.ceil(this.ready))
-  const hint=f.opened||f.final?f.instruction(p):f.instruction(p)+'　·　W 俯冲　S 抬头'
+  const info=f.instruction(p)
+  const hint=this.a.touch?info.replace('按空格　·　拉平','点「拉平」').replace('按空格拉平','点「拉平」').replace('按空格开伞','点「开伞」').replace('W 向前','俯冲向前').replace('S 减速','抬头减速'):f.final?info:info+'　·　W 俯冲　S 抬头'
   ink('wg-note',this.ready>0?'':this.over?f.message:hint)
   const r=g.needle
   const show=g.next&&Math.abs(r.x)<=1&&Math.abs(r.y)<=1

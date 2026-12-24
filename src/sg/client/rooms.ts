@@ -1,4 +1,5 @@
 import {DropVisit} from '../venues/dropVisit'
+import {photoNumber,collection,galleryDoor} from '../lotusPlan'
 import {skyCall,highStops,lobbyStops,downTo,wingsuit,infinity} from '../skyPath'
 import {nearestBay} from '../busLine'
 import {BusVisit} from '../venues/coachVisit'
@@ -81,6 +82,8 @@ export class Rooms{
   if(!this.a.career.live&&!this.a.agenda.active&&!p.air&&(p.mode==='car'||p.mode==='foot')&&deckVisit(p))return byId('spiral')
   if(this.enabled&&!p.air){
    if(p.y<2&&ladderAt(p)>=0)return byId('roofs')
+   const card=photoNumber(p)
+   if(card>=0)return collection[card].spot
    const lift=skyCall(p)
    if(lift)return lift
    const court=hoopAt(p)
@@ -106,6 +109,12 @@ export class Rooms{
   const v=this.near
   if(v&&!m.prompt){
    m.prompt=v.group==='动物'?'观察'+v.title:'进入'+v.title
+   if(v.id.startsWith('gallery=')){
+    const i=photoNumber(this.a.point)
+    m.prompt=v.title+'　·　'+(this.a.db.pictures[i]?'查看照片':'查看取景地')
+    if(this.a.touch)m.action='查看'
+    return m
+   }
    if(highStops.includes(v)||lobbyStops.includes(v)){
     const exit=highStops.includes(v)
     m.prompt=exit?'乘电梯 · 返回地面':'搭乘电梯 · '+v.title
@@ -183,6 +192,12 @@ export class Rooms{
    this.nourished=180
    a.hud.note(sale.pay?'集齐滨海饮品章　+S$ 600':c.item+'　'+sale.items+' / 5　·　氮气回复加快 3 分钟',3.14)
    a.save()
+   return true
+  }
+  if(near.id.startsWith('gallery=')){
+   const n=photoNumber(this.a.point)
+   this.a.show('album')
+   this.a.album.show(n)
    return true
   }
   const lift=lobbyStops.indexOf(near)
@@ -285,7 +300,7 @@ export class Rooms{
   if(op==='door'){
    if(a.career.live||a.agenda.active){fold('结束当前活动？','将保留已完成的进度。','前往','leave-for|'+id);return true}
   }else if(op!=='leave-for')return false
-  const t=id==='train'?byId(id):sites.find(p=>p.id===id)??[...highStops,infinity].find(p=>p.id===id)
+  const t=id==='train'?byId(id):sites.find(p=>p.id===id)??[...highStops,infinity,galleryDoor].find(p=>p.id===id)
   if(t)void a.go(t)
   return true
  }
@@ -301,6 +316,7 @@ export class Rooms{
    entry('door|train','train','高架列车','赤道线、海岸线 · 十站、四种车窗视角')+
    entry('door|relay','train','午夜换轨','夜间特快 · 在东海岸上空截回录音')+
    sub('滨海湾  /  MARINA BAY')+
+   entry('door|gallery','camera','莲花影廊','艺术科学博物馆 · 展出自己的 16 张明信片')+
    entry('door|skypark','walk','金沙 · 空中花园','三号塔 · 船首观景平台')+
    entry('door|infinity','waves','金沙 · 无边泳池','面向市中心 · 150 米露天泳池')+
    entry('door|flight','wing','翼装滑翔','从空中花园飞越滨海湾 · 三条路线')+

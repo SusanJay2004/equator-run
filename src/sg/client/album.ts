@@ -1,6 +1,7 @@
+import {collectionPrint} from '../prints'
 import {plates,ViewCard} from '../cards'
 import {coordinates} from '../places'
-import {escape,el} from './dom'
+import {escape,el,saveFile,toast} from './dom'
 import {icon} from './icons'
 import {button,drawer,precise,primary,slim} from './ui'
 import type {Session} from './main'
@@ -29,7 +30,7 @@ export class Album{
   }).join('')
   drawer('明信片','SINGAPORE   /   PHOTO JOURNAL',
    '<div class="contact-sheet">'+tiles+'</div>',
-   '<div><b class="count-print">'+n+' <small>/ '+plates.length+'</small></b></div>'+primary('close','返回','back'),
+   '<div><b class="count-print">'+n+' <small>/ '+plates.length+'</small></b></div><div class="print-links">'+button('print|export','导出 PNG','camera')+primary('door|gallery','莲花影廊','walk')+'</div>',
    '<p class="print-instruction">选一张明信片前往取景点。按 P 打开相机，T 对准地标，按空格保存照片。</p>',
    'prints')
  }
@@ -50,7 +51,19 @@ export class Album{
    button('print|all','全部','book')+'<div class="row print-jump">'+slim('print|route','导航','compass')+primary('print|go','前往','spot')+'</div>',
    '<div class="opposite paged-print">'+precise('print|prev','上一张','back')+'<span>'+escape(t.place.title)+'</span>'+precise('print|next','下一张','forward')+'</div>','prints one-print')
  }
+ private printing=false
+ private async export(){
+  if(this.printing)return
+  this.printing=true
+  try{
+   const image=await collectionPrint(this.a.db.pictures,this.a.book.run.vintage||0)
+   if(image)saveFile(image,'SG2070-Lotus-'+Date.now()+'.png')
+   else toast('无法生成图片')
+  }catch{toast('导出失败，请重新打开相册。')}
+  finally{this.printing=false}
+ }
  command(op:string,j?:string){
+  if(op==='export'){void this.export();return}
   if(op==='see')this.show(Number(j))
   if(op==='prev')this.show((this.selected+plates.length-1)%plates.length)
   if(op==='next')this.show((this.selected+1)%plates.length)

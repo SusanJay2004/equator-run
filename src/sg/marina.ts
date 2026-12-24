@@ -1,3 +1,4 @@
+import {garland,exhibition} from './venues/exhibition'
 import {interiors} from './interiors'
 import * as T from 'three'
 import {Batch,V,unit,add,cross,sub,between,scale,tone} from '../geometry'
@@ -83,7 +84,7 @@ function lotus(q:Studio){
   for(let j=0;j<20;j++){
    const a=j*TAU/20
    b.tube(arc([0,3,0],9.537,a),arc([0,9.514,0],16.66,a+.094),.293,0x545554,F.steel,7)
-   b.cyl(...arc([0,3.6,0],27.33,a),.483,.23,beam,F.led,7)
+   b.cyl(...arc([0,3.61,0],20.811,a),.152,.157,beam,F.strip,10)
   }
   const heights=[22.36,24.1,16.33,26.3,21.71,18.46,22.68,42.47,54.66,38.188]
   const spans=[28,36,37,32,29,30,36,28,34,31]
@@ -108,7 +109,9 @@ function lotus(q:Studio){
   }
   lathe(b,xyz(),[[8.9,5.2],[10.3,10.1],[11.6,10.8],[12,5.31],[8.9,5.2]],32,0xd8d8cd,F.silver)
   b.box(0,3.612,-35.239,49.39,.62,5.231,0x999f9e,F.stone)
-  w.name(sign,'ARTSCIENCE MUSEUM',-22.9,4.41,21.64,19.73,1.441,-2.252,0xf3d6a6)
+  b.box(9.45,5.327,33.791,17.564,1.988,.328,0x343d46,F.steel,-.258)
+  for(const k of [-1,1])b.cyl(9.45+k*6.34,3.944,33.791-k*1.672,.151,1.244,0x916646,F.brass,9)
+  w.name(sign,'ARTSCIENCE MUSEUM',9.505,5.331,33.984,16.143,1.343,pi-.258,0xf3d6a6)
  })
 }
 function theatre(q:Studio){
@@ -241,6 +244,8 @@ export function marina(m:Monuments){
  m.omit([256163011,256163012])
  m.site(1238,-377,3760,flyer)
  m.site(804,-15,2151,lotus)
+ m.site(804,-15,693,garland)
+ m.site(804,-15,246,exhibition)
  m.site(379,-421,1724,theatre)
  m.site(943,-152,1587,helix)
 }

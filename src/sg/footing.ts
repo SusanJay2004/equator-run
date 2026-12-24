@@ -14,6 +14,7 @@ import {diningDeck} from './riverbank'
 import {houseKind} from './district'
 import {openSites} from './interiors'
 import {coast,seaSurface} from './coastline'
+import {onLotus,lotLevel} from './lotusPlan'
 import {skySurface,infinityPool} from './skyPath'
 import {inSkyPool} from './highTide'
 import {inBaths} from './venues/basin'
@@ -75,7 +76,7 @@ export function invalidSpot(a:Atlas,x:number,y:number,z:number){
  return inside(a,x,y,z)
 }
 export function stoneDeck(a:Atlas,x:number,z:number){
- if(onPlinth(x,z)||onPier(x,z)||airport(x,z)||diningDeck(x,z)||pontoon(x,z)||mastDeck(x,z)||resortGround(x,z))return true
+ if(onLotus(x,z)||onPlinth(x,z)||onPier(x,z)||airport(x,z)||diningDeck(x,z)||pontoon(x,z)||mastDeck(x,z)||resortGround(x,z))return true
  for(const s of a.cell(x,z).areas)if(s.kind===8&&inShape(x,z,s))return true
  return false
 }
@@ -88,6 +89,8 @@ export class Footing{
   const base=a.height.y(x,z),initial=y??base
   const deck=(initial>20?skySurface(x,initial,z):undefined)??deckSurface(x,z,initial)
   if(deck!==undefined)return deck
+  const exhibition=lotLevel(x,z)
+  if(exhibition!==undefined&&initial>=-.35&&initial<5.312)return exhibition
   const tread=escalator(x,z,initial,step,drop)
   if(tread!==undefined)return tread
   const actual=mesh?.surface(x,z,initial,step,drop)??-Infinity

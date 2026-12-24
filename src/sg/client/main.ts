@@ -98,6 +98,7 @@ export class Session implements Handler{
  async launch(){
   progress(2,'检查图形设备')
   this.r=await Runtime.create(this.book)
+  this.r.v.landmarks.prints=()=>({photos:this.db.pictures,archive:this.book.run.vintage||0})
   const r=this.r,i=r.i
   this.nav=new Guidance(i)
   this.log=new DriveLog(i,this.db,this.nav,()=>this.save())

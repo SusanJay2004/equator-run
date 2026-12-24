@@ -158,7 +158,7 @@ function platform(q:Studio){
    q.light(2.22,5.164,.082,11.416,cream,2.341)
   })
  }
- const segments=[[562,418,621,348],[645,314,682,268],[727,174,759,139],[772,115,785,53],[787,31,808,3]]
+ const segments=[[562,418,621,348],[645,314,682,268],[727,174,759,139],[772,115,779,85]]
  let id=0
  for(const [x,z,u,v] of segments){
   const len=Math.hypot(u-x,v-z),yaw=Math.atan2(v-z,u-x)

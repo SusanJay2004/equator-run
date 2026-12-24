@@ -1,6 +1,6 @@
 import {inspection} from './inspect.mjs'
 const [,,name='drive',script='intro',width='1366']=process.argv
-const w=+width,hand=script==='drop-hand'||script==='hoops-hand'||script==='smith-hand'||script==='deck-hand'||script==='midnight-hand'||script==='metro-hand'||script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
+const w=+width,hand=script==='lotus-hand'||script==='drop-hand'||script==='hoops-hand'||script==='smith-hand'||script==='deck-hand'||script==='midnight-hand'||script==='metro-hand'||script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
 await inspection(name,async(p,shot,base)=>{
  const key=k=>p.keyboard.press(k)
  const cmd=s=>p.locator('[data-cmd="'+s+'"]:visible').first().click()
@@ -2697,7 +2697,7 @@ await inspection(name,async(p,shot,base)=>{
   await visit('infinity');await pin('pool',21)
   await p.evaluate(()=>{er.i.follow.yaw=er.point.yaw=-1.241;er.i.follow.tilt=-.05})
   await p.keyboard.down('w')
-  await p.waitForFunction(()=>er.point.swim>.55,null,{timeout:5300}).catch(()=>(()=>{throw Error('Missed pool')})())
+  await p.waitForFunction(()=>er.point.swim>.55,null,{timeout:5300}).catch(()=>{throw Error('Missed pool')})
   await p.keyboard.up('w')
   await pin('splash',19)
   await p.keyboard.down('w');await p.waitForTimeout(1870);await p.keyboard.up('w')
@@ -2807,6 +2807,69 @@ await inspection(name,async(p,shot,base)=>{
    if(n===2){await cmd('drop-walk');await p.waitForFunction(()=>!er.busy);await snap('merlion',15)}
    else{await cmd('desk-leave');await snap('return'+n,13)}
   }
+ }else if(script==='lotus'||script==='lotus-hand'){
+  const sky=t=>p.evaluate(t=>{er.g.clock='hold';er.g.hour=t;er.g.weather='clear';er.r.apply(false,true)},t)
+  const saved=async(tag,click)=>{
+   const wait=p.waitForEvent('download',{timeout:60000})
+   await click()
+   const f=await wait
+   await f.saveAs('output/sg2070/'+name+'/'+tag+'.png')
+   console.log(f.suggestedFilename())
+  }
+  const note=async(tag)=>{
+   await snap(tag,13)
+   return await p.evaluate(()=>[er.point.pose(),er.rooms.near?.id,er.point.swim,er.db.pictures.filter(Boolean).length])
+  }
+  await sky(18.16)
+  await visit('lotus')
+  console.log('enter',await note('entry'))
+  const points=Array.from({length:16},(_,i)=>{
+   const a=Math.atan2(87.33,-27.01)-Math.PI*2*i/16
+   return [804.61+28.591*Math.cos(a),-15.33+28.591*Math.sin(a)]
+  })
+  const failure=[]
+  const walk=async([x,z])=>p.evaluate(([x,z])=>{
+   const b=er.point,k=er.controls.sample('foot',0)
+   k.gas=1;k.boost=true
+   for(let i=0;i<995;i++){
+    if(Math.hypot(x-b.x,z-b.z)<.38)break
+    k.view=Math.atan2(x-b.x,b.z-z)
+    b.travel(k,0,1/60)
+   }
+   b.vx=b.vz=b.speed=b.stride=0
+   b.yaw=Math.atan2(804.61-b.x,b.z+15.33)
+   er.i.follow.set(b.yaw)
+   const gap=Math.hypot(x-b.x,z-b.z)
+   return [er.rooms.near?.id,gap,b.y,b.x,b.z]
+  },[x,z])
+  for(let i=0;i<16;i++){
+   const info=await walk(points[i])
+   if(info[0]!=='gallery='+(i+1)||info[1]>.4||Math.abs(info[2]-3.659)>.17){
+    console.log('stuck',info,i);await snap('where'+i)
+    failure.push(i)
+    await visit('gallery='+(i+1))
+    await frames(6)
+   }
+   if([0,3,10,15].includes(i))console.log('display',await note('plate'+i))
+  }
+  await sky(20.512)
+  await visit('gallery')
+  await snap('wall',21)
+  await key('e');await snap('detail',9)
+  if(!await p.evaluate(()=>er.panel==='album'&&er.album.selected===0))throw Error('wrong tile')
+  await cmd('print|go')
+  await city();await frames(9)
+  await key('p');await frames(9);await key('t');await snap('aim',17)
+  await saved('card',()=>key('Enter'))
+  await key('p');await city();await frames(9)
+  if(!await p.evaluate(()=>er.db.pictures[0].length>1200))throw Error('postcard missing')
+  await key('Tab');await cmd('album');await snap('all',7)
+  await saved('book',()=>cmd('print|export'))
+  await cmd('door|gallery');await city();await frames(21)
+  console.log('after',await note('withPhoto'))
+  await key('e');await snap('full')
+  if(failure.length)throw Error('walk failed: '+failure.join(','))
+
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)
