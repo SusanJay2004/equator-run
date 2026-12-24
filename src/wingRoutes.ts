@@ -9,7 +9,7 @@ export const runways=[
 ]
 export const routeNames=['飞越雨铃','追逐季风','双桅回旋']
 export const coasts=['雨铃山 → 西海滩','星潮酒店 → 东海岸','东岬灯塔 → 月贝湾']
-export const wingColors=[0xff531f,0x16c5b8,0x4263fb]
+export {wingColors} from './wingCloth'
 type Leg=[x:number,y:number,z:number,r:number,up?:number]
 const lines:Leg[][]=[
  [[-352,64,1403,14],[-336,58,1463,15],[-326,57,1532,14,5],

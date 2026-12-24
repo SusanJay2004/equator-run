@@ -1,3 +1,4 @@
+import {monsoon} from './airspace'
 import {liftDoors,doorHeading} from './lineRide'
 import {refuges} from './refuges'
 import {mileGate,mileLink} from './goldenMile'
@@ -90,6 +91,7 @@ export const places:Waypoint[]=[
  site('peony','南屏花砖工坊','Koon Seng Road',5622.7,-2693.6,-36,11,'生活'),
  site('rivoli','丽华戏院','Rivoli · East Coast Road',5578.74,-2021.93,-32.27,18,'生活'),
  site('pearl','珍珠戏台','Angsana Green · East Coast Park',9478.7,-2401.117,0,17,'生活'),
+ ...monsoon.map(v=>site(v.id,'季风 · '+v.name,v.en,v.x,v.z,v.heading,11,'生活')),
  ...liftDoors.map((v,id)=>site(v.id,v.title+' · 缆车',v.en+' · Cable Car',v.x,v.z,doorHeading(id)*180/Math.PI,15,'缆车')),
  ...refuges.map(({visitor:v,id,name,en})=>site('wild='+(id+1),name,en,v.x,v.z,v.yaw*180/Math.PI,-6,'动物','foot',v.y)),
  site('ubin','乌敏岛南岸','Pulau Ubin',12401,-12360,77,0,'水上','boat')

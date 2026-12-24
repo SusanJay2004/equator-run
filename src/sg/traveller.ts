@@ -1,3 +1,4 @@
+import {alongside} from './roadstead'
 import {Pose,P,abs,atan2,clamp,cos,decay,dist,hypot,max,min,offset,sin,smooth,wrap} from '../math'
 import {Motor,Input} from '../motion'
 import {limits,inShape,containsXY,Street} from './atlas'
@@ -203,7 +204,7 @@ export class Traveller extends Motor{
    this.odometer+=dist(this,prev)
    if(mode==='boat'){
     const tip=offset(this,this.yaw,this.speed>=0?half*.82:-half*.82)
-    if(!f.wet(this.x,this.z,seaLevel,true)||!f.wet(tip.x,tip.z,seaLevel,true)){
+    if(alongside(this)||alongside(tip)||!f.wet(this.x,this.z,seaLevel,true)||!f.wet(tip.x,tip.z,seaLevel,true)){
      this.x=prev.x;this.z=prev.z
      this.hit(abs(this.speed)*.642)
      this.vx*=-.28;this.vz*=-.28;this.speed*=-.28

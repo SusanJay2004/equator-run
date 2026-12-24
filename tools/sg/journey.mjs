@@ -1498,6 +1498,61 @@ await inspection(name,async(p,shot,base)=>{
     if(!await p.evaluate(()=>er.rooms.near?.id==='cable-sentosa'&&!er.rooms.active))throw Error('No return station')
    }
   }
+ }else if(script==='soaring'||script==='breeze'){
+  const mat=async(n,view,tag,clear=false)=>{
+   const info=await p.evaluate(([n,view,clear])=>{
+    const r=er.rooms.active,a=r.flight
+    if(!a.go&&n>0)a.takeoff(r.p)
+    const k={gas:0,boost:false,brake:false,jump:false,steer:0}
+    while(a.time<n&&!a.finished)r.advance(k,1/90)
+    a.view=view;r.clean=r.hidden=clear;r.shot.view=-1
+    return [a.score,a.perfect,a.error||a.win||'flight',Math.round(r.p.x),Math.round(r.p.z),Math.round(r.p.y),er.r.metrics]
+   },[n,view,clear])
+   await snap(tag,11)
+   console.log(tag,info.join('/'))
+  }
+  for(const [id,time] of [[0,49.42],[1,52.08],[2,90.68]]){
+   await p.evaluate(id=>{er.g.hour=[16.64,12.73,18.92][id];er.g.weather=['after','clear','clear'][id];er.g.clock='hold';er.changed(true)},id)
+   await visit('monsoon'+(id?'='+id:''))
+   await snap('lodge'+id,8)
+   await cmd('desk-go|0')
+   if(!id){
+    await frames(6);await key('e');await key('v');await frames(6);await key('Escape');await snap('pause',7)
+    await key('Escape');await key('r');await frames(10)
+   }
+   await p.evaluate(()=>{er.rooms.active.tick=()=>{}})
+   await mat(0,0,'pad'+id)
+   await mat(0,2,'side'+id)
+   for(const [j,x,v] of [[0,1.43,0],[1,.116*time,2],[2,.197*time,1],[3,.283*time,0],[4,.475*time,2],[5,.707*time,0],[6,time-4.814,1],[7,time-.824,0]]){
+    if(j===4&&id===2)await p.setViewportSize({width:390,height:844})
+    await mat(x,v,'wing'+id+j,j===4||j===5)
+   }
+   await mat(time+.37,2,'touch'+id)
+   const won=await p.evaluate(()=>{
+    const r=er.rooms.active
+    for(let i=0;i<150&&r.lobby==='play';i++)r.advance({},1/90)
+    return [r.flight.win,r.flight.all,r.flight.score,r.lobby,er.db.skies[r.n]]
+   })
+   console.log('Flight complete',JSON.stringify(won))
+   await snap('award'+id,6)
+   if(!won[0]||won[1]!==[8,10,14][id])throw Error('Incomplete flight')
+   await cmd('wing-stay')
+   await snap('walk'+id)
+   if(await p.evaluate(()=>er.rooms.active||er.point.mode!=='foot'||er.point.swim>.66))throw Error('Bad touchdown')
+   if(id===2)await p.setViewportSize({width:w,height:Math.round(w*9/16)})
+  }
+  if(script==='soaring'){
+   await visit('monsoon=2')
+   await cmd('desk-go|2')
+   await cmd('soar-go');await snap('free-start')
+   await p.keyboard.down('a');await snap('free-turn',28);await p.keyboard.up('a')
+   if(!await p.evaluate(()=>er.rooms.active.flight.free))throw Error('Not free flight')
+   await key('f')
+   await snap('tower')
+   await visit('monsoon');await key('f');await snap('launch0')
+   await visit('monsoon=1');await key('f');await snap('launch1')
+   await visit('imbiah');await key('f');await snap('steps')
+  }
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

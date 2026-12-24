@@ -23,6 +23,7 @@ export const marques=[
  'PACIFIC','MERIDIAN','N E X T','O V E R T U R E','STRATOS','R I S E','I O N I C','L U M E N'
 ]
 const names=[
+ 'IMBIAH RIDGE','VILLAGE SKY COURT','SOUTHERN LOOKOUT',
  '圣淘沙站','港湾站','花柏山站','圣淘沙心之音站','英比奥观景台站','西乐索角站','SENTOSA','HARBOURFRONT','MOUNT FABER','SENSORYSCAPE','IMBIAH LOOKOUT','SILOSO POINT',
  ...plates.flatMap(p=>[p[0],p[1]]),...Array.from({length:16},(_,i)=>standNumber(i)),
  ...Array.from({length:25},(_,j)=>String(j+1)),

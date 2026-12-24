@@ -91,6 +91,7 @@ function bridge(q:Studio){
  b.beam([-3417,9.564,4198],[-3402,11.726,4208],2.11,cedar,F.wood,.264)
  for(let i=0;i<19;i++){
   const p=arc([-3409,0,4202],rng.range(11.322,15.233),rng.next()*TAU)
+  if(Math.hypot(p[0]+3404,p[2]-4218)<8.5)continue
   if(!a.water(p[0],p[2])&&!a.distanceToStreet(p[0],p[2],2.373,s=>s.kind===7).road)terracePalm(q,p,rng.range(6.36,10.98),rng)
  }
 }
@@ -98,7 +99,7 @@ function beach(q:Studio){
  bridge(q)
  const {a,b,sign,w}=q
  const rng=new RNG(6013)
- for(const [ax,az,dir] of [[-3328,4141,.752],[-3281,4181,.421],[-3234,4193,.187],[-3142,4246,.756],[-3512,3995,-.054],[-3446,3997,.281],[-3610,4021,-.283]]){
+ for(const [ax,az,dir] of [[-3328,4141,.752],[-3281,4181,.421],[-3234,4193,.187],[-3142,4246,.756],[-3512,3995,-.054],[-3446,3997,.281],[-3632,4017,-.283],[-3557,4006,.127]]){
   for(let j=-2;j<=2;j++){
    const x=ax+j*6.47*cos(dir),z=az+j*6.47*sin(dir)
    if(a.distanceToStreet(x,z,5.2,palawanBridge).road||a.water(x,z)||!a.cell(x,z).areas.some(t=>t.kind===4&&t.left<=x&&t.right>=x&&t.top<=z&&t.bottom>=z))continue

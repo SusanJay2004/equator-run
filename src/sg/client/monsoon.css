@@ -1,0 +1,61 @@
+#wing-ui{position:absolute;inset:0;color:white;pointer-events:none;--sun:#ffc277;--flight-panel:linear-gradient(109deg,#08141dfa,#0e2132df);font-variant-numeric:tabular-nums;font-size:14px}
+#wing-ui header,#wing-ui .sail-tape,#wing-ui .flight-mark{background:var(--flight-panel);border-radius:6px;border:1px solid #dffaff3d;backdrop-filter:blur(9px);box-shadow:0 9px 24px #0001;position:absolute}
+#wing-ui header{top:var(--bar);left:3.5vw;display:flex;align-items:center;gap:15px;padding:14px 19px 17px 12px;min-width:330px;overflow:hidden}
+#wing-ui small{display:block;color:var(--sun);font-weight:700;letter-spacing:.55px;font-size:11px}
+#wing-ui b{display:block;font-size:22px;line-height:1.31}
+#wing-ui .wing-no{font-size:26px;border-right:1px solid #ffffff42;padding:0 15px 0 5px;font-weight:300}
+#wing-ui .wing-score{text-align:right;margin-left:auto}
+#wing-ui .wing-score b{font-size:20px}
+#wg-rings{display:flex;gap:2px;position:absolute;bottom:0;left:0;right:0}
+#wg-rings i{height:5px;background:#9cacb954;flex:1}
+#wg-rings i.now{background:#fff}
+#wg-rings i.pass{background:#54e5ce}
+#wg-rings i.miss{background:#ff715d}
+#wg-rings i.gold{background:#ffbd54}
+#wing-ui nav,#wing-ui footer,.wing-hold,.wing-start,#wg-note{position:absolute;display:flex;gap:7px}
+#wing-ui nav{right:3.5vw;top:var(--bar)}
+#wing-ui footer{bottom:var(--bar);right:3.5vw}
+#wing-ui button{touch-action:none;pointer-events:auto;display:inline-flex;gap:7px;align-items:center;justify-content:center;background:#071522eb;border-radius:8px;border:1px solid #c7f1ff50;min-height:43px;padding:0 16px;color:white;font-weight:700;cursor:pointer;font-size:13px}
+#wing-ui button:active,#wing-ui button.press{background:#c57030}
+#wing-ui kbd{font-size:11px;color:var(--sun)}
+#wing-ui .sail-tape{display:flex;gap:26px;padding:11px 17px 14px;left:3.5vw;bottom:var(--bar);overflow:hidden}
+.sail-tape>div:not(.wing-energy){min-width:68px}
+#wing-ui .sail-tape b{font-size:16px;color:#fafafa}
+.wing-energy{position:absolute;bottom:0;left:0;width:100%;height:3px;background:#ffffff55}
+#wg-power{display:block;height:100%;background:#7cffdf}
+#wing-ui .flight-mark{left:3.5vw;display:flex;align-items:center;gap:10px;top:calc(var(--bar) + 89px);padding:11px 16px}
+#wing-ui .flight-mark b{font-size:14px;font-weight:650}
+#wg-needle{color:#78ffe5;font-size:17px;font-style:normal;line-height:1}
+#wing-ui .wing-start,#wg-note{bottom:17%;left:50%;transform:translateX(-50%);flex-direction:column;align-items:center;justify-content:center;gap:10px;width:max-content;max-width:90%;text-align:center}
+#wing-ui .wing-start small,#wg-note:not(:empty){background:#061420dc;color:white;border-radius:6px;padding:9px 12px;font-size:13px}
+#wing-ui .wing-start button,#wing-ui .wing-start button kbd{color:#13242d}
+#wing-ui .wing-start button{background:#ffba6e;padding:0 25px;font-size:16px;min-height:49px;box-shadow:0 7px 27px #040d1859}
+#wing-ui #wg-note{font-size:16px;font-weight:700}
+.wing-hold{bottom:var(--bar);left:3.5vw;right:3.5vw;align-items:flex-end;justify-content:space-between}
+.wing-hold div{display:grid;gap:5px;grid-template-columns:repeat(2,auto)}
+#wing-ui .wing-hold button{border-radius:50%;width:57px;height:57px;padding:0}
+#wing-ui.by-touch footer,#wing-ui.by-touch .sail-tape{bottom:calc(var(--bar) + 133px)}
+#wing-ui.by-touch .wing-start,#wing-ui.by-touch #wg-note{bottom:calc(var(--bar) + 212px)}
+@media(max-width:750px),(max-height:580px){
+ #wing-ui header{min-width:0;gap:10px;padding:11px 12px 15px}
+ #wing-ui small{font-size:9px}
+ #wing-ui .wing-no,#wing-ui kbd{display:none}
+ #wing-ui header b,#wing-ui .wing-score b{font-size:16px}
+ #wing-ui nav{display:grid;gap:3px}
+ #wing-ui button{min-height:39px;padding:0 10px;font-size:12px}
+ #wing-ui .sail-tape{bottom:auto;top:calc(var(--bar) + 63px);gap:14px;padding:8px 11px 10px}
+ #wing-ui.by-touch .sail-tape{bottom:auto}
+ #wing-ui .sail-tape b{font-size:12px}
+ #wing-ui .sail-tape>div:not(.wing-energy){min-width:0}
+ #wing-ui .flight-mark{top:calc(var(--bar) + 116px);padding:6px 10px}
+ #wing-ui .flight-mark b{font-size:12px}
+ #wing-ui.by-touch footer{bottom:calc(var(--bar) + 127px)}
+ #wing-ui .wing-start small{font-size:11px}
+ #wing-ui.by-touch .wing-start,#wing-ui.by-touch #wg-note{bottom:calc(var(--bar) + 182px)}
+}
+@media(max-height:580px) and (orientation:landscape){
+ #wing-ui.by-touch footer{bottom:var(--bar);left:50%;transform:translateX(-50%);width:max-content}
+ #wing-ui.by-touch .wing-start,#wing-ui.by-touch #wg-note{bottom:calc(var(--bar) + 52px)}
+ #wing-ui .wing-start small{display:none}
+ #wing-ui .wing-hold button{height:46px;width:46px}
+}

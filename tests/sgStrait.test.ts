@@ -7,6 +7,7 @@ import {Guidance} from '../src/sg/guidance'
 import {landing} from '../src/sg/places'
 import {AirRescue,Strait} from '../src/sg/life/strait'
 import {dist,offset,heading,wrap,clamp} from '../src/math'
+import {alongside} from '../src/sg/roadstead'
 import {neutral} from '../src/motion'
 
 const db=cleanProfile(),i=new Island(loadCity(),db),nav=new Guidance(i),p=i.p
@@ -19,6 +20,7 @@ test('2070 / both outriggers of the Sentosa strait course lie on navigable open 
   const p=r.line.sample(j)
   for(const side of [-28,0,28]){
    const q=offset(p,p.yaw,0,side)
+   assert.ok(!alongside(q,2.65))
    assert.ok(i.pavement.wet(q.x,q.z,p.y,true),j+' '+side)
   }
  }

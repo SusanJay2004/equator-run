@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {openApproach} from './airspace'
 import {clearRopeway} from './lineRide'
 import {V,UV,Batch,unit,cross,add,scale,tone,sub,between} from '../geometry'
 import {RNG,TAU,cos,sin,lerp,clamp,P} from '../math'
@@ -245,7 +246,7 @@ function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
   }
   for(const t of places)if((t.x-x)**2+(t.z-z)**2<distance**2)return
   const y=a.height.y(x,z)
-  if(!clearRopeway(x,z,y))return
+  if(!clearRopeway(x,z,y)||!openApproach(x,z,y))return
   places.push({x,z,yaw:TAU*unitHash(seed*3),kind,y,height})
  }
  const area=a.cell(tile.x,tile.z)

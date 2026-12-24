@@ -21,6 +21,8 @@ import {StudioVisit} from '../venues/studio'
 import type {Interior} from '../venues/stage'
 import {byId,places,type Waypoint} from '../places'
 import {drawer,entry,fold,primary,sub} from './ui'
+import {MonsoonVisit} from '../venues/monsoonVisit'
+import {monsoon} from '../airspace'
 import {CableVisit} from '../venues/cableVisit'
 import {liftDoors} from '../lineRide'
 import {NatureVisit} from '../venues/nature'
@@ -78,7 +80,8 @@ export class Rooms{
   const a=this.a
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
-  if(t.group==='缆车')this.active=new CableVisit(a,t.id)
+  if(monsoon.some(v=>v.id===t.id))this.active=new MonsoonVisit(a,t.id)
+  else if(t.group==='缆车')this.active=new CableVisit(a,t.id)
   else if(t.group==='动物')this.active=new NatureVisit(a,Number(t.id.slice(-1))-1)
   else if(aliases.includes(t.id))this.active=new MileVisit(a,this.pins??=new PinHUD())
   else switch(t.id){
@@ -134,6 +137,8 @@ export class Rooms{
    entry('locate|home','map','在地图上查看','105 Lorong 1 · 大巴窑 1 巷')+
    sub('空中缆车  /  SKY NETWORK')+
    liftDoors.map((v,i)=>entry('door|'+v.id,'cable',v.title,(i<3?'花柏山线':'圣淘沙线')+' · '+v.en)).join('')+
+   sub('圣淘沙  /  MONSOON')+
+   monsoon.map(v=>entry('door|'+v.id,'wing',v.name,v.en+' · 领航 / 自主 / 自由飞行')).join('')+
    sub('动物手记  /  WILD AT 1° N')+
    refuges.map(h=>entry('door|wild='+(h.id+1),'camera',h.name,h.place+' · '+h.call.join(' / '))).join('')+
    sub('社区球场  /  BADMINTON')+

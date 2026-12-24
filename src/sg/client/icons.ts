@@ -1,5 +1,6 @@
 const signs:Record<string,string>={
  tape:'M2 6a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1ZM7 19l1-3h8l1 3M8 8a2 2 0 1 0 .01 0M16 8a2 2 0 1 0 .01 0M8 8h8M8 12h8',
+ wing:'M2 10q0-7 10-7t10 7Q12 5 2 10ZM2 10l10 11 10-11M9 9l3 12 3-12M10 21h4',
  chevrons:'M4 5l7 7-7 7M13 5l7 7-7 7',
  back:'M20 12H4m7-7-7 7 7 7',next:'M4 12h16m-7-7 7 7-7 7',
  check:'M4 12l6 6L21 6',
