@@ -1,3 +1,4 @@
+import {boatLane,gardenPaths} from './gatewayRoute'
 import {galleries} from './galleries'
 import {Batch,V,unit,cross,sub} from '../geometry'
 import {P,clamp,lerp,hypot,cos,sin} from '../math'
@@ -55,7 +56,7 @@ function viaduct(o:Batch,r:Roadbed,s:Street,a:V,b:V,c:V,d:V,high:number,len:numb
  o.quad(qa,qd,qc,qb,0x575c60,F.stone,undefined,[0,-1,0])
  if(!rail&&high<.32&&s.kind<6)return
  // Parapets carry continuous lights on the outside, sheltered handrails inside.
- for(const [u,v] of [[a,d],[b,c]]){
+ if(!gardenPaths.has(s.index))for(const [u,v] of [[a,d],[b,c]]){
   if(!rail&&r.shared(s,(u[0]+v[0])*.5,(u[2]+v[2])*.5,(u[1]+v[1])*.5))continue
   if(rail){
    o.beam(lowered(u,.146),lowered(v,.146),.148,0x48505c,F.silver,.26)
@@ -70,6 +71,7 @@ function viaduct(o:Batch,r:Roadbed,s:Street,a:V,b:V,c:V,d:V,high:number,len:numb
  }
  if(cut&&high>2.64&&!readBridge(s)&&!riverSpan(s)){
   const x=(a[0]+b[0])*.5,z=(a[2]+b[2])*.5,y=(a[1]+b[1])*.5
+  if(boatLane(x,z))return
   // Marina's crossings share site-specific supports in marina.ts.
   // Preserve the navigable opening through the Esplanade bridges.
   if(x>171&&x<268&&z> -252&&z< -184)return

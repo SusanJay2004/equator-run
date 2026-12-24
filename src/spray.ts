@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {abs,clamp,cos,dist2,lerp,max,min,RNG,sin,smooth} from './math'
-import {Display,FX} from './render'
+import {FX} from './layers'
 import type {WakeRace} from './wakeline'
 import type {Waterbike} from './waterbike'
 import type {Swell} from './swell'
@@ -59,7 +59,7 @@ export class Spray{
  private carry=[0,0,0,0]
  private splash=[0,0,0,0]
  private tick=0
- constructor(private d:Display,parent:T.Group){
+ constructor(private d:{height:number;uniforms:Record<string,T.IUniform>},parent:T.Group){
   const cap=5248
   const g=new T.BufferGeometry()
   this.pos=new T.BufferAttribute(new Float32Array(cap*3),3).setUsage(T.DynamicDrawUsage)

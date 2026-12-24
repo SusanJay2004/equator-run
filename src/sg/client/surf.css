@@ -1,0 +1,97 @@
+#water-ui{position:absolute;inset:0;pointer-events:none;font-size:clamp(12px,.93vw,18px);font-variant-numeric:tabular-nums;color:white;--sea-panel:linear-gradient(109deg,#041423ef,#081626d9);--aqua:#72f5f5;--warm:#ffb573;--m:clamp(10px,2.65vw,78px)}
+#water-ui header,#surf-helm,#surf-info>*,#surf-next,#surf-ready{background:var(--sea-panel);border:1px solid #ffffff40;box-shadow:0 8px 33px #0002;backdrop-filter:blur(12px);border-radius:.5em}
+#water-ui>*,#water-ui .surf-hold>div{position:absolute}
+#water-ui header{top:var(--bar);left:var(--m);display:flex;align-items:center;gap:1em;padding:1em 1.22em 1.18em;min-width:26em;overflow:hidden}
+#water-ui small{display:block;color:var(--aqua);font-size:.873em;letter-spacing:.063em;font-weight:750}
+#water-ui header b{display:block;font-size:1.52em;line-height:1.45}
+#water-ui header>span{font-size:2.38em;line-height:1.12;letter-spacing:.03em;font-family:var(--display);border-right:1px solid #ffffff54;padding-right:.53em}
+#water-ui .surf-time{margin-left:auto;text-align:right}
+#water-ui .surf-time b{font-size:1.514em;line-height:1.42}
+#water-ui .surf-time small{color:var(--warm)}
+#surf-strip{background:linear-gradient(90deg,#377dc6,var(--aqua));position:absolute;height:.29em;bottom:0;left:0}
+#water-ui button{pointer-events:auto;border:1px solid #ffffff57;color:white;min-height:42px;padding:.62em .9em;background:#061121de;border-radius:5px;gap:.44em;font-weight:720;line-height:1}
+#water-ui button:hover{background:#17537f}
+#water-ui button:active,#water-ui button.press{background:#ffb079;color:#0e2132}
+#water-ui nav,#water-ui footer{display:flex;gap:.4em;right:var(--m)}
+#water-ui nav{top:var(--bar)}
+#water-ui footer{bottom:var(--bar)}
+#water-ui kbd{color:var(--aqua)}
+#water-ui .surf-hold{inset:0}
+#water-ui .surf-hold>div{bottom:var(--bar);display:grid;grid-template-columns:repeat(2,minmax(54px,5.1em));gap:4px;left:var(--m)}
+#water-ui .surf-hold>div+div{right:var(--m);left:auto}
+#water-ui .surf-hold button{min-height:4em;font-size:1em}
+#water-ui .surf-hold [data-hold=KeyW]{border-color:#ffe3b8;background:#e67522f0}
+#surf-helm{left:var(--m);bottom:var(--bar);min-width:11.2em;overflow:hidden}
+#surf-map{display:block;width:100%;height:11.2em;object-fit:cover}
+#surf-helm div{display:flex;align-items:baseline;padding:.05em .9em 1.38em;position:relative;gap:.41em;border-top:1px solid #fff3}
+#surf-km{font-size:2.73em;font-family:var(--display)}
+#surf-helm i{position:absolute;left:.9em;right:.9em;height:5px;bottom:.94em;background:#fff2}
+#surf-boost{height:100%;display:block;background:var(--aqua);box-shadow:0 0 8px #59d5efab}
+#surf-count{top:33%;left:50%;translate:-50% -50%;font:850 15vh/1 var(--display);font-style:italic;color:#fff;text-shadow:0 .05em .19em #091f30}
+#surf-next{bottom:var(--bar);left:50%;translate:-50% 0;display:flex;gap:.93em;align-items:center;padding:.9em 1.22em}
+#surf-needle{display:block;font-style:normal;color:var(--warm);font-size:1.26em}
+#surf-info{top:var(--bar);left:50%;translate:-50% 0;display:flex;align-items:center;gap:.33em;flex-direction:column}
+#surf-info>*{white-space:nowrap;padding:.54em 1.33em;font-weight:700}
+#surf-info span{color:var(--warm)}
+#surf-info .ahead{color:var(--aqua)}
+#surf-ready{left:50%;bottom:calc(var(--bar) + 4em);translate:-50% 0;min-width:min(88vw,30em);text-align:center;padding:1.08em 1.53em;line-height:1.44;display:flex;align-items:center;flex-direction:column;gap:.44em}
+#surf-ready p{font-size:.92em;color:#d5e5f4;margin:0}
+#surf-ready button{justify-content:center;min-width:11.6em;background:#75f5f0;color:#062131;font-size:1.117em}
+#surf-ready kbd{color:#112a33}
+#water-ui.by-touch kbd{display:none}
+#water-ui.by-touch #surf-helm{bottom:calc(var(--bar) + 9em)}
+#water-ui.by-touch footer{bottom:calc(var(--bar) + 9em)}
+.surf-best{display:flex;align-items:center;gap:.32em}
+.surf-best>.entry{flex:1}
+#surf-link{width:100%;background:#071b2d;padding:1em;border:1px solid #ffe8ae}
+.wake-splits{position:relative;display:flex;gap:2px;height:106px;background:linear-gradient(transparent 49.6%,#fff7 49.6% 50.4%,transparent 50.4%)}
+.wake-splits i{position:relative;flex:1;top:50%}
+.wake-splits .slow{background:#fe9762}
+.wake-splits .fast{translate:0 -100%;background:#5cece3}
+@media(max-width:1070px){
+ #surf-info{top:calc(var(--bar) + 6em)}
+ #surf-map{height:8.5em}
+ #surf-helm{min-width:8.5em}
+ #water-ui kbd{display:none}
+ #water-ui header{min-width:21em;padding:.7em .94em .91em}
+ #water-ui header b,#water-ui .surf-time b{font-size:1.27em}
+}
+@media(max-width:815px),(max-height:560px){
+ #water-ui{font-size:11px;--bar:13px}
+ #water-ui nav button{font-size:0;width:38px;padding:0;min-height:38px}
+ #water-ui nav svg{width:19px;height:19px}
+ #water-ui header{gap:.6em}
+ #water-ui header>span{display:none}
+ #water-ui footer button{min-height:36px;padding:0 .62em}
+ #surf-ready{padding:.72em 1.22em}
+ #surf-ready p{display:none}
+ #surf-next{bottom:var(--bar);padding:.72em .98em}
+ #surf-helm div{padding-bottom:1.26em}
+ #surf-km{font-size:1.91em}
+ #surf-map{height:7em}
+ #surf-helm{min-width:7em}
+ #water-ui .surf-hold button{min-height:42px}
+ #water-ui.by-touch #surf-helm,#water-ui.by-touch footer{bottom:calc(var(--bar) + 100px)}
+}
+@media(max-width:570px){
+ #water-ui header{min-width:min(57vw,20em)}
+ #water-ui header small{font-size:.77em;letter-spacing:0}
+ #water-ui header b,#water-ui .surf-time b{font-size:1.12em}
+ #water-ui.by-touch footer{flex-wrap:wrap;width:10em;gap:4px}
+ #water-ui.by-touch footer button{flex:40%}
+ #surf-next{bottom:calc(var(--bar) + 175px)}
+ #surf-info{top:calc(var(--bar) + 6.2em);font-size:1em}
+ #surf-ready{bottom:calc(var(--bar) + 228px)}
+ #surf-ready button{min-height:45px}
+}
+@media(max-height:444px){
+ #surf-info{top:var(--bar);left:57%;gap:2px}
+ #surf-helm{width:7em}
+ #surf-info>*{padding:.53em 1em}
+ #surf-ready{min-width:183px;bottom:var(--bar)}
+ #water-ui.by-touch footer{display:grid;grid-template-columns:repeat(2,1fr)}
+}
+@media(min-width:940px) and (min-height:561px){
+ #water-ui:not(.by-touch) #surf-ready{left:var(--m);translate:0 0;top:calc(var(--bar) + 7.4em);bottom:auto;min-width:26em;max-width:26em;padding:.8em 1em}
+ #water-ui:not(.by-touch) #surf-ready p{font-size:.89em;text-wrap:balance}
+}

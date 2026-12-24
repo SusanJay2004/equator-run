@@ -36,6 +36,7 @@ export function ridge(x:number,z:number,b:Wash){
 export type WaveSample={y:number;dx:number;dz:number;velocity:number;foam:number}
 export const waveProbe=():WaveSample=>({y:tideLine,dx:0,dz:0,velocity:0,foam:0})
 export class Swell {
+ constructor(readonly levelY=tideLine,readonly gain=coastGain){}
  t=0
  strength=1
  washes=Array.from({length:4},emptyWash)
@@ -49,14 +50,14 @@ export class Swell {
  }
  // Short steering lookahead and scenery use the cheaper height only.
  level(x:number,z:number){
-  const gain=coastGain(x,z)
-  if(gain===0)return tideLine
+  const gain=this.gain(x,z)
+  if(gain===0)return this.levelY
   let h=0
   for(const k of swells)h+=sin(x*k[0]+z*k[1]-this.t*k[2])*k[3]
-  return tideLine+gain*(h*this.strength+this.wash(x,z))
+  return this.levelY+gain*(h*this.strength+this.wash(x,z))
  }
  sample(x:number,z:number,out:WaveSample){
-  const gain=coastGain(x,z)
+  const gain=this.gain(x,z)
   let h=0,dx=0,dz=0,t=0
   for(const k of swells){
    const phase=x*k[0]+z*k[1]-this.t*k[2],amp=k[3]*this.strength
@@ -71,7 +72,7 @@ export class Swell {
    dx+=(ridge(x+.27,z,w)-ridge(x-.27,z,w))/.54
    dz+=(ridge(x,z+.27,w)-ridge(x,z-.27,w))/.54
   }
-  out.y=tideLine+gain*(h+min(1.217,wash))
+  out.y=this.levelY+gain*(h+min(1.217,wash))
   out.dx=clamp(dx*gain,-1,1);out.dz=clamp(dz*gain,-1,1)
   out.velocity=t*gain;out.foam=clamp(wash*gain,0,1.217)
   return out

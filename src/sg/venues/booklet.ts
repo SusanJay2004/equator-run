@@ -88,6 +88,7 @@ export class Booklet implements Interior{
   const trip=(id:string,k:string,name:string,tag:string)=>'<button data-cmd="is-go|'+id+'">'+icon(k)+'<span><b>'+name+'</b><small>'+tag+
    '</small></span>'+icon('next')+'</button>'
   return '<div class="coast-list">'+trip('sentosa-air','heli','圣淘沙上空','驾驶直升机俯瞰全岛')+
+   trip('wake','waves','破浪俱乐部','西乐索海滩 · 水上摩托')+
    monsoon.map((m,i)=>trip(m.id,'wing',m.name,m.en+'  /  '+[8,10,14][i]+' 环')).join('')+
    terraces.map((v,j)=>trip(v.id,j===1?'waves':'camera',v.title,v.en)).join('')+
    trip(bell.id,'spot',bell.title,'英比奥山观景台')+

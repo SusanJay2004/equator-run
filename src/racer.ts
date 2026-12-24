@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Batch,S,tone,V} from './geometry'
 import {abs,clamp,cos,lerp,sin,smooth} from './math'
-import {PLAYER} from './render'
+import {PLAYER} from './layers'
 import {Waterbike} from './waterbike'
 
 export const kitColors=[

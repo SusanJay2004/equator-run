@@ -1,4 +1,6 @@
 import {isEcho} from './life/echo'
+import {sentosaBasin} from './sportsWater'
+import {wakeRecords} from '../wakeline'
 import {Storage,Profile,Preferences,cleanProfile,readProfile,defaultOptions} from '../save'
 import {cars,Mode} from '../motion'
 import {Pose,clamp,mod,wrap} from '../math'
@@ -45,6 +47,7 @@ export function inherit(profile:Profile):Journey{
  // Timings and playback samples on the old 2 km course cannot be used to
  // rank island runs. Keep the old slot intact, including all old replays.
  const v=readProfile(JSON.stringify(profile))
+ v.wakes=wakeRecords(undefined,sentosaBasin)
  v.records=[0,0,0];v.ghosts=[[],[],[]];v.inbox=[];v.reels=['','','']
  return {format:'SG-4',actor:0,profile:v,vintage:v.pictures.reduce((s,p,j)=>s|(p?1<<j:0),0),updated:0}
 }
@@ -53,6 +56,7 @@ export function restoreJourney(str:string):Journey{
  if(raw?.version===1)return inherit(readProfile(str))
  if(raw?.format!=='SG-4'||!raw.profile)throw Error('请打开赤道 2070 或赤道夜航的存档 JSON。')
  const profile=readProfile(JSON.stringify(raw.profile))
+ profile.wakes=wakeRecords(raw.profile.wakes,sentosaBasin)
  profile.reels=profile.reels.map((_,j)=>isEcho(raw.profile.reels?.[j])?raw.profile.reels[j]:'')
  profile.inbox=Array.isArray(raw.profile.inbox)?raw.profile.inbox.filter(isEcho).slice(0,6):[]
  return {format:'SG-4',profile,actor:Math.floor(limited(raw.actor,0,0,3)),

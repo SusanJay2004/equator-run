@@ -11,6 +11,7 @@ export const hullRest=.183
 const gravity=12.77
 const direction=(k:Input):Stunt=>abs(k.steer)>.36?k.steer<0?'左旋':'右旋':k.gas<-.4?'后空翻':'飞鱼'
 export class Waterbike implements Pose {
+ constructor(readonly clear:(p:P)=>boolean=skiWater){}
  x=0;z=0;y=tideLine+hullRest;yaw=0
  speed=0;turn=0;nozzle=0;slip=0;trim=0;power=0
  vx=0;vy=0;vz=0
@@ -172,7 +173,7 @@ export class Waterbike implements Pose {
   this.vz=-cos(yaw)*this.speed+sin(yaw)*this.slip
   const prev={x:this.x,z:this.z}
   this.x+=this.vx*dt;this.z+=this.vz*dt
-  if(!skiWater(this)){
+  if(!this.clear(this)){
    this.x=prev.x;this.z=prev.z
    this.velocityBack()
    if(!this.edgeTime){

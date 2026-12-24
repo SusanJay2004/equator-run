@@ -1,9 +1,9 @@
 import {abs,clamp,dist,max,min,round} from './math'
-import {allJumps,circus,Course,courseNames,courses,forward,Kicker,launchBay,loopStart,rightOf,stuntLoop} from './regatta'
+import {allJumps,circus,Course,courseNames,forward,Kicker,launchBay,loopStart,rightOf,stuntLoop,skiWater} from './regatta'
 import {crossGate,jostle,segment,SkiPilot} from './skiSchool'
-import {Swell,setWash,tideLine} from './swell'
+import {Swell,setWash,tideLine,coastGain} from './swell'
 import {neutral,type Input} from './vehicles'
-import {readLine,TrailRecorder,type WakeLine} from './raceTrace'
+import {readLine,TrailRecorder,type WakeLine,originalBay} from './raceTrace'
 import {Waterbike,type SeaEvent} from './waterbike'
 
 export const stuntPeriod=90
@@ -11,7 +11,8 @@ export const comboPeriod=6.85
 export const stuntMedal=(score:number)=>score>=11200?'金标':score>=6900?'银标':score>=3100?'铜标':'练习'
 export type WakeBook={trace:string;manualTrace:string;time:number;solo:number;lap:number;manualLap:number;wins:number;score:number;chain:number}
 const safe=(n:unknown,top:number,integer=true)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=top?integer?Math.floor(n):n:0
-export function wakeRecords(raw?:unknown):WakeBook[]{
+export function wakeRecords(raw?:unknown,basin=originalBay):WakeBook[]{
+ const {courses}=basin
  return Array.from({length:4},(_,i)=>{
   const a=Array.isArray(raw)?raw[i]:undefined
   const check=(time:unknown)=>{
@@ -23,7 +24,7 @@ export function wakeRecords(raw?:unknown):WakeBook[]{
    return i<3&&t>courses[i].length/76?t:0
   }
   const match=(code:unknown,manual:boolean,time:number)=>{
-   const record=readLine(code)
+   const record=readLine(code,basin)
    return record&&record.manual===manual&&record.track===i&&abs(record.seconds-time)<.001?record.code:''
   }
   const time=check(a?.time),solo=check(a?.solo)
@@ -33,8 +34,10 @@ export function wakeRecords(raw?:unknown):WakeBook[]{
 type WakeEvent=SeaEvent['kind']|'gate'|'finish'|'go'|'count'|'recover'|'miss'|'bump'|'lap'
 const lineup=[[-8,0,39.971],[-1,-3.18,32.34],[1,3.391,31.4],[-7,6.84,30.52]]
 const zero=neutral()
+export const classicRegatta={basin:originalBay,circus,allJumps,stuntLoop,loopStart,launchBay,coastGain,tideLine,skiWater,courseNames}
+export type RegattaMap=typeof classicRegatta
 export class WakeRace{
- sea=new Swell()
+ sea:Swell
  racers:SkiPilot[]=[]
  age=0;time=0;go=false;countdown=-1;grace=0;finished=false
  view=0;angle=0;orbit=0;tilt=0;reverse=false;zoom=1
@@ -54,13 +57,15 @@ export class WakeRace{
  private banked=false
  private resetCd=0
  private bumpCd=0
- constructor(public id:number,public manual=false){
-  this.c=courses[id]
+ constructor(public id:number,public manual=false,readonly map=classicRegatta){
+  const {basin,circus,allJumps,loopStart,launchBay,coastGain,tideLine,skiWater}=map
+  this.sea=new Swell(tideLine,coastGain)
+  this.c=basin.courses[id]
   this.jumps=this.c?.jumps||(id===3?circus:allJumps)
   this.manual=manual||id===4
   const n=this.c?4:1
   for(let i=0;i<n;i++){
-   const b=new Waterbike(),[s,lane,speed]=lineup[i]
+   const b=new Waterbike(skiWater),[s,lane,speed]=lineup[i]
    const r=new SkiPilot(b,lane,speed)
    b.rider=i
    const q=this.c?{...this.c.at(s,lane),y:tideLine}:this.stunt?loopStart:launchBay
@@ -68,7 +73,7 @@ export class WakeRace{
    b.spawn(q,this.sea)
    this.racers.push(r)
   }
-  if(this.c)this.recording=new TrailRecorder(this.bike)
+  if(this.c)this.recording=new TrailRecorder(this.bike,basin)
  }
  get difference(){
   const a=this.chase
@@ -77,7 +82,7 @@ export class WakeRace{
  }
  get rider(){return this.racers[0]}
  get bike(){return this.rider.bike}
- get name(){return courseNames[this.id]}
+ get name(){return this.map.courseNames[this.id]}
  get racing(){return !!this.c}
  get stunt(){return this.id===3}
  get free(){return this.id===4}
@@ -126,6 +131,7 @@ export class WakeRace{
  }
  private respawn(r:SkiPilot){
   const c=this.c
+  const {tideLine,loopStart,launchBay}=this.map
   const s=c?r.gate*segment(c)+2:loopStart.s
   const q=c?{...c.at(s,r.lane),y:tideLine}:this.stunt?loopStart:launchBay
   r.bike.spawn(q,this.sea);r.s=s;r.off=r.wait=0
@@ -147,7 +153,7 @@ export class WakeRace{
   return true
  }
  private ride(r:SkiPilot,source:Input,dt:number){
-  const b=r.bike,player=r===this.rider,c=this.c,path=c||(this.stunt?stuntLoop:undefined)
+  const b=r.bike,player=r===this.rider,c=this.c,path=c||(this.stunt?this.map.stuntLoop:undefined)
   const last={x:b.x,z:b.z}
   const assist=path&&(!player||!this.manual)
   const k=assist?r.aim(path,source,this.time):source
@@ -294,7 +300,7 @@ export class WakeRace{
     if(!cue)cue='bump'
    }
   }
-  this.recording?.add(this.bike,this.now)
+  this.recording?.add(this.bike,this.now,!!this.rider.finished)
   if(this.rider.finished||this.stunt&&this.time>=stuntPeriod){
    if(this.stunt)this.time=stuntPeriod
    this.finish()

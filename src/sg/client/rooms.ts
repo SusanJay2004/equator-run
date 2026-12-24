@@ -1,3 +1,5 @@
+import {SurfVisit} from '../venues/surf'
+import {pontoon,surfDesk,surfLink} from '../sportsWater'
 import {Cruise} from '../venues/cruise'
 import type {RiverFilm} from '../../riverFilm'
 import {aliases,liftSide} from '../../amberVisit'
@@ -55,6 +57,7 @@ export class Rooms{
   if(this.enabled&&!p.air){
    const level=levelAt(p)
    if(level>=0)return atSight(p)??byId(monsoon[level].id)
+   if(pontoon(p.x,p.z,.36)&&Math.abs(p.y)<.841)return surfDesk
    const market=nearMarket(p)?.spot
    if(market)return market
    const box=mailStop(p,(x,z)=>this.a.i.atlas.height.y(x,z))
@@ -117,7 +120,8 @@ export class Rooms{
   const a=this.a
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
-  if(island)this.active=new Booklet(a,t)
+  if(surfLink(t.id))this.active=new SurfVisit(a,t.id)
+  else if(island)this.active=new Booklet(a,t)
   else if(monsoon.some(v=>v.id===t.id))this.active=new MonsoonVisit(a,t.id)
   else if(t.group==='缆车')this.active=new CableVisit(a,t.id)
   else if(t.group==='动物')this.active=new NatureVisit(a,Number(t.id.slice(-1))-1)
@@ -177,6 +181,7 @@ export class Rooms{
    liftDoors.map((v,i)=>entry('door|'+v.id,'cable',v.title,(i<3?'花柏山线':'圣淘沙线')+' · '+v.en)).join('')+
    sub('圣淘沙  /  MONSOON')+
    entry('door|island','book','圣淘沙旅行手册','九枚邮戳 · 海星街市 · 空中观景')+
+   entry('door|wake','waves','破浪俱乐部','西乐索海滩 · 水上摩托和艇影竞速')+
    monsoon.map(v=>entry('door|'+v.id,'wing',v.name,v.en+' · 领航 / 自主 / 自由飞行')).join('')+
    sub('动物手记  /  WILD AT 1° N')+
    refuges.map(h=>entry('door|wild='+(h.id+1),'camera',h.name,h.place+' · '+h.call.join(' / '))).join('')+

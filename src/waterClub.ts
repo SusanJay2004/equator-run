@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Batch,S,tone,UV,V} from './geometry'
 import {cos,lerp,RNG,sin,TAU} from './math'
-import {SMALL,DETAIL,FINE} from './render'
+import {SMALL,DETAIL,FINE} from './layers'
 import type {Scenery} from './roads'
 import {board,pennant,umbrella} from './shorefront'
 import {racerHull} from './racer'
@@ -12,12 +12,12 @@ const navy=0x0b243e,jet=0x030e19,blue=0x045bd4,red=0xf13112,yellow=0xffb922
 const sea=0x14ccc4,salt=0xfff4d8,cedar=0x965635,teak=0xc3814d,steel=0x668898,glass=0x67ffee
 const X=skiPort.x,pi=Math.PI
 
-function regattaBoards(){
+export function regattaBoards(shore='S T A R   S A N D'){
  const c=document.createElement('canvas')
  c.width=2048;c.height=1024
  const ctx=c.getContext('2d')!
  const titles=[
-  ['WAKELINE','破  浪  俱  乐  部     /     S T A R   S A N D','#09214c','#ffecbe'],
+  ['WAKELINE','破  浪  俱  乐  部     /     '+shore,'#09214c','#ffecbe'],
   ['JET   HIRE','摩 托 租 赁    /    W E T   G E A R','#cf3819','#fff2d3'],
   ['TIDE  FM','海 峡 之 声    /    1 0 0 . 1','#124a6d','#56ffda'],
   ['07　/　SKI','登 艇 口　→　L A U N C H','#ffd835','#071f49'],
@@ -184,9 +184,9 @@ function lineOfFlags(b:Batch,a:V,c:V,n:number){
   b.tri(p,q,[t[0]+.124,t[1]-.426-(j%2)*.125,t[2]+.087],[salt,red,yellow,sea,blue][j%5],S.cloth)
  }
 }
-function kiosk(b:Batch,m:Batch,f:Batch,s:Batch,west=false){
+function kiosk(b:Batch,m:Batch,f:Batch,s:Batch,west=false,elevation=starLand){
  const h=west?hutWest:hutEast
- const w=h.w*.5,d=h.d*.5,spot=starLand(h.x,h.z)
+ const w=h.w*.5,d=h.d*.5,spot=elevation(h.x,h.z)
  const color=west?red:blue,trim=west?blue:red,base=spot+.611
  const yaw=west?pi:0
  const at=(q:Batch,fn:()=>void)=>q.place(h.x,base,h.z,yaw,fn)
@@ -270,9 +270,9 @@ function kiosk(b:Batch,m:Batch,f:Batch,s:Batch,west=false){
   if(west)word(s,2,0,3.314,d*.77+.573,5.144,pi)
  })
 }
-function pitLane(b:Batch,m:Batch,f:Batch,sign:Batch){
+function pitLane(b:Batch,m:Batch,f:Batch,sign:Batch,elevation=starLand){
  for(const [i,[x,z]] of racks.entries()){
-  const y=starLand(x,z),yaw=i?pi:0
+  const y=elevation(x,z),yaw=i?pi:0
   for(const s of [-1,1]){
    b.cyl(x+s*1.123,y+.472,z,.073,1.647,cedar,S.teak)
    b.box(x,y+.717,z+.142*s,2.49,.137,.107,salt,S.enamel)
@@ -287,7 +287,7 @@ function pitLane(b:Batch,m:Batch,f:Batch,sign:Batch){
  lineOfFlags(m,[-515.092,5.241,1804.443],[-503.34,4.228,1795.688],21)
  lineOfFlags(m,[-526.373,4.33,1785.77],[-511.628,4.516,1796.192],25)
  // Shower screens and valves, colour coded to the race livery.
- const x=-538.51,z=1785.24,y=starLand(x,z)
+ const x=-538.51,z=1785.24,y=elevation(x,z)
  b.box(x,y+.179,z,3.446,.428,4.812,navy)
  b.box(x,y+.413,z,3.57,.131,4.82,salt)
  b.box(x-1.667,y+1.85,z,.194,3,4.82,sea,S.enamel)
@@ -301,7 +301,7 @@ function pitLane(b:Batch,m:Batch,f:Batch,sign:Batch){
  b.box(x-1.561,y+3.688,z,.318,.984,4.27,navy)
  word(sign,6,x-1.391,y+3.688,z,3.874,pi/2)
  for(let j=0;j<2;j++){
-  const x=-500.711+(j*2-1)*2.735,z=1784.76,y=starLand(x,z)
+  const x=-500.711+(j*2-1)*2.735,z=1784.76,y=elevation(x,z)
   b.place(x,y,z,0,()=>m.place(x,y,z,0,()=>f.place(x,y,z,0,()=>umbrella(b,m,f,j?blue:red,1))))
   m.cyl(x,y+.74,z,.671,.11,teak,S.teak,12)
   for(const s of [-1,1]){
@@ -313,11 +313,14 @@ function pitLane(b:Batch,m:Batch,f:Batch,sign:Batch){
   }
  }
 }
+export function dockyard(b:Batch,m:Batch,f:Batch,sign:Batch,elevation=starLand){
+ jetty(b,m,f,sign);gantry(b,m,f,sign)
+ for(const side of [true,false])kiosk(b,m,f,sign,side,elevation)
+ pitLane(b,m,f,sign,elevation)
+}
 export function waterClub(sc:Scenery){
  const b=new Batch(),m=new Batch(),f=new Batch(),sign=new Batch()
- jetty(b,m,f,sign);gantry(b,m,f,sign)
- for(const side of [true,false])kiosk(b,m,f,sign,side)
- pitLane(b,m,f,sign)
+ dockyard(b,m,f,sign)
  for(const q of [hutEast,hutWest]){
   sc.shade(q,q.w+3,q.d+2,.781)
   sc.glow({x:q.x,z:q.z+(q===hutEast?-3.7:3.4)},15,0xff993d,.911)

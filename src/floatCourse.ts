@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Batch,S,V} from './geometry'
 import {dist2,offset,sin,smooth} from './math'
-import {Display,FX,PLAYER} from './render'
+import {FX,PLAYER} from './layers'
 import {deckRise} from './waterbike'
 import {allJumps,circus,Kicker} from './regatta'
 import {WakeRace} from './wakeline'
@@ -96,7 +96,7 @@ export class FloatCourse{
  marks:T.Mesh[]=[]
  flag:T.Mesh
  private beacons:T.BufferGeometry[]=[]
- constructor(d:Display){
+ constructor(d:{mat:T.Material},private jumps=allJumps){
   const mat=d.mat
   const part=(geom:T.BufferGeometry,layer=PLAYER)=>{
    const mesh=new T.Mesh(geom,mat)
@@ -104,15 +104,16 @@ export class FloatCourse{
    this.root.add(mesh)
    return mesh
   }
-  const low=kickerDeck(allJumps[circus.length]).geometry(true)
-  const high=kickerDeck(circus[0]).geometry(true)
-  for(const r of allJumps)this.ramps.push(part(r.launch>9?high:low))
+  const low=kickerDeck(this.jumps[circus.length]).geometry(true)
+  const high=kickerDeck(this.jumps[0]).geometry(true)
+  for(const r of this.jumps)this.ramps.push(part(r.launch>9?high:low))
   for(let i=0;i<8;i++)this.beacons.push(regattaPost(!!(i&2),!!(i&4),i&1?1:-1).geometry(true))
   for(let i=0;i<86;i++)this.gates.push(part(this.beacons[i%2]))
   this.flag=part(routeDiamond().geometry(true),FX)
   const arrow=streamArrow().geometry(true)
   for(let i=0;i<19;i++)this.marks.push(part(arrow,FX))
  }
+ dispose(){for(const m of this.beacons)m.dispose()}
  update(a:WakeRace,photo:boolean){
   const sea=a.sea,p=a.bike,c=a.c
   const target=a.gate,distance=target?dist2(target,p):0
@@ -136,7 +137,7 @@ export class FloatCourse{
   while(n<this.gates.length)this.gates[n++].visible=false
   const jumps=a.jumps
   for(let i=0;i<this.ramps.length;i++){
-   const m=this.ramps[i],r=allJumps[i]
+   const m=this.ramps[i],r=this.jumps[i]
    m.visible=jumps.includes(r)&&dist2(p,r)<535**2
    if(!m.visible)continue
    const back=offset(r,r.yaw,-r.run)

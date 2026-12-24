@@ -94,7 +94,7 @@ export class Session implements Handler{
   this.selection=(index+this.tabs.length)%this.tabs.length
   this.tabs.forEach((n,j)=>n.classList.toggle('chosen',this.selection===j))
  }
- private link(){return chessLink()??byId(location.hash.slice(1).toLowerCase())}
+ private link(){if(location.hash.startsWith('#ride='))return byId('wake');return chessLink()??byId(location.hash.slice(1).toLowerCase())}
  async launch(){
   progress(2,'检查图形设备')
   this.r=await Runtime.create(this.book)

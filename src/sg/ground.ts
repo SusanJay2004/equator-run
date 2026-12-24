@@ -3,6 +3,7 @@ import {Atlas,Area,Bounds} from './atlas'
 import {mapBox,canvas,coverMap} from './mapInk'
 import {L,Optics,value} from './optics'
 import {sunlightFunctions} from './helios'
+import {SeaState} from './seaState'
 import {Banks} from './banks'
 import {seaSurface,shoreSide} from './coastline'
 import {Lawn} from './lawn'
@@ -99,7 +100,7 @@ void main(){
  gl_FragColor=vec4(fog(lit,-v,dist,wp.y),1.);
 }`
 const seaFrag=sunlightFunctions+`
-varying vec3 wp;
+varying vec3 wp,ns,crest;
 uniform sampler2D rockMap,blockColour;
 uniform vec4 blockBox;
 float swell(vec2 s){
@@ -116,7 +117,7 @@ void main(){
  float k=.051+.00072*min(68.,dist);
  float a=swell(p),b=swell(p+vec2(k,0.)),c=swell(p+vec2(0.,k));
  float far=smoothstep(148.,903.,dist);
- vec3 n=normalize(vec3((a-b)*.285,1.,(a-c)*.27));
+ vec3 n=normalize(ns+vec3((a-b)*.285,0.,(a-c)*.27));
  n.xz*=1.+rain*.614;
  n.xz*=1.-far*.81;
  vec3 rv=reflect(-v,n);
@@ -154,6 +155,16 @@ void main(){
  float breaker=smoothstep(.481,.764,.5+.5*sin(clockTime*1.61+14.7*sandbed.y+.947*a));
  col+=vec3(.55,.732,.768)*(.28+.67*day)*island*(.14+breaker*.73)*smoothstep(.205,.478,sandbed.r+.064*a)*(.66+.5*fb(p*4.733));
  col+=spec(n,v,.176,vec3(.11))*sunlight*shade*.93;
+ // Broad wave facets refract the colour below the crest. Turbulence
+ // of the twin wake ridges crests white even in the lee of a bridge.
+ if(crest.z+crest.x>.001){
+  float wake=smoothstep(.025,.794,crest.r*(.85+fb(wp.xz*6.4+a)));
+  float sunSide=pow(sat(dot(keyDir,-v)),3.);
+  col+=vec3(.007,.165,.141)*crest.g*day*(.68+sunSide*1.32);
+  col+=vec3(.013,.056,.089)*crest.z;
+  float head=smoothstep(.23,.48,crest.z)*smoothstep(.29,.631,crest.g)*smoothstep(.57,.98,a);
+  col=mix(col,vec3(.71,.94,.978)*(.144+day*(.417+.45*shade))+.28*ref,sat(wake*.92+head*.86));
+ }
  col+=vec3(.7,.934,1.)*rain*smoothstep(.831,1.,fb(p*13.))*sat(1.-dist*.025);
  gl_FragColor=vec4(fog(col,-v,dist,0.),1.);
 }`
@@ -182,7 +193,7 @@ export class Terrain{
  private maskX=0;private maskZ=0
  private tx=Infinity;private tz=Infinity
  private active=new Map<number,T.Mesh>()
- private ocean:T.Mesh
+ readonly ocean:SeaState
  private banks:Banks
  constructor(public d:Optics,public a:Atlas,p:P){
   this.maskX=Math.round(p.x);this.maskZ=Math.round(p.z)
@@ -192,11 +203,8 @@ export class Terrain{
   this.lawn=new Lawn(d,a.height,u)
   this.banks=new Banks(d,a)
   this.ground=new T.ShaderMaterial({vertexShader:groundVertex,fragmentShader:groundFrag,uniforms:u,side:T.DoubleSide})
-  const plane=new T.PlaneGeometry(18240,18240);plane.rotateX(-Math.PI/2)
-  this.ocean=new T.Mesh(plane,new T.ShaderMaterial({uniforms:u,vertexShader:groundVertex,fragmentShader:seaFrag,side:T.DoubleSide}))
-  this.ocean.layers.set(L.sea);this.ocean.renderOrder=54
-  this.ocean.position.set(p.x,seaLevel,p.z)
-  d.scene.add(this.ocean)
+  this.ocean=new SeaState(d.scene,u,seaFrag,d.quality<2)
+  this.ocean.move(p.x,p.z)
  }
  dispose(){
   this.lawn.dispose();this.banks.dispose()
@@ -204,10 +212,7 @@ export class Terrain{
   this.active.clear()
   this.centre.tex.dispose()
   this.far.tex.dispose()
-  this.ocean.removeFromParent()
-  this.ocean.geometry.dispose()
-  const water=this.ocean.material as T.ShaderMaterial
-  water.dispose()
+  this.ocean.dispose()
   this.ground.dispose()
  }
  private mesh(x:number,z:number,steps:number){
@@ -237,7 +242,7 @@ export class Terrain{
   if(x===this.tx&&z===this.tz)return
   this.tx=x;this.tz=z;this.banks.update(x,z)
   const alive=new Set<number>()
-  this.ocean.position.set(p.x,seaLevel,p.z)
+  this.ocean.move(p.x,p.z)
   for(let dz=-9;dz<=9;dz++)for(let dx=-9;dx<=9;dx++){
    const u=x+dx,v=z+dz,id=v*512+u,r=Math.max(Math.abs(dx),Math.abs(dz))
    const n=r>4?4:r>1?16:32

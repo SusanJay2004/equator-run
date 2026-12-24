@@ -1,5 +1,6 @@
 import {Area,Atlas,Bounds,cellRange,Street,Tower} from './atlas'
 import type {P} from '../math'
+import {boardwalkFootprint} from './gatewayRoute'
 type Pen=CanvasRenderingContext2D
 export function poly(c:Pen,a:Float32Array,loop=true){
  c.moveTo(a[0],a[1])
@@ -87,7 +88,7 @@ export function coverMap(c:Pen,a:Atlas,b:Bounds,local=true){
  for(const group of [0,2,3,5,7,9,10,4,1,8]){
   if(group===2)greener(c,sites,a,b,local)
   c.fillStyle=cover[group]
-  for(const area of sites)if(area.kind===group&&near(b,area)){
+  for(const area of sites)if(area.kind===group&&near(b,area)&&!boardwalkFootprint(area)){
    c.beginPath();footprint(c,area);c.fill('evenodd')
   }
  }

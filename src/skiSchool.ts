@@ -1,5 +1,5 @@
 import {abs,clamp,cos,dist2,heading,max,min,P,sin,wrap} from './math'
-import {Course,forward,RaceGate,rightOf,skiWater} from './regatta'
+import {Course,forward,RaceGate,rightOf} from './regatta'
 import type {Waterbike} from './waterbike'
 import type {Input} from './vehicles'
 
@@ -72,7 +72,7 @@ export function jostle(a:Waterbike,b:Waterbike){
  const close=max(0,(b.vx-a.vx)*nx+(b.vz-a.vz)*nz)
  const shift=(p:Waterbike,dir:number)=>{
   const k=(.006+depth)*dir*.507,q={x:p.x+nx*k,z:p.z+nz*k}
-  if(skiWater(q)){p.x=q.x;p.z=q.z}
+  if(p.clear(q)){p.x=q.x;p.z=q.z}
   const force=dir*close*.525,s=sin(p.yaw),c=cos(p.yaw)
   p.speed=clamp(p.speed+force*(s*nx-c*nz),-6.75,39.971)
   p.slip=clamp(p.slip+force*(c*nx+s*nz),-10,10)

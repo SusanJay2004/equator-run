@@ -13,7 +13,7 @@ export const F={
  wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
- worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170
+ worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
@@ -231,6 +231,33 @@ void main(){
   em=tint*(.141+night*.776+.212*ripple)+vec3(.025,.18,.264)*white;
  }
  ${roofFinish}
+ if(k==171){
+  // Marine decking. Dimensions are in metres so the same plank pitch
+  // survives ramps, long spans and differently tessellated lookouts.
+  vec2 p=mat2(.983,-.183,.183,.983)*w.xz;
+  vec2 uv=p*vec2(.267,3.861);
+  vec2 deriv=clamp(fwidth(uv)*.55,.0009,.45);
+  float lane=floor(uv.y);
+  uv.x+=mod(lane,3.)*.33333333;
+  float timber=hash21(floor(uv));
+  vec2 cell=abs(fract(uv)-.5);
+  vec2 groove=smoothstep(vec2(.4987,.483)-deriv,vec2(.4999,.493)+deriv,cell);
+  float fade=1.-smoothstep(.053,.42,deriv.y);
+  float seam=max(groove.x,groove.y)*fade;
+  vec2 samplePoint=vec2(p.x*.192+timber,p.y*6.5+.062*sin(p.x*1.781));
+  float grain=.782+.314*fb(samplePoint)+.209*fb(samplePoint*3.97);
+  float silver=smoothstep(.281,.858,fb(p*.126));
+  tint=mix(tint,vec3(.376,.287,.207),silver*.421);
+  tint*=mix(1.,grain*(.789+.286*timber),.42+.58*fade)*(1.-.77*seam);
+  if(dist<42.&&planar<.5){
+   vec3 bump=texture2D(rockMap,p*vec2(.098,.329)).xyz*2.-1.;
+   n=normalMap(n,bump,p,.213);
+   vec2 bead=vec2((.5-cell.x)*3.746,(.5-cell.y)*.259);
+   float rivet=1.-smoothstep(.005,.012+deriv.y*.187,length(bead-vec2(.061,.043)));
+   tint=mix(tint,vec3(.151,.126,.116),rivet*fade);
+  }
+  rough=.49-.229*wet+.156*seam;glass=.039+wet*.119;
+ }
  if(k==170){
   vec2 tile=fract(m)-.5;
   float aa=clamp(length(fwidth(m)),.003,.44);
