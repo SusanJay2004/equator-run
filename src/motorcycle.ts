@@ -2,7 +2,7 @@ import * as T from 'three'
 import {Batch,S,V,Ink,add,between,unit,cross,sub} from './geometry'
 import {abs,clamp,cos,lerp,max,min,sin,smooth,TAU} from './math'
 import type {Driver} from './vehicles'
-import {PLAYER,COACH} from './render'
+import {PLAYER,COACH} from './layers'
 
 const ink=0x131824,mesh=0x303741,black=0x1b2130,alu=0xa2b8c1,titanium=0x818897
 const gold=0xf6a328,white=0xf6f4ea,red=0xfc1d08,pearl=0x00ffff,marine=0x117b8a
@@ -239,6 +239,12 @@ function arms(b:Batch){
    b.oval(x,1.078,-.45,.013,.009,.015,j===0?white:titanium,S.paint,6,4)
   }
  }
+}
+export function kiteKit(){
+ const frame=new Batch(),fork=new Batch(),f=new Batch(),r=new Batch()
+ body(frame,pearl);nose(frame,pearl);forks(fork,pearl)
+ wheel(f,true);wheel(r,false)
+ return {frame,fork,front:f,back:r,stemY,stemZ}
 }
 export function streetBike(c:Ink,occupied:boolean){
  const b=new Batch()

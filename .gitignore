@@ -6,6 +6,8 @@ artwork-source/
 *.log
 .DS_Store
 Thumbs.db
+__pycache__/
+*.pyc
 .env*
 dist/
 *.zip

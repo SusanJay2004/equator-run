@@ -1,0 +1,180 @@
+import {streetFunctions} from './helios'
+
+// Curtain wall units are metres, not normalized lot UVs. Storeys meet at
+// shared heights even on bays narrower than a single window.
+export const wallProgram=streetFunctions+`
+uniform sampler2D skylineRooms,windows,concrete;
+float cutLine(float q,float width,float dd){return 1.-smoothstep(width-dd,width+dd,abs(fract(q+.5)-.5));}
+vec3 suite(vec2 cell,vec2 id,vec3 v,vec3 n,float seed,float dist){
+ // Project onto the inner back wall, ceiling, floor and two jambs.
+ vec2 d=vec2(dot(v,vec3(-n.z,0.,n.x)),v.y)/max(.15,abs(dot(v,n)));
+ vec2 ray=cell-.5;
+ vec2 span=1./max(abs(d),vec2(.0001));
+ vec2 bound=(.5+ray*sign(d))*span;
+ float travel=min(.415,min(bound.x,bound.y));
+ vec2 p=ray-d*travel;
+ float side=step(travel,.41499);
+ float u=hash21(id+vec2(594.31,11.071)+seed);
+ vec2 tile=floor(vec2(fract(u*4.),u)*4.);
+ vec2 st=(tile+clamp(p+.5,.014,.986))*.25;
+ vec3 rear=textureLod(skylineRooms,st,clamp(log2(max(dist,1.)*.094),0.,6.)).rgb;
+ float light=mix(.026,1.41,step(.361,hash21(id+seed)));
+ vec3 c=rear*rear*(.098*day+light*(.32+.74*(1.-day)));
+ float slat=step(.74,u)*step(1.-fract(u*38.)*.78,cell.y);
+ vec3 blinds=vec3(.516,.469,.384)*(.454+.463*abs(sin(cell.y*94.2)*(1.-smoothstep(12.,38.,dist))))*(.124+.251*light);
+ vec3 frame=mix(vec3(.048,.036,.027),vec3(.01,.017,.027),day)*(.61+.33*sin(p.x*14.));
+ return mix(mix(c,frame,side*.864),blinds,slat);
+}
+void main(){
+ clipMirror();
+ vec3 w=worldPoint,V=cameraPosition-w;float dist=length(V);V/=dist;
+ vec3 n=normalize(worldNormal);
+ float kind=floor(finishCode+.5)-120.;
+ float profile=0.;
+ bool upper=kind>9.;
+ if(kind>=40.){
+  float packedType=kind-40.;
+  upper=mod(packedType,24.)>11.5;
+  kind=packedType>=24.?3.:2.;
+  profile=mod(packedType,12.);
+ }else if(upper)kind-=10.;
+ float seed=dot(pigment,vec3(21.21,41.64,67.93))+profile*27.473;
+ vec3 ink=linearInk(pigment);
+ float shade=shadeAt(w,n);
+ float sunNL=sat(dot(n,keyDir));
+ vec3 light=hemi(n)+sunDiffuse(n,shade);
+ vec3 coat=vec3(0.);
+ vec2 uv=coord;
+ if(kind>7.5||abs(n.y)>.52){
+  vec2 p=w.xz*.124;
+  vec2 edge=abs(fract(p)-.5);
+  vec3 stone=texture2D(concrete,p*.59).rgb;
+  float grout=smoothstep(.484,.499,max(edge.x,edge.y));
+  coat=(stone*.52+.323)*(.69-.293*grout)*ink*light;
+  float fres=power5(1.-sat(n.y*V.y));
+  coat+=reflectSky(reflect(-V,n),.4)*wet*(.016+.038*fres);
+  coat+=spec(n,V,.35,vec3(.031))*shade*sunlight;
+ }else{
+  float heritage=1.-step(.47,abs(kind-1.));
+  float home=1.-step(.47,abs(kind-2.));
+  float commercial=1.-step(.47,abs(kind-3.));
+  float plant=1.-step(.47,abs(kind-4.));
+  float shop=1.-step(.47,abs(kind-6.));
+  float civic=1.-step(.47,abs(kind-5.));
+  float height=max(.0,coord.y);
+  float storey=mix(3.77,3.176,home)+.24*shop+.56*plant+.13*heritage;
+  float width=2.38+fract(seed)*.82+home*.49+heritage*.28+plant*1.28;
+  vec2 unit=vec2(uv.x/width,height/storey);
+  vec2 id=floor(unit),cell=fract(unit);
+  vec2 fw=clamp(fwidth(unit)*.69,.0007,.376);
+  float perRow=hash21(vec2(id.y,seed)),rnd=hash21(id+vec2(seed,434.83));
+  float fade=1.-smoothstep(235.,968.,dist);
+  float vertical=cutLine(unit.x,.026+.076*home+.127*heritage+.054*civic,fw.x);
+  vertical=max(vertical,cutLine(unit.x*2.,.020,fw.x*2.)*.945*commercial);
+  float seam=cutLine(unit.y,.036+.138*heritage+.084*home+.041*plant+.043*civic,fw.y);
+  float gasket=cutLine(unit.y+.105,.015,fw.y)*commercial;
+  float sill=cutLine(unit.y+.087,.072,fw.y)*(commercial+.62*shop+civic);
+  float span=(1.-vertical)*(1.-seam)*(1.-gasket*.79);
+  float core=.0;
+  float series=mod(profile,4.);
+  float marker=fract(seed*.7125);
+  if(home>.5){
+   float terrace=step(1.5,series);
+   float wing=3.+mod(profile,3.);
+   core=1.-step(.5,mod(id.x,wing));
+   float strut=cutLine(unit.x*3.,.024,fw.x*2.)*(1.-smoothstep(121.,411.,dist));
+   float roll=step(.92,rnd);
+   float stack=smoothstep(.731,.937,cell.y);
+   span=(1.-vertical*.92)*(1.-seam*.942)*(1.-strut*.75)*(1.-roll*stack);
+   span*=1.-core*(series<.5?.69:.89);
+   float belt=cutLine(unit.y-.298,.109,fw.y);
+   span*=1.-belt*terrace*.584;
+  }
+  if(commercial>.5){
+   float pillars=cutLine(unit.x/(3.+mod(profile,4.)),.034+step(8.,profile)*.041,fw.x*.36);
+   float band=cutLine((unit.y+.24)/(3.+mod(profile,3.)),.044,fw.y*.448);
+   float pick=step(3.5,profile);
+   span*=1.-pillars*pick*.85;
+   span*=1.-band*step(7.5,profile)*.79;
+  }
+  float frame=1.-span;
+  float wetGlass=.24+.75*commercial+.52*shop;
+  float bias=smoothstep(-.15,8.,height);
+  float ao=.59+.405*bias;
+  float textureFac=texture2D(concrete,uv*.116).r;
+  float weathered=.789+.315*textureFac+.083*fb(w.xz*.232);
+  float f=power5(1.-sat(abs(dot(V,n))));
+  vec3 tile=ink*(.73+.38*commercial)*weathered;
+  tile=mix(tile,vec3(.126,.116,.093),sill*.54);
+  if(home>.5){
+   vec3 hue=marker<.34?vec3(.062,.149,.171):marker<.65?vec3(.318,.171,.116):vec3(.06,.079,.118);
+   float base=1.-smoothstep(3.2,6.314,height);
+   float inset=cutLine(unit.y-.413,.27,fw.y);
+   float stripe=step(.75,fract(id.y*.167));
+   float panel=max(core*mix(.568,.886,inset),(.57+.32*stripe)*inset);
+   tile=mix(tile,hue,step(.5,series)*panel);
+   tile*=.864+.18*perRow+.146*stripe-.43*base;
+  }
+  vec3 stud=mix(tile,vec3(.055,.074,.091),commercial*(.214+.59*vertical));
+  coat=stud*light*ao;
+  vec3 lowTint=vec3(.017,.025,.036)*(.75+.47*perRow);
+  vec3 glazing=normalize(n+vec3(0.,(rnd-.5)*.015,0.));
+  vec3 v=reflect(-V,glazing);
+  float elevation=v.y;
+  vec3 reflected=reflectSky(v,.194);
+  if(dist<426.&&planar<.5&&v.y>-.2)reflected=highSky(v,2.75);
+  float horizontal=dot(v,vec3(-n.z,0.,n.x));
+  float h=fb(vec2(floor((horizontal+seed)*9.),seed))*.44-.35;
+  float skyline=smoothstep(h-.018,h+.013,elevation);
+  reflected*=mix(vec3(.176,.24,.336),vec3(.71,.901,1.01),skyline);
+  reflected=reflectedCity(w,v,.167,reflected,.869);
+  vec3 specular=spec(glazing,V,.113,vec3(.083))*shade*sunlight;
+  vec3 base=lowTint*light*ao*1.41;
+  float hue=fract(seed*.353);
+  reflected*=mix(vec3(.647,.775,.886),vec3(1.,.92,.728),hue);
+  float transmission=(.064+.257*wetGlass+.27*f)*(.72+.19*rnd)*(.252+.836*fract(seed));
+  vec3 inside=vec3(0.);
+  float night=1.-day;
+  if(dist<183.&&planar<.5){
+   inside=suite(cell,id,V,n,seed,dist)*(.925-.498*day);
+  }
+  float bright=step(.533,rnd*.6+perRow*.49);
+  if(home>.5)bright=step(.61,rnd*.84+perRow*.24);
+  vec3 warm=mix(vec3(1.,.665,.324),vec3(.591,.808,1.),step(.438,perRow));
+  float radiance=bright*(.077+.283*rnd);
+  if(home>.5)radiance*=.792;
+  float blind=step(.926,hash21(id+121.918+seed));
+  vec3 distant=warm*(night+.023)*radiance+blind*vec3(.18,.142,.111)*(.073+.51*day);
+  inside=mix(inside,distant,planar>.5?1.:smoothstep(79.,183.,dist));
+  vec3 glass=base+reflected*transmission*ao+inside*(1.-f)*.704+specular;
+  glass*=1.-.436*sill;
+  if(home>.5){
+   glass=mix(glass,glass*vec3(.51,.731,.78)+vec3(.129,.147,.15)*light,.316*step(.842,rnd));
+   glass+=step(.952,rnd)*vec3(.031,.021,.012)*day;
+  }
+  if(plant>.5)glass=mix(tile*light*.617,glass,step(.63,cell.y));
+  if(heritage>.5){
+   float shutter=sin(unit.y*135.)*.12*(1.-smoothstep(.009,.056,fw.y));
+   glass=ink.brg*(.38+shutter)*light+inside.rgb*vec3(.324,.223,.135)*night;
+  }
+  if(!upper&&height<4.17&&dist<230.&&plant<.5&&home<.5&&civic<.5&&kind<6.5){
+   vec2 entry=vec2(uv.x/7.44,height/3.76);
+   vec2 st=fract(entry);
+   float block=hash21(vec2(floor(entry.x),seed));
+   float cassette=floor(block*8.);
+   vec3 draw=textureLod(windows,(vec2(mod(cassette,2.),floor(cassette*.5))+clamp(st,.005,.995))*vec2(.5,.25),max(.0,log2(max(1.,dist)*.09))).rgb;
+   float cut=max(cutLine(entry.x*4.,.036,fw.x),cutLine(entry.y,.051,fw.y));
+   draw*=mix(vec3(.118,.173,.24),vec3(1.),step(.431,block));
+   draw=mix(draw,draw*vec3(.41,.74,.89),step(.826,block));
+   vec3 show=draw*draw*(.353+night*.751)*(1.-.43*f)+reflected*(.061+f*.24);
+   glass=mix(glass,mix(show,vec3(.022,.028,.036)*light,cut),1.-smoothstep(3.27,3.751,height));
+   span=mix(.976,span,smoothstep(3.05,3.802,height));
+  }
+  coat=mix(coat,glass,span);
+  coat+=sunlight*shade*spec(n,V,.424,vec3(.08))*frame;
+  float led=step(.917,perRow)*cutLine(unit.y-.13,.007,fw.y*.37);
+  coat+=led*(commercial+shop+civic)*mix(vec3(.1,1.04,1.23),vec3(1.41,.82,.328),step(.53,rnd))*(.13+1.79*night)*fade;
+  coat+=(headlights(w,n)*.69+lamp(w,n,V,.34,.27))*ink;
+ }
+ gl_FragColor=vec4(fog(coat,-V,dist,w.y),1.);
+}`

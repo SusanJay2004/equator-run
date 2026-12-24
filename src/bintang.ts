@@ -159,7 +159,7 @@ function ends(b:Batch){
  }
  star(b,0,.736,L+.044,.054)
 }
-function interior(b:Batch){
+function interior(b:Batch,helm=b){
  b.box(0,.34,.024,1.722,.196,1.675,black,S.rubber)
  b.box(0,.688,back,1.68,.399,.128,wine,S.cloth)
  b.box(0,.616,front,1.75,.52,.081,black,S.rubber)
@@ -181,11 +181,11 @@ function interior(b:Batch){
  }
  b.tube([x,.716,-.481],[x,y,w],.056,black,S.rubber,12)
  for(const s of sides){
-  b.ring([x,y,w+s*.005],.191,.016,s<0?alloy:veneer,s<0?S.chrome:S.matte,40,true)
-  b.beam([x,y,w],[x+s*.185,y+.026,w],.026,alloy,S.chrome,.012)
+  helm.ring([x,y,w+s*.005],.191,.016,s<0?alloy:veneer,s<0?S.chrome:S.matte,40,true)
+  helm.beam([x,y,w],[x+s*.185,y+.026,w],.026,alloy,S.chrome,.012)
  }
- b.beam([x,y,w],[x,y-.186,w],.03,alloy,S.chrome,.014)
- b.tube([x,y,w-.034],[x,y,w+.035],.052,coal,S.chrome,12)
+ helm.beam([x,y,w],[x,y-.186,w],.03,alloy,S.chrome,.014)
+ helm.tube([x,y,w-.034],[x,y,w+.035],.052,coal,S.chrome,12)
  b.box(0,.488,.035,.207,.185,1.392,wine,S.cloth)
  b.cyl(0,.643,-.128,.014,.221,alloy,S.chrome)
  b.oval(0,.749,-.128,.035,.034,.035,pearl,S.matte,13,9)
@@ -236,11 +236,11 @@ function screen(b:Batch,g:Batch){
  panel(b,[0,1.258,-.427],.239,.066,.051,.028,alloy,S.chrome)
  b.box(0,1.289,-.463,.025,.097,.032,coal,S.rubber)
 }
-export function bintang(id:number){
+export function bintang(id:number,steering?:Batch){
  const spec={...styling(id),length:L,base:.194,belt:waist,roof:1.431,classic:true,front,rear:back}
  const shell=new Batch(),glass=new Batch(),cabin=new Batch()
  skin(shell,spec);ends(shell)
  screen(shell,glass)
- interior(cabin)
+ interior(cabin,steering)
  return {shell,glass,cabin,spec}
 }

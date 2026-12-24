@@ -1,10 +1,10 @@
 import {abs,clamp,cos,decay,min,sin,smooth,wrap} from './math'
-import type {Driver,Input} from './vehicles'
+import type {Motor,Input} from './motion'
 
 // A three-track vehicle: the driven wheel is on the right of the combined
 // centre of mass. Opening the throttle pulls the rig slightly to the left.
 // Under braking the unpowered tub tries to pass the tug on the other side.
-export function stepPandan(p:Driver,k:Input,dt:number,rain:number,grass:boolean){
+export function stepPandan(p:Motor,k:Input,dt:number,rain:number,grass:boolean){
  const s=sin(p.yaw),c=cos(p.yaw)
  let u=p.vx*s-p.vz*c,v=p.vx*c+p.vz*s
  const speed=abs(u),braking=k.gas*u<0&&speed>.35

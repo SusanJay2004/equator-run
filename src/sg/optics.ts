@@ -1,0 +1,308 @@
+import type {Pavement} from './pavement'
+import {Temporal} from './temporal'
+import {Surround} from './probe'
+import * as T from 'three'
+import type {Atmosphere} from './climate'
+import type {Materials} from './media'
+import {at,clamp,cos,lerp,P,sin,smooth} from '../math'
+import {celestial,atmosphere} from './helios'
+import {fullVertex,scatter,finalGrade} from './film'
+
+export const L={solid:0,ground:1,road:2,shade:3,halo:4,sky:5,people:6,far:7,small:8,glass:9,ghost:10,sea:11,garden:12,ui:13,onlyShadow:14,crowd:15,cover:16}
+export const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
+export const value=<T>(v:T)=>({value:v})
+export type Uniforms=Record<string,T.IUniform>
+export const screen=(fragmentShader:string,uniforms:Uniforms)=>new T.ShaderMaterial({vertexShader:fullVertex,fragmentShader,depthTest:false,depthWrite:false,uniforms})
+export interface ViewState extends P{y:number,yaw:number,headlamps?:number,altitude?:number}
+export type Lens={focal:number,aperture:number}
+export type Fidelity=0|1|2|3
+export const qualityTitles=['轻量','均衡','高画质','超清']
+export type Stats={tris:number,calls:number,width:number,height:number,fps:number,shadow:boolean,mirror:boolean}
+function enable(cam:T.Camera,ids:number[]){
+ cam.layers.disableAll()
+ for(const id of ids)cam.layers.enable(id)
+}
+function lightPass(span:number,depth:number){
+ const camera=new T.OrthographicCamera(-span,span,span,-span,1,depth),map=new T.WebGLRenderTarget(4,4,{
+  depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType),depthBuffer:true,stencilBuffer:false,generateMipmaps:false
+ })
+ const tex=map.depthTexture!
+ tex.compareFunction=T.LessEqualCompare
+ tex.magFilter=tex.minFilter=T.LinearFilter
+ return {camera,map,transform:new T.Matrix4(),last:-100,p:vec(),dir:vec()}
+}
+export class Optics{
+ r:T.WebGLRenderer
+ scene=new T.Scene()
+ camera=new T.PerspectiveCamera(61,1,.115,6500)
+ sky:T.Mesh
+ private history=new Temporal()
+ temporal=true
+ private surround:Surround
+ private colour:T.WebGLRenderTarget
+ private reflected:T.WebGLRenderTarget
+ private medium:T.WebGLRenderTarget
+ private small:T.WebGLRenderTarget
+ private haze:T.WebGLRenderTarget
+ rearView?:{render:()=>void}
+ private mirror=new T.PerspectiveCamera()
+ // A disabled light still needs an initialized comparison texture.
+ // Some WebGL drivers validate the sampler even if the shader branch skips it.
+ private unlit=(()=>{
+  const depth=new T.DepthTexture(1,1,T.UnsignedIntType)
+  depth.compareFunction=T.LessEqualCompare
+  depth.needsUpdate=true
+  return depth
+ })()
+ private near=lightPass(75,740)
+ private far=lightPass(507,1580)
+ private depth=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
+ private bloom:T.ShaderMaterial
+ private tone:T.ShaderMaterial
+ private screenCam=new T.OrthographicCamera(-1,1,1,-1,0,1)
+ private fullscreen=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial())
+ readonly u:Uniforms
+ readonly hdr:boolean
+ pavement?:Pavement
+ readonly stats:Stats={tris:0,calls:0,width:0,height:0,fps:0,shadow:false,mirror:false}
+ canopyDepth?:T.ShaderMaterial
+ crowdDepth?:T.ShaderMaterial
+ quality:Fidelity=2
+ scale=1
+ exposure=1
+ saturation=1.006
+ nightBoost=1
+ glassWet=0
+ focus:Lens={focal:0,aperture:0}
+ time=0
+ private count=0
+ private mirrorFrame=-100
+ private look=vec()
+ private target=vec()
+ private reflectedEye=vec()
+ private reflectedFacing=new T.Quaternion()
+ private solarScreen=vec()
+ private lastPhase=0
+ constructor(public canvas:HTMLCanvasElement,public maps:Materials){
+  const r=this.r=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false,stencil:false})
+  r.setPixelRatio(1);r.setClearColor(0x162437);r.info.autoReset=false
+  this.hdr=r.extensions.has('EXT_color_buffer_float')
+  const type=this.hdr?T.HalfFloatType:T.UnsignedByteType
+  const rt=(needDepth=false,mip=false)=>new T.WebGLRenderTarget(4,4,{depthBuffer:needDepth,stencilBuffer:false,type,generateMipmaps:mip,minFilter:mip?T.LinearMipmapLinearFilter:T.LinearFilter})
+  this.colour=rt(true)
+  this.colour.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType)
+  this.reflected=rt(true,true)
+  this.medium=rt();this.small=rt();this.haze=rt()
+  this.camera.layers.enableAll();this.camera.layers.disable(L.onlyShadow)
+  const u=this.u={
+   focusAt:value(new T.Vector4(0,0,0,0)),lightTiles:value(null),lightOrigin:value(new T.Vector2()),clockTime:value(0),solarHorizon:value(vec()),keyDir:value(vec()),sunlight:value(vec()),ambient:value(vec()),deckLight:value(vec()),aerial:value(vec()),zenith:value(vec()),
+   conditions:value(new T.Vector4()),weather:value(new T.Vector4()),domeDay:value(maps.sky),domeDawn:value(maps.dawn),
+   nearDepth:value(this.unlit),farDepth:value(this.unlit),streetMirror:value(null),shadows:value(new T.Vector4()),
+   nearSun:value(this.near.transform),farSun:value(this.far.transform),mirrorClip:value(new T.Matrix4()),mirrorState:value(new T.Vector4()),
+   headPos:value(vec()),headDir:value(vec()),headOn:value(0),
+   asphalt:value(maps.road),tarNormal:value(maps.grain),packedArm:value(maps.rough),
+   concrete:value(maps.concrete),rockMap:value(maps.rock),granite:value(maps.pave),tileNormal:value(maps.pits),tileArm:value(maps.pigment),
+   billboards:value(maps.billboards),branches:value(maps.branches),canopies:value(maps.canopies),skylineRooms:value(maps.skylineRooms),windows:value(maps.rooms),posters:value(maps.ads),pixelRatio:value(1)
+  }
+  this.surround=new Surround(this.hdr,u,[L.solid,L.far,L.small,L.ground,L.road,L.sea,L.garden,L.glass,L.sky])
+  this.sky=new T.Mesh(new T.SphereGeometry(25,24,16),new T.ShaderMaterial({uniforms:u,vertexShader:celestial,fragmentShader:atmosphere,depthWrite:false,side:T.BackSide}))
+  this.sky.frustumCulled=false;this.sky.renderOrder=200;this.sky.layers.set(L.sky);this.scene.add(this.sky)
+  this.fullscreen.frustumCulled=false
+  this.bloom=screen(scatter,{source:value(null),pixel:value(new T.Vector2()),cut:value(1)})
+  this.tone=screen(finalGrade,{
+   source:value(this.colour.texture),depth:value(this.colour.depthTexture),
+   glow:value(this.medium.texture),spill:value(this.small.texture),air:value(this.haze.texture),
+   invSize:value(new T.Vector2()),viewLens:value(new T.Vector4()),contrast:value(1.063),vivid:value(1.),flicker:value(1),
+   time:u.clockTime,bloom:value(.25),ao:value(1),sharpness:value(.045),downpour:value(0),sunSpot:value(vec()),focus:value(new T.Vector2())
+  })
+  this.resize()
+ }
+ resize(q:Fidelity=this.quality,scale=this.scale,w=innerWidth,h=innerHeight,print=false){
+  this.quality=q;this.scale=scale
+  this.history.reset()
+  if(q<2)this.history.shrink()
+  this.mirrorFrame=this.near.last=this.far.last=-100
+  const ratio=print?1:Math.min(devicePixelRatio*(q===3?1.21:1),Math.sqrt([.88,1.7,3.43,8.4][q]*1e6/(w*h)))*scale
+  const W=Math.max(12,Math.round(w*ratio)),H=Math.max(12,Math.round(h*ratio))
+  this.stats.width=W;this.stats.height=H
+  this.r.setSize(W,H,false);this.u.pixelRatio.value=ratio
+  const sizes=[512,1024,2048,3072],far=[256,1024,2048,3072]
+  this.u.nearDepth.value=this.u.farDepth.value=this.unlit;this.u.streetMirror.value=null
+  const width=sizes[q],widthFar=far[q]
+  this.near.map.setSize(width,width);this.far.map.setSize(widthFar,widthFar)
+  this.colour.setSize(W,H)
+  this.reflected.setSize(Math.ceil(W/[5,3.5,2,1.45][q]),Math.ceil(H/[5,3.5,2,1.45][q]))
+  for(const [i,target] of [this.medium,this.small,this.haze].entries()){
+   const step=[3,7,16][i]
+   target.setSize(Math.ceil(W/step),Math.ceil(H/step))
+  }
+  this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.tone.uniforms.invSize.value.set(1/W,1/H)
+ }
+ private adjust(s:Atmosphere,p:ViewState){
+  const a=s.sun,u=this.u,m=this.tone.uniforms
+  const f=smooth(-.154,.114,a.y),amber=(1-smooth(.043,.327,Math.abs(a.y)))*smooth(-.17,-.034,a.y)
+  const strength=1-smooth(.18,1.,s.cloud)*.638
+  const dim=strength*(1-.818*s.rain)
+  const mix=(to:T.Vector3,night:number[],day:number[],dusk:number[],rain:number[])=>{
+   const l=(i:number)=>lerp(lerp(lerp(night[i],day[i],f),dusk[i],amber),rain[i]*(.128+.872*f),s.rain*.874)
+   to.set(l(0),l(1),l(2))
+  }
+  u.clockTime.value=this.time;u.solarHorizon.value.set(a.x,a.y,a.z)
+  u.keyDir.value.set(a.x,Math.max(.069,a.y),a.z).normalize()
+  u.weather.value.set(f,amber,s.wet,s.rain)
+  u.conditions.value.set(s.cloud,s.haze,s.flash,0)
+  const direct=(.31+smooth(-.122,.26,a.y)*1.236)*smooth(-.081,.035,a.y)*dim
+  u.sunlight.value.set(1.25+amber*.603,1.11-.524*amber,.947-.765*amber).multiplyScalar(direct)
+  mix(u.ambient.value,[.035,.065,.128],[.408,.516,.679],[.372,.314,.372],[.246,.311,.402])
+  mix(u.deckLight.value,[.017,.025,.044],[.187,.202,.22],[.171,.157,.178],[.126,.183,.239])
+  mix(u.aerial.value,[.018,.043,.095],[.512,.647,.864],[.639,.331,.285],[.466,.554,.684])
+  mix(u.zenith.value,[.003,.011,.049],[.127,.354,.697],[.081,.152,.359],[.175,.238,.35])
+  u.ambient.value.addScalar(.394*s.flash);u.deckLight.value.addScalar(.18*s.flash)
+  u.headPos.value.set(p.x,p.y+.68,p.z)
+  u.headDir.value.set(sin(p.yaw),-.042,-cos(p.yaw))
+  u.headOn.value=(p.headlamps||0)*(1-.84*f+.52*s.rain)
+  m.vivid.value=this.saturation;m.ao.value=[.0,.64,.99,1.074][this.quality];m.bloom.value=(.206+.128*(1.-f)-.037*amber)*(this.hdr?1:.63)
+  m.flicker.value=this.exposure*lerp(1.412*this.nightBoost,.822,f)*(1-.179*amber)
+  m.downpour.value=this.glassWet
+  this.lastPhase=f
+ }
+ private occlusion(pass:ReturnType<typeof lightPass>,p:ViewState,high:boolean){
+  const s=this.u,dir=s.keyDir.value as T.Vector3,cam=pass.camera
+  const steps=this.count-pass.last
+  if(high&&steps<15&&pass.p.distanceToSquared(this.target.set(p.x,p.y,p.z))<24**2&&pass.dir.dot(dir)>.99994)return
+  if(!high&&this.quality<3&&steps<(this.quality===2?2:3)&&pass.p.distanceToSquared(this.target.set(p.x,p.y,p.z))<1.12&&pass.dir.dot(dir)>.99995)return
+  pass.last=this.count;pass.p.set(p.x,p.y,p.z);pass.dir.copy(dir)
+  const r=this.r
+  this.target.copy(pass.p)
+  // Stabilise both cascades in light space. Aligning world X and Z
+  // instead would make vertical fins crawl as a car crosses a corner.
+  const aerial=(p.altitude||0)>34
+  if(high){
+   const width=aerial?1181:507
+   if(cam.right!==width){
+    cam.top=cam.right=width;cam.bottom=cam.left=-width
+    cam.far=aerial?3450:1580
+    cam.updateProjectionMatrix()
+   }
+   if(aerial)this.target.y-=.62*(p.altitude||0)
+  }
+  const dist=high?aerial?1887:835:411
+  cam.position.copy(this.target).addScaledVector(dir,dist);cam.lookAt(this.target);cam.updateMatrixWorld()
+  const tx=cam.right*2/pass.map.width,v=this.look.copy(this.target).applyQuaternion(cam.quaternion.clone().invert())
+  v.x=tx*Math.round(v.x/tx);v.y=tx*Math.round(v.y/tx)
+  this.target.copy(v).applyQuaternion(cam.quaternion)
+  cam.position.copy(this.target).addScaledVector(dir,dist);cam.updateMatrixWorld()
+  pass.transform.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+  enable(cam,high?[L.solid,L.far,L.shade,L.onlyShadow]:[L.solid,L.shade,L.onlyShadow,L.small,L.people])
+  this.scene.overrideMaterial=this.depth
+  r.setRenderTarget(pass.map);r.render(this.scene,cam)
+  if(this.canopyDepth){
+   this.scene.overrideMaterial=this.canopyDepth
+   cam.layers.set(L.garden)
+   r.autoClear=false
+   r.render(this.scene,cam)
+   r.autoClear=true
+  }
+  if(!high&&this.crowdDepth){
+   cam.layers.set(L.crowd)
+   this.scene.overrideMaterial=this.crowdDepth
+   r.autoClear=false
+   r.render(this.scene,cam)
+   r.autoClear=true
+  }
+  this.scene.overrideMaterial=null
+ }
+ private reflect(p:ViewState,mirrorY:number){
+  const r=this.r,cam=this.camera,m=this.mirror,u=this.u
+  const slow=this.quality===1?4:this.quality===2?2:1
+  const moved=this.reflectedEye.distanceToSquared(cam.position)>.84
+  const turned=Math.abs(this.reflectedFacing.dot(cam.quaternion))<.99983
+  if(this.count-this.mirrorFrame<slow&&!moved&&!turned&&Math.abs(u.mirrorState.value.y-mirrorY)<.063)return
+  this.mirrorFrame=this.count
+  this.reflectedEye.copy(cam.position);this.reflectedFacing.copy(cam.quaternion)
+  m.copy(cam)
+  enable(m,[L.sky,L.solid,L.shade,L.far,L.garden,L.people])
+  if(this.quality>1){m.layers.enable(L.small);m.layers.enable(L.glass);m.layers.enable(L.crowd)}
+  m.far=Math.min(cam.far,this.quality===1?1280:2780)
+  m.updateProjectionMatrix()
+  m.position.y=2*mirrorY-cam.position.y
+  cam.getWorldDirection(this.look);this.look.y*=-1
+  m.lookAt(this.look.add(m.position));m.updateMatrixWorld()
+  u.mirrorClip.value.multiplyMatrices(m.projectionMatrix,m.matrixWorldInverse)
+  u.mirrorState.value.set(0,mirrorY,this.reflected.width,this.reflected.height)
+  u.conditions.value.w=1;u.streetMirror.value=null
+  r.setRenderTarget(this.reflected)
+  r.render(this.scene,m)
+  u.conditions.value.w=0;u.streetMirror.value=this.reflected.texture
+ }
+ // Queue all visible material variants together. On drivers supporting
+ // KHR_parallel_shader_compile the browser can display progress and respond
+ // to input while the driver links programs. Use the final framebuffer's
+ // linear colour space for exactly the variants we draw.
+ async compile(){
+  const r=this.r
+  const filters=new T.Scene()
+  for(const m of [this.bloom,this.history.material,this.depth,this.canopyDepth,this.crowdDepth]){
+   if(m)filters.add(new T.Mesh(this.fullscreen.geometry,m))
+  }
+  r.setRenderTarget(this.colour)
+  const batch=[r.compileAsync(this.scene,this.camera),r.compileAsync(filters,this.screenCam)]
+  r.setRenderTarget(null)
+  this.fullscreen.material=this.tone
+  batch.push(r.compileAsync(this.fullscreen,this.screenCam))
+  await Promise.all(batch)
+ }
+ render(p:ViewState,sky:Atmosphere,mirrorY=0){
+  const r=this.r,cam=this.camera,u=this.u,q=this.quality
+  this.count++
+  const nearPlane=cam.position.y-p.y>43?1.42:cam.position.y-p.y>14?.43:.154
+  if(cam.near!==nearPlane){cam.near=nearPlane;cam.updateProjectionMatrix()}
+  cam.updateMatrixWorld()
+  this.adjust(sky,p)
+  r.info.reset()
+  const shadows=this.stats.shadow=q>0&&sky.sun.alt> -2&&u.sunlight.value.x>.084
+  const cascade=shadows&&q>=2
+  if(shadows){
+   this.occlusion(this.near,p,false)
+   if(cascade)this.occlusion(this.far,p,true)
+  }
+  u.nearDepth.value=shadows?this.near.map.depthTexture:this.unlit;u.farDepth.value=cascade?this.far.map.depthTexture:this.unlit
+  u.shadows.value.set(+shadows,+cascade,1/this.near.map.width,1/this.far.map.width)
+  this.surround.render(r,this.scene,p,q,this.time)
+  const mirror=this.stats.mirror=q>0&&cam.position.y>mirrorY+.066&&cam.position.y-mirrorY<193&&(sky.wet>.07||q>1||mirrorY<-.32)
+  if(mirror)this.reflect(p,mirrorY)
+  u.mirrorState.value.x=+mirror
+  this.rearView?.render()
+  const antialias=this.temporal&&q>1&&this.hdr
+  if(antialias)this.history.begin(cam,this.colour)
+  r.setRenderTarget(this.colour);r.render(this.scene,cam)
+  const resolved=antialias?this.history.resolve(r,cam,this.colour,this.fullscreen,this.screenCam):this.colour
+  this.tone.uniforms.source.value=resolved.texture
+  this.tone.uniforms.sharpness.value=antialias?.068:.023
+  this.fullscreen.material=this.bloom
+  const m=this.bloom.uniforms
+  let src=resolved
+  for(const rt of [this.medium,this.small,this.haze]){
+   m.source.value=src.texture;m.pixel.value.set(1/rt.width,1/rt.height);m.cut.value=src===resolved?(this.hdr?.92:.77):0
+   r.setRenderTarget(rt);r.render(this.fullscreen,this.screenCam);src=rt
+  }
+  const out=this.tone.uniforms,M=cam.projectionMatrix.elements
+  out.viewLens.value.set(2/M[0],2/M[5],1/cam.near,1/cam.far)
+  out.focus.value.set(this.focus.focal,this.focus.aperture)
+  const s=this.solarScreen.copy(this.u.solarHorizon.value).multiplyScalar(1525).add(cam.position).project(cam)
+  out.sunSpot.value.set(.5+s.x*.5,.5+s.y*.5,s.z<1&&Math.abs(s.x)<1.35&&Math.abs(s.y)<1.25?this.lastPhase*(1-sky.rain):0)
+  this.fullscreen.material=this.tone
+  r.setRenderTarget(null);r.render(this.fullscreen,this.screenCam)
+  this.stats.tris=r.info.render.triangles;this.stats.calls=r.info.render.calls
+ }
+ invalidate(){this.history.reset();this.surround.invalidate();this.near.last=this.far.last=this.mirrorFrame=-100}
+ dispose(){
+  for(const target of [this.reflected,this.colour,this.near.map,this.far.map,this.medium,this.small,this.haze])target.dispose()
+  this.unlit.dispose();this.canopyDepth?.dispose();this.bloom.dispose();this.tone.dispose();this.depth.dispose();this.fullscreen.geometry.dispose()
+  this.sky.geometry.dispose()
+  const sky=this.sky.material as T.ShaderMaterial
+  sky.dispose()
+  for(const map of Object.values(this.maps))map.dispose()
+  this.history.dispose();this.surround.dispose();this.r.dispose()
+ }
+}

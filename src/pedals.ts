@@ -1,5 +1,5 @@
 import {abs,clamp,cos,decay,max,min,sin,smooth,TAU,wrap} from './math'
-import type {Driver,Input} from './vehicles'
+import type {Motor,Input} from './motion'
 
 export const wheelR=.342
 const ratios=[1.238,1.471,1.768,2.093,2.426,2.836,3.241,3.77,4.391,4.945]
@@ -43,7 +43,7 @@ export class Legs{
   return {v:clamp(v,-2.244,22.436),bar,sprint,braking}
  }
 }
-export function pedal(p:Driver,k:Input,dt:number,wet:number,rough:boolean,grade:number){
+export function pedal(p:Motor,k:Input,dt:number,wet:number,rough:boolean,grade:number){
  const s=sin(p.yaw),c=cos(p.yaw)
  let v=p.vx*s-p.vz*c,l=p.vx*c+p.vz*s
  p.steering=decay(p.steering,k.steer,k.steer?8.893:12.38,dt)

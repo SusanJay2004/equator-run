@@ -1,0 +1,189 @@
+import {P,dist2} from '../math'
+import {Island} from './island'
+import {Cast} from './cast'
+import {jetties} from './docks'
+import {Wake} from './wake'
+import {Monsoon} from './monsoon'
+import {Crowd} from './crowd'
+import {TrafficPose} from './traffic'
+import {FleetView} from './fleet'
+import {GroundContacts} from './contacts'
+import {Faces} from './facialMesh'
+import {Optics,ViewState,Fidelity} from './optics'
+import {Terrain,seaLevel} from './ground'
+import {Fabric} from './fabric'
+import {buildings} from './buildings'
+import {Streams} from './stream'
+import {avenues} from './avenues'
+import {flora,plantMaterials} from './trees'
+import {Lettering} from './wordmarks'
+import {StreetLights} from './lights'
+import {fixtures} from './fixtures'
+import {shopping} from './promenade'
+import {skywalks} from './walkways'
+import {Flyers} from './flight'
+import {Monuments} from './atelier'
+import {signatureSites} from './landmarks'
+import {Motorways} from './motorway'
+import {Exposure,applyFrame} from './follow'
+
+export interface ViewOptions{
+ pose?:Exposure;rear?:boolean;hide?:boolean;steady?:boolean;freeze?:boolean;distance?:number
+}
+export class CityScene{
+ readonly terrain:Terrain
+ readonly f:Fabric
+ readonly words:Lettering
+ readonly stream:Streams
+ readonly lights:StreetLights
+ readonly landmarks:Monuments
+ readonly flights:Flyers
+ readonly highway:Motorways
+ readonly monsoon:Monsoon
+ readonly wake:Wake
+ readonly cars:FleetView
+ readonly pedestrian:Crowd
+ readonly cast:Cast
+ readonly spots:GroundContacts
+ readonly forest:ReturnType<typeof flora>
+ readonly guests:TrafficPose[]=[]
+ private cursor=-1
+ private readonly green
+ private readonly cameraPoint:ViewState={x:0,y:0,z:0,yaw:0}
+ private prepared={x:Infinity,z:Infinity}
+ private level:Fidelity=2
+ private cold=true
+ private stageRevision=0
+ extra?:(dt:number,gameTime:number)=>void
+ constructor(readonly d:Optics,readonly sim:Island,faces:Faces){
+  d.pavement=sim.mesh
+  const a=sim.atlas,w=this.lights=new StreetLights(d),r=sim.r
+  this.terrain=new Terrain(d,a,sim.p)
+  const f=this.f=new Fabric(d)
+  const words=this.words=new Lettering(a,f)
+  const stream=this.stream=new Streams(d)
+  buildings(stream,f,a)
+  avenues(stream,f,r)
+  jetties(stream,f,a)
+  const green=this.green=plantMaterials(f)
+  this.forest=flora(stream,r,f,green)
+  fixtures(stream,r,f,words,w,green)
+  shopping(stream,a,f,words,w,green)
+  skywalks(stream,a,r,f,words,green)
+  this.landmarks=new Monuments(r,f,words,w,green)
+  signatureSites(this.landmarks)
+  this.flights=new Flyers(a,f,words)
+  this.highway=new Motorways(d,sim.n)
+  this.monsoon=new Monsoon(d)
+  this.wake=new Wake(d)
+  this.cars=new FleetView(d,words)
+  this.spots=new GroundContacts(d,967)
+  this.pedestrian=new Crowd(d,faces)
+  this.cast=new Cast(sim,d,f,words,faces)
+  sim.quality=d.quality
+  sim.stage=p=>this.prepare(p)
+ }
+ private residency(p:P,budget:number,force=false){
+  if(this.level!==this.d.quality){
+   this.level=this.d.quality
+   this.sim.quality=this.level
+   this.stream.dispose()
+   this.landmarks.dispose()
+   force=true
+  }
+  this.terrain.update(p)
+  this.landmarks.update(p)
+  this.stream.update(p,budget,force)
+  this.forest.update(p)
+  this.prepared={x:p.x,z:p.z}
+ }
+ prepare(p:P=this.sim.p){
+  if(!this.cold&&dist2(p,this.prepared)<14**2&&!this.stream.pending)return
+  this.residency(p,Infinity,this.cold)
+  this.cold=false
+  this.d.invalidate()
+  this.stageRevision++
+ }
+ resize(q:Fidelity=this.d.quality,scale=this.d.scale){
+  this.d.resize(q,scale)
+  this.sim.quality=q
+ }
+ async warm(){
+  this.assemble(1/60,{})
+  await this.d.compile()
+ }
+ render(dt:number,options:ViewOptions={}){
+  const mirror=this.assemble(dt,options)
+  this.d.render(this.cameraPoint,this.sim.sky,mirror)
+ }
+ private assemble(dt:number,options:ViewOptions){
+  const {d,sim,spots,lights,cars,cast}=this
+  const {p,sky,follow}=sim
+  d.time=sim.clock
+  const fresh=this.cursor!==sim.revision
+  const step=options.freeze?0:Math.min(.1,dt)
+  if(fresh){
+   this.prepare(p)
+   sim.populate()
+   this.cursor=sim.revision
+   d.invalidate()
+  }
+  this.residency(p,fresh?Infinity:3.26)
+  this.flights.update(p)
+  this.extra?.(step,sim.clock)
+  spots.reset()
+  lights.moving.length=0
+  cars.begin()
+  cast.show(sim.clock,step,spots,lights)
+  if(options.pose){
+   cast.driver?.inside(false)
+   cast.actor().face.group.visible=true
+   applyFrame(d.camera,options.pose)
+  }else follow.frame(d.camera,p,step,options.rear,cast.driver,options.steady?0:1)
+  const foot=p.mode==='foot',large=p.large||p.mode==='boat'||p.mode==='heli'
+  d.u.focusAt.value.set(p.x,p.y+(foot?1.062:large?2.01:1.149),p.z,
+   options.pose||follow.inside||follow.hide?0:foot?.82:large?5.351:3.124)
+  cast.present(spots,lights,cars,!!options.hide||!options.pose&&follow.hide)
+  const daylight=sky.sun.alt>=9&&sky.rain<=.2
+  this.highway.update(p,sim.clock,sim.trafficScale)
+  const samples=sim.traffic.cars
+  for(const c of samples){
+   c.lights=daylight&&c.y>sim.atlas.height.y(c.x,c.z)-2.47?.062:1
+   cars.add(c,p,spots,lights)
+  }
+  for(const c of this.guests)cars.add(c,p,spots,lights)
+  this.pedestrian.show(sim.crowd.people,spots,sim.clock)
+  cars.finish();spots.finish()
+  lights.update(p,fresh)
+  const wet=p.mode==='boat'||p.swim>.1
+  const mirrorY=wet||p.mode==='heli'?seaLevel:p.y+Math.max(-1.217,p.heave)
+  const camera=this.cameraPoint
+  camera.x=p.x;camera.z=p.z;camera.y=p.y;camera.yaw=p.yaw
+  camera.altitude=p.mode==='heli'?Math.max(0,p.y-sim.atlas.height.y(p.x,p.z)):0
+  camera.headlamps=p.mode==='car'?(daylight&&p.y>sim.atlas.height.y(p.x,p.z)-1.63?.134:1):0
+  this.wake.step(p,sim.clock,fresh||!!options.hide)
+  this.monsoon.step(sky,p.mode==='car'?[p.body(),...samples]:samples,step,!!d.rearView)
+  return mirrorY
+ }
+ dispose(){
+  this.sim.stage=undefined
+  this.sim.sky.feed.stop()
+  this.cast.dispose()
+  this.cars.dispose()
+  this.pedestrian.dispose()
+  this.spots.dispose()
+  this.highway.dispose()
+  this.monsoon.dispose()
+  this.wake.dispose()
+  this.landmarks.dispose()
+  this.flights.dispose()
+  this.stream.dispose()
+  this.forest.dispose()
+  this.terrain.dispose()
+  this.lights.dispose()
+  this.words.dispose()
+  this.green.dispose()
+  this.f.dispose()
+  this.d.dispose()
+ }
+}

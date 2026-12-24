@@ -1,0 +1,6 @@
+osmium==4.4.0
+shapely==2.2.0
+numpy==2.5.5
+mapbox-earcut==2.1.0
+scipy==1.18.1
+rasterio==1.5.2

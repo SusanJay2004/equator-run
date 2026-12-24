@@ -15,7 +15,8 @@ import {Cockpit} from './cockpit'
 import {Enamel} from './autoglass'
 import {decodeFinish,pinstripe} from './finish'
 
-export const GROUND=1,FX=2,PLAYER=3,SKY=4,SMALL=5,DETAIL=6,FINE=7,REFLECT=8,SHADE=9,PASSERS=10,COACH=11
+import {GROUND,FX,PLAYER,SKY,SMALL,DETAIL,FINE,REFLECT,SHADE,PASSERS,COACH} from './layers'
+export * from './layers'
 export const SUN_ONLY=12,GROVE=13
 export type Lighting={time:number;hour:number;rain:number;wet:number;flash:number;damage:number;alert:number;boost:number;braking:number;filter:number;focal?:number;aperture?:number}
 export type Quality=0|1|2

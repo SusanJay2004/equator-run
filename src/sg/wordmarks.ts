@@ -1,0 +1,85 @@
+import * as T from 'three'
+import {Batch,UV,V} from '../geometry'
+import {F,Fabric} from './fabric'
+import {canvas,roadLabel} from './mapInk'
+import {Atlas} from './atlas'
+import {detailTexture} from './media'
+
+// These are fictional tenants of a future Singapore. Street plates below
+// are separately typeset from the actual names of the mapped roads.
+export const merchants=[
+ 'SOLA','NAMI','VOLT / SG','RELAY','VELUM','OUD','2049 ARCHIVE','SIXTY NINE',
+ 'MELU','PALM & CO.','HELIOS','THE STRAITS','KINETIC','SOLSTICE','ARK 01','PULSE',
+ 'EASTWIND','HALO','MIRAGE','N° 26','JALAN','KALLA','KAIROS','BAY ATELIER',
+ 'NOIR','FIELDWORK','DRIFT','FOLD','TIDELINE','ULTRA','EDGE HOTEL','SOUTH PIER',
+ 'AIRA','KOLEKTIF','KOPI LAB','LAKSA HOUSE','鱼尾咖啡','香叶茶室','南洋百货','金海阁',
+ 'THE ORCHID','RASA','SURI','PERANAKAN','暮光百货','七里香','照相馆','远洋书局'
+]
+export const marques=[
+ 'O R B I T','K I N E T I C','N O V A','A E R O','S T R A T A','W A V E','Q U A Y','G R A V I T Y',
+ 'PACIFIC','MERIDIAN','N E X T','O V E R T U R E','STRATOS','R I S E','I O N I C','L U M E N'
+]
+const names=[
+ 'SWIFT  42','SFR  42','995','MAKO  38','SWIFT  H6','EQUATOR',
+ '36   •   CHANGI AIRPORT','36','S I N G A P O R E','SINGAPORE','SINGAPURA','EQUATOR   RUN','SG   2070','MARINA  BAY','MERLION  PARK','GARDENS  BY  THE  BAY',
+ 'MARINA  BAY  SANDS','ARTSCIENCE MUSEUM','FULLERTON','SINGAPORE  FLYER','SENTOSA','RESORTS WORLD SENTOSA','UNIVERSAL','STUDIOS   SINGAPORE',
+ 'NUS','NATIONAL  UNIVERSITY  OF  SINGAPORE','UNIVERSITY  TOWN','CREATE','新加坡国立大学','NTU','NANYANG TECHNOLOGICAL UNIVERSITY','南洋理工大学',
+ 'UOB  INNOVATION  HUB','THE  HIVE','GAIA','JEWEL','CHANGI  AIRPORT','T 1','T 2','T 3','T 4','KENT RIDGE',
+ 'ORCHARD','CLARKE QUAY','CHINATOWN','TANJONG  PAGAR','RAFFLES  PLACE','ENTRY   ›','←    EXIT','↑     CITY',
+ 'M R T','BUS','TAXI','BUS  STOP','ARRIVALS','TERMINAL','WATERFRONT','AIR   LINK','SLOW','M A R K E T','R O O F',
+ 'NORTH','SOUTH','EAST','WEST','1°17′N','103°51′E','24 HRS','P','⚡','HELIX','CIVIC DISTRICT','BAYFRONT','SKY PARK','SKYWAY','CLOUD FOREST','FLOWER DOME',
+ 'SGX 2070','SLX 8723','EQR 6','SGB 510','SP 7070','SJR 214','SOS   995','EMERGENCY','STOP','GO','CITY  SECURITY',
+ 'NEON  LINE','五星电台','博物馆','黄昏码头','STRAITS  RESCUE','RAIL   04','SKY   07','薄暮','长夜','潮汐','黎明','南洋大学','ART • DESIGN • MEDIA','PALAWAN  BEACH','LAN','MIA','SHEN','HAMI','MANTA','FORGE','ORCHID','MONSOON','KESTREL','K E S T R E L','O R C H I D','V 1 2','GT','R  2070','DRIVE','KM/H','1 2 8','96.6','SG•716','ER  78','7070'
+]
+export const deckLabel='EQUATOR   RUN'
+export function billboardUV(id:number):UV{
+ const x=id%4*.25,z=Math.floor(id/4)*.5
+ return [x+.002,.503-z,x+.248,.997-z]
+}
+export class Lettering{
+ map=new Map<string,UV>()
+ streets=new Map<string,UV>()
+ texture:T.CanvasTexture
+ constructor(a:Atlas,f:Fabric){
+  const w=4096,h=4096
+  const ctx=canvas(w,h)
+  const slot=(x:number,y:number,dx:number,dy:number):UV=>[(x+2)/w,1-(y+dy-2)/h,(x+dx-2)/w,1-(y+2)/h]
+  ctx.textBaseline='middle';ctx.textAlign='center'
+  const items=[...merchants,...marques,...names]
+  for(const [i,name] of items.entries()){
+   const x=i%8*512,y=Math.floor(i/8)*65
+   const serif=i%4===1&&i<merchants.length
+   const weight=serif?500:i%5===0?900:670
+   ctx.font=weight+' 56px '+(serif?'Georgia':'Arial')+', "Microsoft YaHei", sans-serif'
+   ctx.fillStyle='white'
+   let width=Math.max(76,Math.min(500,ctx.measureText(name).width+27))
+   ctx.fillText(name,x+256,y+35,472)
+   this.map.set(name,slot(x+256-width*.5,y,width,65))
+  }
+  ctx.font='600 26px Arial, sans-serif'
+  const roads=[...new Set(a.streets.filter(s=>s.kind<=3&&s.name).map(s=>s.name))]
+  for(const [i,name] of roads.entries()){
+   const x=i%16*256,y=1970+Math.floor(i/16)*36
+   if(y+36>=h)break
+   ctx.fillStyle='#126759'
+   ctx.fillRect(x,y,256,36)
+   ctx.fillStyle='#ffffff'
+   ctx.fillText(roadLabel(name),x+128,y+19,228)
+   this.streets.set(name,slot(x,y,256,36))
+  }
+  this.texture=detailTexture(new T.CanvasTexture(ctx.canvas),false,8)
+  f.d.u.words={value:this.texture}
+ }
+ name(b:Batch,key:string,x:number,y:number,z:number,w:number,h:number,dir=0,colour=0xffffff){
+  const uv=this.map.get(key)
+  if(uv)b.panel(x,y,z,w,h,dir,colour,F.worldLabel,uv)
+ }
+ road(b:Batch,key:string,x:number,y:number,z:number,w:number,h:number,dir=0){
+  const uv=this.streets.get(key)
+  if(uv)b.panel(x,y,z,w,h,dir,0x155b4e,F.express,uv)
+ }
+ billboard(b:Batch,i:number,x:number,y:number,z:number,w:number,h:number,dir=0,dynamic=true){
+  b.panel(x,y,z,w,h,dir,0xffffff,dynamic?F.dynamicAd:F.billboard,billboardUV(i))
+ }
+ dispose(){this.texture.dispose()}
+}

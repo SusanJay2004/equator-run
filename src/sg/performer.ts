@@ -1,0 +1,150 @@
+import type {GroundContacts} from './contacts'
+import * as T from 'three'
+import {clamp,sin,cos,TAU,smooth,lerp,decay} from '../math'
+import {Optics} from './optics'
+import {Fabric} from './fabric'
+import {Lettering} from './wordmarks'
+import {Portrait} from './portrait'
+import {Faces} from './facialMesh'
+import {actorLayers,castStyles} from './costume'
+import {sportswear} from './fibres'
+import {B,Cut} from './cut'
+import {jacket} from './jacket'
+import {trousers} from './trousers'
+export interface Action{
+ clock:number;phase:number;speed:number
+ crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
+ look?:number;pitch?:number;talk?:number;left?:number;right?:number;stride?:number
+}
+export class Performer{
+ group=new T.Group()
+ body:T.SkinnedMesh
+ face:Portrait
+ skeleton:T.Skeleton
+ flex:T.Bone[]=[]
+ cut:Cut
+ material:T.ShaderMaterial
+ readonly scale:number
+ constructor(readonly id:number,f:Fabric,words:Lettering,data:Faces,fine=true){
+  this.scale=castStyles[id].height
+  const c=this.cut=new Cut(id,fine)
+  jacket(c,words,data);trousers(c)
+  const g=c.bind()
+  this.material=sportswear(f.d)
+  this.body=new T.SkinnedMesh(g,this.material)
+  this.body.frustumCulled=false
+  this.group.add(this.body)
+  for(const {point,parent} of c.rig){
+   const b=new T.Bone()
+   b.position.set(...point)
+   if(parent>=0){
+    const p=c.rig[parent].point
+    b.position.x-=p[0];b.position.y-=p[1];b.position.z-=p[2]
+    this.flex[parent].add(b)
+   }else this.body.add(b)
+   this.flex.push(b)
+  }
+  this.skeleton=new T.Skeleton(this.flex)
+  this.body.bind(this.skeleton)
+  this.face=new Portrait(id,f,data,fine)
+  this.flex[B.crown].add(this.face.group)
+  this.group.scale.setScalar(this.scale)
+  actorLayers(this.group)
+  this.pose({clock:0,phase:0,speed:0})
+ }
+ // Two-link IK under the pelvis keeps stance feet on the road. Both
+ // feet have independent height offsets for kerbs, ramps and stairs.
+ pose(p:Action){
+  const {clock:t,phase:a,speed}=p
+  const {male,pelvis,knee,ankle}=this.cut
+  const b=this.flex
+  const moving=smooth(.014,1.61,Math.abs(speed)),running=smooth(2.94,6.16,Math.abs(speed)),turn=p.lean||0
+  const sit=p.seated||0,air=p.air||0,crouch=p.crouch||0,swim=p.swim||0
+  const gait=(1-sit)*(1-swim)*(1-.714*air)*moving
+  const idle=(1-gait)*(1-air)*(1-sit)*(1-swim)
+  const breathe=cos(t*2.36+.72*this.id)
+  const c=cos(a),s=sin(a)
+  const shift=idle*(.022+.004*sin(t*1.43))+.031*gait*s
+  const hipRock=gait*.095*c
+  const drop=.011+idle*(.0005+.00083*sin(2.72*t))+.319*crouch+sit*.615+.099*air+.448*swim
+  const high=pelvis-drop+gait*lerp(-.029-.027*cos(2*a),-.009+.069*cos(2*a),running)
+  b[0].position.set(shift,high,.024*idle-.078*gait+.062*crouch)
+  b[0].rotation.set(-.031-moving*.052-.037*crouch-1.17*swim,hipRock+.078*idle,-.05*shift-.009*gait*s)
+  b[1].rotation.set(-.013-.181*running-.169*crouch+.075*sit,-hipRock*.91-.061*idle,.034*s*gait-turn*.148)
+  b[2].rotation.set(.052+breathe*.011-.084*crouch+.058*sit,-hipRock*1.313-.029*idle+.022*sin(t*.762),.032*idle-.047*gait*s-turn*.067)
+  const yaw=.066*sin(.818*t)*idle-(p.look||0)
+  b[3].rotation.set(-.08+.046*(gait+running)+.167*crouch+.683*swim,yaw*.27,.014*idle)
+  b[4].rotation.set(.062+.037*crouch+.109*running+(p.pitch||0)+.016*breathe,yaw*.73+hipRock*1.24,-.029*idle+.025*s*gait+.034*turn)
+  const l1=Math.hypot(pelvis-knee,.022),l2=Math.hypot(knee-ankle,.027)
+  for(let i=0;i<2;i++){
+   const k=i?1:-1,thigh=B.thighL+i*3,arm=B.armL+i*4,u=s*k,step=c*k
+   const rem=i?p.right||0:p.left||0
+   const swingPhase=gait*Math.max(0,-u)
+   const length=(.287+.117*running)*gait*(p.stride??1)
+   const walk=.666*Math.asin(clamp(step*.996,-1,1))
+   const aim=lerp(walk,step,.157+.731*running)*length+idle*(k*.085-.019)+.022*crouch
+   const lift=swingPhase*(.092+.269*running)*(.894-.57*step)+(.11+.097*k)*air
+   const pitch=gait*(.087*step-.111*smooth(.46,.969,-step)-swingPhase*(.307+.576*running)*(1.-step))
+   const sole=.107*cos(pitch)+(pitch>0?.066:-.149)*sin(pitch)
+   const v=Math.max(.203,high-sole-lift-rem-.001)
+   const d=clamp(Math.hypot(v,aim),Math.abs(l1-l2)+.01,l1+l2-.00042)
+   const kneeAngle=Math.acos(clamp((l1*l1+l2*l2-d*d)/(2*l1*l2),-1,1))-Math.PI
+   const theta=Math.atan2(aim,v)+Math.acos(clamp((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1))
+   const tibia=Math.atan2(.027,knee-ankle),femur=Math.atan2(.022,pelvis-knee)
+   let hip=theta-femur-b[0].rotation.x
+   let bend=kneeAngle+femur+tibia
+   let joint=pitch-hip-bend-b[0].rotation.x
+   if(air){hip+=air*(.31+.19*k);bend-=.403*air;joint+=air*.053}
+   hip=lerp(hip,1.562-.093*k,sit)
+   bend=lerp(bend,-1.137+.113*k,sit)
+   joint=lerp(joint,-.325,sit)
+   hip=lerp(hip,.143+.314*step,swim);bend=lerp(bend,-.2-.127*step,swim)
+   b[thigh].rotation.set(hip,-k*(.043+.062*idle+.156*sit),k*(.047+.098*sit+.065*crouch)-shift*.71,'YZX')
+   b[thigh+1].rotation.set(bend,0,0)
+   b[thigh+2].rotation.set(joint+.026,-k*.041,shift*.69-.046*k)
+   const elbow=.251+moving*.397+running*.741+.383*air
+   const swing=-step*gait*(.536+.346*running)
+   let upper=swing-elbow*.47-.038*idle+.076*crouch+.163*running
+   let fore=elbow+gait*.117*step+.041*breathe
+   let abduct=k*(.124+.017*male+.062*air+.034*running+.041*crouch+.016*breathe)
+   if(sit){
+    upper=lerp(upper,1.029+k*.142*(p.steer||0),sit);fore=lerp(fore,1.014,sit)
+    abduct*=1.-.762*sit
+   }
+   if(swim){
+    upper=lerp(upper,.82+1.86*step,swim)
+    fore=lerp(fore,.571+.319*u,swim)
+    abduct=lerp(abduct,k*(1.093+.737*u),swim)
+   }
+   b[arm].rotation.set(upper,k*(.046+.355*sit+.36*running),abduct,'ZXY')
+   b[arm+1].rotation.set(fore,.064*k,-.075*k-.084*k*running)
+   b[arm+2].rotation.set(-.089+.112*running,-.126*k,.036*k)
+   b[arm+3].rotation.set(.078+running*.233,0,-k*(.363+.633*gait+.297*sit))
+   b[19+i].rotation.set(-.186-.301*gait-Math.max(0,-step)*.616*gait-.36*air-.734*sit-.076*sin(t*3.735+k)*gait,.128*k,.098*k)
+  }
+  this.face.glance(t,p.talk)
+ }
+ private spot=new T.Vector3()
+ contact(g:GroundContacts,y:number,alpha=1,left=0,right=0){
+  const center=this.group.position
+  this.group.updateMatrixWorld()
+  const amount=clamp(1.-Math.max(0,center.y-y)*.608)*alpha
+  if(amount<=.01)return
+  g.put(center.x,y,center.z,-this.group.rotation.y,.679,.693,.427*amount)
+  for(let i=0;i<2;i++){
+   const ankle=this.flex[i?B.ankleR:B.ankleL].matrixWorld
+   const p=this.spot.set(0,-.104,-.045).applyMatrix4(ankle),h=y+(i?right:left)
+   const k=amount*clamp(1.-(p.y-h-.012)*6.)
+   const a=Math.atan2(-ankle.elements[8],ankle.elements[10])
+   g.put(p.x,h,p.z,a,.193,.227,.434*k)
+   g.put(p.x,h,p.z,a,.092,.179,.756*k,.488,true)
+  }
+ }
+ dispose(){
+  this.group.removeFromParent()
+  this.face.dispose()
+  this.skeleton.dispose()
+  this.material.dispose()
+  this.body.geometry.dispose()
+ }
+}

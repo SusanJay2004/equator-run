@@ -139,7 +139,7 @@ export function glazing(b:Batch,g:Batch,m:Spec){
  }
 }
 export const pilotSeat=(m:Spec):V=>[.391,m.van?1.487:m.suv?1.375:m.roof-.381,m.van?-.895:m.mid?.193:.087]
-export function seats(b:Batch,m:Spec){
+export function seats(b:Batch,m:Spec,helm=b){
  const {belt,postC,van,roof,mid,front,tall}=m
  const [x,y,z]=pilotSeat(m)
  const dashY=belt+(van?.194:.078),seatY=y-.021,seatBase=seatY-.46
@@ -193,10 +193,10 @@ export function seats(b:Batch,m:Spec){
   b.box(0,1.319,-.441,1.72,1.493,.092,cabin,S.rubber)
   for(const s of sides)b.box(.535*s,1.999,-1.327,.576,.117,.288,shale,S.rubber)
  }
- b.ring([x,wheelY,wz],.183,.029,black,S.rubber,28,true)
- b.tube([x,wheelY,wz-.179],[x,wheelY,wz+.029],.062,coal,S.rubber,10)
- for(const s of sides)b.beam([x,wheelY,wz],[x+s*.18,wheelY,wz],.038,smoke,S.chrome)
- b.beam([x,wheelY,wz],[x,wheelY-.18,wz],.044,smoke,S.chrome)
+ helm.ring([x,wheelY,wz],.183,.029,black,S.rubber,28,true)
+ helm.tube([x,wheelY,wz-.179],[x,wheelY,wz+.029],.062,coal,S.rubber,10)
+ for(const s of sides)helm.beam([x,wheelY,wz],[x+s*.18,wheelY,wz],.038,smoke,S.chrome)
+ helm.beam([x,wheelY,wz],[x,wheelY-.18,wz],.044,smoke,S.chrome)
 }
 // Body materials for the seated driver use the same colour swatches and
 // haircut as the street outfit. The head is filmed from outside the glass.

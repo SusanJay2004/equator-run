@@ -1,10 +1,11 @@
 import * as T from 'three'
 import {Batch,S,type V} from './geometry'
 import {cos,sin,TAU} from './math'
-import {COACH,DETAIL,PLAYER,type Display} from './render'
+import {COACH,DETAIL,PLAYER} from './layers'
+import type {Display} from './render'
 import {minBoom,sections,pin,swivel,cradle,deckDrop,stabilizerReach,stabilizerLift,footZ,mount,type BasketRig} from './swiftRig'
 import {alloy,amber,carbon,crimson,hivis,iron,ivory,lip,pi} from './swiftBody'
-import type {FleetSigns} from './stationType'
+import type {Livery} from './swiftBody'
 
 export function attach(host:T.Object3D,b:Batch,m:T.Material,layer=PLAYER){
  const mesh=b.mesh(m,true)
@@ -77,7 +78,7 @@ function truss(b:Batch,i:number){
  }
 }
 
-function cage(b:Batch,id:Batch,s:FleetSigns){
+function cage(b:Batch,id:Batch,s:Livery){
  b.box(0,-.09,0,1.958,.178,1.454,crimson,S.paint)
  b.box(0,-.181,0,1.977,.061,1.485,carbon)
  b.box(0,-.003,0,1.865,.042,1.353,iron)
@@ -162,7 +163,7 @@ export class LadderView{
  private piston:T.Mesh
  private axis=new T.Vector3(0,0,-1)
  private direction=new T.Vector3()
- constructor(d:Display,host:T.Group,signs:FleetSigns){
+ constructor(d:Pick<Display,'mat'>,host:T.Group,signs:Livery){
   const mat=d.mat
   this.deck.position.set(0,pin,swivel)
   host.add(this.deck)

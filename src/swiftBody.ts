@@ -2,6 +2,7 @@ import {Batch,S,type V} from './geometry'
 import {abs,cos,sin,TAU} from './math'
 import {axleZ,footZ,swivel,tyre} from './swiftRig'
 import type {FleetSigns} from './stationType'
+export type Livery=Pick<FleetSigns,'material'|'engine'|'fleet'|'crest'|'stop'|'plate'|'stern'>
 
 // Dimensions are shared with the six-wheel contact model. On a right-hand
 // drive cab +X is the driver's side and the windscreen faces -Z.
@@ -17,7 +18,7 @@ const white=0xfbfcfe
 
 // Lamellae, light clusters, a separate crash beam, rubber corners and
 // the little folding step on the front face.
-function nose(b:Batch,id:Batch,s:FleetSigns,r:number){
+function nose(b:Batch,id:Batch,s:Livery,r:number){
  b.box(0,.733,-4.749,2.361,.581,.403,r,S.paint)
  b.box(0,.419,-4.838,2.444,.219,.264,carbon,S.paint)
  b.box(0,.546,-4.965,2.374,.053,.073,ivory,S.paint)
@@ -59,7 +60,7 @@ function nose(b:Batch,id:Batch,s:FleetSigns,r:number){
  id.panel(0,1.423,-4.946,1.125,.195,0,white,0,s.engine)
 }
 
-function cabin(b:Batch,g:Batch,id:Batch,s:FleetSigns,r:number){
+function cabin(b:Batch,g:Batch,id:Batch,s:Livery,r:number){
  nose(b,id,s,r)
  b.box(0,1.154,-3.562,1.844,.385,2.431,carbon)
  b.box(0,1.383,-3.594,2.44,.438,2.479,r,S.paint)
@@ -123,7 +124,7 @@ const hiVisLine=(i:number)=>i%2?alloy:hivis
 
 // A wide step bumper, diagonal retroreflective strips, rear grilles,
 // emergency handle and stowage for the detachable ground ladders.
-function tailboard(b:Batch,id:Batch,s:FleetSigns,r:number){
+function tailboard(b:Batch,id:Batch,s:Livery,r:number){
  b.box(0,1.312,4.68,2.434,1.822,.474,r,S.paint)
  b.box(0,.485,4.828,2.476,.263,.284,carbon,S.paint)
  b.box(0,.641,4.926,2.523,.076,.217,alloy,S.chrome)
@@ -171,7 +172,7 @@ function wells(b:Batch,t:number){
  }
 }
 
-function lockers(b:Batch,id:Batch,s:FleetSigns,r:number,t:number){
+function lockers(b:Batch,id:Batch,s:Livery,r:number,t:number){
  const x=t*1.202
  b.box(t*.934,1.817,1.141,.637,1.279,6.891,r,S.paint)
  b.box(t*1.236,2.402,1.178,.108,.103,6.993,ivory,S.paint)
@@ -224,7 +225,7 @@ function lockers(b:Batch,id:Batch,s:FleetSigns,r:number,t:number){
  }
 }
 
-export function swiftShell(b:Batch,g:Batch,id:Batch,s:FleetSigns,finish:number){
+export function swiftShell(b:Batch,g:Batch,id:Batch,s:Livery,finish:number){
  const r=swiftPaint[finish]||swiftPaint[0]
  cabin(b,g,id,s,r);tailboard(b,id,s,r)
  b.box(0,.856,.315,1.486,.859,8.873,iron)
@@ -283,7 +284,7 @@ export function swiftWheel(b:Batch){
  }
 }
 
-export function cabInterior(b:Batch,labels:Batch,s:FleetSigns){
+export function cabInterior(b:Batch,labels:Batch,s:Livery){
  const x=driverX
  b.box(0,1.763,-4.594,2.23,.273,.438,carbon,S.rubber)
  b.box(0,1.886,-4.61,2.251,.061,.422,0x2a3b45)
@@ -354,4 +355,16 @@ export function officer(b:Batch){
   b.oval(...hand,.053,.053,.067,carbon,S.rubber,7,4)
  }
  b.beam([.811,2.117,-3.612],[.491,1.79,-3.632],.053,carbon,S.cloth)
+}
+
+export function strobe(b:Batch,light:boolean){
+ for(const t of [-1,1]){
+  const c=light?t>0?0x226fff:0xff2312:lip,s=light?t>0?S.blue:S.red:S.paint
+  const extra=light?.012:0
+  b.box(.716*t,2.985,-4.378,.521+extra,.121+extra,.206+extra,c,s)
+  b.box(.919*t,.301,-4.873,.183+extra,.051+extra,.114+extra,c,s)
+  b.box(.89*t,2.449,4.84,.426+extra,.122+extra,.181+extra,c,s)
+  b.box(.831*t,1.104,4.976,.067+extra,.112+extra,.08+extra,c,s)
+  for(const z of [-2.669,.587,4.009])b.box(1.272*t,2.423,z,.113+extra,.069+extra,.31+extra,c,s)
+ }
 }

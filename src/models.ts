@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Batch,S,V,Ink,add,between,scale,sub,cross,unit} from './geometry'
 import {abs,at,clamp,cos,dist,dist2,floor,heading,lerp,max,min,mix,offset,P,RNG,sin,smooth,TAU} from './math'
-import {bintangModel,cars,paint} from './vehicles'
+import {bintangModel,cars,paint} from './motion'
 const trim=0x18202b,jet=0x0f131b,black=0x141821,carbon=0x262931,chrome=0xb6c7ce,rubber=0x27272b
 const red=0xff190b,head=0xf1fbff,amber=0xff9b24,glass=0x1a3544,white=0xf4f1e7,blue=0x2157af
 export const playerPaint=0x00ffff

@@ -1,0 +1,74 @@
+import * as T from 'three'
+import {V,Batch,add,scale,unit,sub} from '../geometry'
+import {TAU,cos,sin,RNG} from '../math'
+import {Studio} from './atelier'
+import {pipe} from './loft'
+import {F} from './fabric'
+import {L} from './optics'
+import {timeUniforms} from './helios'
+
+// One vertex per droplet. Position is the source, impulse is the end-to-end
+// vector, and the arc follows constant vertical acceleration over travel time.
+// No camera-facing photograph, CPU particle recycling or per-frame uploads.
+const sprayShader=timeUniforms+`
+attribute vec3 impulse;
+attribute vec4 seed;
+varying float opacity;
+uniform float pixelRatio;
+void main(){
+ float t=fract(seed.x+clockTime/seed.y);
+ vec3 p=position+impulse*t;
+ p.y+=seed.z*t*(1.-t);
+ vec4 eye=modelViewMatrix*vec4(p,1.);
+ gl_Position=projectionMatrix*eye;
+ gl_PointSize=clamp(pixelRatio*seed.w*projectionMatrix[1][1]/max(.1,-eye.z),.75,71.);
+ opacity=smoothstep(.0,.061,t)*(1.-smoothstep(.78,1.,t))*(1.-smoothstep(61.,191.,-eye.z));
+}
+`
+const liquid=timeUniforms+`
+varying float opacity;
+void main(){
+ float d=length(gl_PointCoord-.5);
+ float t=smoothstep(.0,.5,.5-d);
+ gl_FragColor=vec4(vec3(.72,.95,1.12)*(.719+.675*day),opacity*t*.617);
+}
+`
+export class Fountains{
+ private position:number[]=[]
+ private vector:number[]=[]
+ private seed:number[]=[]
+ rng=new RNG(31817)
+ add(a:V,b:V,bow:number,seconds:number,size:number){
+  this.position.push(...a);this.vector.push(...sub(b,a));this.seed.push(this.rng.next(),seconds,bow,size)
+ }
+ jet(b:Batch,start:V,end:V,r:number,bow:number,count:number,solid=true){
+  const rng=this.rng
+  const secs=Math.sqrt(2*bow/9.81)
+  const path=(t:number):V=>[start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t+bow*t*(1-t),start[2]+(end[2]-start[2])*t]
+  const at=(u:V)=>b.pos(u)
+  if(solid)pipe(b,path,count>300?29:9,t=>r*(1.0-.453*t+.068*sin(t*18.)),0xd1eff1,F.jet,count>300?9:5)
+  for(let j=0;j<count;j++){
+   const a=rng.next()*TAU,size=rng.range(5.1,47.92),spread=rng.range(.58,1.623)*r
+   if(j%4===0){
+    const p=add(end,scale([cos(a),0,sin(a)],spread*rng.range(0.1,2.16)))
+    const h=rng.range(.25,.81)*r**.35
+    this.add(at(p),at(add(end,scale([cos(a),0,sin(a)],spread*9.353))),h*6,Math.sqrt(h)*1.06,rng.range(22,116))
+   }else{
+    const source=add(start,[spread*cos(a)*.72,spread*sin(a)*.77,0])
+    const target=add(end,[spread*cos(a)*3.1,spread*sin(a)*1.6,rng.range(-.2,.26)*bow*.531])
+    this.add(at(source),at(target),bow+rng.range(-.39,.41)*r*9.28,secs*rng.range(.948,1.06),size)
+   }
+  }
+ }
+ finish(q:Studio){
+  if(!this.seed.length)return
+  const shape=new T.BufferGeometry()
+  shape.setAttribute('position',new T.Float32BufferAttribute(this.position,3))
+  shape.setAttribute('impulse',new T.Float32BufferAttribute(this.vector,3))
+  shape.setAttribute('seed',new T.Float32BufferAttribute(this.seed,4))
+  const mat=new T.ShaderMaterial({vertexShader:sprayShader,fragmentShader:liquid,uniforms:q.d.u,transparent:true,depthWrite:false})
+  const drops=q.chunk.add(new T.Points(shape,mat),L.halo,()=>{mat.dispose();shape.dispose()})
+  drops.renderOrder=43
+  drops.frustumCulled=false
+ }
+}

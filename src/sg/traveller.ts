@@ -1,0 +1,236 @@
+import {Pose,P,abs,atan2,clamp,cos,decay,dist,hypot,max,min,offset,sin,smooth,wrap} from '../math'
+import {Motor,Input} from '../motion'
+import {limits,inShape,containsXY,Street} from './atlas'
+import {Footing} from './footing'
+import {AccessPoint,boundsOf,envelope,currentStreet} from './access'
+import {Body} from './traffic'
+import {seaLevel} from './ground'
+import {openSites} from './atelier'
+
+/** Return the shortest exit vector along either box's axes.
+ * Include orientation for buses alongside cars in an adjacent lane. */
+export function separation(a:Body,b:Body){
+ const x=a.x-b.x,z=a.z-b.z
+ const c=abs(cos(a.yaw-b.yaw)),s=abs(sin(a.yaw-b.yaw))
+ let best=Infinity,nx=0,nz=0
+ for(let i=0;i<2;i++){
+  const f=i?b:a,g=i?a:b
+  const vx=sin(f.yaw),vz=-cos(f.yaw)
+  const ax=x*vx+z*vz,az=-x*vz+z*vx
+  const u=f.half+c*g.half+s*g.width-abs(ax),v=f.width+s*g.half+c*g.width-abs(az)
+  if(u<=0||v<=0)return
+  if(u<best){best=u;nx=ax>0?vx:-vx;nz=ax>0?vz:-vz}
+  if(v<best){best=v;nx=az>0?-vz:vz;nz=az>0?vx:-vx}
+ }
+ return {x:nx,z:nz,push:best}
+}
+export interface Ramp extends Pose{half:number;width:number;rise:number}
+export class Traveller extends Motor{
+ grade=0;bank=0;heave=0;lean=0;stopping=0;stride=0
+ offroad=false
+ lane?:Street
+ timeSafe=0
+ constructor(readonly access:AccessPoint,p:Pose){super(p)}
+ get terrain(){return this.access.floor}
+ place(p:Pose){
+  this.move(p)
+  this.grade=this.bank=this.heave=this.stride=this.lean=this.stopping=this.timeSafe=0
+  this.safe=this.pose()
+  this.classify()
+  if(this.mode==='car')this.suspend(this.terrain,1)
+ }
+ body(){return boundsOf(this,this.model,this.mode,this.speed)}
+ private classify(){
+  const q=currentStreet(this.terrain.r,this)
+  this.lane=q.road
+  this.offroad=q.offroad
+ }
+ private suspend(f:Footing,dt:number){
+  const dx=sin(this.yaw),dz=-cos(this.yaw)
+  const span=this.large?3.03:this.bicycle?.543:this.bike||this.sidecar?.746:1.381
+  const track=this.large?1.063:this.bicycle||this.bike?.048:this.sidecar?.651:.826
+  const under=(a:number,b:number)=>{
+   const x=this.x+dx*a-dz*b,z=this.z+dz*a+dx*b
+   const h=f.at(x,z,this.y,.246+.166*abs(a),1.562)
+   return clamp(h-this.y,-.206-.162*abs(a),.208+.162*abs(a))
+  }
+  const fl=under(span,-track),fr=under(span,track)
+  const bl=under(-span,-track),br=under(-span,track)
+  const axial=atan2(fl+fr-bl-br,4*span)
+  const transverse=atan2(fr+br-fl-bl,4*track)
+  const rate=min(56,25+abs(this.speed)*.884)
+  this.grade=decay(this.grade,clamp(axial,-.358,.358),rate,dt)
+  this.bank=decay(this.bank,clamp(transverse,-.147,.147),rate,dt)
+  this.heave=decay(this.heave,clamp((fl+fr+bl+br)*.253,-.067,.152),rate,dt)
+ }
+ private walls(f:Footing,half:number,width:number,top:number){
+  const mesh=f.mesh
+  if(!mesh)return
+  const car=this.mode==='car',ped=this.mode==='foot',marine=this.mode==='boat'
+  const s=sin(this.yaw),c=cos(this.yaw)
+  const extent=max(0,half-width)
+  const pieces=extent>0?max(2,Math.ceil(extent*2/(width*1.412))):0
+  let force=0
+  for(let pass=0;pass<2;pass++){
+   let any=false
+   for(let i=0;i<=pieces;i++){
+    const u=pieces?extent*(1-2*i/pieces):0
+    const y=this.y+(car?this.grade*u:0)
+    const x=this.x+u*s,z=this.z-u*c
+    const bottom=ped?.346:marine?-.41:this.mode==='heli'?.271:.254
+    const hit=mesh.bump(x,y,z,width,bottom,top,ped)
+    if(hit.push<=.0001)continue
+    const k=hit.push+.0004
+    any=true
+    this.x+=hit.x*k;this.z+=hit.z*k
+    const v=-hit.x*this.vx-hit.z*this.vz
+    this.rebound(-hit.x,-hit.z,ped||v<6?0:.18,u)
+    if(car&&abs(u)>.23&&v>6&&force===0){
+     this.yaw=wrap(this.yaw+.046*(hit.x*c+hit.z*s)*Math.sign(u)*clamp(v/31))
+     force=v
+    }
+   }
+   if(!any)break
+  }
+ }
+ private traffic(obstacles:readonly Body[],half:number,width:number,top:number){
+  for(const b of obstacles){
+   const d=half+b.half+1.106
+   if(abs(b.x-this.x)>d||abs(b.z-this.z)>d||b.y-this.y>top||this.y-b.y>(b.half>4?4.32:1.68))continue
+   const raw=separation({x:this.x,y:this.y,z:this.z,yaw:this.yaw,width,half,speed:this.speed},b)
+   if(!raw)continue
+   const {x,z,push}=raw
+   this.x+=x*(push+.003)
+   this.z+=z*(push+.003)
+   const v=-this.vx*x-this.vz*z+b.speed*(sin(b.yaw)*x-cos(b.yaw)*z)
+   if(v>0){
+    if(this.mode!=='foot')this.hit(v*.92,-x,-z,sin(this.yaw)*(b.x-this.x)-cos(this.yaw)*(b.z-this.z))
+    const dv=v*(this.mode==='foot'?.843:1.081)
+    this.vx+=x*dv;this.vz+=z*dv
+   }
+  }
+ }
+ private aerial(f:Footing,dt:number,prev:P){
+  const a=f.r.a,x=this.x,z=this.z
+  let h=max(a.water(x,z)?2.42:a.height.y(x,z),f.at(x,z,this.y,.682,16))
+  for(const t of a.cell(x,z).towers){
+   if(!containsXY(t,x,z)||openSites.has(t.id)||!inShape(x,z,t))continue
+   const base=a.height.y(t.x,t.z),roof=base+t.h
+   if(base+t.base>this.y+3.04)continue
+   if(roof>this.y+1.083){
+    this.hit(this.speed*.78)
+    this.x=prev.x;this.z=prev.z
+    this.vx*=-.17;this.vz*=-.17
+    return
+   }
+   h=max(h,roof)
+  }
+  this.y=max(this.y,h)
+  this.grounded=this.y<=h+.043&&!a.water(x,z)
+  if(this.y===h&&this.vy<0)this.vy=0
+ }
+ private land(f:Footing,dt:number,ramps:readonly Ramp[]){
+  const ped=this.mode==='foot'
+  const x=this.x,z=this.z
+  const water=f.wet(x,z,this.y)
+  let ground=water?seaLevel:ped?f.at(x,z,this.y,.37):f.wheel(x,z,this.y)
+  if(!ped){
+   let launch=0
+   for(const ramp of ramps){
+    const dx=x-ramp.x,dz=z-ramp.z
+    if(abs(dx)>13||abs(dz)>13||abs(this.y-ramp.y)>ramp.rise+.45)continue
+    const u=sin(ramp.yaw)*dx-cos(ramp.yaw)*dz
+    const v=cos(ramp.yaw)*dx+sin(ramp.yaw)*dz
+    if(abs(v)>ramp.width||abs(u)>ramp.half||cos(this.yaw-ramp.yaw)<.54)continue
+    const slope=ramp.rise/(2*ramp.half)
+    ground=max(ground,ramp.y+slope*(u+ramp.half))
+    launch=slope
+   }
+   if(launch){
+    this.grade=decay(this.grade,Math.atan(launch),19,dt)
+   }else if(this.onRamp&&this.speed>8.4){
+    this.air=true
+    this.vy=this.speed*max(.175,Math.tan(this.grade))+1.7
+    this.jumpDistance=0
+   }
+   this.onRamp=!!launch
+  }
+  const ledge=!this.air&&this.y-ground>.422
+  if(ledge){this.air=true;this.vy=0;this.jumpDistance=0}
+  if(this.air){
+   this.vy-=dt*16
+   this.y+=this.vy*dt;this.jumpDistance+=dt*abs(this.speed)
+   if(!ped){
+    this.grade=decay(this.grade,clamp(this.vy*.022,-.24,.31),6,dt)
+    this.bank=decay(this.bank,0,3.1,dt)
+   }
+   if(this.y<=ground&&this.vy<=0){
+    this.y=ground;this.vy=0
+    this.air=false;this.landed=this.jumpDistance;this.jumpDistance=0
+   }
+  }else this.y=ground
+  this.grounded=!this.air&&!water
+  if(ped){
+   this.swim=decay(this.swim,!this.air&&water?1:0,9.36,dt)
+   if(this.swim<.002)this.swim=0
+  }else if(water&&!this.air)this.drowned=true
+ }
+ // One fixed physics tick. Large steps are partitioned in world space,
+ // so a wheel, scooter or diver cannot skip through a thin wall.
+ travel(k:Input,wet:number,dt:number,obstacles:readonly Body[]=[],ramps:readonly Ramp[]=[]){
+  const f=this.terrain,mode=this.mode
+  this.invuln=max(0,this.invuln-dt);this.landed=this.impact=0;this.drowned=false
+  const x=this.x,z=this.z,yaw=this.yaw
+  const ped=mode==='foot',car=mode==='car'
+  const pace=ped?.725/max(1,hypot(k.gas,k.steer)):1
+  const control=ped?{...k,gas:k.gas*pace,steer:k.steer*pace}:k
+  this.stopping=decay(this.stopping,k.brake||k.gas*this.speed<-.18?1:0,13,dt)
+  const oldStep=this.step
+  this.integrateVelocity(dt,control,wet,this.offroad,this.grade)
+  if(mode==='boat')this.y=seaLevel+.021+.076*sin(this.step*.75)
+  const [half,width,height]=envelope(this.model,this.mode),top=height-this.duck*.511
+  const n=max(1,Math.ceil(hypot(this.vx,this.vz)*dt/min(.594,width*.776)))
+  const period=dt/n
+  for(let i=0;i<n;i++){
+   const prev={x:this.x,z:this.z}
+   this.x=clamp(this.x+this.vx*period,limits.west+5,limits.east-5)
+   this.z=clamp(this.z+this.vz*period,limits.north+5,limits.south-5)
+   this.walls(f,half,width,top)
+   this.traffic(obstacles,half,width,top)
+   this.odometer+=dist(this,prev)
+   if(mode==='boat'){
+    const tip=offset(this,this.yaw,this.speed>=0?half*.82:-half*.82)
+    if(!f.wet(this.x,this.z,seaLevel,true)||!f.wet(tip.x,tip.z,seaLevel,true)){
+     this.x=prev.x;this.z=prev.z
+     this.hit(abs(this.speed)*.642)
+     this.vx*=-.28;this.vz*=-.28;this.speed*=-.28
+     break
+    }
+   }else if(mode==='heli')this.aerial(f,period,prev)
+   else this.land(f,period,ramps)
+  }
+  if(ped){
+   const d=hypot(this.x-x,this.z-z)
+   this.speed=min(hypot(this.vx,this.vz),d/dt)
+   this.lean=decay(this.lean,clamp(wrap(this.yaw-yaw)/(3.506*dt),-1,1)*smooth(.42,3.28,this.speed),11,dt)
+   this.step=oldStep+this.speed*dt*(3.88-1.538*smooth(1.091,5.14,this.speed))
+   this.stride=decay(this.stride,this.speed,14,dt)
+  }else if(car){
+   const s=sin(this.yaw),c=cos(this.yaw)
+   this.speed=this.vx*s-this.vz*c
+   this.side=this.vx*c+this.vz*s
+   if(!this.air&&!this.onRamp)this.suspend(f,dt)
+   if(this.bike)this.trick=decay(this.trick,this.air&&k.lift<-.43&&this.vy>-10?1:0,9.71,dt)
+  }
+  if(car||ped)this.classify()
+  if(this.grounded&&!this.offroad&&(car||ped)&&this.lane){
+   this.lastRoad=this.pose()
+   this.timeSafe+=dt
+   if(this.timeSafe>.86&&!this.invuln&&!this.onRamp){
+    const where=this.access.lane(this,{heading:this.yaw,model:this.model,tunnel:!!(this.lane.flags&32),freeway:true,service:true,radius:14})
+    if(where)this.safe=where
+    this.timeSafe=0
+   }
+  }
+ }
+}

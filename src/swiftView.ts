@@ -5,7 +5,7 @@ import {abs,cos,dist2,offset,sin,smooth} from './math'
 import {swift} from './firePlot'
 import {axleZ,BasketRig,stabilizerLift,tyre} from './swiftRig'
 import {attach,LadderView} from './ladder'
-import {cabInterior,helm,helmPoint,officer,swiftShell,swiftWheel,carbon,lip} from './swiftBody'
+import {cabInterior,helm,helmPoint,officer,swiftShell,swiftWheel,strobe,carbon,lip} from './swiftBody'
 import type {Driver} from './vehicles'
 import type {FireShift} from './fireShift'
 import type {FleetSigns} from './stationType'
@@ -112,17 +112,6 @@ class Instrument{
   draw('SWIFT 42',92,283,27,'#fcab73')
   draw(Math.ceil(g.remaining)+' m',382,283,27)
   this.face.needsUpdate=true
- }
-}
-function strobe(b:Batch,light:boolean){
- for(const t of [-1,1]){
-  const c=light?t>0?0x226fff:0xff2312:lip,s=light?t>0?S.blue:S.red:S.paint
-  const extra=light?.012:0
-  b.box(.716*t,2.985,-4.378,.521+extra,.121+extra,.206+extra,c,s)
-  b.box(.919*t,.301,-4.873,.183+extra,.051+extra,.114+extra,c,s)
-  b.box(.89*t,2.449,4.84,.426+extra,.122+extra,.181+extra,c,s)
-  b.box(.831*t,1.104,4.976,.067+extra,.112+extra,.08+extra,c,s)
-  for(const z of [-2.669,.587,4.009])b.box(1.272*t,2.423,z,.113+extra,.069+extra,.31+extra,c,s)
  }
 }
 
