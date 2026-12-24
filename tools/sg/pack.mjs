@@ -15,8 +15,10 @@ export async function cityPage(dev=false,offline=false){
   read(base+'layout.html'),read(base+'brand.svg'),Promise.all([...files.map(f=>read(base+f)),...venueStyles.map(f=>read('src/'+f+'.css'))]),
   build({entryPoints:[dev?'tools/sg/sight.ts':base+'main.ts'],format:'iife',loader:{'.webp':'dataurl'},bundle:true,write:false,legalComments:'none',minify:!dev,charset:'utf8',target:'es2022',define:{__CHESS_WORKER__:JSON.stringify(worker.outputFiles[0].text),__DEV__:JSON.stringify(dev),__VERSION__:JSON.stringify(version)}})
  ])
- let helm=(await read('src/hud.css')).split('#sparBoard{',1)[0]
- let style=helm+'\n'+css.join('\n')
+ const archive=await read('src/hud.css')
+ const helm=archive.slice(archive.indexOf('#deckCompass{'),archive.indexOf('#sparBoard{'))
+ const letters=archive.slice(archive.indexOf('#bayBoard{'),archive.indexOf('#relayBoard{'))
+ let style=helm+letters+'\n'+css.join('\n')
  for(const match of style.matchAll(/font\(([a-z0-9.-]+)\)/g)){
   const path=match[1]
   const url=await data('node_modules/@fontsource/'+path.split('-latin')[0]+'/files/'+path)

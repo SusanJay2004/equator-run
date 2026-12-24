@@ -139,13 +139,17 @@ export class Flyers{
    scene.add(mesh);this.delivery.push({mesh,seed})
   }
  }
- update(p:P){
+ update(p:P,show=0){
   const t=this.f.d.time
+  // Raise passenger flights before the aerial display begins. Reserve
+  // the low-level delivery zone along the west-side viewing corridor.
+  const clearance=(x:number,z:number)=>show*(1-smooth(261,651,Math.hypot(x-491,z-45)))
   for(const fly of this.traffic){
    const q=fly.at(t),m=fly.mesh
    m.visible=dist2(q,p)<1370**2
    if(!m.visible)continue
-   m.position.set(q.x,q.y+.11*sin(t),q.z)
+   const clear=show?clearance(q.x,q.z):0
+   m.position.set(q.x,q.y+.11*sin(t)+clear*Math.max(0,417-q.y),q.z)
    m.rotation.set(-.048,-q.yaw,-q.tilt,'YXZ')
   }
   for(const [i,{mesh,seed}] of this.delivery.entries()){
@@ -158,13 +162,14 @@ export class Flyers{
    const z=p.z+mod((seed>>>14)%period-cos(yaw)*u-p.z+period*.5,period)-period*.5
    const d=Math.hypot(p.x-x,p.z-z)/period
    const y=(small?12+(seed%24)+.826*sin(t*.753)+this.a.height.y(x,z):352+seed%110)
-   mesh.visible=d<.486
+   const gain=small&&show?1-clearance(x,z):1
+   mesh.visible=d<.486&&gain>.01
    if(!mesh.visible)continue
    if(small){
     const cell=this.a.cell(x,z)
     if(cell.towers.some(q=>q.h+2>y&&inShape(x,z,q))){mesh.visible=false;continue}
    }
-   mesh.scale.setScalar((small?1:2.81)*(1-smooth(.358,.489,d)))
+   mesh.scale.setScalar(gain*(small?1:2.81)*(1-smooth(.358,.489,d)))
    mesh.position.set(x,y,z);mesh.rotation.set(-.095,-yaw,.045*cos(t+seed),'YXZ')
   }
  }

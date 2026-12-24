@@ -1,0 +1,7 @@
+#bayBoard{--gold:#ffd078;--sea:#85fff4;--paper:#fff9ed;--face:italic 600 1em var(--display)}
+#bayBoard kbd{padding:.111em .353em;border:1px solid #ffffff50;border-radius:4px}
+.hand #bayBoard kbd{display:none}
+#bayBoard svg{width:1.22em;height:1.22em}
+#bayEdit input{font-family:var(--font)}
+#bayEdit h2,#bayEdit section{line-height:1.35}
+#bayBoard #bayReveal{cursor:pointer}

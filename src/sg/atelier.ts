@@ -51,6 +51,8 @@ export class Studio{
 }
 export class Monuments{
  routine=0
+ clearSky=0
+ letters?:import('../bay').BayShow
  practice?:import('../driveLab').DriveLab
  exhibits?:import('./southTower').Exhibits
  interior=''

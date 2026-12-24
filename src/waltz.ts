@@ -1,11 +1,11 @@
 import * as T from 'three'
 import {RNG} from './math'
-import {FX,REFLECT} from './render'
+import {FX,REFLECT} from './layers'
 
 // The fraction of flight is evaluated at the time each drop left the nozzle.
 // A change of pressure travels up through the jets instead of stretching them.
 const vertex=`
-uniform float t,density;
+uniform float t,density,flowGain;
 attribute vec2 phase;
 varying vec3 tone;
 varying float opacity;
@@ -43,7 +43,7 @@ void main(){
  else tone=mix(teal,rose,smoothstep(-.16,.33,index+.137*wave));
  tone=mix(tone,vec3(1.),.17*pow(1.-q,6.)+.054*seed);
  float r=.314+q*(.338+seed*.54);
- opacity=(.372-.198*q)*(.689+.495*pulse)*(1.-seed*.46);
+ opacity=flowGain*(.372-.198*q)*(.689+.495*pulse)*(1.-seed*.46);
  if(layer>.5)opacity*=.74;
  if(height<.2)opacity=0.;
  if(t>78.)opacity*=1.-smoothstep(78.,80.,t);
@@ -63,7 +63,7 @@ void main(){
 }`
 export class Waltz{
  drops:T.Points
- time={value:0};density={value:1100}
+ time={value:0};density={value:1100};gain={value:1}
  constructor(group:T.Group){
   const r=new RNG(11103),pos=[],phase=[]
   for(let q=0;q<2;q++)for(let i=-26;i<=26;i++)for(let j=0;j<266;j++){
@@ -73,7 +73,7 @@ export class Waltz{
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geo.setAttribute('phase',new T.Float32BufferAttribute(phase,2))
-  const mat=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{t:this.time,density:this.density},blending:T.AdditiveBlending,transparent:true,depthWrite:false})
+  const mat=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{t:this.time,density:this.density,flowGain:this.gain},blending:T.AdditiveBlending,transparent:true,depthWrite:false})
   const m=this.drops=new T.Points(geo,mat)
   m.frustumCulled=false;m.renderOrder=55;m.layers.set(FX);m.layers.enable(REFLECT);group.add(m)
  }

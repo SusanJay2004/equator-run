@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {abs,clamp,cos,dist2,lerp,max,min,mod,offset,sin,smooth,TAU} from './math'
-import {Display,FX,REFLECT} from './render'
+import {FX,REFLECT} from './layers'
+type Display={height:number;quality:number;camera:T.PerspectiveCamera;scene:T.Object3D}
 import {anchor,sightline} from './quay'
 import {BayShow,defaultText} from './bay'
 import {illuminate,launches} from './pyro'
@@ -103,9 +104,26 @@ export class LightLetters{
  private glow=new Sparks(this.group)
  private jets=new Waltz(this.group)
  private a:LED=[0,0,0,0,0];private b:LED=[0,0,0,0,0]
- constructor(private d:Display){
-  this.group.position.set(anchor.x,0,anchor.z)
-  this.group.rotation.y=-sightline;d.scene.add(this.group)
+ constructor(private d:Display,private stage={...anchor,yaw:sightline,span:1,y:0}){
+  this.group.position.set(stage.x,stage.y,stage.z)
+  this.group.scale.setScalar(stage.span)
+  this.group.rotation.y=-stage.yaw;d.scene.add(this.group)
+ }
+ private spray=1
+ basin(width:number,height:number,gain:number){
+  const jets=this.jets
+  this.spray=Math.sqrt(width*height)
+  jets.gain.value=gain
+  jets.drops.scale.set(width,height,width)
+  jets.drops.position.set(0,-1.327*(1-height),-7)
+ }
+ dispose(){
+  this.group.removeFromParent()
+  this.group.traverse(o=>{
+   if(o instanceof T.Points){
+    o.geometry.dispose();o.material.dispose()
+   }
+  })
  }
  private float(t:number,scene:number){
   const u=t-scene*16,w=1-smooth(77.5,80,t)
@@ -154,8 +172,8 @@ export class LightLetters{
   this.group.visible=true
   this.float(t,scene)
   illuminate(t,launches(show),this.glow.emit,d.quality>0)
-  const scale=d.height*.5/Math.tan(cam.fov*TAU/720)
-  this.glow.commit(scale);this.jets.time.value=t;this.jets.density.value=scale
+  const scale=d.height*.5*this.stage.span/Math.tan(cam.fov*TAU/720)
+  this.glow.commit(scale);this.jets.time.value=t;this.jets.density.value=scale*this.spray
  }
 }
 export function bayClock(p:{x:number,z:number},hour:number,t:number){

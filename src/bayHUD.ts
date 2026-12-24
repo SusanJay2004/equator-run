@@ -1,6 +1,6 @@
 import {BayShow,defaultText,invite,messageForSky,scenes,skyShells} from './bay'
 import {icon,key} from './icons'
-import {el,show,html} from './hud'
+import {el,visible as show,fill as html} from './sg/client/dom'
 import {floor,pad} from './math'
 import type {City} from './scene'
 import type {Game} from './game'
@@ -54,6 +54,7 @@ export class BayHUD{
   })
  }
  active(showing:boolean){show('bayBoard',showing)}
+ dispose(){this.active(false);this.last=undefined;el('bayBoard').replaceChildren()}
  private preview(){
   el('bayPreview').textContent='天空预览　'+(messageForSky(this.message.value)||defaultText)
   show('bayURL',false)

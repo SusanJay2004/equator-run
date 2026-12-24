@@ -2257,6 +2257,89 @@ await inspection(name,async(p,shot,base)=>{
    console.log('awarded',take,'restored',await p.evaluate(()=>[er.point.mode,er.i.sky.mode,er.i.sky.weather,er.point.pose(),er.i.parked.length]))
    if(!take[4]||await p.evaluate(()=>!!er.rooms.active||er.i.sky.weather!==er.g.weather||er.i.sky.mode!==er.g.clock))throw Error('mission settlement failed')
   }
+ }else if(script==='letters'){
+  await visit('letters');await snap('dawn',15);await mark('open')
+  const moment=async(t,label)=>{
+   const n=await p.evaluate(t=>{
+    const v=er.rooms.active
+    v.b.seek(t);v.b.paused=true;er.r.d.invalidate()
+    return v.b.view
+   },t)
+   await snap(label,13);console.log('Camera',n,t)
+  }
+  await moment(8.93,'bloom')
+  await key('v');await moment(25.32,'manta')
+  await key('v');await moment(40.21,'skyline')
+  await key('t')
+  await p.locator('#bayMessage').fill('你好 新加坡')
+  await snap('letter',9);await p.locator('[data-action="bay-apply"]').click()
+  await key('v');await moment(56.34,'hello')
+  await key('3');await key('h');await moment(57.911,'heart')
+  await key('h');await frames(3)
+  const dl=p.waitForEvent('download')
+  await key('p')
+  const photo=await dl
+  console.log('Photo',photo.suggestedFilename())
+  await key('v');await moment(75.251,'finale')
+  console.log('Snapshot',await p.evaluate(()=>{const q=er.rooms.active.b;return [q.message,q.cues]}))
+  await p.setViewportSize({width:390,height:844})
+  await moment(8.76,'phone')
+  await key('v');await key('v');await key('h');await moment(55.9,'hand')
+  await key('Escape')
+  await p.setViewportSize({width:1280,height:720})
+  await visit('bay='+encodeURIComponent('你好 新加坡')+'~00d0d4')
+  await frames(10)
+  if(!await p.evaluate(()=>er.rooms.active?.b.message==='你好 新加坡'&&er.rooms.active.b.cues.length===2))throw Error('letter not opened')
+  await key('Escape');await snap('back');await mark('exit')
+
+ }else if(script==='drinks'){
+  await p.evaluate(()=>{er.g.weather='after';er.g.clock='hold';er.g.hour=18.65;er.r.apply(false,true)})
+  const before=await p.evaluate(()=>er.db.money)
+  for(let j=1;j<=5;j++){
+   await visit('drink='+j)
+   const stand=await p.evaluate(()=>[er.point.pose(),er.rooms.near?.id])
+   console.log('kiosk',j,stand)
+   await snap('counter'+j,9)
+   if(stand[1]!=='drink='+j)throw Error('could not order')
+   await key('e')
+   if(j===2){await key('v');await key('v');await snap('cups',17)}
+   if(j===5)await snap('reward',19)
+  }
+  const after=await p.evaluate(()=>[er.db.money,er.db.quay,er.rooms.nourished])
+  if(after[1]!==31||after[2]<160||after[0]-before!==583)throw Error('reward '+before+' → '+JSON.stringify(after))
+  await p.evaluate(()=>{er.g.hour=22.4;er.r.apply(false,true);er.i.clock=2})
+  await visit('merlion')
+  await snap('evening',30)
+  await p.evaluate(()=>{er.i.follow.set(2.091,2);er.i.follow.look(0,-.256,true)})
+  await snap('aerial',23)
+ }else if(script==='walk-park'){
+  await p.evaluate(()=>{er.g.clock='hold';er.g.hour=17.56;er.g.weather='after';er.r.apply(false,true)})
+  for(const j of [1,2,3]){
+   await visit('drink='+j)
+   await p.evaluate(()=>{er.i.follow.set(er.point.yaw,2);er.i.follow.look(0,.146,true)})
+   await snap('k'+j,13)
+  }
+  for(let k=4;k<=5;k++){
+   const route=await p.evaluate(k=>{
+    const q=er.map.pins.find(q=>q.id==='drink='+k),{i,point:p}=er
+    const x=q.x-1.392*Math.sin(q.yaw),z=q.z+1.392*Math.cos(q.yaw),start={x:p.x,z:p.z}
+    for(let n=0;n<897;n++){
+     const dist=Math.hypot(p.x-x,p.z-z)
+     if(dist<.231)break
+     const t=er.controls.sample(p.mode,Math.atan2(x-p.x,p.z-z))
+     t.gas=Math.min(1,dist/2);t.boost=true
+     i.advance(t,1/60)
+    }
+    i.follow.set(q.yaw,2);i.follow.look(0,.146,true)
+    return [er.rooms.near?.id,p.pose(),Math.hypot(p.x-x,p.z-z),Math.hypot(p.x-start.x,p.z-start.z)]
+   },k)
+   await snap('k'+k,21)
+   console.log('walk',k,route)
+   if(route[0]!=='drink='+k)throw Error('way blocked')
+   await key('e')
+  }
+  await p.evaluate(()=>{er.g.hour=19.25;er.r.apply(false,true);er.i.follow.set(.394,1);er.i.follow.look(0,-.124,true)})
+  await snap('path',27)
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

@@ -36,7 +36,7 @@ import {Exposure,applyFrame} from './follow'
 export interface ViewOptions{
  stage?:{moving?:{yaw:number;mirror:number;drive?:boolean};focus:import('three').Vector3;frame:import('three').Matrix4;act?:(body:import('./performer').Performer)=>void}
  routine?:number;act?:(body:import('./performer').Performer)=>void
- sectionY?:number;pose?:Exposure;rear?:boolean;hide?:boolean;steady?:boolean;freeze?:boolean;distance?:number
+ mirror?:number;sectionY?:number;pose?:Exposure;rear?:boolean;hide?:boolean;steady?:boolean;freeze?:boolean;distance?:number
 }
 export class CityScene{
  readonly terrain:Terrain
@@ -134,7 +134,7 @@ export class CityScene{
  }
  render(dt:number,options:ViewOptions={}){
   const mirror=this.assemble(dt,options)
-  this.d.render(this.cameraPoint,this.sim.sky,mirror,options.stage?.frame,options.sectionY)
+  this.d.render(this.cameraPoint,this.sim.sky,options.mirror??mirror,options.stage?.frame,options.sectionY)
  }
  private assemble(dt:number,options:ViewOptions){
   const {d,sim,spots,lights,cars,cast}=this
@@ -155,7 +155,7 @@ export class CityScene{
   const jumped=dist2(this.prepared,point)>84**2
   if(jumped)d.invalidate()
   this.residency(point,fresh||jumped?Infinity:3.26)
-  this.flights.update(point)
+  this.flights.update(point,this.landmarks.clearSky)
   this.extra?.(step,sim.clock)
   spots.reset()
   lights.moving.length=0

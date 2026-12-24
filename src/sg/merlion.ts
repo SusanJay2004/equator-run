@@ -4,6 +4,7 @@ import {Studio,Monuments} from './atelier'
 import {F} from './fabric'
 import {Fountains} from './fountains'
 import {pi,pipe,arc,lathe,stroke,sculpt,up,bezier,changeY} from './loft'
+import {drinks} from './drinks'
 import {bench,bollard,planter} from './fixtures'
 import {edges,ceiling} from './buildings'
 import {bounds} from './atlas'
@@ -147,6 +148,7 @@ export const pierRims=[
 function deck(q:Studio){
  const {b,sign,leaves}=q
  const rng=new RNG(344)
+ drinks(q)
  function rail(x:number,z:number,u:number,v:number,solid=true){
   const l=Math.hypot(u-x,v-z),n=Math.max(1,Math.round(l/1.885))
   b.beam([x,.143,z],[u,.143,v],.257,0x8e928e,F.stone,.124)

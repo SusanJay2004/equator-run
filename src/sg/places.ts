@@ -1,3 +1,4 @@
+import {coolers} from './refreshments'
 import {jetty,byGate} from './port'
 import {atQuay} from './baySpace'
 import {entrance} from '../spiral'
@@ -34,6 +35,8 @@ const drive=(id:string,name:string,en:string,x:number,z:number,h=0,group:Shelf='
 export const places:Waypoint[]=[
  site('robinson','罗敏申路','Robinson Road',goldenShoe.x,goldenShoe.z,31.80,0,'地标','car'),
  site('merlion','鱼尾狮公园','Merlion Park',277.4,-98.5,153,12),
+ ...coolers.map(c=>c.spot),
+ site('letters','滨海来信','Light Letters · Merlion Park',277.14,-48.31,112.6,13,'生活','foot',.109),
  site('sands','滨海湾金沙','Marina Bay Sands',235,48,90,5),
  site('gardens','滨海湾花园','Gardens by the Bay',1311,501,9,20),
  site('sentosa','圣淘沙 · 西乐索海滩','Sentosa · Siloso Beach',-4309,3494,-119,2),

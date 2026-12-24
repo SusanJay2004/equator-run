@@ -1,3 +1,6 @@
+import {stamps} from '../../quay'
+import {refreshment,lime} from '../refreshments'
+import {BayVisit} from '../venues/bayVisit'
 import {Sailing} from '../venues/sailing'
 import {dockEntry} from '../port'
 import {DashVisit} from '../venues/dash'
@@ -66,6 +69,8 @@ export class Rooms{
   if(!this.a.career.live&&!this.a.agenda.active&&dockEntry(p))return byId('liner')
   if(!this.a.career.live&&!this.a.agenda.active&&!p.air&&(p.mode==='car'||p.mode==='foot')&&deckVisit(p))return byId('spiral')
   if(this.enabled&&!p.air){
+   const cart=refreshment(p)
+   if(cart)return cart.spot
    const level=levelAt(p)
    if(level>=0)return atSight(p)??byId(monsoon[level].id)
    if(pontoon(p.x,p.z,.36)&&Math.abs(p.y)<.841)return surfDesk
@@ -83,6 +88,17 @@ export class Rooms{
   const v=this.near
   if(v&&!m.prompt){
    m.prompt=v.group==='动物'?'观察'+v.title:'进入'+v.title
+   if(v.id.startsWith('drink=')){
+    const c=refreshment(this.a.point)!
+    m.prompt=c.item+'　S$ '+c.price+'　·　集章 '+stamps(this.a.db.quay)+' / 5'
+    if(this.a.touch)m.action='购买'
+    return m
+   }
+   if(v.id==='letters'){
+    m.prompt='滨海来信　·　无人机灯光秀'
+    if(this.a.touch)m.action='观赏'
+    return m
+   }
    if(v.id==='liner'){
     m.prompt='潮汐号　·　登船'
     if(this.a.touch)m.action='登船'
@@ -121,6 +137,15 @@ export class Rooms{
   const near=this.near
   if(!near)return false
   this.a.nav.set()
+  if(near.id.startsWith('drink=')){
+   const a=this.a,c=refreshment(a.point)!
+   const sale=lime(a.db,c)
+   if(!sale){a.hud.note('余额不足　·　S$ '+c.price,2.5);return true}
+   this.nourished=180
+   a.hud.note(sale.pay?'集齐滨海饮品章　+S$ 600':c.item+'　'+sale.items+' / 5　·　氮气回复加快 3 分钟',3.14)
+   a.save()
+   return true
+  }
   if(near===bell){
    const a=this.a,t=a.r.d.time,v=a.r.v.landmarks
    if(t-v.bellAt>1.72||v.bellAt>t){
@@ -164,6 +189,7 @@ export class Rooms{
   else if(t.group==='动物')this.active=new NatureVisit(a,Number(t.id.slice(-1))-1)
   else if(aliases.includes(t.id))this.active=new MileVisit(a,this.pins??=new PinHUD())
   else switch(t.id){
+   case 'letters':this.active=new BayVisit(a);break
    case 'boat':case 'prints':this.active=new Cruise(a,t.id,this.rolls);break
    case 'peony':this.active=new PeonyVisit(a);break
    case 'hawker':this.active=new MarketVisit(a);break
@@ -214,6 +240,8 @@ export class Rooms{
    entry('door|chess','gamepad','楼下见','象棋 · 三位街坊、同屏双人和棋局推演')+
    entry('door|dragon','camera','龙形滑梯','大巴窑 6 巷 · 彩虹拱与三连拍')+
    entry('locate|home','map','在地图上查看','105 Lorong 1 · 大巴窑 1 巷')+
+   sub('滨海湾  /  MARINA BAY')+
+   entry('door|letters','star','滨海来信','鱼尾狮公园 · 2,400 架无人机、烟火和水幕')+
    sub('滨海南  /  MARINA SOUTH')+
    entry('door|liner','waves','潮汐号','滨海湾邮轮中心 · 三层甲板与六张黑胶')+
    entry('door|tide','star','潮汐行动','午夜登船 · 两条潜入路线与四种结局')+

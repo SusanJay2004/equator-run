@@ -15,6 +15,7 @@ import {Monuments} from './atelier'
 import {marina} from './marina'
 import {sands} from './sands'
 import {gardens} from './gardens'
+import {marinaShow} from './marinaShow'
 import {merlion} from './merlion'
 import {sentosa} from './sentosa'
 import {transit} from './transit'
@@ -47,7 +48,7 @@ export function signatureSites(m:Monuments){
  waterfront(m)
  marina(m)
  gardens(m)
- merlion(m)
+ merlion(m);marinaShow(m)
  sentosa(m)
  transit(m)
  nanyang(m)
