@@ -1,4 +1,4 @@
-import {interiors} from './interiors'
+import {interiors,pods} from './interiors'
 import {V,Batch,add,scale,unit,sub,between,cross,tone} from '../geometry'
 import {TAU,sin,cos,clamp,lerp,RNG,smooth} from '../math'
 import {Studio,Monuments} from './atelier'
@@ -12,13 +12,6 @@ import {edges,ceiling} from './buildings'
 const brass=0xc69359,bronze=0x9a7349,glass=0x45677a,shell=0xe8e1d5,slate=0x43464a,ink=0x2b3649,cream=0xffd399
 const cyan=0x95eaff,lime=0x577a37,red=0xd24133,sun=0xffa427,blue=0x104ca3,navy=0x0d2653
 
-// Twelve staggered, outward-tapering tutorial towers around a shared atrium.
-export const pods=[
- [-18844,-6346,7.924,7],[-18833,-6346,7.052,8],[-18824,-6339,7.539,8],
- [-18823,-6326,8.523,7],[-18830,-6317,6.814,6],[-18837,-6313,6.56,7],
- [-18846,-6311,6.87,7],[-18856,-6308,8.23,8],[-18866,-6318,7.687,6],
- [-18865,-6328,7.623,7],[-18856,-6337,7.788,8],[-18854,-6345,6.322,6]
-]
 function hive(q:Studio){
  const {a,b,sign,w,leaves}=q
  const rng=new RNG(57647)

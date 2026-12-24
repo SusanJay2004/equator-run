@@ -17,3 +17,11 @@ export const interiors={
  transit:[176839395,176839493,176839513,176839562,176839487]
 }
 export const openSites=new Set<number>(Object.values(interiors).flat())
+
+// Twelve staggered, outward-tapering tutorial towers around a shared atrium.
+export const pods=[
+ [-18844,-6346,7.924,7],[-18833,-6346,7.052,8],[-18824,-6339,7.539,8],
+ [-18823,-6326,8.523,7],[-18830,-6317,6.814,6],[-18837,-6313,6.56,7],
+ [-18846,-6311,6.87,7],[-18856,-6308,8.23,8],[-18866,-6318,7.687,6],
+ [-18865,-6328,7.623,7],[-18856,-6337,7.788,8],[-18854,-6345,6.322,6]
+]

@@ -103,7 +103,7 @@ export class Rooms{
    if(ix>=0)return mileLink(aliases[ix])
   }
   if(this.enabled&&p.y<2&&p.y> -1&&Math.abs(p.x-3758)<72&&atCounter(p))return byId('hawker')
-  if(this.enabled)return sites.find(t=>!['dash','tide','liner','roofs','relay','flight'].includes(t.id)&&dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
+  if(this.enabled)return sites.find(t=>!['dash','tide','liner','roofs','relay','wing'].includes(t.id)&&dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
  }
  hint(m:Moment){
   const v=this.near
@@ -244,7 +244,7 @@ export class Rooms{
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
   if(t.id==='liner'||t.id==='tide')this.active=new Sailing(a,t.id,here?dockEntry(a.point):'walk')
-  else if(t.id==='flight'||t.id.startsWith('flight='))this.active=new DropVisit(a,t.id)
+  else if(t.id==='wing'||t.id.startsWith('flight='))this.active=new DropVisit(a,t.id)
   else if(t.id.startsWith('court='))this.active=new BasketVisit(a,t.id)
   else if(t.id.startsWith('roofs'))this.active=new Ridges(a,t.id,here)
   else if(south)this.active=new SouthVisit(a,here)
@@ -319,7 +319,7 @@ export class Rooms{
    entry('door|gallery','camera','莲花影廊','艺术科学博物馆 · 展出自己的 16 张明信片')+
    entry('door|skypark','walk','金沙 · 空中花园','三号塔 · 船首观景平台')+
    entry('door|infinity','waves','金沙 · 无边泳池','面向市中心 · 150 米露天泳池')+
-   entry('door|flight','wing','翼装滑翔','从空中花园飞越滨海湾 · 三条路线')+
+   entry('door|wing','wing','翼装滑翔','从空中花园飞越滨海湾 · 三条路线')+
    entry('door|canopy','walk','超级树 · 空中步道','滨海湾花园 · 南北平台之间 128 米')+
    entry('door|letters','star','滨海来信','鱼尾狮公园 · 2,400 架无人机、烟火和水幕')+
    sub('滨海南  /  MARINA SOUTH')+

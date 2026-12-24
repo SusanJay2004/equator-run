@@ -109,7 +109,7 @@ const stop=(p:Pose,id:string,title:string,en:string,tilt:number,group='空中'):
 })
 export const observation=stop(roofPose(.109,1.392,west-.163),'skypark','金沙 · 空中花园','Sands SkyPark',-.193)
 export const infinity=stop(roofPose(.427,-2.743,west+.367),'infinity','金沙 · 无边泳池','Infinity Pool',-.156)
-export const wingsuit=stop(springboard,'flight','翼装滑翔','SkyPark · Wingsuit',-.228,'生活')
+export const wingsuit=stop(springboard,'wing','翼装滑翔','SkyPark · Wingsuit',-.228,'生活')
 export const treetopStops=[0,1].map(i=>stop(upperLanding(i),i?'canopy-north':'canopy',i?'超级树 · 北端平台':'超级树 · 空中步道','Supertree Grove · OCBC Skyway',.014))
 export const highStops=[observation,...treetopStops]
 export const lobbyStops=[
