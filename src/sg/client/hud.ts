@@ -4,6 +4,8 @@ import {nearMile,toMile} from '../goldenMile'
 import {cars} from '../../motion'
 import {hhmm} from '../climate'
 import {currentStreet} from '../access'
+import {label} from '../../club'
+import {deckVisit,parkedView} from '../baySpace'
 import {roadLabel} from '../mapInk'
 import {compass,modeLabel,metres,places} from '../places'
 import {castStyles} from '../costume'
@@ -60,6 +62,7 @@ export class HUD{
  }
  private area(){
   const {i}=this.r,p=i.p
+  if((p.mode==='foot'||p.mode==='car')&&deckVisit(p)){ink('road',label(parkedView(p)));return}
   if(p.mode==='foot'&&nearMile(p.x,p.z)){
    const area=buildingZone(toMile(p.x,p.z,p.y))
    if(area){ink('road',area[0]);return}

@@ -213,6 +213,9 @@ export class Monsoon{
    const d2=(p.x-car.x)**2+(p.z-car.z)**2
    const speed=Math.abs(car.speed)
    if(speed<3.128||d2>58**2||Math.abs(p.y-car.y)>19)continue
+   let dry=false
+   for(const roof of this.d.covers)if(roof(car.x,car.y+.19,car.z)){dry=true;break}
+   if(dry)continue
    const count=Math.floor(Math.min(dt,.071)*(43+125*s.rain+3.128*speed)*smooth(3.,14.,speed)*s.wet*s.wet*(1-smooth(23**2,58**2,d2))*[.23,.63,1,1.3][quality]+rng.next())
    const dx=sin(car.yaw),dz=-cos(car.yaw)
    for(let j=0;j<count;j++){

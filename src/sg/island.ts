@@ -8,6 +8,8 @@ import {Footing} from './footing'
 import {Pavement} from './pavement'
 import {AccessPoint,boundsOf,within} from './access'
 import {Ramp,Traveller} from './traveller'
+import {atQuay,deckVisit,parkedView} from './baySpace'
+import {bend,carGate,levelOf} from '../spiral'
 import {Traffic,Body,Commuter} from './traffic'
 import {Pedestrians} from './pedestrians'
 import {Atmosphere} from './climate'
@@ -73,6 +75,27 @@ export class Island{
   this.applyCar()
   this.p.place(home)
   this.follow.set(home.yaw)
+ }
+
+ // A loan car or demonstration should leave the owned vehicle, current
+ // paint, parked cars and safe return point intact, including roof levels.
+ borrow(){
+  const p=this.p
+  const point=p.pose(),all=this.parked.slice(),oldId=this.currentId,oldPaint=this.currentPaint
+  const state={...p.car(),mode:p.mode,durability:p.durability,power:p.power,boost:p.boost,safe:p.safe,lastRoad:p.lastRoad}
+  const mode=this.follow.mode,yaw=this.follow.yaw
+  let used=false
+  return ()=>{
+   if(used)return
+   used=true
+   this.currentId=oldId;this.currentPaint=oldPaint
+   this.parked.splice(0,this.parked.length,...all)
+   p.mode=state.mode;p.model=state.model;p.place(point)
+   Object.assign(p,state)
+   this.stage?.(p)
+   this.traffic.clear();this.crowd.clear()
+   this.sync();this.follow.set(yaw,mode)
+  }
  }
  applyCar(model=this.profile.model){
   const p=this.p,db=this.profile
@@ -201,6 +224,10 @@ export class Island{
  }
  recall(model=this.profile.model):TripResult{
   const p=this.p
+  if((p.mode==='foot'||p.mode==='car')&&deckVisit(p)){
+   const q=atQuay(carGate(levelOf(p.y)))
+   if(this.access.clear(q,model)&&this.visit({point:q,model,mode:'car',y:q.y,yaw:q.yaw}))return {message:'本层交车',vehicle:p.name,effect:'snap'}
+  }
   let spot=this.access.lane(p,{heading:p.yaw,model,radius:1584,traffic:this.traffic.cars})
   if(!spot&&within(p.lastRoad)&&this.access.clear(p.lastRoad,model))spot=p.lastRoad
   spot??=this.access.lane(goldenShoe,{heading:goldenShoe.yaw,model})
@@ -234,7 +261,8 @@ export class Island{
   this.gate+=dt;this.cityTick+=dt
   if(this.gate>.799){this.gate=0;this.rebuild()}
   if(drive){
-   p.travel(control,this.sky.wet,dt,this.trafficNow,this.ramps)
+   const k=p.mode==='car'&&deckVisit(p)?bend(parkedView(p),control):control
+   p.travel(k,this.sky.wet,dt,this.trafficNow,this.ramps)
    if(p.drowned||p.durability<=0||!within(p)){
     this.reset(p.drowned?'车辆落水，已返回安全车道':'已返回安全车道')
    }

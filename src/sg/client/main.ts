@@ -161,7 +161,7 @@ export class Session implements Handler{
  }
  save(){
   if(!this.ready||this.title||this.busy||this.crashed)return
-  if(!this.book.write(this.i,!this.agenda.active&&this.rooms.active?.id!=='ember')&&!this.warn){
+  if(!this.book.write(this.i,!this.agenda.active&&this.rooms.active?.id!=='ember'&&this.rooms.active?.id!=='spiral')&&!this.warn){
    this.warn=true
    toast('本地存储不可用，请从设置导出存档。',4100)
   }
@@ -262,7 +262,7 @@ export class Session implements Handler{
    if(mode==='story')this.career.begin()
    else if(mode instanceof Run)this.agenda.begin(mode)
    if(jump){this.log.reset();this.save()}
-   if(t&&!route&&mode==='free'&&t.mode==='foot')this.rooms.open(t)
+   if(t&&!route&&mode==='free'&&(t.mode==='foot'||t.id==='spiral'))this.rooms.open(t)
    if(this.link()&&location.protocol!=='file:')history.replaceState(null,'',location.pathname+location.search)
   }catch(e){
    this.busy=false;busy('')

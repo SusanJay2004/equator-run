@@ -30,6 +30,7 @@ function stationary(u:Parked):ActorState{
   wheel:0,steering:0,pitch:0,roll:0,brake:0,indicate:0,lights:0,siren:false,mode:u.mode,finish:u.finish||0,parked:true}
 }
 export class Cast{
+ routine=0
  private actors=new Map<number,Performer>()
  private coupe?:PilotRig
  private parked=new Map<number,PilotRig>()
@@ -83,7 +84,7 @@ export class Cast{
    const l=delta(-1),r=delta(1)
    this.air=lerp(this.air,p.air?1:0,1-Math.exp(-17*dt))
    const angle=wrap(sim.follow.yaw-p.yaw)
-   actor.pose({portrait:this.portrait,clock:stamp,speed:p.stride,phase:p.step,air:this.air,crouch:p.duck,swim:p.swim,
+   actor.pose({routine:this.routine,portrait:this.portrait,clock:stamp,speed:p.stride,phase:p.step,air:this.air,crouch:p.duck,swim:p.swim,
     left:l,right:r,lean:p.lean,look:clamp(angle,-1,1)*.551*(1-smooth(1.5,2.62,abs(angle))),
     pitch:.346*sim.follow.tilt})
    actor.contact(spots,floor,1-p.swim,l,r)

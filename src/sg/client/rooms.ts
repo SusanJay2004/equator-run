@@ -37,6 +37,9 @@ import {NatureVisit} from '../venues/nature'
 import {refuges} from '../refuges'
 import type {Moment} from './hud'
 import type {Session} from './main'
+import {SouthVisit} from '../venues/clubhouse'
+import {deckVisit,parkedView} from '../baySpace'
+import {eventsNear,label} from '../../club'
 const sites=places.filter(p=>p.id==='island'||p.group==='生活'||p.group==='动物'||p.group==='缆车')
 export class Rooms{
  private rolls=new Map<number,RiverFilm>()
@@ -56,6 +59,7 @@ export class Rooms{
  }
  get near(){
   const p=this.a.point
+  if(!this.a.career.live&&!this.a.agenda.active&&!p.air&&(p.mode==='car'||p.mode==='foot')&&deckVisit(p))return byId('spiral')
   if(this.enabled&&!p.air){
    const level=levelAt(p)
    if(level>=0)return atSight(p)??byId(monsoon[level].id)
@@ -74,6 +78,13 @@ export class Rooms{
   const v=this.near
   if(v&&!m.prompt){
    m.prompt=v.group==='动物'?'观察'+v.title:'进入'+v.title
+   if(v.id==='spiral'){
+    const b=parkedView(this.a.point)
+    const where=eventsNear(b)
+    m.prompt=where.page==='welcome'?label(b)+'　·　楼层指南':where.msg
+    if(this.a.touch)m.action='环楼'
+    return m
+   }
    if(levelAt(this.a.point)>=0){
     const scope=v.id.startsWith('scope=')
     m.prompt=v===bell?'敲响雨铃':scope?v.title+' · 环视与变焦':'滑翔起点 · 乘电梯下楼'
@@ -118,11 +129,13 @@ export class Rooms{
  }
  open(t:Waypoint,here=false){
   const island=(here||t.id==='island')&&t.group==='海岛'
-  if(!this.enabled||!island&&t.group!=='生活'&&t.group!=='动物'&&t.group!=='缆车')return
+  const south=t.id==='spiral'&&!this.a.career.live&&!this.a.agenda.active
+  if(!this.enabled&&!south||!island&&t.group!=='生活'&&t.group!=='动物'&&t.group!=='缆车')return
   const a=this.a
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
-  if(t===watch||emberLink(t.id))this.active=new EmberVisit(a,t.id)
+  if(south)this.active=new SouthVisit(a,here)
+  else if(t===watch||emberLink(t.id))this.active=new EmberVisit(a,t.id)
   else if(surfLink(t.id))this.active=new SurfVisit(a,t.id)
   else if(island)this.active=new Booklet(a,t)
   else if(monsoon.some(v=>v.id===t.id))this.active=new MonsoonVisit(a,t.id)
@@ -180,6 +193,8 @@ export class Rooms{
    entry('door|chess','gamepad','楼下见','象棋 · 三位街坊、同屏双人和棋局推演')+
    entry('door|dragon','camera','龙形滑梯','大巴窑 6 巷 · 彩虹拱与三连拍')+
    entry('locate|home','map','在地图上查看','105 Lorong 1 · 大巴窑 1 巷')+
+   sub('滨海南  /  MARINA SOUTH')+
+   entry('door|spiral','car','南湾环楼','三圈螺旋坡道、展车、泊车学校与天台车聚')+
    sub('禧街  /  HILL STREET')+
    entry('door|ember','car','火线来电','中央消防局 · 雨燕 42 · 5 处警情与季风班')+
    sub('空中缆车  /  SKY NETWORK')+

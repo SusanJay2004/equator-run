@@ -1,6 +1,6 @@
 import {abs,at,atan2,clamp,cos,dist,dist2,heading,lerp,max,min,mod,offset,P,Pose,sin,smooth,TAU,turn,wrap} from './math'
 import {boundaries} from './training'
-import type {Driver,Input} from './vehicles'
+import type {Motor as Driver,Input} from './motion'
 
 export const bayPark=at(300,567.5)
 export const center=at(256,bayPark.z),inner=14.21,outer=29.83,orbit=22.02

@@ -1,3 +1,4 @@
+import {steps} from './rhythm'
 import type {GroundContacts} from './contacts'
 import * as T from 'three'
 import {clamp,sin,cos,TAU,smooth,lerp,decay} from '../math'
@@ -16,7 +17,7 @@ import {teamKit,type Team} from './teamKit'
 import {trousers} from './trousers'
 export interface Action{
  clock:number;phase:number;speed:number
- slide?:number;rest?:number;crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
+ routine?:number;slide?:number;rest?:number;crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
  look?:number;pitch?:number;talk?:number;left?:number;right?:number;stride?:number;portrait?:number
 }
 export class Performer{
@@ -82,6 +83,7 @@ export class Performer{
  // feet have independent height offsets for kerbs, ramps and stairs.
  pose(p:Action){
   const {clock:t,phase:a,speed}=p
+  const dance=p.routine?steps(t,p.routine):undefined
   const {male,pelvis,knee,ankle}=this.cut
   const b=this.flex
   const moving=smooth(.014,1.61,Math.abs(speed)),running=smooth(2.94,6.16,Math.abs(speed)),turn=p.lean||0
@@ -91,9 +93,9 @@ export class Performer{
   const pose=idle*(p.portrait||0)
   const breathe=cos(t*2.36+.72*this.id)
   const c=cos(a),s=sin(a)
-  const shift=idle*(.022+.004*sin(t*1.43))+.061*pose+.031*gait*s
-  const hipRock=gait*.095*c
-  const drop=.011+.019*pose+idle*(.0005+.00083*sin(2.72*t))+.319*crouch+sit*.615+.099*air+.448*swim
+  const shift=(dance?.sway??0)+idle*(.022+.004*sin(t*1.43))+.061*pose+.031*gait*s
+  const hipRock=(dance?.angle??0)+gait*.095*c
+  const drop=(dance?.drop??0)+.011+.019*pose+idle*(.0005+.00083*sin(2.72*t))+.319*crouch+sit*.615+.099*air+.448*swim
   const beat=a*.897+.446*t
   const drive=smooth(.262,1.927,Math.abs(speed))*swim
   const high=pelvis-drop+gait*lerp(-.029-.027*cos(2*a),-.009+.069*cos(2*a),running)
@@ -103,7 +105,7 @@ export class Performer{
   b[2].rotation.set(.052+breathe*.011-.084*crouch+.058*sit,-hipRock*1.313-.029*idle+.022*sin(t*.762),.032*idle-.047*gait*s-turn*.067)
   const yaw=.066*sin(.818*t)*idle-(p.look||0)+pose*(.453+.063*sin(t*.702))
   b[3].rotation.set(-.08+.046*(gait+running)+.167*crouch+.683*swim,yaw*.27,.014*idle)
-  b[4].rotation.set(.062+.037*crouch+.109*running+(p.pitch||0)+.016*breathe,yaw*.73+hipRock*1.24,-.029*idle+.025*s*gait+.034*turn)
+  b[4].rotation.set((dance?.nod??0)+.062+.037*crouch+.109*running+(p.pitch||0)+.016*breathe,yaw*.73+hipRock*1.24,-.029*idle+.025*s*gait+.034*turn)
   const l1=Math.hypot(pelvis-knee,.022),l2=Math.hypot(knee-ankle,.027)
   for(let i=0;i<2;i++){
    const k=i?1:-1,thigh=B.thighL+i*3,arm=B.armL+i*4,u=s*k,step=c*k
@@ -111,8 +113,9 @@ export class Performer{
    const swingPhase=gait*Math.max(0,-u)
    const length=(.287+.117*running)*gait*(p.stride??1)
    const walk=.666*Math.asin(clamp(step*.996,-1,1))
-   const aim=lerp(walk,step,.157+.731*running)*length+idle*(k*.085-.019)+pose*(k*.082+.041)+.022*crouch
-   const lift=swingPhase*(.092+.269*running)*(.894-.57*step)+(.11+.097*k)*air
+   const foot=dance?.foot(k)
+   const aim=foot?.step??lerp(walk,step,.157+.731*running)*length+idle*(k*.085-.019)+pose*(k*.082+.041)+.022*crouch
+   const lift=(foot?.lift??0)+swingPhase*(.092+.269*running)*(.894-.57*step)+(.11+.097*k)*air
    const pitch=gait*(.087*step-.111*smooth(.46,.969,-step)-swingPhase*(.307+.576*running)*(1.-step))
    const sole=.107*cos(pitch)+(pitch>0?.066:-.149)*sin(pitch)
    const v=Math.max(.203,high-sole-lift-rem-.001)
@@ -160,7 +163,9 @@ export class Performer{
    const hand=pose*(k>0?1:0)
    upper+=-.543*hand+.122*pose
    abduct+=.373*hand-.02*pose
-   b[arm].rotation.set(upper,k*(.046+.355*sit+.36*running)+hand*.326,abduct,'ZXY')
+   const wave=dance?.arm(k)
+   if(wave){upper=wave.forward;fore=wave.elbow;abduct=wave.out}
+   b[arm].rotation.set(upper,wave?.roll??k*(.046+.355*sit+.36*running)+hand*.326,abduct,'ZXY')
    b[arm+1].rotation.set(fore+hand*1.19,.064*k,-.075*k-.084*k*running-.516*hand)
    b[arm+2].rotation.set(-.089+.112*running,-.126*k,.036*k)
    b[arm+3].rotation.set(.078+running*.233,0,-k*(.363+.633*gait+.297*sit))

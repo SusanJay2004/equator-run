@@ -62,6 +62,7 @@ export class Gallery{
   if(car)this.select(Math.max(0,fleet.indexOf(this.a.db.model)))
   else this.paint()
  }
+ displayModel(id:number){this.select(Math.max(0,fleet.indexOf(id)))}
  private select(j:number){
   const {db}=this.a
   this.index=mod(j,fleet.length)

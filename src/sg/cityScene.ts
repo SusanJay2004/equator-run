@@ -28,13 +28,14 @@ import {shopping} from './promenade'
 import {skywalks} from './walkways'
 import {Flyers} from './flight'
 import {Monuments} from './atelier'
+import {deckVisit} from './baySpace'
 import {signatureSites} from './landmarks'
 import {Motorways} from './motorway'
 import {Exposure,applyFrame} from './follow'
 
 export interface ViewOptions{
  stage?:{moving?:{yaw:number;mirror:number;drive?:boolean};focus:import('three').Vector3;frame:import('three').Matrix4;act?:(body:import('./performer').Performer)=>void}
- pose?:Exposure;rear?:boolean;hide?:boolean;steady?:boolean;freeze?:boolean;distance?:number
+ sectionY?:number;pose?:Exposure;rear?:boolean;hide?:boolean;steady?:boolean;freeze?:boolean;distance?:number
 }
 export class CityScene{
  readonly terrain:Terrain
@@ -132,7 +133,7 @@ export class CityScene{
  }
  render(dt:number,options:ViewOptions={}){
   const mirror=this.assemble(dt,options)
-  this.d.render(this.cameraPoint,this.sim.sky,mirror,options.stage?.frame)
+  this.d.render(this.cameraPoint,this.sim.sky,mirror,options.stage?.frame,options.sectionY)
  }
  private assemble(dt:number,options:ViewOptions){
   const {d,sim,spots,lights,cars,cast}=this
@@ -158,6 +159,8 @@ export class CityScene{
   spots.reset()
   lights.moving.length=0
   cars.begin()
+  if(this.landmarks.routine&&(p.mode!=='foot'||!deckVisit(p)||p.stride>.174||p.air))this.landmarks.routine=0
+  cast.routine=this.landmarks.routine
   cast.show(sim.clock,step,spots,lights)
   if(options.pose){
    cast.driver?.inside(false)
@@ -178,6 +181,7 @@ export class CityScene{
    cars.add(c,p,spots,lights)
   }
   for(const c of this.guests)cars.add(c,p,spots,lights)
+  this.landmarks.exhibits?.draw(this)
   this.props?.update()
   this.habitats.show()
   waitingLine(this.queue,d.camera.position,sim)

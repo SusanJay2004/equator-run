@@ -1,5 +1,5 @@
 import {abs,clamp,cos,dist,dist2,floor,fmtTime,heading,lerp,max,min,offset,Pose,round,sin,TAU,wrap} from './math'
-import {cars,Driver,Input,modelsForSale,neutral} from './vehicles'
+import {cars,Motor as Driver,Input,modelsForSale,neutral} from './motion'
 import {angle,apron,bend,carGate,center,floorY,helixPose,inGrounds,inTower,left,levelOf,localPose,openSide,orbit,storey} from './spiral'
 import {closest,halfSize,lessons,lines,local,measure,sample} from './training'
 

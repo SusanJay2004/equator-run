@@ -1,0 +1,60 @@
+#bay-dash{--panel:#091629e0;--bay:#79f1ea;--gap:clamp(16px,min(3.412vw,4.2vh),58px);--b:calc(var(--gap) + env(safe-area-inset-bottom));--u:calc(var(--gap) + env(safe-area-inset-top));--l:calc(var(--gap) + env(safe-area-inset-left));--r:calc(var(--gap) + env(safe-area-inset-right));pointer-events:none;color:#fff;font-size:clamp(13px,1vw,20px);font-variant-numeric:tabular-nums;position:absolute;inset:0;overflow:hidden}
+#bay-dash.lab{--bay:#cfb6ff}
+#bay-dash>*,#bay-dash .move{position:absolute}
+#bay-dash header,#bay-dash time,#bay-dash footer,#bay-telemetry,#bay-chart,#bay-dash .reading{box-shadow:0 4px 21px #0915224a;border:1px solid #dffaff33;background:var(--panel);border-radius:9px;backdrop-filter:blur(10px);overflow:hidden}
+#bay-dash header{top:var(--u);left:var(--l);display:flex;align-items:stretch;max-width:41vw}
+#bay-dash header strong{font:900 italic 2.29em/1 Arial,sans-serif;display:grid;place-content:center;background:var(--bay);padding:.34em;color:#051a26}
+#bay-dash header div{padding:.829em 1.18em .958em;min-width:13em;position:relative}
+#bay-dash header i{position:absolute;left:0;bottom:0;width:100%;height:4px;background:#90f4ec22}
+#bay-dash header s{display:block;transform-origin:0 50%;height:100%;background:var(--bay);transition:transform .123s linear}
+#bay-dash small{display:block;font-size:.84em;color:var(--bay);font-weight:750;letter-spacing:.072em}
+#bay-dash header b{display:block;font-size:1.175em;margin-top:.22em}
+#bay-dash button{pointer-events:auto;touch-action:none;min-width:3.91em;color:#fff;font-weight:700;font-size:1em;line-height:1;border-radius:7px;padding:.825em .892em;background:var(--panel);border:1px solid #cfe3f455}
+#bay-dash .keys button{height:4.716em}
+#bay-dash button.gas,#bay-dash button.press{background:var(--bay);color:#0d1d2d}
+#bay-dash button.press{transform:scale(.926);filter:brightness(1.08)}
+#bay-dash nav,#bay-dash .keys{display:flex;gap:.412em;right:var(--r);top:var(--u)}
+#bay-dash time,#bay-dash footer,#bay-telemetry,#bay-call{left:50%;transform:translateX(-50%);font-weight:750;white-space:nowrap}
+#bay-dash time{top:var(--u);padding:.389em .791em .416em;font:italic 800 1.728em/1 Arial,sans-serif}
+#bay-chart{border-radius:50%;width:min(27vw,23vh);left:var(--l);bottom:var(--b);box-shadow:0 0 0 3px #05233599,0 12px 29px #0c192d29;border-color:#6aeedd7f}
+#bay-dash .reading{bottom:var(--b);right:var(--r);min-width:7.156em;padding:.84em 1.264em;text-align:right}
+#bay-speed{font:italic 900 3.15em/.999 Arial,sans-serif}
+#bay-dash footer{bottom:var(--b);font-weight:580;color:#d3eef7;padding:.653em 1.263em}
+#bay-telemetry{bottom:calc(var(--b) + 3.517em);padding:.616em 1.084em;color:var(--bay)}
+#bay-call{top:22%;font:bold italic 5.986em/1 Arial,sans-serif;color:var(--bay);text-shadow:0 5px 15px #0022338c;-webkit-text-stroke:1px #0420393f}
+#bay-dash.hand .keys{bottom:var(--b);top:auto}
+#bay-dash.hand .move{bottom:var(--b);left:var(--l);width:clamp(84px,21vh,148px);pointer-events:auto;touch-action:none}
+#bay-dash.hand .reading{bottom:calc(var(--b) + 5.617em)}
+#bay-dash.hand #bay-chart{bottom:calc(var(--b) + clamp(94px,22.6vh,166px))}
+#bay-dash.hand #bay-telemetry{bottom:calc(var(--b) + 3.433em)}
+@media(max-height:575px),(max-width:796px){
+ #bay-dash{font-size:11px;--gap:clamp(8px,3vh,17px)}
+ #bay-dash button{font-size:10px;min-width:3.4em;padding:.684em}
+ #bay-dash .keys button{height:3.761em}
+ #bay-dash header strong{font-size:1.744em}
+ #bay-dash header b{font-size:1.08em}
+ #bay-dash header div{padding:.695em .878em .78em}
+ #bay-dash .reading{min-width:5em;padding:.642em}
+ #bay-speed{font-size:2.213em}
+ #bay-dash.hand .reading{bottom:calc(var(--b) + 4.093em)}
+ #bay-dash time{font-size:1.414em}
+ #bay-call{font-size:4.8em}
+ #bay-dash.hand #bay-telemetry{bottom:calc(var(--b) + 4.49em)}
+ #bay-chart{width:min(23vw,23vh)}
+}
+@media(max-width:614px){
+ #bay-dash header{max-width:88vw}
+ #bay-dash time{right:var(--r);left:auto;transform:none}
+ #bay-dash nav{top:calc(var(--u) + 6.173em)}
+ #bay-dash footer{display:none}
+ #bay-dash .keys{gap:4px}
+ #bay-dash.hand .reading{bottom:calc(var(--b) + 5.426em)}
+ #bay-dash.hand #bay-telemetry,#bay-telemetry{top:calc(var(--u) + 10.3em);bottom:auto}
+ #bay-dash.hand .move{width:min(26vw,14vh)}
+ #bay-dash.hand #bay-chart{bottom:calc(var(--b) + min(28vw,16vh))}
+ #bay-call{top:35%}
+}
+
+@media(min-width:615px){
+ #bay-dash.lab.plan #bay-telemetry{left:auto;right:var(--r);transform:none;top:calc(var(--u) + 4em);bottom:auto}
+}

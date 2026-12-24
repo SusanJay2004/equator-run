@@ -6,6 +6,7 @@ import {V,UV,Batch,unit,cross,add,scale,tone,sub,between} from '../geometry'
 import {RNG,TAU,cos,sin,lerp,clamp,P} from '../math'
 import {Atlas,inShape,cellId,cellSide,unitHash,entropy,Street} from './atlas'
 import {underPorch} from './goldenMile'
+import {onPlinth} from './baySpace'
 import {onApron} from './incidentSites'
 import {underRoof} from './servicePads'
 import {atPlatform} from './busLine'
@@ -190,7 +191,7 @@ export function garden(g:Batch,x:number,y:number,z:number,scale:number,r:RNG,typ
 type Spot=P&{kind:number,height:number,yaw:number,y:number}
 function vacant(r:Roadbed,x:number,z:number,d:number){
  const a=r.a
- if(onLane(r,x,z,d)||a.water(x,z)||onApron(x,z))return false
+ if(onLane(r,x,z,d)||a.water(x,z)||onApron(x,z)||onPlinth(x,z))return false
  for(const t of a.cell(x,z).towers)if(t.base<5.1&&inShape(x,z,t))return false
  return true
 }
@@ -219,7 +220,7 @@ export function streetPosts(r:Roadbed,tile:Sector,each:(street:Street,x:number,y
 function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
  const a=r.a
  const addTree=(x:number,z:number,kind:number,height:number,seed:number,distance=6.68)=>{
-  if(onApron(x,z))return
+  if(onApron(x,z)||onPlinth(x,z))return
   if(x>2905&&x<2960&&Math.hypot(x-2933,z+877)<26)return
   if(underPorch(x,z)||atPlatform(x,z,1.09)||underRoof(x,z,1.034))return
   if(x< -18100&&Math.hypot(x+18829,z+6308)<19.63||x< -18450&&Math.hypot(x+18698,z+6366)<31.6||x< -8680&&x> -8851&&z> -2146&&z< -2059&&Math.hypot((x+8795)*.862,z+2104)<45.81)return

@@ -50,6 +50,9 @@ export class Studio{
  }
 }
 export class Monuments{
+ routine=0
+ practice?:import('../driveLab').DriveLab
+ exhibits?:import('./southTower').Exhibits
  interior=''
  lift?:import('./lineRide').LineRide
  album?:import('../riverFilm').Album

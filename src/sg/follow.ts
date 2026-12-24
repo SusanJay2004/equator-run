@@ -4,6 +4,7 @@ import type {Point} from './pavement'
 import type {Traveller} from './traveller'
 import type {PilotRig} from './touring'
 import {poolLevel} from './venues/basin'
+import {deckEye,deckVisit} from './baySpace'
 import {seaLevel} from './ground'
 
 export interface Exposure{
@@ -134,6 +135,7 @@ export class Follow{
   if(floor.wet(target.x,target.z,target.y))floorY=poolLevel(target.x,target.y,target.z)??seaLevel
   if(!p.air&&floorY>p.y+2.646&&p.y<floor.r.a.height.y(p.x,p.z)-1.288)floorY=p.y
   target.y=max(target.y,floorY+.32,foot&&p.swim>.1?p.y+.374:-Infinity)
+  if((foot||p.mode==='car')&&deckVisit(p))target.y=deckEye(p,target,target.y)
   const limit=this.clearance(p,start,target,foot)
   this.extent=snap||limit<this.extent?limit:decay(this.extent,limit,8.462,dt)
   const v=min(1,this.extent/len(start,target))

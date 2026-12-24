@@ -7,6 +7,7 @@ import {Footing} from './footing'
 import {AccessPoint,boundsOf,envelope,currentStreet} from './access'
 import {Body} from './traffic'
 import {poolLevel} from './venues/basin'
+import {motorRoof,deckContact,onPlinth,southBlock} from './baySpace'
 import {seaLevel} from './ground'
 import {openSites} from './interiors'
 
@@ -46,7 +47,7 @@ export class Traveller extends Motor{
  private classify(){
   const q=currentStreet(this.terrain.r,this)
   this.lane=q.road
-  this.offroad=q.offroad
+  this.offroad=q.offroad&&!onPlinth(this.x,this.z)
  }
  private suspend(f:Footing,dt:number){
   const dx=sin(this.yaw),dz=-cos(this.yaw)
@@ -189,16 +190,18 @@ export class Traveller extends Motor{
   const control=ped?{...k,gas:k.gas*pace,steer:k.steer*pace}:k
   this.stopping=decay(this.stopping,k.brake||k.gas*this.speed<-.18?1:0,13,dt)
   const oldStep=this.step
-  this.integrateVelocity(dt,control,wet,this.offroad,this.grade)
+  this.integrateVelocity(dt,control,motorRoof(x,this.y,z)?wet*.109:wet,this.offroad,this.grade)
   if(mode==='boat')this.y=seaLevel+.021+.076*sin(this.step*.75)
   const [half,width,height]=envelope(this.model,this.mode),top=height-this.duck*.511
-  const n=max(1,Math.ceil(hypot(this.vx,this.vz)*dt/min(.594,width*.776)))
+  const south=(car||ped)&&southBlock(x,z)
+  const n=max(1,Math.ceil(hypot(this.vx,this.vz)*dt/min(south?.272:.594,width*.776)))
   const period=dt/n
   for(let i=0;i<n;i++){
    const prev={x:this.x,z:this.z}
    this.x=clamp(this.x+this.vx*period,limits.west+5,limits.east-5)
    this.z=clamp(this.z+this.vz*period,limits.north+5,limits.south-5)
    if(ped)ride(this,period)
+   if(south)deckContact(this,prev)
    this.walls(f,half,width,top)
    this.traffic(obstacles,half,width,top)
    this.odometer+=dist(this,prev)

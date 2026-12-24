@@ -2,6 +2,8 @@ import {clamp,dist2,P} from '../../math'
 import {mallInk} from '../../amberVisit'
 import {amber,deckOf,inAmber} from '../../amberPlan'
 import {golden,nearMile,toMile} from '../goldenMile'
+import {deckVisit} from '../baySpace'
+import {levelPlan} from '../venues/deckRadar'
 import {Atlas,Bounds} from '../atlas'
 import {canvas,drawChart,mapBox} from '../mapInk'
 import type {Guidance,Marker} from '../guidance'
@@ -85,7 +87,8 @@ export class Radar{
   const c=canvas.getContext('2d')!
   const mall=p.mode==='foot'&&nearMile(x,z)&&inAmber(toMile(x,z),1.5)
   const level=mall?4:p.mode==='foot'?1:up||p.mode==='boat'?3:2
-  const base=level===4?4.5:level===1?1.57:level===2?.8:.42
+  const club=level<3&&deckVisit(p)
+  const base=club?p.mode==='car'?1.812:2.862:level===4?4.5:level===1?1.57:level===2?.8:.42
   const s=base/(1+(up?clamp((p.y-13)/190)*.65:clamp((p.kmh-41)/176)*.481))
   const yaw=f.yaw+(p.mode==='foot'?0:f.pan)
   if(this.level!==level||!b.box)this.scale=s
@@ -102,6 +105,7 @@ export class Radar{
   c.scale(scale,scale);c.translate(-x,-z)
   c.fillStyle='#102638';c.fillRect(x-r,z-r,2*r,2*r)
   b.paint(c)
+  if(club)levelPlan(c,p,yaw,scale)
   if(mall){
    c.save()
    c.translate(golden.x,golden.z);c.rotate(golden.angle)

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {type UV} from './geometry'
 import type {Display} from './render'
-import {cars,modelsForSale} from './vehicles'
+import {cars,modelsForSale} from './motion'
 import {floorNames,market} from './spiral'
 
 export const M={
@@ -122,7 +122,7 @@ export function signs(){
  const a=new T.CanvasTexture(canvas);a.anisotropy=4;return a
 }
 
-const vertexShader=`
+export const vertexShader=`
  attribute vec3 tint;
  attribute float surface;
  varying vec3 rgb,n,world;
@@ -136,11 +136,19 @@ const vertexShader=`
   rgb=tint;tex=uv;id=surface;
  }
 `
-const fragmentShader=`
+export const fragmentShader=`
  varying vec3 rgb,n,world;
  varying vec2 tex;
  varying float id;
- uniform sampler2D uLogo,uShadowTex;
+ uniform sampler2D uLogo;
+ #ifdef SOUTH_COAST
+ uniform mat4 harborLocal,mirrorClip;
+ uniform vec4 mirrorState,conditions;
+ uniform sampler2D streetMirror,concrete,tarNormal;
+ uniform highp sampler2DShadow uShadowTex;
+ #else
+ uniform sampler2D uShadowTex;
+ #endif
  uniform vec3 uSun,uHorizon,uLight,uCar,uHeading,uUnderglow;
  uniform float uShadows,uDay,uDusk,uTime,uWet,uRain,uFlash,uBrake,uBoost,uBike,uFog;
  uniform mat4 uShadowVP;
@@ -155,9 +163,16 @@ const fragmentShader=`
    vec3 q=(uShadowVP*vec4(world,1.)).xyz*.5+.5;
    float z=q.z-.00029;
    if(any(greaterThan(abs(q-.5),vec3(.5))))return 1.-inside;
+   #ifdef SOUTH_COAST
+   vec2 d=.921/vec2(textureSize(uShadowTex,0));
+   z-=.000155;
+   return .25*(texture(uShadowTex,vec3(q.xy+d,z))+texture(uShadowTex,vec3(q.xy-d,z))+
+    texture(uShadowTex,vec3(q.x+d.x,q.y-d.y,z))+texture(uShadowTex,vec3(q.x-d.x,q.y+d.y,z)))*(1.-inside);
+   #else
    vec2 d=vec2(.00045,.00071),f=vec2(-d.y,d.x);
    return .25*(step(z,texture2D(uShadowTex,q.xy+d).r)+step(z,texture2D(uShadowTex,q.xy-d).r)+
      step(z,texture2D(uShadowTex,q.xy+f).r)+step(z,texture2D(uShadowTex,q.xy-f).r))*(1.-inside);
+   #endif
  }
  float seams(vec2 p,float w){
    vec2 d=.5-abs(fract(p)-.5);
@@ -175,6 +190,14 @@ const fragmentShader=`
  }
  void main(){
    vec3 p=world,N=normalize(n),v=normalize(cameraPosition-world),c=rgb;
+   vec3 key=uSun;
+   #ifdef SOUTH_COAST
+   if(conditions.w>.5&&world.y<=mirrorState.y+.046)discard;
+   p=(harborLocal*vec4(world,1.)).xyz;
+   N=mat3(harborLocal)*N;
+   v=mat3(harborLocal)*v;
+   key=mat3(harborLocal)*key;
+   #endif
    if(dot(N,v)<-.1)N=-N;
    float dist=length(cameraPosition-world),night=1.-uDay;
    vec2 st=abs(N.y)>.638?p.xz:vec2(abs(N.x)>.638?p.z:p.x,p.y);
@@ -187,7 +210,7 @@ const fragmentShader=`
    float floorNum=clamp(floor((h+.157)/6.8),0.,3.);
    float height=h-floorNum*6.8;
    float inside=max(nearRamp,smoothstep(-1.3,6.95,garage))*(1.-smoothstep(20.07,20.56,p.y));
-   float sh=shade(inside),sunlight=max(0.,dot(N,uSun))*sh;
+   float sh=shade(inside),sunlight=max(0.,dot(N,key))*sh;
    vec2 grid=panelGrid(p.xz);
    vec3 rgbLed=stripe(floorNum),up=vec3(.22,1.,.86),dn=vec3(1.,.52,.122);
    vec3 amber=vec3(1.,.564,.248),aqua=vec3(.14,.716,1.);
@@ -249,6 +272,24 @@ const fragmentShader=`
        sheen+=hawker*.352*amber*glow(vec2(.36*(reflected.y-515.),.0));
        sheen*=near*spread*(.23+.887*fres);
        sheen+=wet*(.066+.38*fres)*uHorizon;
+       #ifdef SOUTH_COAST
+       vec2 uv=st*.173;
+       vec3 finish=texture2D(concrete,uv*.767).rgb;
+       vec2 grit=texture2D(tarNormal,uv).rg-.5;
+       float brush=clamp(1.462*finish.r+.116,.35,1.08);
+       float coating=clamp(inside*.736+wet,0.,1.);
+       c*=mix(1.,.756+.291*brush+.26*grit.x,near);
+       if(mirrorState.x>.5&&abs(world.y-mirrorState.y)<.25&&conditions.w<.5&&nearRamp<.24){
+         vec4 clip=mirrorClip*vec4(world.x,mirrorState.y,world.z,1.);
+         vec2 p=clip.xy/max(.001,clip.w)*.5+.5;
+         float edge=smoothstep(.0,.067,min(min(p.x,p.y),1.-max(p.x,p.y)));
+         float scrub=(1.25-brush)*(.69+.42*damp);
+         float rough=(1.46-.76*coating)+1.86*scrub;
+         vec2 ripple=vec2(.007,.019)*grit*(.65+.685*scrub);
+         vec3 image=textureLod(streetMirror,clamp(p+ripple,vec2(.002),vec2(.998)),rough).rgb;
+         sheen+=min(vec3(4.1),image)*edge*(.035+.25*coating)*(.99-.466*scrub)*(.75+fres*.97);
+       }
+       #endif
      }
    }
    if(type==6||type==15){spec=.665;c*=.886+.221*abs(dot(v,N))+.113*grit;}
@@ -282,7 +323,7 @@ const fragmentShader=`
    if(type==24){
      c*=.831+.128*seams(st*vec2(.7,4.34),.015)+.232*noise(st*vec2(3.68,19.39))+.086*grit;spec=.12;
    }
-   if(type==25){gl_FragColor=vec4(rgb,1.);return;}
+   if(type==25){gl_FragColor=vec4(rgb*rgb,1.);return;}
    if(type==26)emissive=.611+.957*wave;
    if(type==20)emissive=.664+.226*wave;
    vec3 car=p-uCar;
@@ -300,8 +341,18 @@ const fragmentShader=`
    vec3 sky=mix(vec3(.275,.331,.441),vec3(.716,.741,.816),uDay);
    vec3 light=(sky*(.837+.164*N.y)+sunlight*(.131+.564*uDay)*weather*uLight)*(1.-.655*inside)+artificial*(1.13-.49*down);
    light+=vec3(.066,.071,.094)*inside+uFlash*.54*(1.-inside);
-   float gloss=pow(max(0.,dot(reflection,uSun)),64.);
+   float gloss=pow(max(0.,dot(reflection,key)),64.);
    vec3 glint=spec*(gloss*uLight*sunlight+fres*(.15*uHorizon+.34*artificial));
+   #ifdef SOUTH_COAST
+   // The decals and paint palette use sRGB. Account for only the light in
+   // this pass; the city's common HDR film transform handles the display.
+   c=clamp(c,0.,1.34);
+   c=c*c*mix(vec3(.69),vec3(1.),min(c,vec3(1.)));
+   light*=.837-.267*inside-.09*night;
+   emissive*=.79;
+   sheen*=.492;
+   glint*=.431;
+   #endif
    vec3 result=c*(light*(1.-min(.869,emissive))+emissive)+glint+sheen;
    float fog=1.-exp(-1.97e-6*dist*dist*uFog*(.731+1.513*uRain));
    gl_FragColor=vec4(mix(max(vec3(0.),result),uHorizon,fog),1.);

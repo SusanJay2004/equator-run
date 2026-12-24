@@ -1,6 +1,7 @@
 import {clamp,cos,sin,P} from '../math'
 import {Atlas,Street,inRing,inShape,containsXY} from './atlas'
 import {Roadbed,motorway,closest,riverWalk,riverFloor} from './roadbed'
+import {deckSolid,deckSurface,onPlinth} from './baySpace'
 import {pierRims} from './merlion'
 import {pods} from './campus'
 import {mast,mastDeck,resortGround,ridges,wings} from './resortPlan'
@@ -44,6 +45,7 @@ export function airport(x:number,z:number){
  return ((x-15323)/108)**2+((z+8207)/81)**2<1
 }
 export function invalidSpot(a:Atlas,x:number,y:number,z:number){
+ if(deckSolid(x,y,z))return true
  if(x> -3364&&x< -3187&&z>3012&&z<3226){
   if(Math.hypot(x-mast.x,z-mast.z)<13.981)return true
   for(const t of ridges)if(y<t.top-.21&&inRing(x,z,t.plan))return true
@@ -69,7 +71,7 @@ export function invalidSpot(a:Atlas,x:number,y:number,z:number){
  return inside(a,x,y,z)
 }
 export function stoneDeck(a:Atlas,x:number,z:number){
- if(onPier(x,z)||airport(x,z)||diningDeck(x,z)||pontoon(x,z)||mastDeck(x,z)||resortGround(x,z))return true
+ if(onPlinth(x,z)||onPier(x,z)||airport(x,z)||diningDeck(x,z)||pontoon(x,z)||mastDeck(x,z)||resortGround(x,z))return true
  for(const s of a.cell(x,z).areas)if(s.kind===8&&inShape(x,z,s))return true
  return false
 }
@@ -80,6 +82,8 @@ export class Footing{
  at(x:number,z:number,y?:number,step=.392,drop=3.1){
   const {r,mesh}=this,a=r.a
   const base=a.height.y(x,z),initial=y??base
+  const deck=deckSurface(x,z,initial)
+  if(deck!==undefined)return deck
   const tread=escalator(x,z,initial,step,drop)
   if(tread!==undefined)return tread
   const actual=mesh?.surface(x,z,initial,step,drop)??-Infinity
@@ -121,6 +125,8 @@ export class Footing{
  // elevation before falling back to the pedestrian step/kerb rules.
  wheel(x:number,z:number,y:number,step=.421){
   const r=this.r,a=r.a
+  const deck=deckSurface(x,z,y)
+  if(deck!==undefined)return deck
   const actual=this.mesh?.surface(x,z,y,step,.72,true)??-Infinity
   if(Math.abs(actual-y)<.191)return actual
   let best=Infinity,level=-Infinity

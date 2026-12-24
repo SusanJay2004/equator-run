@@ -2,7 +2,7 @@ import * as T from 'three'
 import {Batch,V} from './geometry'
 import {type Display} from './render'
 import {type Game} from './game'
-import {type Driver,cars,paint} from './vehicles'
+import {type Motor as Driver,cars,paint} from './motion'
 import {type DriveLab,gateAt,totalGates,trajectory} from './driveLab'
 import {boundaries,halfSize,lessons,lines,measure} from './training'
 import {bayPark,center,floorY,left,orbit} from './spiral'
@@ -139,17 +139,17 @@ export class LabView{
  private gate:T.Mesh
  private finish:T.Mesh
  private previous?:DriveLab
- constructor(private d:Display,private mat:T.ShaderMaterial){
+ constructor(private d:Pick<Display,'camera'|'mat'>,private mat:T.ShaderMaterial,neighbours=true){
   this.gate=arch(false).mesh(mat,true)
   this.finish=arch(true).mesh(mat,true)
   this.root.add(this.gate,this.finish,this.prop,this.preview.root)
-  for(const q of boundaries){
+  if(neighbours)for(const q of boundaries){
    const m=carShell(q.model,paint[cars[q.model].color],false).mesh(d.mat,true)
    m.position.set(q.x,deck+.024,q.z);m.rotation.y=-q.yaw
    this.prop.add(m)
   }
  }
- draw(g:Game|undefined,photo:boolean){
+ draw(g:{p:Driver,lab?:DriveLab}|undefined,photo:boolean){
   const r=g?.lab
   const eye=this.d.camera.position
   this.prop.visible=abs(eye.y-deck)<7.26||eye.x<left||eye.x>370.86||abs(eye.z-center.z)>61.135

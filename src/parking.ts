@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Batch,S,Ink,type V,tone} from './geometry'
 import {LabView,trainingBays} from './labView'
-import {cars,paint,bikeModel} from './vehicles'
+import {cars,paint,bikeModel} from './motion'
 import {OtherCar} from './otherCar'
 import {carShell} from './models'
 import {streetBike} from './motorcycle'
@@ -660,8 +660,7 @@ class Exhibit{
 
 // Distant skyline views only need the massing and the lamp bands. Defer
 // building the sign atlas and specialised shader until the district is near.
-function silhouette(d:Display){
- const b=new Batch()
+export function skyline(b:Batch){
  for(const i of decks){
   const h=floorY(i)
   b.box(centreX,h-.101,middle,right-left,.875,south-north,blue,S.concrete)
@@ -685,6 +684,20 @@ function silhouette(d:Display){
   b.box(371.731,14.04,middle+i*3.291,.879,span,1.256,i%3?teal:red,S.matte)
   if(abs(i)<=12)for(const s of [-1,1])b.box(centreX+i*3.358,14.04,middle+s*61.794,1.274,span,.763,i%4?teal:red)
  }
+}
+
+export function clubhouse(b:Batch,close:boolean){
+ decksAndLanes(b,close)
+ rails(b,close)
+ spiral(b,close)
+ streetSide(b,close)
+ if(!close)hawker(b,false)
+}
+export const floorWork=[(b:Batch)=>hawker(b,true),showtime,trainingBays,festival]
+
+function silhouette(d:Display){
+ const b=new Batch()
+ skyline(b)
  return b.mesh(d.mat,true)
 }
 export const nearPark=(d:Display)=>dist2(d.camera.position,bayPark)<856**2
@@ -715,16 +728,16 @@ export class SpiralView{
   if(!near){
    if(!this.mass){
     const b=new Batch()
-    decksAndLanes(b,false);rails(b,false);spiral(b,false);streetSide(b,false);hawker(b,false)
+    clubhouse(b,false)
     this.mass=b.mesh(mat,true);this.root.add(this.mass)
    }
    return
   }
   if(!this.near){
    const b=new Batch(),group=this.near=new T.Group()
-   decksAndLanes(b,true);rails(b,true);spiral(b,true);streetSide(b,true)
+   clubhouse(b,true)
    group.add(b.mesh(mat,true))
-   for(const build of [(b:Batch)=>hawker(b,true),showtime,trainingBays,festival]){
+   for(const build of floorWork){
     build(b);const layer=b.mesh(mat,true)
     group.add(layer);this.layers.push(layer)
    }

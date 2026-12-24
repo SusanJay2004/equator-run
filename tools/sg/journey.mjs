@@ -1,6 +1,6 @@
 import {inspection} from './inspect.mjs'
 const [,,name='drive',script='intro',width='1366']=process.argv
-const w=+width,hand=script==='mobile'||script==='fs-mobile'
+const w=+width,hand=script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
 await inspection(name,async(p,shot,base)=>{
  const key=k=>p.keyboard.press(k)
  const cmd=s=>p.locator('[data-cmd="'+s+'"]:visible').first().click()
@@ -1925,6 +1925,114 @@ await inspection(name,async(p,shot,base)=>{
   const end=await p.evaluate(()=>[!!er.crashed,er.db.dispatch.scores,er.i.p.mode,er.r.v.props?.constructor.name,!!er.i.traffic.closure,er.i.sky.mode===er.g.clock&&er.i.sky.weather===er.g.weather])
   console.log('Complete',end)
   if(end[0]||end[2]!=='foot'||end[3]||end[4]||!end[5])throw Error('dispatch cleanup')
+ }else if(['spiral','club','motor','spiral-hand'].includes(script)){
+  const touch=script==='spiral-hand'
+  if(touch)await p.setViewportSize({width:844,height:390})
+  const data=()=>p.evaluate(()=>[er.rooms.active?.lobby||'free',er.rooms.active?.page,er.rooms.active?.practice?.time,er.point.model,er.point.y,er.point.mode,er.r.v.landmarks.routine,er.i.follow.mode,er.r.d.glassWet])
+  const practice=async(target,park=false)=>{
+   const q=await p.evaluate(([target,park])=>{
+    const room=er.rooms.active,r=room.practice
+    if(!r)return ['missing']
+    const k=er.controls.sample('car',0)
+    let n=0
+    let coast=false
+    while(n++<10800&&r.enabled&&(park?r.proximity>target:r.passed<target)){
+     if(!r.race&&r.proximity<(er.point.bus?.932:.532))coast=true
+     k.gas=coast?0:r.direction
+     k.brake=coast
+     room.tick(k,1/60)
+     er.i.clock+=1/60
+     if(!r.race&&r.time>25&&!r.steady)break
+    }
+    er.i.sync(false)
+    return [r.title,r.time.toFixed(2),r.proximity.toFixed(2),r.passed,r.grade,r.pay,r.score,r.bumped,n,room.lobby]
+   },[target,park])
+   console.log('Trial',q.join(' / '))
+   return q
+  }
+  const floor=async n=>{
+   await visit('spiral')
+   await cmd('bay-go|'+n)
+   await snap('floor'+n,24)
+   console.log('Floor',n,await data())
+  }
+  await visit('spiral');await snap('lobby',22)
+  if(script==='spiral'||touch){
+   await key('Enter');await snap('begin',27)
+   console.log('Start',await data())
+   await key('e');await cmd('bay-page|times');await snap('times')
+   await cmd('desk-go|0');await snap('ready',18)
+   await p.keyboard.down('w')
+   await practice(3)
+   await snap('apex',12)
+   await key('v');await snap('wide',10)
+   await key('v');await snap('eyes',17)
+   await key('v')
+   await practice(18);await snap('exit',11)
+   await p.keyboard.up('w')
+   const q=await practice(25);await snap('receipt')
+   if(!q[5])throw Error('climb')
+   await cmd('desk-restart');await p.keyboard.down('w')
+   await practice(5);await snap('ghost',10)
+   await p.keyboard.up('w');await key('f')
+   console.log('Return',await data())
+   await key('e');await cmd('bay-page|lab');await snap('school')
+   await cmd('desk-go|9');await snap('bus',26)
+   await practice(7.4,true);await snap('arc',16)
+   await key('v');await snap('high',19)
+   await key('v');await snap('coach',17);await key('v')
+   const z=await practice(-1,true)
+   await snap('decker',19)
+   if(!z[5])throw Error('coach')
+   await key('f')
+  }else if(script==='motor'){
+   for(const j of [1,2,3,4,5,6,7,8,9]){
+    await cmd('bay-page|'+(j===1?'times':'lab'))
+    await cmd('desk-go|'+j)
+    await snap('start'+j,7)
+    const q=await practice(j===1?25:-1,j!==1)
+    await snap('end'+j,9)
+    if(!q[5]||q[7])throw Error('practice '+j)
+    await key('f');await key('e')
+   }
+   await key('f')
+  }else{
+   await key('Enter')
+   for(const n of [0,1,2,3]){
+    await floor(n)
+    await key('e');await snap('list'+n)
+    await key('f')
+   }
+   await key('e')
+   await cmd('bay-after');await snap('party',52)
+   await key('e');await cmd('bay-dance|3');await snap('crowd',47)
+   await key('r');await snap('recall',23)
+   console.log('Roof',await data())
+   await floor(1)
+   const stand=async(x,z,y,yaw)=>{
+    await p.evaluate(([x,z,y,yaw])=>{
+     const a=-124.437*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
+     const q={x:899+(x-398.69)*c-(z-567.5)*s,z:1796.84+(x-398.69)*s+(z-567.5)*c,y,yaw:yaw+a}
+     const p=er.point
+     p.mode='foot';p.place(q);er.i.sync();er.i.follow.set(q.yaw,0)
+    },[x,z,y,yaw])
+    await frames(12)
+   }
+   await stand(295.2,548.2,6.988,-.1)
+   await key('e');await snap('shop',24)
+   await cmd('bay-watch|5');await snap('turntable',24)
+   await key('e');await cmd('bay-shop|5');await snap('gallery',24)
+   await key('Escape')
+   await stand(301.01,611.31,6.988,-1.57)
+   await key('e');await snap('lift')
+   await cmd('bay-lift|0');await snap('hall')
+   await stand(309.13,517.921,.188,0)
+   await key('e');await snap('food')
+   await cmd('bay-eat|1');await snap('kopi')
+   console.log('Kopi',await p.evaluate(()=>[er.rooms.nourished,er.db.spiral.snacks]))
+  }
+  console.log('Last',await data(),await p.evaluate(()=>[er.crashed,!!er.rooms.active,!!er.r.v.landmarks.practice]))
+  if(await p.evaluate(()=>er.crashed||!!er.rooms.active||!!er.r.v.landmarks.practice))throw Error('leave')
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

@@ -1,6 +1,6 @@
 import {abs,dist2,offset,Pose} from './math'
 import {carGate,entrance,entryX,floorNames,floorY,inGrounds,inTower,levelOf,lift,liftDoor,localPose,market,onHelix,openSide,porters,showroom,stage} from './spiral'
-import {cars,Driver} from './vehicles'
+import {cars,Motor as Driver} from './motion'
 
 export type ClubPage='welcome'|'times'|'lab'|'lift'|'show'|'food'|'party'
 export const eats=[
