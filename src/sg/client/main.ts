@@ -161,7 +161,7 @@ export class Session implements Handler{
  }
  save(){
   if(!this.ready||this.title||this.busy||this.crashed)return
-  if(!this.book.write(this.i,!this.agenda.active&&!['ember','spiral','dash','liner','tide','roofs','train','relay'].includes(this.rooms.active?.id??''))&&!this.warn){
+  if(!this.book.write(this.i,!this.agenda.active&&!['ember','spiral','dash','liner','tide','roofs','train','relay','bus36'].includes(this.rooms.active?.id??''))&&!this.warn){
    this.warn=true
    toast('本地存储不可用，请从设置导出存档。',4100)
   }

@@ -84,7 +84,7 @@ export function vista(b:Batch,words:Lettering,d:Envelope,lod:number,pilot=false)
   const y=2.567,z=loop(.5,y)[2]+k*.019
   b.box(0,y,z,1.997,.398,.047,rubber,G.dark)
   label(b,words,'36',-.685,y,z+k*.029,.403,.297,k<0?0:pi,0xffb634)
-  label(b,words,k<0?'CHANGI  AIRPORT':'JEWEL',.221,y,z+k*.029,k<0?1.114:.86,.176,k<0?0:pi,k<0?0xffc954:0x9afdc0)
+  label(b,words,pilot?'SUNTEC  CITY':k<0?'CHANGI  AIRPORT':'JEWEL',.221,y,z+k*.029,k<0?1.114:.86,.176,k<0?0:pi,k<0?0xffc954:0x9afdc0)
   plate(b,words,0,.552,loop(.5,.552)[2]+k*.022,k,3)
   if(k<0){
    if(detailed)for(const s of [-1,1]){

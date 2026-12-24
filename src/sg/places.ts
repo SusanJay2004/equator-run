@@ -1,3 +1,4 @@
+import {orchardStops} from './busLine'
 import {trainStops} from './expressLine'
 import {coolers} from './refreshments'
 import {district,ladderSites} from './gelamCourse'
@@ -123,6 +124,7 @@ export const places:Waypoint[]=[
  islandStart,...terraces,surfDesk,
  ...postcards.map(t=>t.spot),
  ...monsoon.map(v=>site(v.id,'季风 · '+v.name,v.en,v.x,v.z,v.heading,11,'生活')),
+ ...orchardStops,
  ...trainStops,
  {...trainStops[9],id:'relay',title:'午夜换轨',en:'Midnight Relay · East Coast Park',group:'生活'},
  ...liftDoors.map((v,id)=>site(v.id,v.title+' · 缆车',v.en+' · Cable Car',v.x,v.z,doorHeading(id)*180/Math.PI,15,'缆车')),
@@ -130,7 +132,7 @@ export const places:Waypoint[]=[
  site('ubin','乌敏岛南岸','Pulau Ubin',12401,-12360,77,0,'水上','boat')
 ]
 const mrt={...trainStops[0],id:'train',title:'高架列车',en:'EQUATOR EXPRESS'}
-export const byId=(id:string)=>id==='mrt'||id==='train'?mrt:places.find(p=>p.id===(id==='wild'?'wild=1':id))??gelamSites.find(t=>t.id===id)??mileLink(id)??travelLink(id)??sightLink(id)??surfLink(id)??emberLink(id)
+export const byId=(id:string)=>id==='mrt'||id==='train'?mrt:id==='bus36'?orchardStops[0]:places.find(p=>p.id===(id==='wild'?'wild=1':id))??gelamSites.find(t=>t.id===id)??mileLink(id)??travelLink(id)??sightLink(id)??surfLink(id)??emberLink(id)
 export function landing(t:Waypoint):Visit{
  return {point:t,yaw:t.yaw,mode:t.mode,y:t.y,model:t.model,onLane:t.onLane}
 }

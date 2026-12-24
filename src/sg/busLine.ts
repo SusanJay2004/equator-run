@@ -22,3 +22,18 @@ export function atPlatform(x:number,z:number,r=0){
   return c*dx+s*dz<1.776+r+p.setback&&c*dx+s*dz> -1.776-r&&Math.abs(s*dx-c*dz)<6.712+r
  })
 }
+const busName=['Orchard Stn / Tang Plaza','Bef Cairnhill Rd','Concorde Hotel','Dhoby Ghaut Stn','Bencoolen Stn Exit B','Aft Bras Basah Stn Exit A','Raffles Hotel','Suntec Convention Ctr']
+export const orchardStops=platforms.map(p=>({
+ ...offset(p.centre,p.yaw,-6.921,.017),yaw:p.yaw+.043,
+ id:'bus36='+(p.number+1),title:stationTitles[p.number],en:p.code+' · '+busName[p.number],
+ mode:'foot' as const,icon:'bus',group:'巴士'
+}))
+
+export function nearestBay({x,y,z}:{x:number;y:number;z:number}){
+ if(x< -2144||x>678||z< -2072||z> -758)return
+ for(const p of platforms){
+  const dx=x-p.centre.x,dz=z-p.centre.z,c=Math.cos(p.yaw),s=Math.sin(p.yaw)
+  const across=c*dx+s*dz
+  if(Math.abs(dx*s-dz*c)<8.387&&across>=-2.2&&across<2.108+p.setback&&Math.abs(y-p.y)<1.2)return orchardStops[p.number]
+ }
+}

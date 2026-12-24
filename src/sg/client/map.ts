@@ -1,6 +1,8 @@
 import {clamp,dist,dist2,P} from '../../math'
 import {limits,xy} from '../atlas'
 import {within} from '../access'
+import {alignments} from '../expressLine'
+import {orchardLine} from '../upperDeck'
 import {places,Waypoint,metres,coordinates,modeLabel,modeIcon,shelves} from '../places'
 import {islandNames,mapBox} from '../mapInk'
 import {Guidance} from '../guidance'
@@ -10,7 +12,7 @@ import {icon} from './icons'
 import {el,fill,escape,ink,toast} from './dom'
 
 interface Pointer{x:number;y:number}
-const tint=(group:string)=>group==='检修'?'#77ecaf':group==='测速'?'#ffa858':group==='磁带'?'#ff97df':group==='校园'?'#feae82':group==='空中'?'#c5b0ff':group==='水上'?cyan:group==='自然'?'#89f3b2':group==='地标'?signal:'#e9f5ff'
+const tint=(group:string)=>group==='巴士'?'#c4f05b':group==='高架'?'#68f1c4':group==='检修'?'#77ecaf':group==='测速'?'#ffa858':group==='磁带'?'#ff97df':group==='校园'?'#feae82':group==='空中'?'#c5b0ff':group==='水上'?cyan:group==='自然'?'#89f3b2':group==='地标'?signal:'#e9f5ff'
 const area=(p:P)=>coordinates(p).replace('° N',' N').replace('° E',' E')
 const all='全部'
 const button=(key:string,sign:string,label:string)=>'<button aria-label="'+label+'" data-cmd="geo|'+key+'" title="'+label+'">'+icon(sign)+'</button>'
@@ -278,6 +280,22 @@ export class IslandMap{
   this.bg.paint(c)
   const goal=this.dest??this.nav.goal
   const r=this.dest?this.route:this.nav.route
+  if(this.filter==='巴士'||this.filter==='高架'){
+   const draw=(points:P[],ink:string)=>{
+    c.lineJoin='round';c.lineCap='round';c.beginPath()
+    for(const p of points)c.lineTo(p.x,p.z)
+    c.lineWidth=6.5/s;c.strokeStyle='#061625';c.stroke()
+    c.lineWidth=3.15/s;c.strokeStyle=ink;c.stroke()
+   }
+   if(this.filter==='巴士'){
+    const line=orchardLine(this.nav.i)
+    draw(line.points.slice(line.index(line.stations[0])),'#c4f05b')
+   }else alignments.forEach((p,j)=>{
+    const path:P[]=[]
+    for(let s=0;s<p.length;s+=16)path.push(p.at(s))
+    draw(path,j?'#ffbc72':'#68f1c4')
+   })
+  }
   if(goal)trail(c,this.player,goal,r,s,this.dest?0:this.nav.index,this.dest?undefined:this.nav.snap)
   c.restore()
   if(s<.066&&!goal&&!this.query&&this.filter===all){
@@ -346,6 +364,10 @@ export class IslandMap{
    case 'type':
     this.filter=arg;this.input.value=this.query=''
     this.showList();el('mx-list').scrollTop=0
+    if(arg==='巴士'||arg==='高架'){
+     this.dest=undefined;this.route=undefined;this.detail();this.fit(this.rows)
+    }
+    this.redraw()
     el('mx-filter').querySelector('button.on')?.scrollIntoView({block:'nearest',inline:'nearest'})
     break
    case 'in':this.zoom(1.87);break

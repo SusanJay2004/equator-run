@@ -211,7 +211,7 @@ function canopy(b:Batch,text:Batch,plants:Batch,w:Lettering,s:typeof platforms[n
    b.box(i*6.25,3.38,0,.103,.061,3.526,0xaafa41,F.led)
   }
   w.name(text,label,-.47,3.162,-1.797,4.863,.323)
-  w.name(text,'36   •   CHANGI AIRPORT',4.216,3.162,-1.797,3.337,.235,0,0xffc443)
+  w.name(text,'36   •   SUNTEC CITY',4.216,3.162,-1.797,3.337,.235,0,0xffc443)
   w.name(text,code,-4.596,3.162,-1.797,1.217,.301,0,0xbafa50)
   // Readable from the driver's side as well as the footway.
   const x=-6.37
@@ -227,7 +227,7 @@ function canopy(b:Batch,text:Batch,plants:Batch,w:Lettering,s:typeof platforms[n
   b.box(x,2.987,-1.013,.155,.944,.049,0xa9e44b,F.led)
   b.box(x,1.447,-.551,.119,.581,.817,0x516168,F.grate)
   b.box(1.164,2.616,.273,2.315,.601,.191,0x0e181a,F.silver)
-  w.name(text,'36   >   T 1',1.168,2.624,.166,1.828,.391,0,0xfda734)
+  w.name(text,'36   >   SUNTEC',1.168,2.624,.166,1.828,.391,0,0xfda734)
  }
  b.place(p.x,s.y,p.z,y+PI/2,()=>text.place(p.x,s.y,p.z,y+PI/2,station))
  for(let j=0;j<123;j++){

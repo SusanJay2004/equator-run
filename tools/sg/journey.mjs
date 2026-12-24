@@ -1,6 +1,6 @@
 import {inspection} from './inspect.mjs'
 const [,,name='drive',script='intro',width='1366']=process.argv
-const w=+width,hand=script==='midnight-hand'||script==='metro-hand'||script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
+const w=+width,hand=script==='deck-hand'||script==='midnight-hand'||script==='metro-hand'||script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
 await inspection(name,async(p,shot,base)=>{
  const key=k=>p.keyboard.press(k)
  const cmd=s=>p.locator('[data-cmd="'+s+'"]:visible').first().click()
@@ -2508,6 +2508,50 @@ await inspection(name,async(p,shot,base)=>{
   if(!await p.evaluate(()=>er.db.relayRuns===1&&er.db.relayClean===1&&er.db.relayBest>9000&&er.rooms.active.r.perfect))throw Error('bad score')
   await cmd('pickup');await snap('helicopter',15);await data('pickup')
   if(!await p.evaluate(()=>!er.rooms.active&&er.point.mode==='heli'))throw Error('no helicopter')
+ }else if(script==='deck'||script==='deck-hand'||script==='deck-door'){
+  const act=async k=>hand?p.locator('#mrt-ui [data-cmd="mrt-control|Key'+k.toUpperCase()+'"]').tap():key(k)
+  const info=async id=>console.log(id,await p.evaluate(()=>{
+   const v=er.rooms.active,t=v?.ride
+   return JSON.stringify([er.point.pose(),er.point.model,er.rooms.near?.id||'',v?.id,t?.index,t?.waiting,t?.speed,er.i.sky.feed.areas.length])
+  }))
+  await p.evaluate(()=>{er.g.clock='hold';er.g.hour=17.689;er.g.weather='after';er.r.apply(false,true)})
+  if(script==='deck-door'){
+   for(let j=0;j<8;j++){
+    await visit('bus36='+(j+1));await snap('board'+j,7)
+    await key('r');await snap('street'+j,13);await info('street'+j)
+    if(!await p.evaluate(j=>er.rooms.near?.id==='bus36='+(j+1),j))throw Error('Not near stop '+j)
+    await key('e');await frames(5)
+    if(!await p.evaluate(()=>er.rooms.active?.id==='bus36'))throw Error('Could not board '+j)
+    await key('r');await frames(5)
+   }
+  }else{
+   await visit('bus36')
+   await snap('front',21);await info('front')
+   await act('v');await snap('side',17)
+   await act('v');await snap('outside',18)
+   if(hand)await p.setViewportSize({width:844,height:390})
+   await p.evaluate(()=>{
+    const r=er.rooms.active.ride
+    for(let j=0;j<13*60;j++){er.i.clock+=1/60;r.step(1/60)}
+   })
+   await snap('drive',16);await info('drive')
+   await act('v');await snap('wheel',21)
+   await act('e');await snap('bell',7)
+   if(!await p.evaluate(()=>er.rooms.active?.ride?.request))throw Error('request not set')
+   await act('x');await p.waitForFunction(()=>!er.rooms.active,undefined,{timeout:18000})
+   await snap('street',22);await info('exit')
+   if(!await p.evaluate(()=>er.rooms.near?.id==='bus36=2'&&er.point.mode==='foot'))throw Error('wrong stop')
+   await key('m');await cmd('geo|type|巴士');await snap('map',10)
+   await cmd('geo|type|高架');await snap('express',9)
+   await key('Escape')
+   await visit('bus36=8')
+   await snap('desk',7)
+   await cmd('bus-board|6');await snap('seventh',14)
+   await act('v');await act('x')
+   await p.waitForFunction(()=>!er.rooms.active,undefined,{timeout:18000})
+   await snap('terminal',21);await info('arrival')
+   if(!await p.evaluate(()=>er.rooms.near?.id==='bus36=8'&&er.point.mode==='foot'))throw Error('wrong terminus')
+  }
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

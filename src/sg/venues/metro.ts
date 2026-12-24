@@ -11,7 +11,8 @@ import {landing} from '../places'
 import type {Exposure} from '../follow'
 
 const deck=platformHeight-trackHeight
-const key=(c:string,title:string,id='')=>'<button data-cmd="mrt-control|Key'+c+'"><kbd>'+c+'</kbd><span'+(id?' id="'+id+'"':'')+'>'+title+'</span></button>'
+export const transitButton=(c:string,title:string,id='')=>'<button data-cmd="mrt-control|Key'+c+'"><kbd>'+c+'</kbd><span'+(id?' id="'+id+'"':'')+'>'+title+'</span></button>'
+const key=transitButton
 export class MetroVisit implements Interior{
  readonly id='train'
  ride:RailTrip

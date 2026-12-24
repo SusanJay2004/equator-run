@@ -1,3 +1,5 @@
+import {nearestBay} from '../busLine'
+import {BusVisit} from '../venues/coachVisit'
 import {Midnight} from '../venues/midnight'
 import {MetroVisit} from '../venues/metro'
 import {Ridges} from '../venues/ridges'
@@ -51,7 +53,7 @@ import type {Session} from './main'
 import {SouthVisit} from '../venues/clubhouse'
 import {deckVisit,parkedView} from '../baySpace'
 import {eventsNear,label} from '../../club'
-const sites=places.filter(p=>p.id==='island'||p.group==='生活'||p.group==='动物'||p.group==='缆车'||p.group==='高架')
+const sites=places.filter(p=>p.id==='island'||p.group==='生活'||p.group==='动物'||p.group==='缆车'||p.group==='高架'||p.group==='巴士')
 export class Rooms{
  private rolls=new Map<number,RiverFilm>()
  readonly reels=new Map<number,Print>()
@@ -74,6 +76,8 @@ export class Rooms{
   if(!this.a.career.live&&!this.a.agenda.active&&!p.air&&(p.mode==='car'||p.mode==='foot')&&deckVisit(p))return byId('spiral')
   if(this.enabled&&!p.air){
    if(p.y<2&&ladderAt(p)>=0)return byId('roofs')
+   const bus=nearestBay(p)
+   if(bus)return bus
    const cart=refreshment(p)
    if(cart)return cart.spot
    const level=levelAt(p)
@@ -93,6 +97,11 @@ export class Rooms{
   const v=this.near
   if(v&&!m.prompt){
    m.prompt=v.group==='动物'?'观察'+v.title:'进入'+v.title
+   if(v.group==='巴士'){
+    m.prompt='36 路　·　'+(v.id==='bus36=8'?'终点站 · 选择出发站':v.title+' 上车')
+    if(this.a.touch)m.action='乘车'
+    return m
+   }
    if(v.id==='roofs'){
     m.prompt='屋脊电台　·　沿梯上楼'
     if(this.a.touch)m.action='上楼'
@@ -185,7 +194,7 @@ export class Rooms{
   const island=(here||t.id==='island')&&t.group==='海岛'
   const south=t.id==='spiral'&&!this.a.career.live&&!this.a.agenda.active
   const ship=t.id==='liner'&&here&&!this.a.career.live&&!this.a.agenda.active&&dockEntry(this.a.point)
-  if(!this.enabled&&!south&&!ship||!island&&t.group!=='生活'&&t.group!=='动物'&&t.group!=='缆车'&&t.group!=='高架')return
+  if(!this.enabled&&!south&&!ship||!island&&t.group!=='生活'&&t.group!=='动物'&&t.group!=='缆车'&&t.group!=='高架'&&t.group!=='巴士')return
   const a=this.a
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
@@ -196,6 +205,7 @@ export class Rooms{
   else if(surfLink(t.id))this.active=new SurfVisit(a,t.id)
   else if(island)this.active=new Booklet(a,t)
   else if(monsoon.some(v=>v.id===t.id))this.active=new MonsoonVisit(a,t.id)
+  else if(t.group==='巴士')this.active=new BusVisit(a,t.id)
   else if(t.group==='高架')this.active=new MetroVisit(a,t.id,here)
   else if(t.group==='缆车')this.active=new CableVisit(a,t.id)
   else if(t.group==='动物')this.active=new NatureVisit(a,Number(t.id.slice(-1))-1)
@@ -230,7 +240,7 @@ export class Rooms{
   a.r.d.invalidate()
   if(!quiet){
    a.hud.welcome(performance.now())
-   a.hud.note(byId(r.id)?.en||'返回街面',1.63)
+   a.hud.note((r.id==='bus36'?this.near:byId(r.id))?.en||'返回街面',1.63)
    a.save()
    a.refresh()
   }
@@ -253,7 +263,8 @@ export class Rooms{
    entry('door|chess','gamepad','楼下见','象棋 · 三位街坊、同屏双人和棋局推演')+
    entry('door|dragon','camera','龙形滑梯','大巴窑 6 巷 · 彩虹拱与三连拍')+
    entry('locate|home','map','在地图上查看','105 Lorong 1 · 大巴窑 1 巷')+
-   sub('高架  /  EXPRESS')+
+   sub('公共交通  /  TRANSIT')+
+   entry('door|bus36=1','bus','双层巴士','36 路上层前排 · 乌节路至新达城')+
    entry('door|train','train','高架列车','赤道线、海岸线 · 十站、四种车窗视角')+
    entry('door|relay','train','午夜换轨','夜间特快 · 在东海岸上空截回录音')+
    sub('滨海湾  /  MARINA BAY')+
