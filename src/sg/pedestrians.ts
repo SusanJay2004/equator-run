@@ -40,6 +40,7 @@ export function crossNow(clock:number,phase:number,width:number,speed:number){
 }
 export class Pedestrians{
  readonly people:Visitor[]=[]
+ closure?:(q:Pose)=>boolean
  readonly obstacles:Body[]=[]
  readonly paths:Footpaths
  readonly free=new Set<number>()
@@ -121,7 +122,7 @@ export class Pedestrians{
    if(!this.position(trail,s,side,distance<43,sample))continue
    if(!trail.crossing&&!trail.indoor&&carriageway(this.foot.r,sample.x,sample.y,sample.z,.241))continue
    const {x,y,z}=sample
-   if(Math.abs(y-p.y)>16)continue
+   if(Math.abs(y-p.y)>16||this.closure?.(sample))continue
    const key=Math.floor(x/12)+8192*Math.floor(z/12)
    if((this.fills.get(key)||0)>(trail.vista?5:3))continue
    if(list.some(b=>dist2(sample,b)<1.22&&Math.abs(b.y-y)<1.58))continue
@@ -208,7 +209,7 @@ export class Pedestrians{
   const lat=decay(a.across,side,3.867,dt)
   if(!waiting&&!stop&&!recover){
    const valid=this.position(trail,next,lat,near,sample)
-   if(!valid||Math.abs(sample.y-a.y)>.292+.32*dt){
+   if(!valid||this.closure?.(sample)||Math.abs(sample.y-a.y)>.292+.32*dt){
     stop=true
    }else{
     if(!trail.indoor&&!crossing){

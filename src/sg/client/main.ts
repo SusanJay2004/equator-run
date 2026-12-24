@@ -94,7 +94,7 @@ export class Session implements Handler{
   this.selection=(index+this.tabs.length)%this.tabs.length
   this.tabs.forEach((n,j)=>n.classList.toggle('chosen',this.selection===j))
  }
- private link(){if(location.hash.startsWith('#ride='))return byId('wake');return chessLink()??byId(location.hash.slice(1).toLowerCase())}
+ private link(){if(location.hash.startsWith('#dash='))return byId('dash');if(location.hash.startsWith('#ride='))return byId('wake');return chessLink()??byId(location.hash.slice(1).toLowerCase())}
  async launch(){
   progress(2,'检查图形设备')
   this.r=await Runtime.create(this.book)
@@ -161,7 +161,7 @@ export class Session implements Handler{
  }
  save(){
   if(!this.ready||this.title||this.busy||this.crashed)return
-  if(!this.book.write(this.i,!this.agenda.active&&this.rooms.active?.id!=='ember'&&this.rooms.active?.id!=='spiral')&&!this.warn){
+  if(!this.book.write(this.i,!this.agenda.active&&this.rooms.active?.id!=='ember'&&this.rooms.active?.id!=='spiral'&&this.rooms.active?.id!=='dash')&&!this.warn){
    this.warn=true
    toast('本地存储不可用，请从设置导出存档。',4100)
   }
@@ -262,7 +262,7 @@ export class Session implements Handler{
    if(mode==='story')this.career.begin()
    else if(mode instanceof Run)this.agenda.begin(mode)
    if(jump){this.log.reset();this.save()}
-   if(t&&!route&&mode==='free'&&(t.mode==='foot'||t.id==='spiral'))this.rooms.open(t)
+   if(t&&!route&&mode==='free'&&(t.mode==='foot'||t.id==='spiral'||t.id==='dash'))this.rooms.open(t)
    if(this.link()&&location.protocol!=='file:')history.replaceState(null,'',location.pathname+location.search)
   }catch(e){
    this.busy=false;busy('')

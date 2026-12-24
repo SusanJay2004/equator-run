@@ -99,6 +99,7 @@ export const places:Waypoint[]=[
  site('pool','珊瑚短池','Katong Swimming Complex',3849.703,-1711.161,0,14,'生活'),
  site('hawker','狮城夜市','51 Old Airport Road',3745.062,-2426.41,-24.8,7,'生活'),
  watch,mileGate,
+ drive('dash','402 米试驾','Marina Boulevard',62.24,458.88,122.59,'生活'),
  {id:'spiral',title:'南湾环楼',en:'South Motor Club · Marina Coastal Drive',group:'生活',...atQuay(entrance),mode:'car'},
  site('central-fire','禧街 · 中央消防局','Hill Street · Central Fire Station',-272.321,-673.823,-99,18.721,'街区'),
  site('peony','南屏花砖工坊','Koon Seng Road',5622.7,-2693.6,-36,11,'生活'),

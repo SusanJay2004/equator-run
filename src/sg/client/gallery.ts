@@ -133,6 +133,8 @@ export class Gallery{
   if(scroll!==undefined)el('sheet').scrollTop=scroll
   n.insertAdjacentHTML('beforeend','<div id="orbit-tools"><div class="studio-controls row">'+precise('shop|previous','上一个','back')+
    button('shop|focus',this.zoomed?'全景':'特写','zoom')+precise('shop|reset','还原角度','target')+precise('shop|next','下一个','next')+
+   (this.vehicle&&modelsForSale.includes(this.model)&&!this.a.title&&!this.a.career.live&&!this.a.agenda.active?
+    button('shop|trial','402m 试驾 J','','try-car'):'')+
    '</div><span>拖动环视 &nbsp; / &nbsp; 滚轮缩放</span></div>')
   this.dimensions()
   this.viewport=new ResizeObserver(this.dimensions)
@@ -142,6 +144,11 @@ export class Gallery{
   const stage=this.stage,n=Number(arg),id=this.model
   const a=this.a,db=a.db
   let scroll:number|undefined=el('sheet').scrollTop
+  if(action==='trial'&&this.vehicle&&modelsForSale.includes(id)){
+   if(a.title||a.career.live||a.agenda.active){toast('在自由漫游中可免费试驾');return}
+   const order={model:id,power:this.power,finish:id===bikeModel?0:this.trim,color:this.color}
+   a.close(true);a.rooms.openDash(order);return
+  }
   if(action==='car'){this.select(n);return}
   if(action==='next'||action==='previous'){
    const k=action==='next'?1:-1
@@ -189,6 +196,7 @@ export class Gallery{
  key(k:string){
   if(k==='ArrowLeft'||k==='ArrowUp')this.command('previous')
   else if(k==='ArrowDown'||k==='ArrowRight')this.command('next')
+  else if(k==='KeyJ')this.command('trial')
   else if(k==='Enter')this.command('accept')
   else if(k==='Space')this.command('focus')
   else if(k==='KeyV')this.command('spin')

@@ -72,7 +72,9 @@ export class Runtime{
   return [(this.rate.fps||'…')+' FPS',width+'×'+height,qualityTitles[this.d.quality],Math.round(tris/1e3)+'k △',calls+' calls'].join('   ·   ')
  }
  markResize(){this.dirty=true;this.staticFrames=0}
- apply(resize=true,forceWeather=false){
+ // Renderer resizes (including automatic LOD changes) must not
+ // replace a shot's clock and weather with the exploration preset.
+ apply(resize=true,forceWeather=false,resizeOnly=false){
   const {i,d,book:{visual:g}}=this
   d.saturation=g.saturation;d.exposure=g.exposure;d.temporal=g.taa
   if(resize){
@@ -80,7 +82,7 @@ export class Runtime{
    this.v.resize(auto?this.grade:g.level as Fidelity,g.resolution*(auto?this.scale:1))
    this.dirty=false
   }
-  if(!this.cover){
+  if(!this.cover&&!resizeOnly){
    const sky=i.sky
    if(sky.mode!==g.clock||g.clock==='hold'&&sky.hour!==g.hour)sky.setTime(g.clock,g.hour)
    sky.weather=g.weather;sky.step(i.p,0,Date.now(),forceWeather)
@@ -89,7 +91,7 @@ export class Runtime{
  }
  title(dt:number){
   const {d,i,v}=this
-  if(this.dirty)this.apply()
+  if(this.dirty)this.apply(true,false,true)
   const reduced=this.book.visual.reduced
   if(reduced&&this.staticFrames>14)return
   this.staticFrames++
@@ -126,9 +128,9 @@ export class Runtime{
   Object.assign(this.rate,baseRate())
   this.warm=1.5
  }
- reflow(){if(this.dirty)this.apply()}
+ reflow(){if(this.dirty)this.apply(true,false,true)}
  render(dt:number,options:ViewOptions={}){
-  if(this.dirty)this.apply()
+  if(this.dirty)this.apply(true,false,true)
   this.v.render(dt,options)
  }
  observe(now:number){

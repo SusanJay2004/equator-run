@@ -1,3 +1,5 @@
+import {DashVisit} from '../venues/dash'
+import type {VehicleOrder} from '../../quarter'
 import {EmberVisit} from '../venues/ember'
 import {emberLink,watch} from '../hillStreet'
 import {SurfVisit} from '../venues/surf'
@@ -72,7 +74,7 @@ export class Rooms{
    if(ix>=0)return mileLink(aliases[ix])
   }
   if(this.enabled&&p.y<2&&p.y> -1&&Math.abs(p.x-3758)<72&&atCounter(p))return byId('hawker')
-  if(this.enabled)return sites.find(t=>dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
+  if(this.enabled)return sites.find(t=>t.id!=='dash'&&dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
  }
  hint(m:Moment){
   const v=this.near
@@ -127,7 +129,16 @@ export class Rooms{
   this.open(near,true)
   return true
  }
+ openDash(order?:VehicleOrder){
+  const a=this.a
+  if(this.active||a.agenda.active||a.career.live)return
+  a.controls.clear()
+  a.r.v.guests.length=a.i.others.length=0
+  this.active=new DashVisit(a,order)
+  a.refresh()
+ }
  open(t:Waypoint,here=false){
+  if(t.id==='dash')return this.openDash()
   const island=(here||t.id==='island')&&t.group==='海岛'
   const south=t.id==='spiral'&&!this.a.career.live&&!this.a.agenda.active
   if(!this.enabled&&!south||!island&&t.group!=='生活'&&t.group!=='动物'&&t.group!=='缆车')return
@@ -194,6 +205,7 @@ export class Rooms{
    entry('door|dragon','camera','龙形滑梯','大巴窑 6 巷 · 彩虹拱与三连拍')+
    entry('locate|home','map','在地图上查看','105 Lorong 1 · 大巴窑 1 巷')+
    sub('滨海南  /  MARINA SOUTH')+
+   entry('door|dash','car','402 米试驾','滨海林荫道、余东旋街、东海岸公园大道')+
    entry('door|spiral','car','南湾环楼','三圈螺旋坡道、展车、泊车学校与天台车聚')+
    sub('禧街  /  HILL STREET')+
    entry('door|ember','car','火线来电','中央消防局 · 雨燕 42 · 5 处警情与季风班')+
