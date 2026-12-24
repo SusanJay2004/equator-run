@@ -91,6 +91,12 @@ export function coverMap(c:Pen,a:Atlas,b:Bounds,local=true){
    c.beginPath();footprint(c,area);c.fill('evenodd')
   }
  }
+ // Keep the lawn and underlying terrain masks clear of the waterfront steps.
+ if(local&&b.left<300&&b.right>273&&b.top< -67&&b.bottom> -101){
+  c.fillStyle='#000'
+  c.beginPath();c.moveTo(279.44,-99.83);c.lineTo(295,-105.91)
+  c.lineTo(302,-94);c.lineTo(297,-68);c.lineTo(285.37,-68);c.fill()
+ }
  if(!local){
   c.lineJoin=c.lineCap='round'
   for(let id=5;id>=0;id--){
@@ -229,14 +235,14 @@ const districts:[number,number,string,string][]=[
  [-2570,-3330,'乌节','ORCHARD'],[1340,1080,'滨海湾','MARINA BAY'],[-3347,4230,'圣淘沙','SENTOSA'],
  [1980,-6500,'实龙岗','SERANGOON'],[-12780,-11860,'蔡厝港','CHOA CHU KANG']
 ]
-export function islandNames(c:Pen,b:Bounds,large=true){
- const sc=c.canvas.width/(b.right-b.left)
+export function islandNames(c:Pen,b:Bounds,large=true,w=c.canvas.width,h=c.canvas.height){
+ const sc=w/(b.right-b.left)
  const taken:{x:number,z:number}[]=[]
  c.save()
  c.textAlign='center'
  for(const [u,v,zh,en] of districts){
-  const x=(u-b.left)*sc,z=(v-b.top)*sc
-  if(x<41||z<31||x>c.canvas.width-40||z>c.canvas.height-29)continue
+  const x=(u-b.left)*sc,z=(v-b.top)*sc+(zh==='圣淘沙'?38:zh==='滨海湾'?27:zh==='南洋理工大学'||zh==='樟宜'?-24:zh==='新加坡国立大学'?-16:0)
+  if(x<41||z<31||x>w-40||z>h-29)continue
   if(taken.some(p=>Math.abs(p.x-x)<104&&Math.abs(p.z-z)<41))continue
   taken.push({x,z})
   const bright=zh==='滨海湾'||zh==='圣淘沙'

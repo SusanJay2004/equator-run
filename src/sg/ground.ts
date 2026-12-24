@@ -3,7 +3,8 @@ import {Atlas,Area,Bounds} from './atlas'
 import {mapBox,canvas,coverMap} from './mapInk'
 import {L,Optics,value} from './optics'
 import {sunlightFunctions} from './helios'
-import {Batch,S} from '../geometry'
+import {Banks} from './banks'
+import {seaSurface,shoreSide} from './coastline'
 import {Lawn} from './lawn'
 import {P} from '../math'
 
@@ -38,7 +39,14 @@ void main(){
  float high=smoothstep(22.,141.,cameraPosition.y-wp.y);
  float away=smoothstep(164.,492.,dist);
  float grow=away*.92+.08*high;
- float code=mix(mask.g,max(mask.g,atlas.g*(1.-atlas.b)),grow);
+ // At the last antialiased land pixel the green material code is
+ // premultiplied by the amount of land. Decode before classifying it.
+ float kind=mask.g/max(.472,mask.r);
+ float code=mix(kind,max(kind,atlas.g*(1.-atlas.b)),grow);
+ if(band<.42&&code>.46&&wp.y<.56){
+  vec2 nearSand=textureLod(blockColour,st,3.41).rg;
+  if(nearSand.r<.82&&nearSand.g>nearSand.r*.731)code=max(code,.982);
+ }
  float foliage=smoothstep(.22,.54,code)*(1.-smoothstep(.83,.92,code));
  float beach=smoothstep(.842,.964,code);
  vec3 n=normalize(nw);
@@ -61,7 +69,9 @@ void main(){
   colour=mix(colour,lush,foliage);
   norm=mix(norm,texture2D(turf,blades).rgb*2.-1.,foliage);
   vec2 shell=p*.204+vec2(.056,-.021)*stain;
-  colour=mix(colour,texture2D(sand,shell).rgb*vec3(1.11,1.086,.946),beach);
+  vec3 grains=mix(texture2D(sand,shell).rgb,texture2D(sand,vec2(p.x+p.y,p.y-p.x)*.081+vec2(.278,.856)).rgb,.41);
+  grains*=.904+.151*dirt;
+  colour=mix(colour,mix(grains,vec3(.938,.81,.644),.229)*vec3(1.316,1.331,1.231),beach);
   norm=mix(norm,texture2D(shore,shell).rgb*2.-1.,beach);
   water*=max(.0,1.-foliage-beach);
  }
@@ -75,7 +85,7 @@ void main(){
  float bed=max(mask.b,verge*away*.758);
  colour=mix(colour,vec3(.117,.132,.151),bed);
  n=normalize(n+vec3(norm.x,0.,norm.y)*(.61+.34*foliage-.476*water)*(1.-spread));
- vec3 base=colour*colour*(.49+.129*dirt)*(1.-wet*.29);
+ vec3 base=colour*colour*(.49+.129*dirt+.11*beach)*(1.-wet*(.29-.138*beach));
  float shade=shadeAt(wp,n);
  vec3 lights=hemi(n)+sunlight*max(.0,dot(n,keyDir))*shade;
  vec3 lit=base*(lights+headlights(wp,n)+lamp(wp,n,v,.511,.84));
@@ -106,13 +116,29 @@ void main(){
  float k=.051+.00072*min(68.,dist);
  float a=swell(p),b=swell(p+vec2(k,0.)),c=swell(p+vec2(0.,k));
  float far=smoothstep(148.,903.,dist);
- vec3 n=normalize(vec3((a-b)*.285,1.,(a-c)*.27)*(1.+rain*.587));
+ vec3 n=normalize(vec3((a-b)*.285,1.,(a-c)*.27));
+ n.xz*=1.+rain*.614;
  n.xz*=1.-far*.81;
  vec3 rv=reflect(-v,n);
  float f=power5(1.-sat(dot(n,v)));
  vec3 surface=mix(vec3(.002,.012,.023),vec3(.005,.061,.065),day);
  surface=mix(surface,surface.bgr,gold*.185);
- float shade=shadeAt(wp,vec3(0.,1.,0.));
+ // Average the solar occlusion over a wider footprint on the water.
+ // Tall CBD towers reach far out across the bay at golden hour.
+ vec2 scatter=vec2(a-.72,b+c-1.41);
+ float flight=smoothstep(7.,101.,cameraPosition.y-wp.y);
+ vec3 surfacePoint=wp+vec3(scatter.x,.0,scatter.y)*(.269+2.279*flight);
+ vec3 up=vec3(0.,1.,0.);
+ float shade=shadeAt(surfacePoint,up);
+ if(flight>.061&&shadows.y>.5){
+  float blur=1.96*flight;
+  float halo=shadeAt(surfacePoint+vec3(.847,0.,.486)*blur,up)
+   +shadeAt(surfacePoint+vec3(-.882,0.,.493)*blur,up)
+   +shadeAt(surfacePoint-vec3(.057,0.,.921)*blur,up);
+  shade=mix(shade,halo*.333,.691*flight);
+ }
+ float hazeWash=fb(wp.xz*.046-vec2(.171,-.106)*clockTime);
+
  vec3 sky=highSky(rv,2.)*.737;
  vec3 ref=reflection(wp,vec2(n.x*.24,n.z*.619),.26+far*.292,sky);
  ref=mix(ref,sky,smoothstep(1250.,2340.,dist));
@@ -121,7 +147,9 @@ void main(){
  vec2 sandbed=textureLod(blockColour,uv,5.7).rg;
  float island=smoothstep(.44,.896,sandbed.g/max(.06,sandbed.r))*apron;
  float coastal=clamp(sandbed.y*2.18,0.,1.)*island;
- vec3 col=surface*(.56+shade*.446)+ref*(.169+.665*f);
+ vec3 col=surface*(.643+shade*.357)+ref*(.169+.665*f);
+ col+=flight*vec3(.011,.029,.032)*(.31+.785*hazeWash)*day;
+ col*=1.+.066*(hazeWash-.5)+.067*(a-.77);
  col=mix(col,vec3(.019,.393,.374)*(.32+.572*shade)*day+ref*(.12+.45*f),coastal*.849);
  float breaker=smoothstep(.481,.764,.5+.5*sin(clockTime*1.61+14.7*sandbed.y+.947*a));
  col+=vec3(.55,.732,.768)*(.28+.67*day)*island*(.14+breaker*.73)*smoothstep(.205,.478,sandbed.r+.064*a)*(.66+.5*fb(p*4.733));
@@ -144,8 +172,8 @@ function setCover(a:Atlas,w:number,h:number,box:Bounds,local:boolean){
  const size=new T.Vector4(box.left,box.top,1/(box.right-box.left),1/(box.bottom-box.top))
  return {tex,size,c}
 }
-export const seaLevel=-1.37
-const tile=512
+export const seaLevel=seaSurface
+const tile=shoreSide
 export class Terrain{
  private lawn:Lawn
  private ground:T.ShaderMaterial
@@ -155,12 +183,14 @@ export class Terrain{
  private tx=Infinity;private tz=Infinity
  private active=new Map<number,T.Mesh>()
  private ocean:T.Mesh
+ private banks:Banks
  constructor(public d:Optics,public a:Atlas,p:P){
   this.maskX=Math.round(p.x);this.maskZ=Math.round(p.z)
   this.far=setCover(a,4096,2560,mapBox(0,-4352,57344,35840),false)
   this.centre=setCover(a,2048,2048,mapBox(this.maskX,this.maskZ,1024,1024),true)
   const u={...d.u,grass:value(d.maps.grass),turf:value(d.maps.turf),sand:value(d.maps.sand),shore:value(d.maps.shore),islandColour:value(this.far.tex),islandBox:value(this.far.size),blockColour:value(this.centre.tex),blockBox:value(this.centre.size)}
   this.lawn=new Lawn(d,a.height,u)
+  this.banks=new Banks(d,a)
   this.ground=new T.ShaderMaterial({vertexShader:groundVertex,fragmentShader:groundFrag,uniforms:u,side:T.DoubleSide})
   const plane=new T.PlaneGeometry(18240,18240);plane.rotateX(-Math.PI/2)
   this.ocean=new T.Mesh(plane,new T.ShaderMaterial({uniforms:u,vertexShader:groundVertex,fragmentShader:seaFrag,side:T.DoubleSide}))
@@ -169,7 +199,7 @@ export class Terrain{
   d.scene.add(this.ocean)
  }
  dispose(){
-  this.lawn.dispose()
+  this.lawn.dispose();this.banks.dispose()
   for(const m of this.active.values()){m.geometry.dispose();m.removeFromParent()}
   this.active.clear()
   this.centre.tex.dispose()
@@ -205,7 +235,7 @@ export class Terrain{
   }
   this.lawn.update()
   if(x===this.tx&&z===this.tz)return
-  this.tx=x;this.tz=z
+  this.tx=x;this.tz=z;this.banks.update(x,z)
   const alive=new Set<number>()
   this.ocean.position.set(p.x,seaLevel,p.z)
   for(let dz=-9;dz<=9;dz++)for(let dx=-9;dx<=9;dx++){

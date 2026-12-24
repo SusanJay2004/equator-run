@@ -9,6 +9,14 @@ import {nanyang,university} from './campus'
 import {palawan} from './palawan'
 import {changi} from './changi'
 import {waterfront} from './waterfront'
+import {siloso} from './siloso'
+import {laupasat} from './laupasat'
+import {chinatown} from './chinatown'
+import {sultan} from './sultan'
+import {lanterns} from './lanterns'
+import {kerbau} from './kerbau'
+import {quay} from './quay'
+import {nationalStadium} from './stadium'
 export function signatureSites(m:Monuments){
  sands(m)
  waterfront(m)
@@ -20,5 +28,13 @@ export function signatureSites(m:Monuments){
  nanyang(m)
  university(m)
  palawan(m)
+ siloso(m)
+ laupasat(m)
+ chinatown(m)
+ sultan(m)
+ lanterns(m)
+ kerbau(m)
+ quay(m)
+ nationalStadium(m)
  changi(m)
 }

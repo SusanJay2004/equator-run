@@ -1,3 +1,4 @@
+import {interiors} from './interiors'
 import * as T from 'three'
 import {Batch,V,unit,sub,add,scale,between,cross,tone} from '../geometry'
 import {TAU,cos,sin,clamp,lerp,RNG,smooth} from '../math'
@@ -231,7 +232,7 @@ function portico(q:Studio){
  })
 }
 export function sentosa(m:Monuments){
- m.omit([116818197],true)
+ m.omit(interiors.sentosa)
  m.site(GX,GZ,723,earth)
  m.site(GX+35,GZ+43,999,portico)
 }

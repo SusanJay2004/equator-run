@@ -1,0 +1,86 @@
+import type {Mode} from '../motion'
+import type {P} from '../math'
+import {goldenShoe,Visit} from './island'
+import {gps} from './atlas'
+export const shelves=['地标','海湾','街区','自然','校园','空中','水上'] as const
+export type Shelf=typeof shelves[number]
+export interface Waypoint extends P{
+ id:string
+ title:string
+ en:string
+ group:string
+ mode:Mode
+ yaw?:number
+ tilt?:number
+ y?:number
+ onLane?:boolean
+ icon?:string
+ model?:number
+}
+const site=(id:string,title:string,en:string,x:number,z:number,heading=0,tilt=0,group:Shelf='地标',mode:Mode='foot',y?:number,lane=false):Waypoint=>
+ ({id,title,en,x,z,yaw:heading*Math.PI/180,tilt:tilt*Math.PI/180,mode,group,y,onLane:lane})
+const drive=(id:string,name:string,en:string,x:number,z:number,h=0,group:Shelf='街区')=>site(id,name,en,x,z,h,0,group,'car',undefined,true)
+export const places:Waypoint[]=[
+ site('robinson','罗敏申路','Robinson Road',goldenShoe.x,goldenShoe.z,31.80,0,'地标','car'),
+ site('merlion','鱼尾狮公园','Merlion Park',277.4,-98.5,153,12),
+ site('sands','滨海湾金沙','Marina Bay Sands',235,48,90,5),
+ site('gardens','滨海湾花园','Gardens by the Bay',1311,501,9,20),
+ site('sentosa','圣淘沙 · 西乐索海滩','Sentosa · Siloso Beach',-4309,3494,-119,2),
+ site('uss','新加坡环球影城','Universal Studios Singapore',-3443.5,3231.6,153,7.3),
+ site('nus','新加坡国立大学','NUS · University Town',-8797,-2102,142,18,'校园'),
+ site('ntu','南洋理工大学','NTU · The Hive',-18821,-6287,-2,23,'校园'),
+ site('jewel','星耀樟宜','Jewel Changi Airport',15326,-8177,18,21),
+ site('flyer','新加坡摩天观景轮','Singapore Flyer',1438,-418,-119,22,'海湾'),
+ site('spectra','金沙活动广场','Event Plaza · Spectra',692.29,215.51,-53,0,'海湾'),
+ site('oculus','雨之眼','Rain Oculus',732.92,226.86,98,-11.69,'海湾'),
+ site('lotus','艺术科学博物馆','ArtScience Museum',777.6,72,2,9,'海湾'),
+ site('esplanade','滨海艺术中心','Esplanade – Theatres on the Bay',463,-312,-36,9,'海湾'),
+ site('forest','云雾林','Cloud Forest',1493,307,41,15,'海湾'),
+ drive('barrage','滨海堤坝','Marina Barrage',2064,777,-55,'海湾'),
+ site('blue','莱佛士坊','Raffles Place',65,279,18,12,'街区'),
+ site('market','老巴刹','Lau Pa Sat',-202,634,33,9,'街区'),
+ site('chinatown','牛车水','Chinatown',-818,503,-84,18,'街区'),
+ site('pagoda','宝塔街','Pagoda Street',-794,321,-58,9,'街区'),
+ site('clarke','克拉码头','Clarke Quay',-712,-338,-24,6,'街区'),
+ site('read','李德桥','Read Bridge',-766,-353,39,7,'街区'),
+ drive('orchard','乌节路','Orchard Road',-2221,-2084,119),
+ site('haji','甘榜格南 · 哈芝巷','Kampong Glam · Haji Lane',740,-1695,-15,8,'街区'),
+ site('sultan','苏丹回教堂','Sultan Mosque · Bussorah',846,-1726,-45,12,'街区'),
+ drive('little-india','小印度','Little India',-127,-2148,22),
+ site('kerbau','陈东龄故居','Former House of Tan Teng Niah',-113.33,-2307.68,-31,13,'街区'),
+ site('stadium','国家体育场','National Stadium',2501,-2083,-124,16,'街区'),
+ site('kallang','加冷上空','Kallang Basin',2270,-1825,39,-15,'空中','heli',169),
+ drive('jalan','如切路','Joo Chiat Road',5666,-2511,144),
+ site('koon','坤成路 · 彩色店屋','Koon Seng Road',5613,-2678,-51,5,'街区'),
+ drive('jurong','裕廊湖花园','Jurong Lake Gardens',-14315,-5715,-121,'自然'),
+ site('botanic','新加坡植物园','Singapore Botanic Gardens',-4068,-3305,-18,4,'自然'),
+ site('palawan','巴拉湾沙滩','Palawan Beach',-3339,4133.4,212,3,'自然'),
+ site('beach','丹戎海滩','Tanjong Beach',-2582,4820,188,1,'自然'),
+ drive('changi','樟宜海滩公园','Changi Beach Park',15608,-11560,116,'自然'),
+ drive('woodlands','兀兰海滨','Woodlands Waterfront',-7945,-18312,90,'自然'),
+ drive('garden','三巴旺公园','Sembawang Park',-1619,-19376,-174,'自然'),
+ drive('mandai','万态雨林','Mandai',-6942,-13986,-102,'自然'),
+ site('gaia','南大 · 盖娅','NTU · Gaia',-18839,-6254,137,12,'校园'),
+ site('adm','南大 · 艺术设计与媒体学院','NTU · School of Art, Design & Media',-18687,-6960,-33,15,'校园'),
+ drive('kent','肯特岗','NUS · Kent Ridge',-8451,-1091,146,'校园'),
+ site('flight','俯瞰滨海湾','Marina Bay',259,122,80,2,'空中','heli',92),
+ site('island','圣淘沙上空','Sentosa Island',-2992,4113,-4,-15,'空中','heli',152),
+ site('aircampus','大学城上空','Kent Ridge',-8910,-1969,91,-16,'空中','heli',151),
+ site('strait','新加坡海峡','Singapore Strait',-563,5278,-5,-10,'空中','heli',296),
+ site('reservoir','中央集水区','Central Catchment',-4245,-7691,-46,-16,'空中','heli',285),
+ site('bay','滨海湾巡航','Marina Reservoir',467,220,46,0,'水上','boat'),
+ site('coast','圣淘沙南岸','Sentosa Cove',-2374,5460,-61,0,'水上','boat'),
+ site('ubin','乌敏岛南岸','Pulau Ubin',12401,-12360,77,0,'水上','boat')
+]
+export const byId=(id:string)=>places.find(p=>p.id===id)
+export function landing(t:Waypoint):Visit{
+ return {point:t,yaw:t.yaw,mode:t.mode,y:t.y,model:t.model,onLane:t.onLane}
+}
+export const modeLabel:Record<Mode,string>={car:'驾驶',boat:'快艇',heli:'直升机',foot:'步行'}
+export const modeIcon=(mode:Mode)=>mode==='foot'?'walk':mode
+export function coordinates(p:P){
+ const c=gps(p)
+ return c.latitude.toFixed(5)+'° N   '+c.longitude.toFixed(5)+'° E'
+}
+export const metres=(d:number)=>d>=1e3?(d/1e3).toFixed(d<9960?2:1)+' km':Math.round(d)+' m'
+export const compass=(yaw:number)=>['北','东北','东','东南','南','西南','西','西北'][Math.round(yaw*4/Math.PI)&7]

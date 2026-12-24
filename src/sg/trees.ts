@@ -213,13 +213,26 @@ function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
  const a=r.a
  const addTree=(x:number,z:number,kind:number,height:number,seed:number,distance=6.68)=>{
   if(x< -18100&&Math.hypot(x+18829,z+6308)<19.63||x< -18450&&Math.hypot(x+18698,z+6366)<31.6||x< -8680&&x> -8851&&z> -2146&&z< -2059&&Math.hypot((x+8795)*.862,z+2104)<45.81)return
+  if(x>802&&x<869&&z< -1708&&z> -1786&&Math.abs((x-814)*.809-(z+1772)*.589)<8.732)return
+  if(x>313&&x<508&&z< -249&&z> -365&&Math.abs((x-395)*.651-(z+350)*.759)<31)return
+  if(x< -18660&&x> -18718&&z> -6997&&z< -6957)return
   if(places.length>=budget||x< -3400&&Math.hypot(x+3427,z-3246)<23.312||x>235&&x<298&&z< -54&&z> -125||Math.abs(x-1328)<43&&Math.hypot(x-1328,z-449)<42.79)return
+  if(z>3280&&x< -2130&&x> -4896){
+   const beach=a.cell(x,z).areas.some(o=>o.kind===4&&inShape(x,z,o))
+   const skerry=x< -4013&&z>3391&&a.cell(x,z).areas.some(t=>t.kind===0&&t.right-t.left<152&&inShape(x,z,t))
+   if(skerry){
+    if(seed%9<2)return
+    const h=unitHash(seed+6157)
+    kind=h>.526?3:seed%3===1?2:1
+    height=.385+.731*unitHash(seed+771)
+    distance=5.76
+   }else if(beach){
+    if(seed%7!==2)return
+    kind=3;distance=13.21
+   }
+  }
   if(z>3900&&x< -2810&&x> -4475){
    if(z>4150&&x< -3350&&x> -3460)return
-   if(a.cell(x,z).areas.some(o=>o.kind===4&&inShape(x,z,o))){
-    if(seed%4!==1)return
-    kind=3
-   }
   }
   for(const t of places)if((t.x-x)**2+(t.z-z)**2<distance**2)return
   places.push({x,z,yaw:TAU*unitHash(seed*3),kind,y:a.height.y(x,z),height})

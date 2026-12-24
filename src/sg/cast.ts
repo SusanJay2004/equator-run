@@ -15,7 +15,7 @@ import {Mako} from './mako'
 const rideId=(mode:Mode,model:number)=>mode==='boat'?-1:mode==='heli'?-2:model
 const bodyFinish=(model:number,color:number)=>model===-1?0x009ba4:model===-2?0xb5c0c8:color
 const isCar=(id:number)=>id>=-2&&id<=13
-const frameFor=(id:number)=>id===8||id===13?Heavy:id===-2?Falcon:id===-1?Mako:id===0||id===3?SuperSport:id>=9&&id<=11?TwoWheels:Touring
+export const frameFor=(id:number)=>id===8||id===13?Heavy:id===-2?Falcon:id===-1?Mako:id===0||id===3?SuperSport:id>=9&&id<=11?TwoWheels:Touring
 import {Optics} from './optics'
 import {GroundContacts} from './contacts'
 import {StreetLights} from './lights'
@@ -38,6 +38,7 @@ export class Cast{
  private pilot?:PilotRig
  private old=new Set<number>()
  private air=0
+ portrait=0
  private paintId=-1
  private recipe=-1
  constructor(readonly sim:Island,readonly d:Optics,readonly f:Fabric,readonly words:Lettering,readonly data:Faces){}
@@ -78,7 +79,7 @@ export class Cast{
    const l=delta(-1),r=delta(1)
    this.air=lerp(this.air,p.air?1:0,1-Math.exp(-17*dt))
    const angle=wrap(sim.follow.yaw-p.yaw)
-   actor.pose({clock:stamp,speed:p.stride,phase:p.step,air:this.air,crouch:p.duck,swim:p.swim,
+   actor.pose({portrait:this.portrait,clock:stamp,speed:p.stride,phase:p.step,air:this.air,crouch:p.duck,swim:p.swim,
     left:l,right:r,lean:p.lean,look:clamp(angle,-1,1)*.551*(1-smooth(1.5,2.62,abs(angle))),
     pitch:.346*sim.follow.tilt})
    actor.contact(spots,floor,1-p.swim,l,r)
@@ -139,7 +140,7 @@ export class Cast{
       return clamp(sim.pavement.at(a.x,a.z,u.y,.369)-u.y,-.311,.311)
      }
      car.group.rotation.set(model<0?0:Math.atan2(h(1.33)-h(-1.33),2.66),-u.yaw,0,'YXZ')
-     car.pose({speed:0,wheel:0,steering:0,dents:u.dents})
+     car.pose({speed:0,wheel:0,steering:0,dents:u.dents,lights:u.runningLights})
     }
     car.floor(g)
    }else crowd.add(snap,p,g,glow)

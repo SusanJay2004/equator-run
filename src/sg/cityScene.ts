@@ -92,6 +92,8 @@ export class CityScene{
    force=true
   }
   this.terrain.update(p)
+  this.landmarks.hour=this.sim.sky.hour
+  this.landmarks.rain=this.sim.sky.rain
   this.landmarks.update(p)
   this.stream.update(p,budget,force)
   this.forest.update(p)
@@ -152,7 +154,7 @@ export class CityScene{
    cars.add(c,p,spots,lights)
   }
   for(const c of this.guests)cars.add(c,p,spots,lights)
-  this.pedestrian.show(sim.crowd.people,spots,sim.clock)
+  this.pedestrian.show(this.landmarks.residents(d.camera.position,sim.crowd.people),spots,sim.clock)
   cars.finish();spots.finish()
   lights.update(p,fresh)
   const wet=p.mode==='boat'||p.swim>.1

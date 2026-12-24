@@ -40,6 +40,12 @@ await run('tools/sg/roadTest.ts',async(p,shot)=>{
   await step(()=>{lab.sky(18.98);lab.place(756.43,137.22,-42);return lab.shoot(24)},'prism')
   await step(()=>{lab.sky(19.432);lab.place(568,196,75,'boat');lab.i.follow.set(lab.i.p.yaw,0);lab.i.follow.look(0,-.213,false);return lab.shoot(38)},'maine')
   await step(()=>{lab.sky(19.28);lab.place(531,293,54,'heli',0,36);lab.i.follow.change(0);lab.i.follow.look(.423,-.071,false);return lab.shoot(26)},'gallery')
+ }else if(script==='title'){
+  const list=JSON.parse(process.argv[5])
+  for(const [key,shotSpec] of Object.entries(list)){
+   await p.evaluate(async(spec)=>lab.title(spec),shotSpec)
+   await shot(key)
+  }
  }else if(script==='roofs'){
   const cases=[
    ['campus',-8910,-1969,51,151,.698,.281,12.24,'cloud'],

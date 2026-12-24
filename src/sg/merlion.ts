@@ -127,9 +127,9 @@ function fountain(q:Studio){
    pipe(b,crest,18,v=>.115+.14*sin(pi*v),j%2?pearl:marble,F.paint,9)
   }
   jets.jet(b,[0,5.739,-1.661],[0,-1.468,-16.59],.143,9.918,1442)
-  q.light(-2.36,3.04,-3.247,9.94,0xffc07c,2.648)
-  q.light(2.252,3.63,-2.47,10.1,0xbef6ff,2.874)
-  q.light(.475,2.66,3.6,9.62,0x66cbff,2.262)
+  q.light(-2.36,3.04,-3.247,9.94,0xffc07c,1.155)
+  q.light(2.252,3.63,-2.47,10.1,0xbef6ff,1.271)
+  q.light(.475,2.66,3.6,9.62,0x66cbff,1.067)
  })
  jets.finish(q)
 }

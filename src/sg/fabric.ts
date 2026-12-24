@@ -13,11 +13,11 @@ export const F={
  wood:60,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
- worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159
+ worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
-uniform sampler2D concrete,rockMap,posters,words,billboards;
+uniform sampler2D concrete,rockMap,posters,words,billboards,windows,murals;
 uniform vec4 controls;
 vec3 softBox(vec3 n,vec3 v,float t){
  vec3 reflected=reflect(-v,n);
@@ -194,6 +194,108 @@ void main(){
   em=tint*(.141+night*.776+.212*ripple)+vec3(.025,.18,.264)*white;
  }
  ${roofFinish}
+ if(k==160||k==161){
+  vec2 cell=k==160?mat2(.846,-.534,.534,.846)*w.xz*2.42:m*5.81;
+  vec2 uv=abs(fract(cell)-.5);
+  float aa=max(.005,min(.45,max(fwidth(cell).x,fwidth(cell).y)));
+  float edge=max(uv.x,uv.y);
+  float border=smoothstep(.487-aa,.487+aa,edge);
+  float tile=hash21(floor(cell));
+  float accent=step(.5,mod(floor(cell.x)+floor(cell.y),2.));
+  float motif=1.-smoothstep(.04-aa,.04+aa,abs(length(uv-.304)-.171));
+  float scale=1.-smoothstep(.192,.441,aa);
+  tint*=.779+.229*tile+.131*fb(w.xz*11.);
+  if(k==160){
+   float lace=abs(fract((length(w.xz-vec2(-166.4,595.4))+.311)*.124)-.5);
+   float stone=(1.-smoothstep(.034,.064,lace))*.76;
+   tint=mix(tint,vec3(.101,.153,.143),stone);
+   tint*=1.-scale*(.123*accent+.119*motif);
+   rough=.327;glass=.069;
+  }else{
+   tint=mix(tint,vec3(.833,.707,.408),scale*(motif+.23*accent));
+   rough=.331;
+  }
+  tint=mix(tint,vec3(.064,.058,.041),scale*border*.92);
+ }
+ if(k==167){
+  float angle=atan(w.x-2481.2,w.z+2037.9);
+  vec3 outward=normalize(w-vec3(2481.2,-124.71,-2037.9));
+  n=(dot(outward,V)<.0?-1.:1.)*outward;
+  float h=atan(outward.y,length(outward.xz));
+  vec2 cell=vec2(angle*48./6.2831853,h*27.);
+  float aa=clamp(.017+max(fwidth(cell.x),fwidth(cell.y))*.432,.017,.384);
+  float line=smoothstep(.452-aa,.474+aa,max(abs(fract(cell.x)-.5),abs(fract(cell.y)-.5)));
+  float spin=angle*2.+h*7.+clockTime*.639;
+  float glow=pow(max(.0,sin(spin)),3.);
+  float red=.5+.5*sin(angle*4.+h*11.+.431*clockTime);
+  vec3 lit=mix(vec3(.232,.486,1.),vec3(1.,.027,.011),smoothstep(.211,.734,red));
+  tint*=.891+.089*fb(cell*.41)-.223*line;
+  em=night*(.131+.893*glow)*lit*(1.-.537*line);
+  metal=.619;rough=.337;trans=.375;
+ }
+ if(k==168){
+  vec2 f=fract(m);
+  float aa=1.-smoothstep(.28,1.528,max(fwidth(m.x),fwidth(m.y)));
+  float seat=smoothstep(.04,.29,f.y)*(1.-smoothstep(.814,.956,f.y));
+  seat*=.64+.36*smoothstep(.017,.137,f.x);
+  float stripe=step(.333,fract(w.x*.011+w.z*.009));
+  vec3 fabric=mix(tint,vec3(.919,.781,.708),step(.932-.263*stripe,hash21(floor(m))));
+  tint=mix(tint*.731+.071,mix(vec3(.05,.046,.04),fabric,seat),aa);
+  em=tint*(.216+.153*night);rough=.519;
+ }
+ if(k==169){
+  float green=.665+.126*step(.5,fract((m.y-7.5)/10.5))+.209*fb(w.xz*.62);
+  tint*=green;
+  if(dist<88.)tint*=.936+.187*fb(w.xz*28.);
+  em=tint*(.127+.391*night);rough=.796;
+ }
+ if(k==166){
+  vec2 st=m*vec2(507.,441.);
+  float weave=.593+.411*step(.5,fract(st.x))*step(.5,fract(st.y));
+  float incidence=abs(dot(n,V));
+  float pearl=.933-.31*incidence;
+  float phase=.893+.107*sin(clockTime*.66+w.x*.138+w.z*.244);
+  vec3 dye=tint;
+  tint=mix(tint,vec3(.982,.884,.784),.83*day+.043)*pearl;
+  tint*=mix(weave,1.,smoothstep(.071,.693,fwidth(st.x)));
+  em=tint*.11+night*(tint*.344+dye*.254)*phase;
+  trans=.672;
+  rough=.739;
+ }
+ if(k==165){
+  float p=w.y*26.;
+  float stripe=(1.-smoothstep(.014,.09,abs(fract(p)-.5)))*(1.-smoothstep(.016,.649,fwidth(p)));
+  float rim=pow(max(0.,1.-abs(dot(n,V))),2.);
+  float grain=.82+.13*fb(w.xz*49.)+.15*fb(w.zy*26.);
+  tint*=grain*(1.-stripe*.23);
+  em=tint*(.14+night*1.827)*(1.-.517*rim);
+  rough=.8;
+ }
+ if(k==164){
+  vec2 p=vec2(dot(w.xz,vec2(-n.z,n.x)),w.y)*.42;
+  vec3 img=texture2D(murals,m).rgb;
+  vec3 stucco=texture2D(concrete,p).rgb;
+  tint=img*img*(.69+stucco*.563);
+  if(dist<38.&&planar<.5)n=normalMap(n,texture2D(rockMap,p).xyz*2.-1.,p,.417);
+  rough=.926-.18*wet;
+  em=tint*.07*night;
+ }
+ if(k==163){
+  vec2 size=vec2(.5,.25);
+  vec2 low=floor(m/size)*size;
+  vec2 ray=vec2(dot(V,vec3(-n.z,0.,n.x)),V.y);
+  vec2 st=clamp(m+ray*vec2(.038,-.021),low+.004,low+size-.004);
+  vec3 image=textureLod(windows,st,max(.0,log2(max(1.,dist)*.084))).rgb;
+  tint=image*image;
+  em=tint*(.089+.489*night);
+  glass=.188;rough=.231;
+ }
+ if(k==162){
+  float rib=fract(m.y*11.66);
+  float detail=1.-smoothstep(.025,.111,fwidth(m.y));
+  tint*=1.-detail*(.14+.35*rib+.23*smoothstep(.79,1.,rib));
+  rough=.45;
+ }
  if(k==155){
   vec2 board=mat2(.527,-.85,.85,.527)*w.xz;
   float width=board.y*6.87;

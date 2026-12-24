@@ -7,3 +7,11 @@
 *.mp3 binary
 index.html linguist-generated=true -diff
 room.cjs linguist-generated=true -diff
+*.sgmap binary
+*.sgh binary
+*.sgp binary
+*.sgv binary
+*.hdr binary
+*.mesh binary
+src/sg/continents.ts linguist-generated=true
+src/sg/sentosaLines.ts linguist-generated=true

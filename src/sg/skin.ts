@@ -73,8 +73,12 @@ void main(){
   ao*=1.-.42*smoothstep(49.,76.,a)*smoothstep(102.,194.,y);
   float faceGlow=.2+.8*near;
   float small=1.-smoothstep(.77,2.39,length(fwidth(P)));
-  float pore=hash21(floor(P.xy*4.33+P.z))-.5;
-  c*=1.+pore*.057*small;
+  float pore=hash21(floor(P.xy*3.84+P.z))-.5;
+  float variation=fb(P.xy*.093+P.z*.021)-.46;
+  float cheeks=exp(-dot2((vec2(a,y)-vec2(40.,95.))/vec2(23.,9.7)))*near;
+  c*=1.+pore*.069*small+variation*vec3(.108,.15,.149);
+  ao*=1.-.14*cheeks-.12*near*smoothstep(148.,185.,y);
+  c*=1.-.23*nasal;
   if(man>.1){
    float shadow=near*(1.-smoothstep(25.,52.+.31*a,y))*(1.-smoothstep(74.,85.,a));
    shadow+=near*.712*exp(-dot2(vec2(a-10.,taste-11.)/vec2(13.,4.9)));
@@ -88,11 +92,12 @@ void main(){
    c*=1.-.43*freckles;
   }
   r=mix(.481,.284,lips);
-  ks=.033+.031*lips;
-  g=c*faceGlow*vec3(.056,.031,.028);
+  ks=.024+.033*lips+.013*cheeks;
+  g+=vec3(.078,.041,.056)*lips*bump((taste+4.)/1.46)*bump(a*.067);
+  g+=c*faceGlow*vec3(.056,.031,.028);
  }else if(k==201){
   if(expression.x>.959)discard;
-  float radius=6.53-.49*man;
+  float radius=6.37-.32*man;
   vec2 p=(eye-vec2(side*expression.y,expression.z+.324))/radius;
   float d=length(p);
   float b=atan(p.y,p.x);
@@ -101,7 +106,7 @@ void main(){
   iris*=mix(.069,1.,1.-smoothstep(.743,.978,d));
   iris=mix(vec3(.006,.0037,.009),iris,smoothstep(.394,.511,d));
   float red=.371*smoothstep(1.,2.7,d);
-  c=mix(iris,vec3(.79,.817-red,.772-red),smoothstep(.92,1.04,d));
+  c=mix(iris,vec3(.736,.762-red,.748-red),smoothstep(.92,1.04,d));
   ao=.355+.536*pow(1.-abs(coord.x*2.-1.),.391);
   ao*=.53+.46*(1.-smoothstep(.34,.961,coord.y));
   em=vec3(1.,.925,.789)*(1.82*bump(length(p-vec2(.341*side,.361))/.174)+.564*bump(length(p+vec2(.389*side,.26))/.083));
@@ -113,21 +118,23 @@ void main(){
   // Tapered fibre bundles. The anisotropic secondary lobe follows the
   // groom direction rather than the world vertical.
   vec2 uv=coord;
-  float stripe=uv.x*36.1+uv.y*2.633;
+  float stripe=uv.x*31.41+uv.y*1.63+.39*sin(uv.y*7.7+uv.x*3.);
   float fine=1.-smoothstep(.558,4.6,fwidth(stripe));
-  float st=mix(.51,fb(vec2(stripe,uv.y*3.7)),fine);
+  float st=mix(.51,fb(vec2(stripe,uv.y*2.53)),fine);
   float wisp=fb(vec2(uv.x*13.51,uv.y*3.6));
-  c*=.516+.29*wisp+.592*st;
+  float filament=.48+.52*cos(stripe*3.14159);
+  c*=.354+.29*wisp+.688*st+.244*mix(.48,filament,1.-smoothstep(.16,1.17,fwidth(stripe)));
   ao=k==205?.625:.463+.639*smoothstep(.0,.42,uv.y);
   if(k==204||k==207){
    vec3 tangent=normalize(fibre+vec3(.00003));
    vec3 hv=normalize(keyDir+v);
-   float spec=bump((abs(dot(tangent,hv))-.117)/.227);
+   float clump=.067*(wisp-.47)+.051*(st-.5);
+   float spec=bump((abs(dot(tangent,hv))-.117+clump)/.194);
    float soft=bump((abs(dot(tangent,normalize(v+vec3(0.,.536,.05))))-.081)/.192);
    float fib=.54+.817*st+.25*wisp;
    g+=vec3(.009,.012,.021)*(soft+.361)*fib;
    g+=vec3(.026,.031,.044)*soft*(.55+.895*day)*fib;
-   fresnel=sunlight*spec*(.028+.082*wisp)*smoothstep(-.12,.361,dot(n,keyDir));
+   fresnel=sunlight*spec*(.021+.058*wisp)*smoothstep(-.12,.361,dot(n,keyDir));
   }
   r=.46;ks=.018;
  }

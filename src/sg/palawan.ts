@@ -1,3 +1,4 @@
+import {interiors} from './interiors'
 import {V,Batch,add,unit,sub,scale,tone,between} from '../geometry'
 import {TAU,sin,cos,lerp,smooth,RNG} from '../math'
 import {Monuments,Studio} from './atelier'
@@ -9,7 +10,7 @@ import {palawanBridge} from './roadbed'
 import {bench} from './fixtures'
 const cedar=0x805137,sun=0xf4cd77,foam=0xf5ebdb,teal=0x278381,jade=0x3b625e
 
-function parasol(q:Studio,x:number,z:number,angle:number,c:number){
+export function parasol(q:Studio,x:number,z:number,angle:number,c:number){
  const {a,b}=q
  q.place(x,a.height.y(x,z),z,angle,()=>{
   b.cyl(0,1.146,0,.042,2.553,cedar,F.wood,7)
@@ -100,7 +101,7 @@ function beach(q:Studio){
  for(const [ax,az,dir] of [[-3328,4141,.752],[-3281,4181,.421],[-3234,4193,.187],[-3142,4246,.756],[-3512,3995,-.054],[-3446,3997,.281],[-3610,4021,-.283]]){
   for(let j=-2;j<=2;j++){
    const x=ax+j*6.47*cos(dir),z=az+j*6.47*sin(dir)
-   if(a.water(x,z)||!a.cell(x,z).areas.some(t=>t.kind===4&&t.left<=x&&t.right>=x&&t.top<=z&&t.bottom>=z))continue
+   if(a.distanceToStreet(x,z,5.2,palawanBridge).road||a.water(x,z)||!a.cell(x,z).areas.some(t=>t.kind===4&&t.left<=x&&t.right>=x&&t.top<=z&&t.bottom>=z))continue
    parasol(q,x,z,pi+dir+rng.range(-.093,.093),rng.pick([0xe2532d,0xf98f27,0x138d99,0x4094b5,0xe3ac5c]))
    if(j===1||j===-2){
     const u=x+sin(dir)*7.222,v=z-cos(dir)*7.222
@@ -121,6 +122,6 @@ function beach(q:Studio){
  })
 }
 export function palawan(m:Monuments){
- m.omit([163201852],true)
+ m.omit(interiors.palawan)
  m.site(-3331,4154,964,beach)
 }

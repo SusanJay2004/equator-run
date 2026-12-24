@@ -1,3 +1,4 @@
+import {interiors} from './interiors'
 import * as T from 'three'
 import {V,Batch,add,sub,cross,unit,between,scale,tone} from '../geometry'
 import {TAU,cos,sin,RNG,clamp,smooth,lerp} from '../math'
@@ -293,7 +294,7 @@ function control(q:Studio){
  })
 }
 export function changi(m:Monuments){
- m.omit([744520551],true)
+ m.omit(interiors.changi)
  m.omitIn(t=>Math.hypot(t.x-15284,t.z+8091)<7)
  m.site(15284,-8091,2481,control)
  m.site(X,Z,1972,canopy)

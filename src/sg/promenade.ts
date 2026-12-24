@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {houseKind} from './district'
+import {shopFronts} from './shophouse'
 import {Batch,V,tone} from '../geometry'
 import {P,TAU,cos,sin,RNG,dist2,clamp,lerp} from '../math'
 import {Atlas,cellId,cellSide,entropy,unitHash,Tower,inShape} from './atlas'
@@ -185,7 +187,10 @@ class Plaza{
  shells(s:Sector){
   const a=this.a,id=cellId(s.x,s.z)
   for(const t of a.cells.get(id)?.towers||[]){
-   if(reliefModel.has(t.id)||t.arcade||t.base||cellId(t.x,t.z)!==id||t.h<6.18)continue
+   if(reliefModel.has(t.id)||cellId(t.x,t.z)!==id)continue
+   const ward=houseKind(t)
+   if(ward){shopFronts(this,t,ward);continue}
+   if(t.arcade||t.base||t.h<6.18)continue
    const old=t.form===1
    if(old&&!((t.x< -461&&t.x> -1550&&t.z> -380&&t.z<951)||(t.x>33&&t.x<1715&&t.z< -943&&t.z> -3404)||(t.x>3940&&t.x<7100&&t.z< -1220&&t.z> -3390)))continue
    if(!old&&t.form!==3&&t.form!==6)continue

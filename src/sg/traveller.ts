@@ -5,7 +5,7 @@ import {Footing} from './footing'
 import {AccessPoint,boundsOf,envelope,currentStreet} from './access'
 import {Body} from './traffic'
 import {seaLevel} from './ground'
-import {openSites} from './atelier'
+import {openSites} from './interiors'
 
 /** Return the shortest exit vector along either box's axes.
  * Include orientation for buses alongside cars in an adjacent lane. */

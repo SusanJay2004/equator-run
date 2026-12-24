@@ -1,0 +1,152 @@
+import {clamp} from '../../math'
+import {Optics,Fidelity,qualityTitles} from '../optics'
+import {Island,Visit,goldenShoe} from '../island'
+import {CityScene,ViewOptions} from '../cityScene'
+import {Journal} from '../book'
+import {poseTitle,titleLens} from '../titleLens'
+import {islandData,paintSet,report} from '../media'
+import {portraits} from '../facialMesh'
+import {el,progress,soon} from './dom'
+
+const hardware=()=>{
+ const m=navigator as Navigator&{deviceMemory?:number}
+ const mobile=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<930
+ const saved=(m.deviceMemory||8)<=4||(m.hardwareConcurrency||8)<=4
+ return {mobile,saved,q:(mobile&&saved?0:mobile||saved?1:2) as Fidelity}
+}
+export type Rate={fps:number;low:number;high:number;last:number;count:number}
+export const baseRate=():Rate=>({fps:0,low:0,high:0,last:0,count:0})
+export class Runtime{
+ readonly rate=baseRate()
+ private auto=hardware()
+ private grade=this.auto.q
+ private scale=this.auto.mobile?.85:1
+ private dirty=false
+ private start=0
+ private titleTime=0
+ private cover=true
+ private warm=0
+ private staticFrames=0
+ constructor(readonly book:Journal,readonly i:Island,readonly d:Optics,readonly v:CityScene){}
+ static async create(book:Journal){
+  const begin=performance.now()
+  const view=el<HTMLCanvasElement>('view')
+  if(!view.getContext('webgl2',{powerPreference:'high-performance',antialias:false,stencil:false,alpha:false}))throw Error('需要支持 WebGL 2 的浏览器。请启用硬件加速后重新载入。')
+  if(!('DecompressionStream' in window))throw Error('浏览器不支持地图解压，请使用新版 Chrome、Edge、Safari 或 Firefox。')
+  let loaded=0
+  report(key=>progress(3+Math.min(50,50*++loaded/25),key.startsWith('sg/')?'载入场景材质':'读取地形与道路'))
+  const [a,paint,faces]=await Promise.all([islandData(),paintSet(),portraits()])
+  report()
+  progress(55,'连接岛上道路')
+  await soon()
+  const i=new Island(a,book.profile)
+  progress(62,'创建光照与水面')
+  await soon()
+  const d=new Optics(view,paint)
+  const q=hardware()
+  d.resize(book.visual.level===4?q.q:book.visual.level as Fidelity,book.visual.resolution*(q.mobile?.85:1))
+  i.quality=d.quality
+  const v=new CityScene(d,i,faces)
+  const r=new Runtime(book,i,d,v)
+  r.apply(false)
+  progress(71,'铺设罗敏申路')
+  await soon()
+  poseTitle(i)
+  v.cast.portrait=1
+  progress(82,'预热着色器')
+  await soon()
+  await v.warm()
+  progress(93,'合成第一帧')
+  await soon()
+  r.title(0)
+  await soon()
+  progress(100,'准备出发')
+  r.start=performance.now()-begin
+  return r
+ }
+ get loadedMs(){return Math.round(this.start)}
+ get titleMode(){return this.cover}
+ get metrics(){
+  const {width,height,calls,tris}=this.d.stats
+  return [(this.rate.fps||'…')+' FPS',width+'×'+height,qualityTitles[this.d.quality],Math.round(tris/1e3)+'k △',calls+' calls'].join('   ·   ')
+ }
+ markResize(){this.dirty=true;this.staticFrames=0}
+ apply(resize=true,forceWeather=false){
+  const {i,d,book:{visual:g}}=this
+  d.saturation=g.saturation;d.exposure=g.exposure;d.temporal=g.taa
+  if(resize){
+   const auto=g.level===4
+   this.v.resize(auto?this.grade:g.level as Fidelity,g.resolution*(auto?this.scale:1))
+   this.dirty=false
+  }
+  if(!this.cover){
+   const sky=i.sky
+   if(sky.mode!==g.clock||g.clock==='hold'&&sky.hour!==g.hour)sky.setTime(g.clock,g.hour)
+   sky.weather=g.weather;sky.step(i.p,0,Date.now(),forceWeather)
+  }
+  this.staticFrames=0
+ }
+ title(dt:number){
+  const {d,i,v}=this
+  if(this.dirty)this.apply()
+  const reduced=this.book.visual.reduced
+  if(reduced&&this.staticFrames>14)return
+  this.staticFrames++
+  if(!reduced)this.titleTime+=dt
+  if(dt>0)i.advance(i.input,Math.min(dt,.05),false)
+  v.render(dt,{pose:titleLens(i,d.camera.aspect,reduced?0:this.titleTime)})
+ }
+ returnTitle(){
+  this.cover=true
+  this.i.active=0
+  poseTitle(this.i);this.v.cast.portrait=1
+  this.staticFrames=this.titleTime=0
+  this.title(0)
+ }
+ visit(visit?:Visit){
+  const {i,book}=this
+  const q=book.run.last
+  this.v.cast.portrait=0
+  this.cover=false;i.active=book.run.actor
+  i.follow.change(0)
+  this.apply(this.dirty,true)
+  if(visit&&!i.visit(visit)){
+   return false
+  }
+  if(!visit){
+   const ok=q&&i.visit({point:q,y:q.y,yaw:q.yaw,mode:q.mode,model:q.model})
+   if(ok&&q){i.p.durability=q.hp;i.p.boost=q.boost}
+   else if(!i.visit({point:goldenShoe,yaw:goldenShoe.yaw}))return false
+  }
+  this.restartRate()
+  return true
+ }
+ restartRate(){
+  Object.assign(this.rate,baseRate())
+  this.warm=1.5
+ }
+ reflow(){if(this.dirty)this.apply()}
+ render(dt:number,options:ViewOptions={}){
+  if(this.dirty)this.apply()
+  this.v.render(dt,options)
+ }
+ observe(now:number){
+  const g=this.book.visual,r=this.rate
+  if(!r.last){r.last=now;return}
+  r.count++
+  if(now-r.last<1050)return
+  r.fps=Math.round(r.count*1000/(now-r.last));r.count=0;r.last=now
+  if(g.level!==4)return
+  if(this.warm>0){this.warm-=1;return}
+  r.low=r.fps<32?r.low+(r.fps<19?2:1):0
+  r.high=r.fps>=55?r.high+1:0
+  if(r.low>=3){
+   if(this.scale>.751)this.scale=clamp(this.scale-.124,.69,1)
+   else if(this.grade){this.grade--;this.scale=.86}
+   else return
+   r.low=0;this.markResize()
+  }else if(r.high>=13&&this.scale<.987){
+   this.scale=Math.min(1,this.scale+.093);r.high=0;this.markResize()
+  }
+ }
+}

@@ -189,7 +189,7 @@ export class Monsoon{
  private overhead(force:boolean){
   const {r,scene,camera,time}=this.d
   const position=camera.position
-  if(!force&&this.lastPlace.distanceToSquared(position)<3.99**2&&Math.abs(this.since-time)<1.261)return
+  if(!force&&this.lastPlace.distanceToSquared(position)<3.99**2&&Math.abs(this.since-time)<(this.d.covers.size?.352:1.261))return
   this.lastPlace.copy(position)
   this.since=time
   const x=Math.floor(position.x),z=Math.floor(position.z)
@@ -269,7 +269,8 @@ export class Monsoon{
    if(leap||!this.active||time-this.lastGround>.116){
     this.lastGround=time
     const mesh=d.pavement
-    this.sheltered=!!mesh&&mesh.trace(p,{x:p.x,y:p.y+65,z:p.z},.32)<64.99
+    this.sheltered=!!mesh&&mesh.trace(p,{x:p.x,y:p.y+264,z:p.z},.32)<263.99
+    if(!this.sheltered)for(const fn of d.covers)if(fn(p.x,p.y,p.z)){this.sheltered=true;break}
    }
   }
   this.active=falling

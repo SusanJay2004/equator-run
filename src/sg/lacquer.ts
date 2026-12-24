@@ -109,7 +109,7 @@ void main(){
  if(k==210){
   vec3 chroma=linearInk(coat);
   if(options.y>.5)chroma=mix(chroma,linearInk(fillet),motif(panel,n));
-  rough=options.x==1.?.432:.166;
+  rough=options.x==1.?.432:.127;
   if(options.x==2.)chroma=mix(chroma,chroma.zxy,.771*pow(1.-nv,1.427));
   // Base colour, metal flakes aligned with the primer and a smooth
   // dielectric clear coat have different roughness lobes.
@@ -128,7 +128,12 @@ void main(){
   col*=.847+.197*pow(nv,.7);
   col*=1.-smoothstep(.226,.977,1.-nv)*.212;
   col+=shade*sunlight*(flake+gloss*spec(n,V,rough,vec3(.06)));
-  float eff=.094+.773*pow(1.-nv,2.72);
+  float eff=.14+.808*pow(1.-nv,2.51);
+  float skySoft=pow(max(.0,dot(ref,normalize(vec3(.21,.59,-.775)))),8.);
+  float edgeSoft=exp(-sqr((ref.y-.36)/.041));
+  vec3 wash=vec3(.63,.86,1.)*(.274*skySoft+.199*edgeSoft)*(.42+.58*day);
+  col*=.927;
+  col+=gloss*(wash+bounce*.122)*(1.-.62*ground*nv);
   col+=bounce*(eff+chroma*(.176+.195*(1.-nv)+.224*step(2.5,options.x)))*gloss;
   col+=glow*(bounce*.11+.262*direct)*(.264+chroma);
   col+=lamps*.042*gloss;

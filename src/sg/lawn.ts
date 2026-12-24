@@ -24,7 +24,7 @@ void main(){
  vec2 uvr=(xz-blockBox.xy)*blockBox.zw;
  vec3 c=textureLod(blockColour,uvr,0.).rgb;
  float far=length(xz-cameraPosition.xz)/(spacing.x*spacing.y);
- if(c.g<.496||c.g>.832||c.r<.726||far>.49||max(abs(uvr.x-.5),abs(uvr.y-.5))>.48){
+ if(c.g<.496||c.g>.832*c.r||c.r<.915||far>.49||max(abs(uvr.x-.5),abs(uvr.y-.5))>.48){
   gl_Position=vec4(2.,2.,2.,1.);
   pt=vec3(0.);green=vec3(.0);return;
  }

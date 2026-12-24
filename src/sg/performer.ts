@@ -14,7 +14,7 @@ import {trousers} from './trousers'
 export interface Action{
  clock:number;phase:number;speed:number
  crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
- look?:number;pitch?:number;talk?:number;left?:number;right?:number;stride?:number
+ look?:number;pitch?:number;talk?:number;left?:number;right?:number;stride?:number;portrait?:number
 }
 export class Performer{
  group=new T.Group()
@@ -62,17 +62,18 @@ export class Performer{
   const sit=p.seated||0,air=p.air||0,crouch=p.crouch||0,swim=p.swim||0
   const gait=(1-sit)*(1-swim)*(1-.714*air)*moving
   const idle=(1-gait)*(1-air)*(1-sit)*(1-swim)
+  const pose=idle*(p.portrait||0)
   const breathe=cos(t*2.36+.72*this.id)
   const c=cos(a),s=sin(a)
-  const shift=idle*(.022+.004*sin(t*1.43))+.031*gait*s
+  const shift=idle*(.022+.004*sin(t*1.43))+.061*pose+.031*gait*s
   const hipRock=gait*.095*c
-  const drop=.011+idle*(.0005+.00083*sin(2.72*t))+.319*crouch+sit*.615+.099*air+.448*swim
+  const drop=.011+.019*pose+idle*(.0005+.00083*sin(2.72*t))+.319*crouch+sit*.615+.099*air+.448*swim
   const high=pelvis-drop+gait*lerp(-.029-.027*cos(2*a),-.009+.069*cos(2*a),running)
   b[0].position.set(shift,high,.024*idle-.078*gait+.062*crouch)
-  b[0].rotation.set(-.031-moving*.052-.037*crouch-1.17*swim,hipRock+.078*idle,-.05*shift-.009*gait*s)
-  b[1].rotation.set(-.013-.181*running-.169*crouch+.075*sit,-hipRock*.91-.061*idle,.034*s*gait-turn*.148)
+  b[0].rotation.set(-.031-moving*.052-.037*crouch-1.17*swim,hipRock+.078*idle-.138*pose,.043*pose-.05*shift-.009*gait*s)
+  b[1].rotation.set(-.013-.181*running-.169*crouch+.075*sit,-hipRock*.91-.061*idle+.241*pose,-.066*pose+.034*s*gait-turn*.148)
   b[2].rotation.set(.052+breathe*.011-.084*crouch+.058*sit,-hipRock*1.313-.029*idle+.022*sin(t*.762),.032*idle-.047*gait*s-turn*.067)
-  const yaw=.066*sin(.818*t)*idle-(p.look||0)
+  const yaw=.066*sin(.818*t)*idle-(p.look||0)+pose*(.453+.063*sin(t*.702))
   b[3].rotation.set(-.08+.046*(gait+running)+.167*crouch+.683*swim,yaw*.27,.014*idle)
   b[4].rotation.set(.062+.037*crouch+.109*running+(p.pitch||0)+.016*breathe,yaw*.73+hipRock*1.24,-.029*idle+.025*s*gait+.034*turn)
   const l1=Math.hypot(pelvis-knee,.022),l2=Math.hypot(knee-ankle,.027)
@@ -82,7 +83,7 @@ export class Performer{
    const swingPhase=gait*Math.max(0,-u)
    const length=(.287+.117*running)*gait*(p.stride??1)
    const walk=.666*Math.asin(clamp(step*.996,-1,1))
-   const aim=lerp(walk,step,.157+.731*running)*length+idle*(k*.085-.019)+.022*crouch
+   const aim=lerp(walk,step,.157+.731*running)*length+idle*(k*.085-.019)+pose*(k*.082+.041)+.022*crouch
    const lift=swingPhase*(.092+.269*running)*(.894-.57*step)+(.11+.097*k)*air
    const pitch=gait*(.087*step-.111*smooth(.46,.969,-step)-swingPhase*(.307+.576*running)*(1.-step))
    const sole=.107*cos(pitch)+(pitch>0?.066:-.149)*sin(pitch)
@@ -99,9 +100,9 @@ export class Performer{
    bend=lerp(bend,-1.137+.113*k,sit)
    joint=lerp(joint,-.325,sit)
    hip=lerp(hip,.143+.314*step,swim);bend=lerp(bend,-.2-.127*step,swim)
-   b[thigh].rotation.set(hip,-k*(.043+.062*idle+.156*sit),k*(.047+.098*sit+.065*crouch)-shift*.71,'YZX')
+   b[thigh].rotation.set(hip,-k*(.043+.062*idle+.156*sit),k*(.047+.098*sit+.065*crouch+.042*pose)-shift*.71,'YZX')
    b[thigh+1].rotation.set(bend,0,0)
-   b[thigh+2].rotation.set(joint+.026,-k*.041,shift*.69-.046*k)
+   b[thigh+2].rotation.set(joint+.026,-k*.041,shift*.69-(.046+.042*pose)*k)
    const elbow=.251+moving*.397+running*.741+.383*air
    const swing=-step*gait*(.536+.346*running)
    let upper=swing-elbow*.47-.038*idle+.076*crouch+.163*running
@@ -116,8 +117,11 @@ export class Performer{
     fore=lerp(fore,.571+.319*u,swim)
     abduct=lerp(abduct,k*(1.093+.737*u),swim)
    }
-   b[arm].rotation.set(upper,k*(.046+.355*sit+.36*running),abduct,'ZXY')
-   b[arm+1].rotation.set(fore,.064*k,-.075*k-.084*k*running)
+   const hand=pose*(k>0?1:0)
+   upper+=-.543*hand+.122*pose
+   abduct+=.373*hand-.02*pose
+   b[arm].rotation.set(upper,k*(.046+.355*sit+.36*running)+hand*.326,abduct,'ZXY')
+   b[arm+1].rotation.set(fore+hand*1.19,.064*k,-.075*k-.084*k*running-.516*hand)
    b[arm+2].rotation.set(-.089+.112*running,-.126*k,.036*k)
    b[arm+3].rotation.set(.078+running*.233,0,-k*(.363+.633*gait+.297*sit))
    b[19+i].rotation.set(-.186-.301*gait-Math.max(0,-step)*.616*gait-.36*air-.734*sit-.076*sin(t*3.735+k)*gait,.128*k,.098*k)

@@ -13,7 +13,7 @@ import {Pedestrians} from './pedestrians'
 import {Atmosphere} from './climate'
 import {Follow} from './follow'
 
-export type Parked=CarPose&{mode:Exclude<Mode,'foot'>;durability:number;boost:number;power:number;paintCode?:number;id:number}
+export type Parked=CarPose&{mode:Exclude<Mode,'foot'>;durability:number;boost:number;power:number;paintCode?:number;id:number;runningLights?:number}
 export type Visit={point:P;yaw?:number;y?:number;mode?:Mode;model?:number;onLane?:boolean}
 export interface Account{
  model:number;colors:number[];tune:number[];finishes:number[]

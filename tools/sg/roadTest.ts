@@ -1,3 +1,4 @@
+import {poseTitle,titleLens,type Shot} from '../../src/sg/titleLens'
 import {Island,Visit} from '../../src/sg/island'
 import {CityScene} from '../../src/sg/cityScene'
 import {Optics} from '../../src/sg/optics'
@@ -98,7 +99,19 @@ async function init(){
   console.log('Toggle',JSON.stringify(result))
   return result
  }
- ;(window as any).lab={d,i,v,shoot,state,place,sky,toggle}
+ const title=async(shot:Shot,n=23)=>{
+  if(innerWidth>=1920&&d.quality!==3)d.resize(3,1,innerWidth,innerHeight,true)
+  v.cast.portrait=1
+  poseTitle(i,shot)
+  for(let a=0;a<n;a++){
+   await next()
+   i.advance(neutral(),1/60,false)
+   v.render(1/60,{pose:titleLens(i,d.camera.aspect,0,shot)})
+  }
+  console.log('Title',JSON.stringify(state()))
+  await next()
+ }
+ ;(window as any).lab={d,i,v,title,shoot,state,place,sky,toggle}
  const end=location.hash.includes("times")?timing(d):undefined
  console.log("Queued",now())
  await v.warm()

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {houseKind} from './district'
 import {furnishRoof} from './rooftops'
 import {closest} from './roadbed'
 import {Batch,V,tone} from '../geometry'
@@ -104,7 +105,7 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower){
  ceiling(b,t,top,old?0xae6d51:roof)
  if(base>1.2){
   ceiling(b,t,low,0x545557,128,true)
-  if((!t.part&&!t.arcade&&base<39&&h>base+8.7)||t.arcade===3){
+  if((!t.part&&!t.arcade&&base<39&&h>base+8.7)||t.arcade===3&&!houseKind(t)){
    let last:V=[Infinity,0,Infinity]
    edges(t,(u,v,c,s,w,inner)=>{
     if(w<1.41||inner)return
@@ -141,7 +142,7 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower){
 
 }
 function closeUp(a:Atlas,b:Batch,t:Tower,detailed:boolean){
- if(t.arcade===1)return
+ if(t.arcade===1||houseKind(t))return
  const {seed,x,z,form,h}=t
  const r=new RNG(seed),clad=r.pick(colour[form]),y=a.height.y(x,z),base=t.base+y
  const accent=r.pick(rims)

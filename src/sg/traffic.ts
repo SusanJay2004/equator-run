@@ -261,7 +261,7 @@ export class Commuter implements TrafficPose{
   this.room=Math.max(0,stop-.061)
   this.desired=target
  }
- following(o:Body){
+ following(o:Body,focus=false){
   if(Math.abs(o.y-this.y)>2.708)return
   const a=o.x-this.x,b=o.z-this.z
   if(a*a+b*b>60*60)return
@@ -277,8 +277,11 @@ export class Commuter implements TrafficPose{
   if(aligned<.31&&gap>Math.max(4.35,this.speed*1.65))return
   if(aligned<-.665&&across>this.width+o.width-.1)return
   const leaderSpeed=Math.max(0,o.speed*aligned)
-  const space=Math.max(0,gap-1.426)
-  this.room=Math.min(this.room,Math.max(0,gap-.945)+leaderSpeed*.03)
+  // Stop a little further back behind the focus vehicle. The extra
+  // margin keeps a tall SUV's bonnet out of the chase camera.
+  const hold=focus&&aligned>.74&&o.half>.99?3.8:0
+  const space=Math.max(0,gap-1.426-hold)
+  this.room=Math.min(this.room,Math.max(0,gap-.945-hold)+leaderSpeed*.03)
   this.desired=Math.min(this.desired,Math.sqrt(space*6.032+leaderSpeed*leaderSpeed),space*1.085+leaderSpeed*.636)
  }
  old=bound();arrival=bound();travel=0
@@ -394,6 +397,7 @@ export class Traffic{
   const d=dist(p,start)
   const ahead=(start.x-p.x)*sin(p.yaw)-(start.z-p.z)*cos(p.yaw)
   if(d>this.radius||d<(this.fresh?9.4:ahead>0?this.radius*.54:45))return false
+  if(this.fresh&&ahead<0&&ahead>-29&&d*d-ahead*ahead<7.2)return false
   if(!this.fresh&&d>this.radius-13&&cos(start.yaw-heading(start,p))<0)return false
   if(!(s.flags&32)&&Math.abs(start.y-p.y)>64&&(!('mode' in p)||p.mode!=='heli'))return false
   const bus=at>8&&lane===0&&s.kind<=3&&!express(s)&&!(s.flags&64)&&s.width>6.3&&rng.chance(.152)
@@ -439,7 +443,7 @@ export class Traffic{
   for(const car of list){
    car.setRate(t)
    for(const o of list)if(o!==car)car.following(o)
-   for(const o of obstacles)car.following(o)
+   for(const o of obstacles)car.following(o,o===obstacles[0])
    car.forecast()
   }
   // Reserve the merging space first. The final oriented box pass is

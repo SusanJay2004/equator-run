@@ -73,6 +73,8 @@ export class Optics{
  saturation=1.006
  nightBoost=1
  glassWet=0
+ readonly covers=new Set<(x:number,y:number,z:number)=>boolean>()
+ stock=0
  focus:Lens={focal:0,aperture:0}
  time=0
  private count=0
@@ -102,7 +104,7 @@ export class Optics{
    headPos:value(vec()),headDir:value(vec()),headOn:value(0),
    asphalt:value(maps.road),tarNormal:value(maps.grain),packedArm:value(maps.rough),
    concrete:value(maps.concrete),rockMap:value(maps.rock),granite:value(maps.pave),tileNormal:value(maps.pits),tileArm:value(maps.pigment),
-   billboards:value(maps.billboards),branches:value(maps.branches),canopies:value(maps.canopies),skylineRooms:value(maps.skylineRooms),windows:value(maps.rooms),posters:value(maps.ads),pixelRatio:value(1)
+   billboards:value(maps.billboards),branches:value(maps.branches),canopies:value(maps.canopies),skylineRooms:value(maps.skylineRooms),windows:value(maps.rooms),murals:value(maps.murals),posters:value(maps.ads),pixelRatio:value(1)
   }
   this.surround=new Surround(this.hdr,u,[L.solid,L.far,L.small,L.ground,L.road,L.sea,L.garden,L.glass,L.sky])
   this.sky=new T.Mesh(new T.SphereGeometry(25,24,16),new T.ShaderMaterial({uniforms:u,vertexShader:celestial,fragmentShader:atmosphere,depthWrite:false,side:T.BackSide}))
@@ -113,7 +115,7 @@ export class Optics{
    source:value(this.colour.texture),depth:value(this.colour.depthTexture),
    glow:value(this.medium.texture),spill:value(this.small.texture),air:value(this.haze.texture),
    invSize:value(new T.Vector2()),viewLens:value(new T.Vector4()),contrast:value(1.063),vivid:value(1.),flicker:value(1),
-   time:u.clockTime,bloom:value(.25),ao:value(1),sharpness:value(.045),downpour:value(0),sunSpot:value(vec()),focus:value(new T.Vector2())
+   time:u.clockTime,bloom:value(.25),ao:value(1),sharpness:value(.045),downpour:value(0),sunSpot:value(vec()),stock:value(0),focus:value(new T.Vector2())
   })
   this.resize()
  }
@@ -288,6 +290,7 @@ export class Optics{
   }
   const out=this.tone.uniforms,M=cam.projectionMatrix.elements
   out.viewLens.value.set(2/M[0],2/M[5],1/cam.near,1/cam.far)
+  out.stock.value=this.stock
   out.focus.value.set(this.focus.focal,this.focus.aperture)
   const s=this.solarScreen.copy(this.u.solarHorizon.value).multiplyScalar(1525).add(cam.position).project(cam)
   out.sunSpot.value.set(.5+s.x*.5,.5+s.y*.5,s.z<1&&Math.abs(s.x)<1.35&&Math.abs(s.y)<1.25?this.lastPhase*(1-sky.rain):0)
@@ -295,9 +298,35 @@ export class Optics{
   r.setRenderTarget(null);r.render(this.fullscreen,this.screenCam)
   this.stats.tris=r.info.render.triangles;this.stats.calls=r.info.render.calls
  }
+ // Read one log-encoded distance from the live depth attachment. This
+ // avoids downloading the full frame or guessing focus from bounding boxes.
+ private rangefinder?:T.ShaderMaterial
+ private distanceBuffer?:T.WebGLRenderTarget
+ readMetres(x=.5,y=.5){
+  const r=this.r,cam=this.camera
+  const target=this.distanceBuffer??=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+  const m=this.rangefinder??=screen(`
+   uniform sampler2D depth;
+   uniform vec4 lens;
+   void main(){
+    float z=textureLod(depth,lens.xy,0.).x;
+    float d=1./mix(lens.z,lens.w,z);
+    float enc=clamp(log2(1.+d)/13.,0.,1.)*255.;
+    gl_FragColor=vec4(floor(enc)/255.,fract(enc),.0,1.);
+   }`,{depth:value(null),lens:value(new T.Vector4())})
+  m.uniforms.depth.value=this.colour.depthTexture
+  m.uniforms.lens.value.set(x,1-y,1/cam.near,1/cam.far)
+  const pixel=new Uint8Array(4),old=r.getRenderTarget()
+  this.fullscreen.material=m;r.setRenderTarget(target)
+  r.render(this.fullscreen,this.screenCam)
+  r.readRenderTargetPixels(target,0,0,1,1,pixel);r.setRenderTarget(old)
+  this.fullscreen.material=this.tone
+  return Math.pow(2,(pixel[0]+pixel[1]/255)*13/255)-1
+ }
  invalidate(){this.history.reset();this.surround.invalidate();this.near.last=this.far.last=this.mirrorFrame=-100}
  dispose(){
   for(const target of [this.reflected,this.colour,this.near.map,this.far.map,this.medium,this.small,this.haze])target.dispose()
+  this.rangefinder?.dispose();this.distanceBuffer?.dispose()
   this.unlit.dispose();this.canopyDepth?.dispose();this.bloom.dispose();this.tone.dispose();this.depth.dispose();this.fullscreen.geometry.dispose()
   this.sky.geometry.dispose()
   const sky=this.sky.material as T.ShaderMaterial

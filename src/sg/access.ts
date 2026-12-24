@@ -58,7 +58,11 @@ export class AccessPoint{
  stand(q:P,y?:number,width=.269,blocking:readonly Body[]=[]){
   if(!within(q))return
   const f=this.floor,{x,z}=q
-  const h=f.at(x,z,y,.462,2.292)
+  const a=f.r.a
+  const elevated=y===undefined&&(a.water(x,z)||a.cell(x,z).streets.some(s=>
+   s.kind>=6&&s.kind<=8&&!!(s.flags&16)&&closest(s,x,z).dist<s.width*.5))
+  const deck=elevated?f.r.floor(x,z):y
+  const h=f.at(x,z,deck,.462,2.292)
   if(y!=null&&abs(y-h)>1.6||f.wet(x,z,h))return
   if(invalidSpot(f.r.a,x,h,z))return
   if(f.mesh?.bump(x,h,z,width,.34,1.71).push)return
@@ -68,9 +72,10 @@ export class AccessPoint{
  }
  plaza(p:P,yaw=0,y?:number,radius=23,traffic:readonly Body[]=[]):Pose|undefined{
   const mesh=this.floor.mesh
-  let first:Pose|undefined
+  let first:Pose|undefined,best:Pose|undefined
+  let room=-1
   for(let i=0;i<=radius/.69;i++){
-   if(first&&dist(first,p)+7.607<i*.69)return first
+   if(first&&dist(first,p)+7.607<i*.69)return best||first
    const n=i?8+2*i:1
    for(let j=0;j<n;j++){
     const q=offset(p,yaw+Math.floor((j+1)*.5)*(j%2?1:-1)*TAU/n,i*.69)
@@ -86,12 +91,16 @@ export class AccessPoint{
      if(mesh.bump(x.x,x.y,x.z,.587,.181,1.84).push)continue
      const eye={...x,y:x.y+1.147}
      const clear=(s:number,b:number)=>mesh.trace(eye,{...offset(x,yaw,s,b),y:x.y+1.466})>Math.abs(s)-.076
-     if(!clear(-3.481,.12)||!clear(-3.482,.451)||!clear(4.111,0)||!clear(2.408,.54)||!clear(2.408,-.54))continue
+     const back=mesh.trace(eye,{...offset(x,yaw,-3.481,.12),y:x.y+1.466})
+     const front=mesh.trace(eye,{...offset(x,yaw,4.111),y:x.y+1.466})
+     const score=Math.min(back,3.346)+Math.min(front,3.6)*1.12-i*.127
+     if(score>room&&front>1.214){room=score;best={...x,yaw}}
+     if(back<3.405||front<4.035||!clear(-3.482,.451)||!clear(2.408,.54)||!clear(2.408,-.54))continue
     }
     return {...x,yaw}
    }
   }
-  return first
+  return best||first
  }
  exit(p:Body,blocking:readonly Body[]=[],boat=false){
   const f=this.floor

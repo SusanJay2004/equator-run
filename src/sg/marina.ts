@@ -1,3 +1,4 @@
+import {interiors} from './interiors'
 import * as T from 'three'
 import {Batch,V,unit,add,cross,sub,between,scale,tone} from '../geometry'
 import {RNG,clamp,lerp,sin,cos,smooth,TAU} from '../math'
@@ -164,7 +165,7 @@ function helix(q:Studio){
  }
 }
 export function marina(m:Monuments){
- m.omit([230082125],true)
+ m.omit(interiors.marina)
  m.omitIn(t=>t.part&&Math.hypot(t.x-1238,t.z+377)<87&&t.h>83,true)
  m.omitIn(t=>t.id>=827855854&&t.id<=827855930&&t.x>750&&t.x<855,true)
  m.omit([256163011,256163012])

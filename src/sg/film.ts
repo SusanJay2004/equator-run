@@ -31,6 +31,7 @@ uniform vec4 viewLens;
 uniform float contrast,vivid,flicker,time,bloom,ao,sharpness,downpour;
 uniform vec3 sunSpot;
 uniform vec2 focus;
+uniform int stock;
 varying vec2 vUv;
 float sat(float v){return clamp(v,0.,1.);}
 float zDist(vec2 st){
@@ -137,15 +138,27 @@ void main(){
  vec3 base=texture2D(source,p).rgb;
  vec3 lit=edges(p,base);
  lit*=ambientContact(positionV);
- if(focus.y>0.){
-  float blur=clamp(abs(1.-focus.x/max(d,.1))*focus.y,0.,1.);
-  vec3 defocus=vec3(0.);
-  vec2 axis=vec2(0.,1.);
-  for(int i=0;i<12;i++){
-   defocus+=textureLod(source,p+axis*(.51+float(i)*.435)*invSize*blur,0.).rgb;
-   axis=mat2(-.737369,.67549,-.67549,-.737369)*axis;
+ if(focus.y>.0){
+  float coc=min(1.,abs(1.-focus.x/max(d,.065))*focus.y);
+  if(coc>.036){
+   vec3 sum=lit;float n=1.;
+   float spin=6.28318531*noisePix(gl_FragCoord.xy);
+   vec2 dir=vec2(sin(spin),cos(spin));
+   float sensor=clamp(.0109/invSize.y,5.,26.);
+   float blur=coc*sensor;
+   for(int i=0;i<29;i++){
+    float a=sqrt((float(i)+.7)/29.);
+    vec2 q=p+dir*(.22+blur*a)*invSize;
+    float h=zDist(q);
+    float gate=mix(1.,smoothstep(.0,.683,abs(1.-focus.x/max(.09,h))*focus.y),step(h,d*.862));
+    vec3 tap=textureLod(source,q,0.).rgb;
+    float shine=1.+.533*smoothstep(.39,3.,dot(tap,vec3(.22,.71,.07)));
+    sum+=tap*shine*gate;
+    n+=gate*shine;
+    dir=mat2(-.737369,.67549,-.67549,-.737369)*dir;
+   }
+   lit=mix(lit,sum/n,smoothstep(.21,1.9,blur));
   }
-  lit=mix(lit,defocus/12.,smoothstep(.0,.32,blur));
  }
  if(bloom>0.){
   vec3 f=texture2D(glow,p).rgb;
@@ -166,6 +179,24 @@ void main(){
  lit=lit*(1.-.24*bead.w)+bead.z*vec3(.54,.69,.86);
  float vignette=1.-smoothstep(.055,.547,dot(o,o))*.234;
  vec3 fin=curve(lit*vignette*flicker);
+ if(stock>0){
+  float l=dot(fin,vec3(.229,.665,.106));
+  float f=smoothstep(.04,.96,l);
+  if(stock==1){
+   fin=fin*vec3(1.113,1.023,.92)+vec3(.046,.021,.028)*(1.-f);
+   fin=mix(vec3(l),fin,.837);
+   fin=fin*.934+.029;
+  }else if(stock==2){
+   fin=fin*vec3(.824,.993,1.21)+vec3(.001,.021,.061)*(1.-f);
+   fin=mix(vec3(l),fin,1.085);
+  }else if(stock==3){
+   fin=vec3(smoothstep(.026,.934,l)*.739+l*.249+.013);
+  }else if(stock==4){
+   fin=mix(vec3(l),fin,1.487)+mix(vec3(.065,-.018,.103),vec3(.084,.042,-.021),f);
+   fin.g+=.066*(1.-f)*smoothstep(.08,.336,l);
+  }
+  fin+=(noisePix(gl_FragCoord.yx)-.5)*.021;
+ }
  fin+=vec3((noisePix(gl_FragCoord.xy)-.5)*.0061);
  gl_FragColor=vec4(fin,1.);
 }`

@@ -1,0 +1,392 @@
+import {icons} from './icons'
+import {Album} from './album'
+import {Photograph} from './photograph'
+import {Gallery} from './gallery'
+import {SkySettings} from './settings'
+import {el,progress,fill,ink,visible,busy,painted,toast,fullscreen,fault} from './dom'
+import {singapore,hhmm} from '../climate'
+import {Journal} from '../book'
+import {Runtime} from './runtime'
+import {Controls,Handler} from './controls'
+import {HUD} from './hud'
+import {IslandMap} from './map'
+import {castStyles} from '../costume'
+import {Waypoint,landing,byId} from '../places'
+import {goldenShoe} from '../island'
+import {Guidance} from '../guidance'
+import {cameraLabels} from '../follow'
+import type {Route} from '../network'
+import {menu} from './pages'
+
+const automatic=()=>matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<960
+const frequency=1/60
+type Panel=''|'pause'|'map'|'more'|'credits'|'settings'|'sky'|'story'|'help'|'garage'|'actor'|'camera'|'records'|'online'|'album'
+export class Session implements Handler{
+ readonly book=new Journal()
+ readonly controls=new Controls(this)
+ readonly options=new SkySettings(this)
+ readonly gallery=new Gallery(this)
+ readonly album=new Album(this)
+ readonly photo=new Photograph(this)
+ r!:Runtime
+ nav!:Guidance
+ map!:IslandMap
+ hud!:HUD
+ ready=false
+ busy=false
+ panel:Panel=''
+ private stack:Panel[]=[]
+ private selection=0
+ private queued=''
+ private last=0
+ private run=0
+ private saveAt=0
+ private titleAt=0
+ private crashed=false
+ private warn=false
+ private redraw=0
+ private tabs=Array.from(document.querySelectorAll<HTMLButtonElement>('#start button'))
+ get title(){return !this.ready||this.r.titleMode}
+ get touch(){return automatic()||this.book.visual.screen.touch}
+ get playing(){return !this.busy&&!this.title&&!this.panel}
+ get i(){return this.r.i}
+ get g(){return this.book.visual}
+ get db(){return this.book.profile}
+ get point(){return this.i.p}
+ constructor(){
+  icons()
+  if(__DEV__)(window as any).er=this
+  this.tabs.forEach((b,j)=>b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')this.pick(j)}))
+  const check=()=>fill('sg-date',hhmm(singapore().hour)+'<small>SGT</small>')
+  check();setInterval(check,10000)
+  this.chapter()
+  addEventListener('resize',()=>{
+   if(!this.ready)return
+   this.r.markResize();this.redraw=12;this.visibility()
+  })
+  addEventListener('pagehide',()=>this.save())
+  addEventListener('hashchange',()=>{const t=this.link();if(t&&this.ready)void this.go(t)})
+  el('view').addEventListener('webglcontextlost',e=>{
+   e.preventDefault();this.save()
+   this.crashed=true
+   fault('显卡连接中断。请关闭其他高负载应用再重新载入。')
+  })
+ }
+ chapter(){ink('chapter-count',this.db.chapter>=8?'已通关':String(this.db.chapter+1).padStart(2,'0')+' / 08')}
+ private pick(index:number){
+  this.selection=(index+this.tabs.length)%this.tabs.length
+  this.tabs.forEach((n,j)=>n.classList.toggle('chosen',this.selection===j))
+ }
+ private link(){return byId(location.hash.slice(1).toLowerCase())}
+ async launch(){
+  progress(2,'检查图形设备')
+  this.r=await Runtime.create(this.book)
+  const r=this.r,i=r.i
+  this.nav=new Guidance(i)
+  this.map=new IslandMap(this.nav,(cmd,t,path)=>{if(t)void this.go(t,cmd==='route',path)},()=>!this.title?this.point:
+   this.book.run.last??{...goldenShoe,y:i.r.floor(goldenShoe.x,goldenShoe.z),mode:'car'})
+  this.hud=new HUD(r,this.nav)
+  this.calibrate()
+  i.onReset=msg=>toast(msg)
+  this.ready=true
+  el('still').classList.add('done')
+  el('status').classList.add('ready')
+  fill('phase',this.touch?'轻触选项进入城市':'<kbd>↑</kbd><kbd>↓</kbd> 选择 &nbsp; <kbd>Enter</kbd> 确认')
+  ink('amt','')
+  this.visibility()
+  this.last=performance.now()
+  requestAnimationFrame(this.draw)
+  if(this.queued){
+   busy('')
+   this.command(this.queued)
+   this.queued=''
+  }else{
+   const to=this.link()
+   if(to)void this.go(to)
+  }
+ }
+ private alerts(){
+  if(this.book.imported){
+   this.book.imported=false
+   toast('已继承旧档的进度与车库。新地图从罗敏申路出发，旧档单独保留。',5800)
+  }else if(this.book.unreadable)toast('无法读取本地存档。游戏暂时不会覆盖它，可以在设置里导出进度。',6300)
+ }
+ calibrate(){
+  const c=this.controls,g=this.g
+  c.look=g.look;c.inverted=g.mirrorY
+ }
+ changed(weather=false,resize=false){
+  this.calibrate()
+  if(this.ready)this.r.apply(resize,weather)
+  this.book.config()
+  this.redraw=12
+  this.visibility()
+ }
+ save(){
+  if(!this.ready||this.title||this.busy||this.crashed)return
+  if(!this.book.write(this.i)&&!this.warn){
+   this.warn=true
+   toast('本地存储不可用，请从设置导出存档。',4100)
+  }
+  this.saveAt=performance.now()+14200
+ }
+ private visibility(){
+  const play=this.playing,touch=this.touch
+  document.body.dataset.stage=this.title?'title':'city'
+  document.body.classList.toggle('hand',touch)
+  if(!this.ready)return
+  visible('intro',this.title&&!this.panel)
+  visible('panel',!!this.panel)
+  visible('play',play&&this.g.screen.hud)
+  this.controls.show(this.point.mode,play&&touch)
+ }
+ private release(){
+  if(this.photo.active)this.photo.close()
+  if(this.gallery.showing)this.gallery.close()
+  if(this.panel==='map')this.map.close()
+  if(this.panel==='sky')this.options.preview(false)
+  el('panel').removeAttribute('data-rotate')
+ }
+ show(k:Panel,push=true){
+  if(this.busy||!this.ready)return
+  const prev=this.panel
+  this.release()
+  if(push&&prev&&prev!==k)this.stack.push(prev)
+  this.controls.clear()
+  this.panel=k
+  this.run=0
+  this.redraw=10
+  this.visibility()
+  const panel=el('panel')
+  panel.className=k
+  panel.scrollTop=0
+  if(!k){panel.replaceChildren();this.r.restartRate();return}
+  if(k==='album')this.album.open()
+  else if(this.photo.active)this.photo.open()
+  else if(this.gallery.showing)this.gallery.open(k==='garage')
+  else if(k==='sky')this.options.sky()
+  else if(k==='settings')this.options.settings()
+  else if(k==='map')this.map.open()
+  else menu(this,k)
+ }
+ close(all=false){
+  if(!all&&this.panel==='album'&&this.album.back())return
+  if(all)this.stack.length=0
+  this.show(this.stack.pop()||'',false)
+ }
+ async go(t?:Waypoint,route=false,path?:Route){
+  if(this.busy||!this.ready)return
+  this.controls.clear()
+  const r=this.r,n=this.nav
+  const initial=this.title
+  const jump=t&&!route||initial
+  const from=this.panel
+  try{
+   this.busy=true
+   if(jump){
+    busy(t&&!route?t.title:this.book.run.last?'返回上次位置':'罗敏申路')
+    await painted()
+    const to=route?undefined:t
+    if(!r.visit(to?landing(to):undefined)){
+     if(initial)r.returnTitle()
+     this.busy=false;busy('')
+     this.visibility()
+     toast('这里没有合适的落点。试试附近的道路或从空中查看。',4200)
+     return
+    }
+    if(to?.tilt)this.i.follow.look(0,-to.tilt,to.mode==='foot')
+    this.i.populate()
+    this.i.sky.step(this.i.p,0,Date.now(),true)
+    r.d.invalidate()
+    r.render(0)
+    await painted()
+    if(initial)this.alerts()
+   }
+   if(t&&route)n.set(t,initial?undefined:path)
+   else if(jump)n.set()
+   this.busy=false
+   this.close(true);busy('')
+   this.last=performance.now()
+   this.hud.welcome(this.last)
+   if(t)this.hud.note((route?'导航至  ':'')+t.title+'   /   '+t.en,3.55)
+   if(jump)this.save()
+   if(this.link()&&location.protocol!=='file:')history.replaceState(null,'',location.pathname+location.search)
+  }catch(e){
+   this.busy=false;busy('')
+   this.show(from,false)
+   fault(e,'载入街区失败')
+  }
+ }
+ private home(){
+  if(this.title){this.close(true);return}
+  this.save()
+  this.nav.set()
+  this.r.returnTitle()
+  this.close(true)
+  this.chapter();this.pick(0)
+ }
+ private actor(id:number){
+  const a=castStyles[id]
+  if(!a)return
+  this.i.active=id
+  this.r.d.invalidate()
+  this.hud.note(a.name+'   /   '+a.title+' · '+a.series)
+  this.save()
+ }
+ command(cmd:string,e?:Event){
+  if(this.crashed||!cmd||this.busy)return
+  if(cmd==='screen'){void fullscreen();return}
+  if(!this.ready){this.queued=cmd;busy('准备进入城市',el('phase').textContent||'正在载入');return}
+  const [op,v,b]=cmd.split('|')
+  if(!el('dialog').hidden){visible('dialog',false);fill('dialog','')}
+  if(cmd==='dismiss')return
+  if((this.panel==='settings'||this.panel==='sky')&&this.options.command(op,v))return
+  if(this.photo.active&&(op==='lens'||op==='flag')){this.photo.command(v,b);return}
+  if(this.gallery.showing&&(op==='shop'||op==='flag')){this.gallery.command(v,b);return}
+  if(op==='print'){this.album.command(v,b);return}
+  if(op==='geo'){this.map.command(v,b);return}
+  if(cmd==='close'){this.close();return}
+  if(cmd==='resume'){this.close(true);return}
+  if(cmd==='home'){this.home();return}
+  const i=this.i,k=this.controls
+  if(cmd==='go'){this.db.story=false;void this.go();return}
+  if(cmd==='album'||cmd==='sky'||cmd==='help'||cmd==='map'||cmd==='credits'||cmd==='settings'||cmd==='more'||cmd==='story'||cmd==='online'||cmd==='records'){this.show(cmd);return}
+  if(this.title)return
+  if(op==='face'){this.actor(+v);return}
+  const p=i.p
+  if(cmd==='toggle'||cmd==='recall'){
+   const q=cmd==='recall'?i.recall():i.toggle()
+   if(q.effect){
+    this.hud.note(q.vehicle||castStyles[i.active].name+' · 步行',2.18)
+    this.save()
+   }else if(q.message)toast(q.message)
+   this.visibility()
+   return
+  }
+  if(cmd==='view'){
+   i.follow.change();this.hud.note(cameraLabels[i.follow.mode],1.66);this.r.d.invalidate()
+   return
+  }
+  if(cmd==='hud'){
+   this.g.screen.hud=!this.g.screen.hud;this.visibility();this.book.config()
+   if(!this.g.screen.hud)toast('按 H 恢复界面')
+   return
+  }
+  if(cmd==='counter'){this.g.counter=!this.g.counter;this.book.config();return}
+  if(cmd==='mouse'){void k.pointer();return}
+  if(cmd==='pause'||cmd==='garage'||cmd==='actor'||cmd==='camera'){this.show(cmd);return}
+  if(cmd==='use')this.show('more')
+ }
+ key(code:string,e?:KeyboardEvent){
+  if(this.busy)return
+  if(!el('dialog').hidden){
+   if(code==='Escape'||code==='Backspace')this.command('dismiss')
+   else if(code==='Tab'||code.startsWith('Arrow')){
+    const btns=el('dialog').querySelectorAll('button')
+    btns[document.activeElement===btns[0]?1:0]?.focus()
+   }
+   return
+  }
+  if(code==='F9'){void fullscreen();return}
+  if(this.panel){
+   if(code==='Escape'||code==='Backspace'){this.close();return}
+   if(this.panel==='album'&&this.album.current&&(code==='ArrowLeft'||code==='ArrowRight')){
+    this.album.command(code==='ArrowLeft'?'prev':'next');return
+   }
+   if(this.photo.active){this.photo.key(code);return}
+   if(this.gallery.showing){this.gallery.key(code);return}
+   if(this.panel==='map'){
+    if(code==='KeyM')this.close()
+    else this.map.inputKey(code)
+    return
+   }
+   if(code==='KeyT'&&this.panel==='sky'){this.close();return}
+   if(code==='Tab'&&this.panel==='more'){this.close();return}
+   if(code==='Enter'||code.startsWith('Arrow')||code==='Tab'){
+    const buttons=Array.from(el('panel').querySelectorAll<HTMLButtonElement>('button:not(:disabled)')).filter(b=>b.clientWidth>0)
+    if(code==='Enter'){
+     if(document.activeElement instanceof HTMLButtonElement)document.activeElement.click()
+     else buttons.find(b=>b.classList.contains('action-btn'))?.click()
+     return
+    }
+    const at=buttons.indexOf(document.activeElement as HTMLButtonElement)
+    const back=code==='ArrowUp'||code==='ArrowLeft'||e?.shiftKey
+    buttons[(back?at+buttons.length-1:at+1)%buttons.length]?.focus()
+   }
+   return
+  }
+  if(code==='KeyM'){this.command('map');return}
+  if(code==='Tab'){this.command('more');return}
+  if(code==='Slash'){this.command('help');return}
+  if(this.title){
+   if(code==='ArrowUp'||code==='KeyW')this.pick(this.selection-1)
+   if(code==='ArrowDown'||code==='KeyS')this.pick(this.selection+1)
+   if(code==='Enter'||code==='Space')this.command(this.tabs[this.selection].dataset.cmd!)
+   return
+  }
+  if(code.match(/^Digit[1-4]$/)){this.actor(+code.slice(-1)-1);return}
+  const cmd:Record<string,string>={Escape:'pause',KeyP:'camera',KeyH:'hud',KeyT:'sky',KeyV:'view',KeyC:'actor',KeyG:'garage',KeyF:'toggle',KeyR:'recall',KeyE:'use',KeyO:'mouse',F3:'counter'}
+  this.command(cmd[code]||'',e)
+ }
+ drag(x:number,y:number){
+  if(this.photo.active){this.photo.drag(x,y);return}
+  if(this.gallery.showing){this.gallery.drag(x,y);return}
+  if(this.playing)this.i.follow.look(x*.00412,y*.00368,this.point.mode==='foot')
+ }
+ zoom(delta:number){if(this.photo.active)this.photo.zoom(delta);else if(this.gallery.showing)this.gallery.zoom(delta);else if(this.playing)this.i.follow.scroll(delta)}
+ blur(){
+  if(this.playing){
+   this.save()
+   this.show('pause')
+  }
+ }
+ private play(now:number,dt:number){
+  const r=this.r,i=this.i,k=this.controls,g=this.g,p=i.p
+  i.sky.step(p,dt)
+  this.run=Math.min(frequency*9,this.run+dt)
+  const a=k.sample(p.mode,i.follow.yaw)
+  while(this.run>=frequency&&this.playing){
+   i.advance(a,frequency)
+   this.run-=frequency
+  }
+  r.render(dt,{rear:!!k.has('KeyZ'),steady:g.reduced||!g.screen.shake})
+  r.observe(now)
+  if(g.screen.hud)this.hud.update(now,dt,this.touch)
+  if(now>this.saveAt)this.save()
+ }
+ private draw=(now:number)=>{
+  if(this.crashed)return
+  const dt=Math.max(0,Math.min(.137,(now-this.last)/1000))
+  this.last=now
+  try{
+   if(!document.hidden&&!this.busy){
+    const r=this.r
+    this.controls.poll(dt,this.playing)
+    if(this.panel==='sky'){
+     this.options.refresh(now)
+     if(this.title)this.i.sky.step(this.point,dt)
+    }
+    if(this.photo.active)this.photo.step(dt,now)
+    else if(this.gallery.showing)this.gallery.render(dt)
+    else if(this.panel==='map')this.map.draw()
+    else if(this.title){
+     const d=(now-this.titleAt)/1000
+     if(d>=.03314){r.title(Math.min(.1,d));this.titleAt=now}
+    }else if(this.playing)this.play(now,dt)
+    else if(this.redraw>0||this.panel==='sky'||this.panel==='settings'){
+     this.redraw--
+     this.i.sky.step(this.point,dt)
+     r.render(dt,{freeze:true,steady:true})
+    }
+   }
+  }catch(e){
+   this.save();this.crashed=true
+   fault(e,'场景更新失败')
+  }
+  requestAnimationFrame(this.draw)
+ }
+}
+
+const app=new Session()
+if(__DEV__&&new URLSearchParams(location.search).has('preview'))progress(71,'准备光照与车流')
+else void app.launch().catch(e=>fault(e,'启动失败'))

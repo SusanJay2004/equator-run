@@ -2,7 +2,7 @@ import {galleries} from './galleries'
 import {Batch,V,unit,cross,sub} from '../geometry'
 import {P,clamp,lerp,hypot,cos,sin} from '../math'
 import {Atlas,Street,cellId,cellRange,cellSide,containsXY} from './atlas'
-import {palawanBridge,Roadbed,motor,deck,laneWidth,arterial,motorway,closest} from './roadbed'
+import {readBridge,palawanBridge,Roadbed,motor,deck,laneWidth,arterial,motorway,closest} from './roadbed'
 import {Fabric,F} from './fabric'
 import {Streams,Sector} from './stream'
 import {L} from './optics'
@@ -68,7 +68,7 @@ function viaduct(o:Batch,r:Roadbed,s:Street,a:V,b:V,c:V,d:V,high:number,len:numb
    o.beam(lowered(u,.18),lowered(u,1.033),.087,0x405152,F.silver)
   }
  }
- if(cut&&high>2.64){
+ if(cut&&high>2.64&&!readBridge(s)){
   const x=(a[0]+b[0])*.5,z=(a[2]+b[2])*.5,y=(a[1]+b[1])*.5
   if(onLane(r,x,z,1.2,s))return
   const h=y-r.a.height.y(x,z)+2
@@ -84,7 +84,7 @@ function stretch(r:Roadbed,s:Street,b:Batch,o:Batch,tile:Sector){
  const colour=info(width,s.flags)
  const ground=r.level(s)
  const kind=rail?12:s.kind
- const step=walk?13.91:rail?12.5:s.kind>=10?24:8.62
+ const step=walk&&crossing?2.95:walk?13.91:rail?12.5:s.kind>=10?24:8.62
  const coord=(x:number,z:number,h:number,xr:number,zr:number,u:number,dy=0):V=>{
   x+=xr*u;z+=zr*u
   return [x,ground+a.height.y(x,z)+h+dy,z]

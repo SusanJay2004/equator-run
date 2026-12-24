@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070d17">
+<meta name="description" content="在 2070 年的新加坡驾驶、漫游和飞行。沿罗敏申路驶向滨海湾，或去圣淘沙和两所大学。原创 3D 开放世界游戏，支持新加坡实时时钟和分区天气。">
+<title>赤道 2070 · EQUATOR RUN</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 52'%3E%3Cpath fill='%23090f19' d='M0 0h56v52H0z'/%3E%3Cpath fill='%23e4ff48' d='M16 9h35l-6 8H10zm-6 13h28l-5 8H5zM5 35h34l-6 8H0z'/%3E%3C/svg%3E">
+<style>/*SKIN*/</style>
+</head>
+<body data-stage="title">
+<canvas id="view" aria-label="赤道 2070 · 实时三维场景"></canvas>
+<div id="still"></div>
+<div id="intro">
+ <header class="opposite">
+  <div class="title-brand">
+   <svg viewBox="0 0 46 36" fill="currentColor" aria-hidden="true"><path d="M14 0H46L40 8H8ZM8 13H35L29 21H2ZM4 26H36L30 34H0Z"/></svg>
+   <span>SINGAPORE</span>
+  </div>
+  <div class="row title-tools"><time id="sg-date"></time><button data-cmd="help" data-icon="gamepad" aria-label="操作说明" title="操作说明"></button><button data-cmd="settings" data-icon="tune" aria-label="环境与设置" title="环境与设置"></button><button data-cmd="screen" data-icon="expand" aria-label="全屏" title="全屏"></button></div>
+ </header>
+ <main class="cover">
+  <h1><!--BRAND--></h1>
+  <nav id="start" aria-label="主菜单">
+   <button class="chosen" data-cmd="go"><i></i><span>自由漫游</span><kbd>Enter</kbd><em data-icon="chevrons"></em></button>
+   <button data-cmd="story"><i></i><span>主线故事</span><small id="chapter-count">01 / 08</small></button>
+   <button data-cmd="map"><i></i><span>全岛地图</span><small>M</small></button>
+   <button data-cmd="more"><i></i><span>活动与联机</span><small>Tab</small></button>
+  </nav>
+ </main>
+ <div id="intro-bottom" class="opposite">
+  <div id="status" role="status"><div class="row"><span id="phase">启动引擎</span><span id="amt"></span></div><div class="loading"><i></i></div></div>
+  <div class="scene-label"><span data-icon="spot"></span><span><b>罗敏申路</b><small>ROBINSON ROAD</small></span></div>
+ </div>
+ <div class="legal"><button data-cmd="credits">© OpenStreetMap contributors · 数据来源与制作名单</button><span>v@@VERSION@@</span></div>
+ <noscript>请在浏览器里启用 JavaScript。</noscript>
+</div>
+<div id="play" hidden></div>
+<div id="touch" hidden></div>
+<section id="panel" hidden></section>
+<div id="dialog" role="dialog" aria-modal="true" hidden></div>
+<div id="pop" role="status" hidden></div>
+<div id="loading" hidden><div><b id="where"></b><span id="travel-phase"></span><i></i></div></div>
+<section id="fault" hidden><strong>暂时无法进入城市</strong><p></p><button onclick="location.reload()">重新载入</button></section>
+<!--CARGO-->
+<script>/*CLIENT*/</script>
+<!--LICENCES-->
+</body>
+</html>

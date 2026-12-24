@@ -29,7 +29,10 @@ const names=[
  'M R T','BUS','TAXI','BUS  STOP','ARRIVALS','TERMINAL','WATERFRONT','AIR   LINK','SLOW','M A R K E T','R O O F',
  'NORTH','SOUTH','EAST','WEST','1°17′N','103°51′E','24 HRS','P','⚡','HELIX','CIVIC DISTRICT','BAYFRONT','SKY PARK','SKYWAY','CLOUD FOREST','FLOWER DOME',
  'SGX 2070','SLX 8723','EQR 6','SGB 510','SP 7070','SJR 214','SOS   995','EMERGENCY','STOP','GO','CITY  SECURITY',
- 'NEON  LINE','五星电台','博物馆','黄昏码头','STRAITS  RESCUE','RAIL   04','SKY   07','薄暮','长夜','潮汐','黎明','南洋大学','ART • DESIGN • MEDIA','PALAWAN  BEACH','LAN','MIA','SHEN','HAMI','MANTA','FORGE','ORCHID','MONSOON','KESTREL','K E S T R E L','O R C H I D','V 1 2','GT','R  2070','DRIVE','KM/H','1 2 8','96.6','SG•716','ER  78','7070'
+ 'NEON  LINE','五星电台','博物馆','黄昏码头','STRAITS  RESCUE','RAIL   04','SKY   07','薄暮','长夜','潮汐','黎明','南洋大学','ART • DESIGN • MEDIA','PALAWAN  BEACH','LAN','MIA','SHEN','HAMI','MANTA','FORGE','ORCHID','MONSOON','KESTREL','K E S T R E L','O R C H I D','V 1 2','GT','R  2070','DRIVE','KM/H','1 2 8','96.6','SG•716','ER  78','7070','BEACH PATROL',
+ 'LAU PA SAT','老 巴 刹','SATAY','沙爹','LAKSA','ROTI PRATA','海南鸡饭','NASI LEMAK','KOPI','福建面','FISHBALL','冰豆花','KAYA TOAST','佛牙寺龍華院','MASJID SULTAN',
+ '瑞丰行','同兴茶庄','永安堂','南洋饼家','ARCHIPEL','GROUND','KAIN','NONYA','CERAMICS','DEEPAM','LOTUS','MEENA','VEERAS','SPICE & CO.','MALA','COVE',
+ '$ 2.50','$ 3.50','$ 4.80','$ 5.00','$ 6.50','$ 7.80','PAGODA  STREET','牛 车 水','BUSSORAH','HAJI LANE','甘榜格南','KERBAU','LITTLE  INDIA','C L A R K E   Q U A Y','NATIONAL STADIUM','秀  松'
 ]
 export const deckLabel='EQUATOR   RUN'
 export function billboardUV(id:number):UV{
@@ -46,6 +49,7 @@ export class Lettering{
   const slot=(x:number,y:number,dx:number,dy:number):UV=>[(x+2)/w,1-(y+dy-2)/h,(x+dx-2)/w,1-(y+2)/h]
   ctx.textBaseline='middle';ctx.textAlign='center'
   const items=[...merchants,...marques,...names]
+  if(items.length>240)throw Error('Sign plate atlas full')
   for(const [i,name] of items.entries()){
    const x=i%8*512,y=Math.floor(i/8)*65
    const serif=i%4===1&&i<merchants.length

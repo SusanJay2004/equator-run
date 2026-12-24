@@ -1,3 +1,4 @@
+import {interiors} from './interiors'
 import {V,Batch,add,scale,unit,sub,between,cross,tone} from '../geometry'
 import {TAU,sin,cos,clamp,lerp,RNG,smooth} from '../math'
 import {Studio,Monuments} from './atelier'
@@ -272,7 +273,7 @@ function insignia(q:Studio,x:number,z:number,yaw:number,ntu:boolean){
  })
 }
 export function nanyang(m:Monuments){
- m.omit([389084380,49968559,15522104],true)
+ m.omit(interiors.campus)
  m.omit([49968763])
  m.site(-18843,-6328,1218,hive)
  m.site(-18768,-6192,1347,gaia)

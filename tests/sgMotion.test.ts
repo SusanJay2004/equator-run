@@ -9,7 +9,8 @@ import {Footing,invalidSpot} from '../src/sg/footing'
 import {AccessPoint,boundsOf} from '../src/sg/access'
 import {Network} from '../src/sg/network'
 import {Traveller,separation} from '../src/sg/traveller'
-import {Roadbed} from '../src/sg/roadbed'
+import {Roadbed,readBridge} from '../src/sg/roadbed'
+import {landings} from '../src/sg/riverbank'
 import {Pavement} from '../src/sg/pavement'
 import {neutral} from '../src/motion'
 import {dist,offset} from '../src/math'
@@ -159,4 +160,24 @@ test('2070 / distant vehicle stream is stable across view-sector rebuilds',()=>{
   if(a&&Math.hypot(a[0]-b[0],a[2]-b[2])<1.75)matched++
  }
  assert.ok(matched>later.length*.96)
+})
+
+test('2070 / Read Bridge supports an unqualified spawn on deck while preserving the channel below it',()=>{
+ const s=a.streets.find(readBridge)
+ assert.ok(s)
+ const len=r.length(s)
+ const prev={y:0}
+ for(let d=.5;d<len;d+=.78){
+  const q=r.at(s,d)
+  const stand=access.stand(q)
+  assert.ok(stand)
+  assert.ok(!f.wet(q.x,q.z,q.y))
+  assert.ok(Math.abs(stand.y-q.y)<.19, 'bridge elevation at '+d)
+  assert.ok(Math.abs(prev.y-q.y)<.22)
+  prev.y=q.y
+ }
+ const top=r.at(s,len*.5)
+ assert.ok(top.y>3&&top.y<4&&f.wet(top.x,top.z,-1.37,true))
+ for(let x=-791;x< -744;x+=.52)assert.ok(f.wet(x,-352,-1.37,true))
+ for(const [x,z] of landings)assert.equal(f.wet(x,z,.185),false)
 })

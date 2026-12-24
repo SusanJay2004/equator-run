@@ -10,6 +10,7 @@ export interface Walker extends Pose{
  role?:'clerk'|'security'|'delivery'
  style?:number
  phone?:boolean;umbrella?:boolean;idle?:number
+ seat?:number
 }
 export const wardrobe=(a:Walker)=>a.style??cut(a.seed)
 export function gait(a:Walker,meters:number){
@@ -54,7 +55,8 @@ export class Parade{
   const clock=t+seed%361,phase=p.phase,s=sin(phase),c=cos(phase),walk=m*(1-run)
   const gait=m*(.264+.094*run)
   const swish=(1-m)*sin(clock*.823)*.014+m*.023*s
-  const hip=.862-(.023+.029*cos(phase*2))*walk+run*(.016*cos(2*phase)-.052)-.011*(1-m)
+  const seated=p.seat!==undefined
+  const hip=seated?(p.seat!+.098)/height:.862-(.023+.029*cos(phase*2))*walk+run*(.016*cos(2*phase)-.052)-.011*(1-m)
   const shrug=m*.101*c
   this.base=row*stride*4
   const key=String(seed%23093)+'/'+(p.role||'')
@@ -74,17 +76,17 @@ export class Parade{
   data[i++]=build;data[i++]=face;data[i++]=[48.22,44.94,48.32,45.72][face];data[i++]=face%2
   data[i++]=unitHash(seed);data[i++]=unitHash(seed+17);data[i++]=0;data[i]=0
   part(root,p.x,p.y,p.z,0,-p.yaw,0,height)
-  const lean=-.026-.052*m-.147*run+.009*sin(clock*2.42)
+  const lean=seated?-.116+.021*sin(clock*1.565):-.026-.052*m-.147*run+.009*sin(clock*2.42)
   chest.multiplyMatrices(root,part(local,swish,hip,0,lean,-shrug,-.51*swish))
   this.write(0,chest)
-  const down=p.phone?-.29:-lean*.67
-  working.multiplyMatrices(chest,part(local,0,.537,-.019,down+.03*sin(clock*2.35),shrug+p.look,.018*cos(clock*1.43)))
+  const down=seated?-.083+.062*sin(clock*.776):p.phone?-.29:-lean*.67
+  working.multiplyMatrices(chest,part(local,0,.537,-.019,down+.03*sin(clock*2.35),shrug+p.look+(seated?.212*sin(clock*.902):0),.018*cos(clock*1.43)))
   this.write(1,working)
   contact.put(p.x,p.y,p.z,p.yaw,.446,.531,.394)
   for(let i=0;i<2;i++){
    const k=i?1:-1,a=c*k,b=s*k
    const push=gait*lerp(.678*Math.asin(.991*a),a,.19+run*.75)
-   const stride=push+(1-m)*k*.067
+   const stride=seated?.401+k*(.041+.055*cos(seed)) :push+(1-m)*k*.067
    const swing=m*Math.max(0,-b)
    const lift=(.089+.128*run)*swing*(1-.531*a)
    const ankle=m*(.093*a-swing*(.237+.631*run)*(1.-a))
@@ -108,8 +110,13 @@ export class Parade{
    let upper=-a*(.551+.342*run)*m-.184+.068*run
    let elbow=.292+.219*m+.848*run+.043*sin(clock*1.97)
    const item=(p.umbrella||p.phone)&&i===1
+   if(seated){
+    const raise=sin(clock*1.93+k)*.5+.5
+    upper=.743+.088*sin(clock*1.26+k)
+    elbow=1.167+.152*raise+(i===1&&seed%4===0?.576*raise**3:0)
+   }
    if(item){upper=p.umbrella?.3:.413;elbow=p.umbrella?1.978:1.929}
-   const hand=item?-.154*k:.108*k
+   const hand=seated?-.197*k:item?-.154*k:.108*k
    const ax=(female?.18:.194)*build
    working.multiplyMatrices(chest,part(local,k*ax,.416,.0,upper,item?.316:.024*k,.096*k))
    this.write(a0+2,working)

@@ -13,6 +13,7 @@ export const arterial=(s:Street)=>s.kind<=4&&!(s.flags&32)
 export const avenue=(s:Street)=>s.kind<=3&&!(s.flags&32)
 export const motorway=(s:Street)=>s.kind===0&&s.name.includes('Expressway')
 export const laneWidth=(s:Street)=>s.width/Math.max(1,s.flags&7)
+export const readBridge=(s:Street)=>s.kind===6&&!!(s.flags&16)&&s.left>=-772&&s.right<=-761&&s.top>=-390&&s.bottom<=-319
 export const palawanBridge=(s:Street)=>s.kind===7&&!!(s.flags&16)&&s.left>=-3401&&s.right<=-3332&&s.top>4126&&s.bottom<4194
 export const deck=(s:Street)=>s.kind===9||!!(s.flags&16)
 
@@ -133,6 +134,7 @@ export class Roadbed{
   if(!(s.flags&16))return 0
   if(palawanBridge(s))return 1.22*Math.sin(Math.PI*clamp((lerp(s.points[i],s.points[i+2],t)+3399.4)/64.4))
   const {path,height}=this.grade(s),j=i>>1
+  if(readBridge(s))return 3.482*Math.sin(Math.PI*clamp(lerp(path[j],path[j+1],t)/path[path.length-1]))
   const h=height!,len=path[j+1]-path[j]
   const dy=lerp(h[j],h[j+1],t)
   if(len<26)return dy

@@ -188,7 +188,7 @@ function monsoon(s:Salon){
 
 function orchid(s:Salon){
  const {rng,sty}=s
- const colour=()=>rng.pick([0x681829,0x702333,0x922432,0xae2938,0x7a1d31,0x421629])
+ const colour=()=>rng.pick([0x681829,0x702333,0x842032,0x932338,0x7a1d31,0x581629])
  // Pulled-up burgundy hair converges above the occipital bone.
  for(let j=0;j<64;j++){
   const a=j*TAU/64,x=sin(a),z=-cos(a),u=(1+z)*.5
@@ -197,7 +197,7 @@ function orchid(s:Salon){
    [88*x,206-u*101,108*z+17],[81*x,232-u*89,96*z+33],
    [56*x,243-u*35,53*z+73],[34*x,227-u*16,36*z+84],[18*x,214-u*8,12*z+92]
   ]
-  s.lock(p,11.93,7.42,colour(),.392,17,.62)
+  s.lock(p,11.21,6.29,colour(),.392,17,.62)
   if(j%5===0)s.wisps(p,colour(),5,2)
  }
  for(let i=0;i<38;i++){
@@ -216,6 +216,10 @@ function orchid(s:Salon){
    ]
    s.lock(v,rng.range(5.93,12.3),5.45,colour(),1.24,18)
    if(i===0||i===7)s.wisps(v,sty.dye,3.66,4)
+   if(s.fine&&(i%3===0)){
+    const tips=v.map(([x,y,z],k):V=>[x+sign*(k===0?3:3.4*sin(k*1.2+i)),y+4.2*(k===6?-2.8:sin(i)),z-4.2])
+    s.wisps(tips,i<7?0xb72e38:0x6c1323,5.5,4)
+   }
   }
  }
 }
@@ -273,7 +277,8 @@ function ornaments(id:number,b:Batch){
    b.tube([q+s*.011,.091,-.003],[q+s*.015,.091,-.003],.019,bronze,F.steel,8,.012)
    b.tube([q+s*.015,.091,-.003],[q+s*.016,.091,-.003],.008,st.lit,F.led,12)
   }else if(id===2){
-   const x=.09*s
+   const x=.086*s
+   b.tube([s*.063,.082,-.004],[x,.063,-.003],.00183,bronze,F.steel,7,.00261)
    b.oval(x,.063,-.003,.0047,.0047,.0047,st.band,F.led,9,7)
    pipe(b,t=>[x+.002*cos(TAU*t),.042+.02*cos(TAU*t),-.004+.019*sin(TAU*t)],24,.0016,bronze,F.steel,5)
    b.beam([x,.043,-.006],[x,.007,-.004],.0029,st.lit,F.led)

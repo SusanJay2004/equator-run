@@ -48,11 +48,18 @@ void main(){
 `
 const fragmentShader=streetFunctions+`
 uniform sampler2D words;
+uniform vec4 focusAt;
 varying vec4 motion;
 void main(){
  clipMirror();
  vec3 w=worldPoint,V=cameraPosition-w;
  float d=length(V);
+ if(d<12.&&focusAt.w>.01){
+  vec3 axis=focusAt.xyz-cameraPosition;
+  float t=-dot(V,axis)/max(.01,dot(axis,axis));
+  float extent=length(V+axis*t);
+  if(t<.69&&extent<mix(.94,focusAt.w*.674,sat(t)))discard;
+ }
  V/=d;
  vec3 n=normalize(worldNormal);
  if(dot(V,n)<.0)n=-n;

@@ -3,7 +3,10 @@ import {Atlas,Street,inShape,containsXY} from './atlas'
 import {Roadbed,motorway,closest} from './roadbed'
 import {pierRims} from './merlion'
 import {pods} from './campus'
-import {openSites} from './atelier'
+import {diningDeck} from './riverbank'
+import {houseKind} from './district'
+import {openSites} from './interiors'
+import {coast,seaSurface} from './coastline'
 import {Pavement} from './pavement'
 
 export const hasWalkway=(s:Street)=>s.kind<=4&&!(s.flags&112)&&!motorway(s)
@@ -12,7 +15,18 @@ export function inside(a:Atlas,x:number,y:number,z:number,height=1.685){
  for(const t of a.cell(x,z).towers){
   if(!containsXY(t,x,z)||openSites.has(t.id))continue
   const b=a.height.y(t.x,t.z)
-  if(t.base>0&&b+t.base>=y+height||b+t.h<=y+.03)continue
+  if(b+t.h<=y+.03)continue
+  if(t.base>0&&b+t.base>=y+height){
+   // Several terraces are mapped with a covered way extending through
+   // the whole footprint. Keep doorways and genuine paths open, but
+   // don't teleport into the unmodelled shop behind a display window.
+   if(t.arcade===3&&houseKind(t)&&inShape(x,z,t)){
+    const path=a.distanceToStreet(x,z,9,s=>s.kind<9&&!(s.flags&48))
+    const strip=path.road&&path.road.kind<6?Math.min(3.12,.5*path.road.width):1.728
+    if(!path.road||path.d>strip+1.041)return true
+   }
+   continue
+  }
   if(inShape(x,z,t))return true
  }
  return false
@@ -42,7 +56,7 @@ export function invalidSpot(a:Atlas,x:number,y:number,z:number){
  return inside(a,x,y,z)
 }
 export function stoneDeck(a:Atlas,x:number,z:number){
- if(onPier(x,z)||airport(x,z))return true
+ if(onPier(x,z)||airport(x,z)||diningDeck(x,z))return true
  for(const s of a.cell(x,z).areas)if(s.kind===8&&inShape(x,z,s))return true
  return false
 }
@@ -55,11 +69,15 @@ export class Footing{
   const base=a.height.y(x,z),initial=y??base
   const actual=mesh?.surface(x,z,initial,step,drop)??-Infinity
   if(actual>initial-.021||actual>=base+.011||actual> -Infinity&&(initial<base-.482||r.inCut(x,z)))return actual
+  if(initial<.93&&base<.749){
+   const sand=coast(a).sandShelf(x,z)
+   if(sand>seaSurface&&a.water(x,z)&&!stoneDeck(a,x,z))return Math.max(sand,actual)
+  }
   if(y!==undefined&&y<base-.374){
    const deck=r.floor(x,z,y,true)
    if(deck<=y+step)return deck
   }
-  let h=onPier(x,z)?.119:airport(x,z)?.189:base
+  let h=onPier(x,z)?.119:airport(x,z)?.189:diningDeck(x,z)?.193:base
   const streets=a.cell(x,z).streets
   let edge=0,motor=false
   for(const s of streets){
@@ -108,6 +126,7 @@ export class Footing{
  wet(x:number,z:number,y?:number,marine=false){
   const a=this.r.a
   if(!a.water(x,z)||stoneDeck(a,x,z))return false
+  if(coast(a).sandShelf(x,z)>seaSurface-(marine?.044:.004))return false
   const level=y??a.height.y(x,z)
   if((this.mesh?.surface(x,z,level,.7,1.25,true)??-Infinity)>-Infinity)return false
   for(const s of a.cell(x,z).streets){

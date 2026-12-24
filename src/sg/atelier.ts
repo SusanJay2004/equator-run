@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Batch} from '../geometry'
 import {P} from '../math'
+import type {Walker} from './parade'
 import {Atlas,Tower} from './atlas'
 import {Fabric} from './fabric'
 import {L,Optics} from './optics'
@@ -10,7 +11,7 @@ import {StreetLights} from './lights'
 import {reliefModel} from './buildings'
 import {Roadbed} from './roadbed'
 
-export const openSites=new Set<number>()
+import {openSites} from './interiors'
 export type Painter=(q:Studio)=>void
 type Act={x:number,z:number,r:number,draw:Painter,chunk?:Chunk,tick?:((elapsed:number,eye:P)=>void)[]}
 export class Studio{
@@ -20,6 +21,7 @@ export class Studio{
  leaves=new Batch()
  a:Atlas;d:Optics;r:Roadbed;f:Fabric;w:Lettering
  tick:((time:number,eye:P)=>void)[]=[]
+ people:Walker[]=[]
  constructor(readonly city:Monuments,readonly chunk:Chunk){
   this.a=city.r.a;this.d=city.d;this.r=city.r;this.w=city.w;this.f=city.f
  }
@@ -30,7 +32,17 @@ export class Studio{
  light(x:number,y:number,z:number,r:number,c:number,power:number){
   this.city.l.put(this.chunk,...this.b.pos([x,y,z]),r,c,power)
  }
+ guest(x:number,y:number,z:number,yaw:number,seed:number,seat?:number,role?:Walker['role']){
+  const [px,py,pz]=this.b.pos([x,y,z])
+  const [u,,v]=this.b.pos([x+Math.sin(yaw),y,z-Math.cos(yaw)])
+  this.people.push({x:px,y:py,z:pz,yaw:Math.atan2(u-px,pz-v),seed:seed>>>0,look:(seed%9)*.046-.17,
+   speed:0,phase:0,seat,role})
+ }
  finish(){
+  if(this.people.length){
+   this.city.hosts.add(this.people)
+   this.chunk.cleanup(()=>this.city.hosts.delete(this.people))
+  }
   this.chunk.static(this.b,this.f.standard,L.solid)
   this.chunk.static(this.g,this.f.walls,L.solid)
   this.chunk.static(this.sign,this.f.standard,L.glass,3)
@@ -38,6 +50,20 @@ export class Studio{
  }
 }
 export class Monuments{
+ hour=12
+ rain=0
+ readonly hosts=new Set<Walker[]>()
+ private crowd:Walker[]=[]
+ residents(p:P,dynamic:readonly Walker[]){
+  if(!this.hosts.size)return dynamic
+  const out=this.crowd
+  out.length=0
+  out.push(...dynamic)
+  for(const company of this.hosts)for(const t of company){
+   if(Math.abs(t.x-p.x)<218&&Math.abs(t.z-p.z)<218)out.push(t)
+  }
+  return out
+ }
  readonly shapes=new Map<number,Tower>()
  readonly d:Optics
  readonly acts:Act[]=[]

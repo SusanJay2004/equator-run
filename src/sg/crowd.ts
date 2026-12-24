@@ -10,11 +10,13 @@ import type {Faces} from './facialMesh'
 const extra=`
 varying vec3 origin;
 varying vec4 details;
+varying float curtain;
 `
 const vertex=extra+`
 attribute float joint,row,surface;
 attribute vec3 tint;
 uniform sampler2D rig;
+uniform vec4 focusAt;
 uniform float clockTime;
 varying vec3 worldPoint,worldNormal,pigment;
 varying vec2 coord;
@@ -27,6 +29,19 @@ void main(){
  vec4 shape=pose(50);
  vec3 p=position;
  origin=p;
+ curtain=1.;
+ if(focusAt.w>0.){
+  vec3 axis=focusAt.xyz-cameraPosition;
+  vec3 center=vec3(pose(0).w,pose(1).w+.171,pose(2).w)-cameraPosition;
+  float along=dot(center,axis)/max(.011,dot(axis,axis));
+  if(along>-.161&&along<.96){
+   vec3 side=center-along*axis;
+   side.y*=.32;
+   float gap=length(side);
+   float edge=.38+.122*clamp(along,0.,1.);
+   curtain=smoothstep(edge,edge+.232,gap);
+  }
+ }
  if(j==1){
   if(k==21||k==22||k==11||k==5||k==13){
    vec2 center=vec2(abs(p.x)-.031,p.y-.113);
@@ -62,6 +77,7 @@ void main(){
 const fragment=extra+streetFunctions+`
 void main(){
  clipMirror();
+ if(curtain<1.&&curtain<fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;
  vec3 p=worldPoint,v=cameraPosition-p;
  float h=max(.0001,length(v));v/=h;
  vec3 n=normalize(worldNormal);

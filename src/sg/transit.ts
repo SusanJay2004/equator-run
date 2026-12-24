@@ -1,3 +1,4 @@
+import {interiors} from './interiors'
 import * as T from 'three'
 import {V,unit as normalized,sub,add,between,scale,Batch,cross,tone} from '../geometry'
 import {TAU,cos,sin,smooth,clamp,lerp,RNG} from '../math'
@@ -278,7 +279,7 @@ function gondolas(q:Studio,line:number){
  }
 }
 export function transit(m:Monuments){
- m.omit([176839395,176839493,176839513,176839562,176839487],true)
+ m.omit(interiors.transit)
  m.site(-3337,3579,1253,q=>{
   coaster(q,0);coaster(q,1)
   const {b}=q

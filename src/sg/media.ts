@@ -4,10 +4,17 @@ import {parseIsland} from './atlas'
 declare global{
  interface Window{SGMedia?:Record<string,string>}
 }
+let loaded:((key:string)=>void)|undefined
+export function report(fn?:typeof loaded){loaded=fn}
 export function resource(key:string){
  return window.SGMedia?.[key]||'assets/'+key
 }
 export async function binary(key:string){
+ const data=await bytes(key)
+ loaded?.(key)
+ return data
+}
+async function bytes(key:string){
  const value=resource(key)
  if(value.startsWith('data:')){
   const enc=value.slice(value.indexOf(',')+1)
@@ -41,17 +48,18 @@ export function detailTexture<U extends T.Texture>(t:U,repeat=true,aniso=8){
 }
 export async function imageAsset(key:string,repeat=true,aniso=8){
  const img=await new T.TextureLoader().loadAsync(resource(key))
+ loaded?.(key)
  return detailTexture(img,repeat,aniso)
 }
 export async function paintSet(){
  const tex=(n:string,m:string)=>imageAsset('sg/'+n+'_'+m+'_1k.jpg')
  const tar=(m:string)=>tex('asphalt_02',m),block=(m:string)=>tex('concrete_pavement',m)
- const [dawn,sky,road,grain,rough,pave,pits,pigment,concrete,rock,grass,turf,sand,shore,rooms,ads,skylineRooms,branches,canopies,billboards]=await Promise.all([
+ const [dawn,sky,road,grain,rough,pave,pits,pigment,concrete,rock,grass,turf,sand,shore,rooms,ads,skylineRooms,branches,canopies,billboards,murals]=await Promise.all([
   panorama('kloppenheim_06'),panorama('kloppenheim_03'),tar('diff'),tar('nor_gl'),tar('arm'),block('diff'),block('nor_gl'),block('arm'),
   tex('concrete_wall_007','diff'),tex('concrete_wall_007','nor_gl'),
   tex('leafy_grass','diff'),tex('leafy_grass','nor_gl'),tex('coast_sand_04','diff'),tex('coast_sand_04','nor_gl'),
-  imageAsset('interiors.webp',false),imageAsset('posters.webp',false),imageAsset('sg/skyrooms.webp',false),imageAsset('sg/botanic.webp',false,4),imageAsset('plants.webp',false,4),imageAsset('sg/billboards.webp',false,8)
+  imageAsset('interiors.webp',false),imageAsset('posters.webp',false),imageAsset('sg/skyrooms.webp',false),imageAsset('sg/botanic.webp',false,4),imageAsset('plants.webp',false,4),imageAsset('sg/billboards.webp',false,8),imageAsset('sg/murals.webp',false,8)
  ])
- return {dawn,sky,road,grain,rough,pave,pits,pigment,concrete,rock,grass,turf,sand,shore,rooms,ads,skylineRooms,branches,canopies,billboards}
+ return {dawn,sky,road,grain,rough,pave,pits,pigment,concrete,rock,grass,turf,sand,shore,rooms,ads,skylineRooms,branches,canopies,billboards,murals}
 }
 export type Materials=Awaited<ReturnType<typeof paintSet>>
