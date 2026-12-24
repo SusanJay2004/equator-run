@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {dist2,RNG,type Pose} from '../math'
+import {chime} from './outlook'
+import {dist2,RNG,offset,type Pose} from '../math'
 import {observe,type Beast} from '../habitats'
 import {habitatMesh} from '../wildbank'
 import {BirdsInFlight} from '../birdsInFlight'
@@ -18,6 +19,8 @@ export class Habitats{
  private props=new Map<number,T.Mesh>()
  private animals:Wildlife
  private flocks=new BirdsInFlight()
+ private struck=-100
+ chime(){this.struck=this.i.clock}
  private traces:TraceLayer
  private near?:Pose
  private next:Beast[]=[]
@@ -32,11 +35,20 @@ export class Habitats{
  // Generate colonies in a moving 112 m window, carrying each active
  // reaction across cell boundaries so flight and return stay continuous.
  private refresh(p:Pose){
-  if(this.near&&dist2(this.near,p)<29**2)return
+  if(this.near&&Math.abs(this.near.y-p.y)<11&&dist2(this.near,p)<29**2)return
   this.near={x:p.x,y:p.y,z:p.z,yaw:p.yaw}
   const {r,pavement:f,atlas:a}=this.i
   const list=this.flocks.roosts,prior=new Map(list.map(k=>[k.id,k]))
   list.length=0
+  if(Math.abs(p.y-chime.y)<11&&dist2(p,chime)<28**2){
+   // The bell startles the birds on the two railings. Walk up to the
+   // perch quietly and their usual proximity response still applies.
+   for(const side of [-1,1]){
+    const id=side-4
+    const home={...offset(chime,chime.yaw,-1.237,side*5.52),y:chime.y+1.161,yaw:chime.yaw+(side+1)*Math.PI*.5}
+    list.push(prior.get(id)??{id,home,members:4,alarm:-100,turn:0,rejoin:-100})
+   }
+  }
   const visited=new Set<number>()
   for(let z=-1;z<=1;z++)for(let x=-1;x<=1;x++){
    for(const s of a.cell(p.x+96*x,p.z+96*z).streets){
@@ -83,9 +95,9 @@ export class Habitats{
    this.traces.activity(h,group)
    for(const animal of group.creatures)animals.push(animal)
   }
-  if(!w&&sky.sun.alt> -3.81&&sky.rain<.731&&p.mode!=='heli'&&p.mode!=='boat'){
+  if(!w&&(sky.sun.alt> -3.81&&sky.rain<.731||t<this.struck+8.29)&&p.mode!=='heli'&&p.mode!=='boat'){
    this.refresh(p)
-   this.flocks.visit(eye,t,p,false,(q,y)=>{
+   this.flocks.visit(eye,t,p,t<this.struck+.31,(q,y)=>{
     if(animals.length>=48)return
     animals.push(q)
     if(q.y<y+.24)this.traces.imprint(q,y,.472)

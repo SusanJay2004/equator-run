@@ -3,7 +3,7 @@ import {clamp,sin,cos,lerp,decay,smooth,turn,wrap,dist,min,max,abs} from '../mat
 import type {Point} from './pavement'
 import type {Traveller} from './traveller'
 import type {PilotRig} from './touring'
-import {waterLine,onDeck} from './venues/basin'
+import {poolLevel} from './venues/basin'
 import {seaLevel} from './ground'
 
 export interface Exposure{
@@ -131,7 +131,7 @@ export class Follow{
   const target={x:start.x-s*depth,z:start.z+c*depth,y:start.y-sin(tilt)*desired}
   const floor=p.terrain
   let floorY=floor.at(target.x,target.z,target.y,.083,3.516)
-  if(floor.wet(target.x,target.z,target.y))floorY=onDeck(target.x,target.z)?waterLine:seaLevel
+  if(floor.wet(target.x,target.z,target.y))floorY=poolLevel(target.x,target.y,target.z)??seaLevel
   if(!p.air&&floorY>p.y+2.646&&p.y<floor.r.a.height.y(p.x,p.z)-1.288)floorY=p.y
   target.y=max(target.y,floorY+.32,foot&&p.swim>.1?p.y+.374:-Infinity)
   const limit=this.clearance(p,start,target,foot)

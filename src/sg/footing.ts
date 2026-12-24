@@ -7,6 +7,7 @@ import {diningDeck} from './riverbank'
 import {houseKind} from './district'
 import {openSites} from './interiors'
 import {coast,seaSurface} from './coastline'
+import {inSkyPool} from './highTide'
 import {inBaths} from './venues/basin'
 import {escalator} from './goldenMile'
 import {Pavement} from './pavement'
@@ -131,7 +132,7 @@ export class Footing{
  }
  wet(x:number,z:number,y?:number,marine=false){
   const a=this.r.a
-  if(!marine&&inBaths(x,z))return true
+  if(!marine&&(inBaths(x,z)||inSkyPool(x,z,y)))return true
   if(!a.water(x,z)||stoneDeck(a,x,z))return false
   if(coast(a).sandShelf(x,z)>seaSurface-(marine?.044:.004))return false
   const level=y??a.height.y(x,z)

@@ -4,7 +4,8 @@ import {aliases,liftSide} from '../../amberVisit'
 import {PinHUD} from '../../pinHud'
 import {MileVisit} from '../venues/mile'
 import {mileAt,mileGate,mileLink,toMile} from '../goldenMile'
-import {dist2} from '../../math'
+import {atSight,bell,chime,views} from '../outlook'
+import {dist2,heading} from '../../math'
 import {MarketVisit,PeonyVisit} from '../venues/counter'
 import {atCounter} from '../venues/stalls'
 import {FilmHUD} from '../../filmHUD'
@@ -24,6 +25,7 @@ import {drawer,entry,fold,primary,sub} from './ui'
 import {MonsoonVisit} from '../venues/monsoonVisit'
 import {Booklet} from '../venues/booklet'
 import {nearMarket,mailStop} from '../islandGuide'
+import {levelAt} from '../highTide'
 import {monsoon} from '../airspace'
 import {CableVisit} from '../venues/cableVisit'
 import {liftDoors} from '../lineRide'
@@ -51,6 +53,8 @@ export class Rooms{
  get near(){
   const p=this.a.point
   if(this.enabled&&!p.air){
+   const level=levelAt(p)
+   if(level>=0)return atSight(p)??byId(monsoon[level].id)
    const market=nearMarket(p)?.spot
    if(market)return market
    const box=mailStop(p,(x,z)=>this.a.i.atlas.height.y(x,z))
@@ -65,6 +69,12 @@ export class Rooms{
   const v=this.near
   if(v&&!m.prompt){
    m.prompt=v.group==='动物'?'观察'+v.title:'进入'+v.title
+   if(levelAt(this.a.point)>=0){
+    const scope=v.id.startsWith('scope=')
+    m.prompt=v===bell?'敲响雨铃':scope?v.title+' · 环视与变焦':'滑翔起点 · 乘电梯下楼'
+    if(this.a.touch)m.action=v===bell?'敲钟':scope?'观景':'楼层'
+    return m
+   }
    if(v.group==='海岛'){
     const q=nearMarket(this.a.point),j=Number(v.id.slice(5))-1
     m.prompt=v.id==='island'?'翻开圣淘沙旅行手册':q?'点一份'+q.dish+'　S$ '+q.price:
@@ -85,6 +95,19 @@ export class Rooms{
   const near=this.near
   if(!near)return false
   this.a.nav.set()
+  if(near===bell){
+   const a=this.a,t=a.r.d.time,v=a.r.v.landmarks
+   if(t-v.bellAt>1.72||v.bellAt>t){
+    v.bellAt=t
+    a.i.follow.set(heading(a.point,chime)+.236)
+    a.i.follow.look(0,-.157,true)
+    a.r.v.habitats.chime()
+    a.hud.note('英比奥 · 雨铃山',2.3)
+   }
+   return true
+  }
+  const view=views.find(t=>t.spot===near)
+  if(view){this.a.photo.telescope(view);return true}
   this.open(near,true)
   return true
  }

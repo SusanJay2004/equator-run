@@ -56,6 +56,7 @@ export class Monuments{
  machine?:import('../pinMachine').PinMachine
  concentrating=false
  badminton?:import('./venues/judge').Score
+ bellAt=-100
  hour=12
  rain=0
  readonly hosts=new Set<Walker[]>()

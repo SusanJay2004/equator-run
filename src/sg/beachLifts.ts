@@ -1,3 +1,6 @@
+import {instruments} from './instruments'
+import {hotel,skyPool} from './highTide'
+import {tank} from './venues/aquatic'
 import {timberRig} from '../sails'
 import {junks} from './roadstead'
 import {type Batch,type V} from '../geometry'
@@ -28,7 +31,7 @@ function cliff(q:Studio,id:number,base:number,h:number){
  const hue=wingColors[id]
  const hotel=id===1
  b.place(0,0,base,0,()=>{
-  const r=id===0?8.55:hotel?9.938:7.82
+  const r=id===0?8.55:hotel?7.455:7.82
   lathe(b,[0,0,0],[[-4.773,r*.346],[-2.542,r*.683],[-1.953,r*.712],[-.683,r],[-.451,r]],36,alum,F.silver)
   lathe(b,[0,0,0],[[-3.668,r*.491],[-1.834,r*.805],[-.835,r]],36,azur,F.glass)
   b.cyl(0,-.298,0,r,.556,graphite,F.fascia,40)
@@ -36,7 +39,7 @@ function cliff(q:Studio,id:number,base:number,h:number){
   b.cyl(0,-.037,0,r+.049,.05,id===2?cedar:0xabaaa5,id===2?F.wood:F.slab,40)
   for(let j=0;j<24;j++){
    const u=(j+.5)*TAU/24
-   if(sin(u)<-.635)continue
+   if(hotel||sin(u)<-.635)continue
    const p=arc([0,0,0],r-.287,u)
    railing(b,p[0],p[1],p[2],(r-.264)*.266,hue,u+pi/2)
    if(j%2)continue
@@ -66,10 +69,10 @@ function suite(q:Studio){
  const {b,w,sign}=q
  // The hotel follows the oblique axis of its existing roof, with
  // planted setbacks at the pool and sky lobby.
- const t=launchPads[1],rng=new RNG(2308)
- q.place(t.x+4.161,t.y,t.z-14.469,-.444,()=>{
+ const rng=new RNG(2308)
+ q.place(hotel.x,hotel.y,hotel.z,hotel.yaw,()=>{
   const l=35.22
-  b.box(0,-19.227,0,l,37.236,19.9,0x285464,F.glass)
+  b.box(0,-19.876,0,l,35.938,19.9,0x285464,F.glass)
   for(let i=0;i<9;i++){
    const y=-i*4.062-.453
    const pink=i%3===0
@@ -91,7 +94,10 @@ function suite(q:Studio){
     }
    }
   }
-  b.box(0,-.278,0,37.52,.507,23.744,0xe3d8c4,F.slab)
+  for(const k of [-1,1]){
+   b.box(17.489*k,-1.21,0,.23,1.89,19.9,0x285464,F.glass)
+   b.box(0,-1.21,9.814*k,35.139,1.89,.219,0x285464,F.glass)
+  }
   for(const k of [-1,1]){
    railing(b,k*18.529,0,0,23.27,ice,pi/2)
    b.box(k*18.682,-7.444,0,.397,2.949,20.454,graphite,F.fascia)
@@ -104,16 +110,78 @@ function suite(q:Studio){
     q.guest(x-k*2.306,.013,z,-k*pi/2,59333+i+k*1082,.453)
    }
   }
-  b.box(-5.833,.061,-4.31,11.091,.169,7.918,0x1f7992,F.aqua)
-  for(let j=-2;j<=2;j++)b.box(-5.833+.872*j,.146,-4.31,.042,.008,7.878,ice,F.strip)
-  for(let j=0;j<6;j++)b.box(-11.346+j*2.227,.204,-9.437,1.387,.487,1.967,0xf7f2eb,F.woven)
+  // Trim four slabs around the basin so submerged arms and pool
+  // tiles stay visible at grazing camera angles.
+  const x=-5.833,z=-4.31,span=skyPool.width*.5,size=skyPool.length*.5
+  for(const side of [-1,1]){
+   const xEdge=x+side*span,zEdge=z+side*size
+   b.box((side*18.76+xEdge)*.5,-.278,0,18.76-side*xEdge,.507,23.744,0xe3d8c4,F.slab)
+   b.box(x,-.278,(side*11.872+zEdge)*.5,span*2,.507,11.872-side*zEdge,0xe3d8c4,F.slab)
+   const coping=0x496164
+   b.box(xEdge+side*.163,-.049,z,.324,.118,2*size+.655,coping,F.stone)
+   b.box(x,-.049,zEdge+side*.163,2*span,.118,.324,coping,F.stone)
+   b.box(xEdge+side*.281,.014,z,.024,.008,2*size+.593,ice,F.strip)
+   b.box(x,.014,zEdge+side*.281,2*span,.008,.024,ice,F.strip)
+   b.box(xEdge,-.135,z,.011,.039,2*size-.051,ice,F.strip)
+   for(let i=0;i<3;i++){
+    const u=x+3.56*(i-1)
+    b.box(u,-.141,zEdge,.661,.069,.039,ivory,F.strip)
+    q.light(u,.043,zEdge,3.56,ice,.736)
+   }
+  }
+  tank(q)
+  for(let i=0;i<2;i++){
+   const u=x+span+.09,r=z+1.93+i*.562
+   b.cyl(u+.147,.285,r,.026,.632,alum,F.silver,9)
+   b.cyl(u-.317,-.23,r,.026,1.66,alum,F.silver,9)
+   b.beam([u-.317,.595,r],[u+.147,.595,r],.047,alum,F.silver,.053)
+   b.box(u+.147,.01,r,.123,.022,.123,bronze,F.silver)
+   if(i===0)for(let k=0;k<4;k++)b.box(u-.317,-.213-k*.27,r+.285,.136,.042,.564,alum,F.silver)
+  }
+  for(let j=0;j<6;j++){
+   const u=x-4.815+j*1.934,r=-9.822
+   b.box(u,.179,r,1.061,.292,2.031,cedar,F.wood)
+   b.box(u,.354,r,1.132,.159,2.103,0xf7f2eb,F.woven)
+   b.box(u,.471,r-.759,1.015,.136,.539,0xeee8dd,F.woven)
+   if(j%3!==1){
+    b.box(u,.441,r+.162,.733,.029,.757,j%2?0xd4e9eb:0xdd7548,F.cloth)
+    for(const s of [-1,1])b.box(u,.46,r+.162+s*.291,.72,.003,.041,ivory,F.cloth)
+   }
+   if(j%2)continue
+   b.cyl(u+.952,.174,r-.663,.316,.352,0x504039,F.wood,12,.17)
+   b.cyl(u+.952,.364,r-.663,.379,.05,ceramic,F.stone,16)
+   b.cyl(u+.892,.485,r-.663,.065,.199,0xf2af50,F.glass,9,.052)
+  }
+  // Banana-leaf shade pavilion and the express lift core.
+  for(let j=-9;j<=9;j++){
+   b.box(7.196+j*.433,3.832,-4.288,.167,.259,10.795,cedar,F.wood,.087)
+   if(j%5===0)b.box(7.165+j*.433,3.693,-4.288,.059,.036,8.748,ivory,F.strip)
+  }
+  for(const s of [-1,1]){
+   b.box(7.196,3.548,-4.383+s*4.672,8.531,.247,.231,graphite,F.steel)
+   for(const k of [-1,1])b.cyl(7.196+k*3.86,1.67,-4.383+s*4.672,.13,3.564,bronze,F.brass,10)
+  }
+  b.box(7.186,1.728,-6.52,5.034,3.717,4.449,0x2a3941,F.flute)
+  w.name(sign,'VILLAGE SKY COURT',7.18,2.898,-4.254,4.186,.328,pi,ivory)
+  for(const s of [-1,1]){
+   b.box(7.186+s*.554,1.196,-4.252,1.079,2.491,.137,alum,F.silver)
+   b.box(7.186+s*1.146,1.214,-4.211,.047,2.446,.06,gold,F.strip)
+   planter(b,q.leaves,7.18+s*1.935,.031,-3.389,0,1.368,rng)
+   for(let j=-1;j<=1;j++)garden(q.leaves,7.18+s*1.937+j*.39,.227,-3.387,1.371,rng)
+  }
+  b.box(7.19,2.484,-4.21,2.321,.061,.06,gold,F.strip)
+  q.light(7.186,3.188,-2.762,6.734,gold,.877)
+  q.guest(9.09,.01,-1.816,-2.559,277866)
   railing(b,0,0,-11.648,36.876,ice,0)
+  railing(b,7.36,0,11.648,22.416,ice,0)
+  railing(b,-17.016,0,11.648,2.837,ice,0)
  })
 }
 function platform(q:Studio,id:number){
  const {b,w,sign,leaves}=q
  const t=launchPads[id],c=wingColors[id],r=new RNG(33015+id)
  if(id===1)suite(q)
+ else instruments(q,id)
  q.place(t.x,t.y,t.z,t.yaw,()=>{
   const rear=id===1?6.153:5.933
   const pos=b.pos([0,0,rear])
@@ -148,7 +216,7 @@ function platform(q:Studio,id:number){
    planter(b,leaves,s*6.177,.01,6.652,pi/2,5.927,r)
    bench(b,s*4.921,.01,7.119,2.446,-s*pi/2)
    q.guest(s*4.735,.02,7.092,-s*pi/2,15070+132*id+s,.427)
-   q.guest(s*5.146,.02,2.422,.272*s,15078+144*id+s)
+   if(id===1||id===2&&s>0||id===0&&s<0)q.guest(s*5.146,.02,2.422,.272*s,15078+144*id+s)
    b.box(s*4.941,.961,5.192,.197,2.643,.162,bronze,F.steel)
    b.box(s*4.941,2.121,5.192,.938,.536,.232,graphite,F.fascia)
    w.name(sign,'SG   2070',s*4.941,2.128,5.059,.862,.229,0,ivory)

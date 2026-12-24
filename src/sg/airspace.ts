@@ -1,3 +1,4 @@
+import {highPads,skyTerraces} from './highTide'
 import {type AirCourse,WingFlight} from '../aerodynamics'
 import {dist,dist2,heading,lerp,mix,type P,type Pose,project} from '../math'
 import {Motor} from '../motion'
@@ -12,11 +13,7 @@ export const monsoon=[
 export const beaches=['西乐索','巴拉湾','丹戎海滩']
 // Launch decks are imagined additions to the real observation sites and
 // hotel. The player, canopy, sand and the city all share the same frame.
-export const highPads=[
- {x:-3916.7,y:79.63,z:3461.2},
- {x:-3582.83,y:72.84,z:3775.4},
- {x:-3406.68,y:52.174,z:4212.45}
-]
+export {highPads}
 export const touchdown=[
  {x:-4432,z:3392,r:17.2},
  {x:-3596,z:4019,r:15.8},
@@ -40,6 +37,7 @@ export const launchPads:Pose[]=highPads.map((p,i)=>{
  const [x,,z]=stages[i][0]
  return {...p,yaw:heading(p,{x,z})}
 })
+export const terraces=skyTerraces(launchPads)
 export const archways=stages.map((row,id)=>row.map(([x,y,z,r,up=0],j)=>{
  const point=(k:number,other:P)=>row[k]?{x:row[k][0],z:row[k][2]}:other
  return {x,y,z,r,up,yaw:heading(point(j-1,highPads[id]),point(j+1,touchdown[id]))}

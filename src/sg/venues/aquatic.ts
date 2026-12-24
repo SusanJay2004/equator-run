@@ -6,10 +6,12 @@ import {attach} from './build'
 import {F} from '../fabric'
 import {sunlightFunctions,streetVertex} from '../helios'
 import {L,value} from '../optics'
+import {skyPool} from '../highTide'
 import {basins,katong,waterLine} from './basin'
 import type {Monuments,Studio} from '../atelier'
 
 const ripple=`
+uniform float basinY;
 uniform vec4 uLaneTrail[6],basinSize,poolGuest;
 varying vec3 w,p;
 vec3 current(vec2 q){
@@ -78,14 +80,14 @@ float caustic(vec2 r,float t){
 void main(){
  vec3 V=normalize(cameraPosition-w);
  float floorY=basinSize.y;
- float h=max(.0,${waterLine.toFixed(3)}-w.y);
+ float h=max(.0,basinY-w.y);
  vec2 q=p.xz;
  vec2 foot=q+V.xz*h/max(.1,V.y);
  vec3 d=current(foot);
  vec2 index=q+vec2(d.xy*1.281-V.xz*.265)*h;
  vec2 a=basinSize.z>.5?index:index.yx;
  float halfLength=basinSize.z>.5?floorY:basinSize.x;
- float span=abs(basinSize.z);
+ float span=max(1.,abs(basinSize.z));
  float halfWidth=basinSize.z>.5?basinSize.x:floorY;
  float center=(fract((a.x+halfWidth)/span)-.5)*span;
  float limit=halfLength-abs(a.y);
@@ -97,6 +99,7 @@ void main(){
  float light=caustic(index,clockTime)+.48*caustic(index*1.51+7.,-clockTime);
  float aa=clamp(.5*fwidth(center),.02,.141);
  float pattern=1.-smoothstep(-aa,aa,min(bar,crossbar));
+ if(basinSize.z==.0)pattern=.33*(1.-smoothstep(.0,.054,abs(limit-.237)));
  vec3 c=mix(vec3(.065,.615,.739),vec3(.002,.038,.114),pattern);
  c*=.835+.179*hash21(floor(tileUV))-.257*grout;
  float sun=shadeAt(w+vec3(0.,h,0.),vec3(0.,1.,0.));
@@ -114,18 +117,20 @@ void main(){
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 }
 `
-function tank(q:Studio,i:number){
- const {x,z,width,length,lanes}=basins[i]
- const depth=1.453
- const size=new T.Vector4(.5*width,.5*length,i?-length/lanes:width/lanes,baths.z)
- const uniforms={...q.d.u,basinSize:value(size)}
+export function tank(q:Studio,i=-1){
+ const resort=i<0
+ const {x,z,width,length,lanes}=resort?{...skyPool,lanes:0}:basins[i]
+ const depth=resort?1.277:1.453,y=resort?skyPool.y:waterLine
+ const size=new T.Vector4(.5*width,.5*length,resort?0:i?-length/lanes:width/lanes,baths.z)
+ const uniforms={...q.d.u,basinSize:value(size),basinY:value(y)}
  const lining=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:ceramic,side:T.BackSide})
  const liquid=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:top,transparent:true,depthWrite:false})
  const walls=new T.BoxGeometry(width-.001,depth,length-.001)
  const plane=new T.PlaneGeometry(width,length).rotateX(-Math.PI/2)
  const well=new T.Mesh(walls,lining),skin=new T.Mesh(plane,liquid)
- well.position.set(x,waterLine-depth*.5,z)
- skin.position.set(x,waterLine,z)
+ well.position.set(x,y-depth*.5,z)
+ skin.position.set(x,y,z)
+ if(resort)well.rotation.y=skin.rotation.y=-skyPool.yaw
  skin.renderOrder=-2
  q.chunk.add(skin,L.sea,()=>{liquid.dispose();plane.dispose()})
  q.chunk.add(well,L.sea,()=>{lining.dispose();walls.dispose()})

@@ -1,3 +1,4 @@
+import type {views} from '../outlook'
 import {Vector3} from 'three'
 import {clamp,cos,sin,wrap} from '../../math'
 import {Exposure} from '../follow'
@@ -30,6 +31,7 @@ const jpeg=(w:number,h:number,src:HTMLCanvasElement)=>{
 }
 
 export class Photograph{
+ private scope?:typeof views[number]
  private hide=false
  private clean=false
  private grid=false
@@ -59,9 +61,10 @@ export class Photograph{
  constructor(readonly a:Session){}
  get active(){return this.a.panel==='camera'}
  get shot(){return this.camera}
+ telescope(s:typeof views[number]){this.scope=s;this.a.show('camera')}
  open(){
   const {r,i}=this.a,d=r.d,s=i.sky
-  this.plate=cardAt(i.p)
+  this.plate=this.scope?undefined:cardAt(i.p)
   this.hour=this.hold=s.hour;this.mode=s.mode;this.kind=s.weather
   this.oldWet=d.glassWet
   s.setTime('hold',s.hour)
@@ -77,6 +80,12 @@ export class Photograph{
  private reset(){
   const {r,i}=this.a,cam=r.d.camera,p=i.p
   this.anchor()
+  if(this.scope){
+   this.hide=true;this.orbit=false;this.focus=this.scope.distance
+   this.camera={...this.scope.glass}
+   r.d.invalidate();this.request()
+   return
+  }
   const far=p.mode==='heli'||p.large||p.mode==='boat'
   const eye=cam.position
   this.radius=eye.distanceTo(this.target)
@@ -125,12 +134,12 @@ export class Photograph{
   const plate=this.plate
   let body=''
   if(t===0){
-   body=segmented('lens|angle',['环绕','自由镜头'],Number(!this.orbit))+
-    slide('fov','视场角',this.camera.fov,16,90,.5,this.camera.fov.toFixed(1)+'°')+
+   body=(this.scope?sub('方位镜  /  '+this.scope.name):segmented('lens|angle',['环绕','自由镜头'],Number(!this.orbit)))+
+    slide('fov','视场角',this.camera.fov,this.scope?3:16,this.scope?46:90,.5,this.camera.fov.toFixed(1)+'°')+
     slide('roll','水平旋转',this.roll,-29,29,.25,this.roll.toFixed(1)+'°')+
     slide('aperture','浅景深',this.iris*100,0,230,1,Math.round(this.iris*100)+'%')+
     '<div class="opposite"><b id="focusRead"></b>'+button('lens|depth','中央对焦','target')+'</div>'+
-    setFlag('hide','隐藏主角与座驾',this.hide)
+    (this.scope?'':setFlag('hide','隐藏主角与座驾',this.hide))
   }else if(t===1){
    body=slide('photo-time','时间',this.hour*60,0,1439,1,hhmm(this.hour))+
     slide('light','曝光',this.light*100,46,187,1,Math.round(this.light*100)+'%')+
@@ -141,12 +150,14 @@ export class Photograph{
     setFlag('grid','三分构图线',this.grid)+
     '<p class="fine">高分辨率会重新渲染多个采样帧。拍照结束后恢复实时画质。</p>'
   }
-  fill('panel','<div id="photo-crop"></div><div class="viewfinder">'+
-   '<div class="film-top row">'+precise('close','返回 · P','back')+'<span><b>EQUATOR &nbsp; / &nbsp; '+(plate?plate.name:'PHOTO')+'</b><small>'+coordinates(a.point)+'</small></span></div>'+
+  const glass=this.scope?
+   '<div class="rangefinder"><i></i><span></span></div><div class="scope-zoom row">'+precise('lens|out','缩小','minus')+precise('lens|in','放大','plus')+'</div>':''
+  fill('panel','<div id="photo-crop"></div><div class="viewfinder">'+glass+
+   '<div class="film-top row">'+precise('close','返回 · P','back')+'<span><b>EQUATOR &nbsp; / &nbsp; '+(this.scope?this.scope.name:plate?plate.name:'PHOTO')+'</b><small>'+coordinates(a.point)+'</small></span></div>'+
    '<div id="photo-tips">'+(plate?'<button data-cmd="lens|plate" id="card-focus">'+icon('target')+'<span id="album-label"></span></button>':'')+
    '<span class="camera-mode" id="glass-read"></span></div>'+
    '<div class="camera-options row">'+precise('lens|reset','还原镜头','rewind')+precise('lens|target','看向主体 · T','target')+'</div>'+
-   '<div class="guide-photo">拖动环视　滚轮变焦　WASD 移动　Q / E 升降　F 对焦　H 隐藏</div>'+
+   '<div class="guide-photo">'+(this.scope?'拖动或 WASD 环视　滚轮变焦　T 归位　Enter 拍照':'拖动环视　滚轮变焦　WASD 移动　Q / E 升降　F 对焦　H 隐藏')+'</div>'+
    footer+(t!==-1?'<section id="photo-tools" class="sheet" data-wheel>'+body+'</section>':'')+'</div>'+
    (a.touch&&this.clean?precise('lens|clean','显示面板','restore','show-photo'):''))
   if(t===0){
@@ -178,10 +189,12 @@ export class Photograph{
    el('card-focus').classList.toggle('framed',this.ready)
   }
   const eq=Math.round(21.633/(Math.tan(c.fov*rad*.5)*Math.hypot(1,this.aspect)))
-  ink('glass-read',(this.orbit?'环绕':'自由')+'   /   '+eq+' mm   /   '+stocks[this.stock])
+  const degrees=(Math.round(c.yaw/rad*10)/10%360+360)%360
+  ink('glass-read',this.scope?'AZ '+degrees.toFixed(1).padStart(5,'0')+'°   /   EL '+(c.pitch/rad).toFixed(1)+'°   /   '+(.632/Math.tan(c.fov*rad*.5)).toFixed(1)+'×':(this.orbit?'环绕':'自由')+'   /   '+eq+' mm   /   '+stocks[this.stock])
   if(this.tab===0)ink('focusRead','焦点  '+(this.focus>1000?'∞':this.focus.toFixed(this.focus>31?0:1)+' m'))
  }
  private aim(landmark:boolean){
+  if(this.scope){this.reset();this.roll=0;return}
   const t=landmark&&this.plate?this.plate:this.target,c=this.camera
   const dx=t.x-c.x,dy=t.y-c.y,dz=t.z-c.z
   const radius=Math.hypot(dx,dy,dz)
@@ -200,7 +213,7 @@ export class Photograph{
   this.request()
  }
  zoom(amount:number){
-  this.camera.fov=clamp(this.camera.fov*Math.exp(amount*.00131),16,90)
+  this.camera.fov=clamp(this.camera.fov*Math.exp(amount*.00131),this.scope?3:16,this.scope?46:90)
   if(this.tab===0){
    el<HTMLInputElement>('set-fov').value=String(this.camera.fov)
    ink('value-fov',this.camera.fov.toFixed(1)+'°')
@@ -208,7 +221,7 @@ export class Photograph{
   this.request()
  }
  key(code:string){
-  if(code==='KeyP'){this.a.close(true);return}
+  if(code==='KeyP'||this.scope&&code==='KeyE'){this.a.close(true);return}
   if(code==='KeyH')this.command('clean')
   if(code==='KeyV')this.command('stock',String((this.stock+1)%stocks.length))
   if(code==='KeyF')this.command('depth')
@@ -219,6 +232,7 @@ export class Photograph{
  }
  command(cmd:string,arg=''){
   const v=Number(arg)
+  if(cmd==='in'||cmd==='out'){this.zoom(cmd==='in'?-247:247);return}
   if(cmd==='tab')this.tab=this.tab===v?-1:v
   if(cmd==='clean')this.clean=!this.clean
   if(cmd==='reset'){this.reset();this.roll=0;this.iris=0}
@@ -259,7 +273,9 @@ export class Photograph{
   const c=this.camera
   if(left||forward||vertical){
    this.request()
-   if(this.orbit){
+   if(this.scope){
+    this.drag(left*dt*701,-forward*dt*591)
+   }else if(this.orbit){
     c.yaw+=left*dt*1.96
     this.radius=clamp(this.radius-forward*rate,.45,97)
     this.target.y=clamp(this.target.y+vertical*rate*.52,p.y-.21,p.y+24)
@@ -340,6 +356,7 @@ export class Photograph{
   s.weather=this.kind;s.setTime(this.mode,this.hold)
   s.step(a.point,0,Date.now(),true)
   d.invalidate()
+  this.scope=undefined
   el('panel').classList.remove('clear')
  }
 }

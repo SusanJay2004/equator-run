@@ -1,5 +1,6 @@
 import {bazaarMenus,postcards,filled,imprint,supper} from '../islandGuide'
-import {monsoon} from '../airspace'
+import {bell,views} from '../outlook'
+import {monsoon,terraces} from '../airspace'
 import {liftDoors} from '../lineRide'
 import {byId,type Waypoint} from '../places'
 import {resource} from '../media'
@@ -88,6 +89,9 @@ export class Booklet implements Interior{
    '</small></span>'+icon('next')+'</button>'
   return '<div class="coast-list">'+trip('sentosa-air','heli','圣淘沙上空','驾驶直升机俯瞰全岛')+
    monsoon.map((m,i)=>trip(m.id,'wing',m.name,m.en+'  /  '+[8,10,14][i]+' 环')).join('')+
+   terraces.map((v,j)=>trip(v.id,j===1?'waves':'camera',v.title,v.en)).join('')+
+   trip(bell.id,'spot',bell.title,'英比奥山观景台')+
+   views.map(v=>trip(v.spot.id,'zoom',v.spot.title,(v.deck===0?'英比奥山':'巴拉湾')+'  /  '+v.spot.en)).join('')+
    liftDoors.map((d,i)=>trip(d.id,'cable',d.title,(i<3?'花柏山线':'圣淘沙线')+'  /  '+d.en)).join('')+
    trip('palawan','waves','巴拉湾海滩','越过吊桥，去南端双塔')+
    trip('sentosa','waves','西乐索海滩','海滩步道与泳区')+trip('uss','globe','新加坡环球影城','海滨站附近的球形喷泉')+

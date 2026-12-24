@@ -1,7 +1,9 @@
 import {dist,fmtTime,meters,clamp} from '../../math'
 import {type Motor,type Input} from '../../motion'
 import {grade,type WingFlight} from '../../aerodynamics'
-import {airDistance,beaches,burns,liftOff,monsoon} from '../airspace'
+import {levelAt} from '../highTide'
+import {byId} from '../places'
+import {terraces,airDistance,beaches,burns,liftOff,monsoon} from '../airspace'
 import type {Footing} from '../footing'
 import type {Session} from '../client/main'
 import {el,ink,visible,fill,toast} from '../client/dom'
@@ -97,10 +99,21 @@ export class MonsoonVisit extends Programme{
   a.hud.welcome(performance.now())
   a.save();a.refresh()
  }
+ private shuttle(){
+  const n=this.n
+  if(levelAt(this.a.point)!==n){void this.a.go(terraces[n]);return}
+  // The ground entrance itself opens the glide menu for a direct link.
+  const door=byId(monsoon[n].id)!
+  void this.a.go({...door,group:'海岛'})
+ }
  protected actions(){
+  if(this.lobby==='list')return levelAt(this.a.point)===this.n?
+   entry('lift-hop','walk','乘电梯下楼','回到入口，继续步行。'):entry('lift-hop','walk','乘电梯 · '+terraces[this.n].title,
+    ['看雨铃，远眺海峡。','穿过树影，去露天泳池游一圈。','在海峡和滨海湾之间，找一处全景机位。'][this.n])
   return this.lobby==='result'&&this.flight.win?entry('wing-stay','walk','留在落点','收起伞翼，沿着海岸散步。'):''
  }
  command(cmd:string,e?:Event){
+  if(this.lobby==='list'&&cmd==='lift-hop'){this.shuttle();return}
   if(this.lobby==='result'&&cmd==='wing-stay'){this.stopHere();return}
   super.command(cmd,e)
  }

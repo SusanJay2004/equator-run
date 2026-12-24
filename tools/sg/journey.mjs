@@ -1623,6 +1623,84 @@ await inspection(name,async(p,shot,base)=>{
   await frames()
   await snap('jump')
   console.log('Transfer',await details())
+ }else if(script==='balconies'){
+  const it=()=>p.evaluate(()=>[er.point.x,er.point.y,er.point.z,er.point.yaw,er.point.swim,er.rooms.near?.id,er.rooms.active?.id].join(' / '))
+  await p.evaluate(()=>{er.g.weather='after';er.g.hour=17.73;er.g.clock='hold';er.changed(true)})
+  const hop=async()=>{
+   await cmd('lift-hop')
+   await p.waitForFunction(()=>!er.busy&&!er.rooms.active)
+   await frames()
+  }
+  for(const [n,id] of ['monsoon','monsoon=1','monsoon=2'].entries()){
+   await visit(id)
+   await snap('desk'+n)
+   await hop()
+   console.log('raised',n,await it())
+   await snap('terrace'+n)
+   if(n===1){
+    await p.keyboard.down('w')
+    try{await p.waitForFunction(()=>er.point.swim>.79,undefined,{timeout:6600})}catch{}
+    await p.keyboard.up('w')
+    await snap('swim',25)
+    console.log('swimming',await it())
+    await p.evaluate(()=>{er.g.weather='after';er.g.hour=19.477;er.changed(true);er.i.follow.look(2.227,-.083,true)})
+    await snap('reflections',32)
+    await p.evaluate(()=>{er.i.follow.set(-.444+Math.PI)})
+    await p.keyboard.down('w')
+    try{await p.waitForFunction(()=>er.point.swim<.25,undefined,{timeout:6600})}catch{}
+    await p.keyboard.up('w')
+    await snap('rim',25);console.log('out',await it())
+   }
+   await key('e')
+   if(await p.evaluate(()=>er.rooms.active?.lobby==='list')){
+    await hop()
+    await snap('foot'+n)
+    console.log('down',n,await it())
+   }
+  }
+  await visit('oria')
+  await snap('deck')
+  console.log('from link',await it())
+  await p.evaluate(()=>{er.g.hour=11.69;er.g.weather='after';er.changed(true);er.i.follow.look(1.113,-.088,true)})
+  await snap('pavilion')
+  await visit('pool')
+  await snap('katong')
+ }else if(script==='telescope'){
+  const report=tag=>p.evaluate(tag=>[tag,er.point.x,er.point.y,er.point.z,er.rooms.near?.id,er.panel,er.photo.scope?.name,document.getElementById('glass-read')?.innerText].join(' / '),tag)
+  await p.evaluate(()=>{er.g.weather='after';er.g.clock='hold';er.g.hour=14.918;er.changed(true)})
+  await visit('imbiah')
+  console.log('Cable',await report(0),await p.evaluate(()=>er.rooms.active?.id))
+  await visit('rainbell');await snap('ridge')
+  await visit('chime');await snap('bell')
+  console.log('Deck',await report(0))
+  await key('e')
+  await snap('startle',8)
+  await snap('birds',42)
+  console.log('Struck',await p.evaluate(()=>[er.r.v.landmarks.bellAt,er.r.d.time,er.r.v.habitats.struck]))
+  for(let j=1;j<=5;j++){
+   await visit('scope='+j)
+   await snap('instrument'+j,10)
+   await key('e');await frames()
+   console.log(await report(j))
+   if(!await p.evaluate(()=>er.panel==='camera'))continue
+   await snap('frame'+j)
+   await cmd('lens|in')
+   await cmd('lens|in')
+   await snap('detail'+j)
+   if(j===4){
+    await key('t');await key('h');await snap('clean')
+    await key('h')
+    await p.setViewportSize({width:390,height:844});await snap('mobile')
+    await p.setViewportSize({width:w,height:756})
+    await cmd('lens|tab|0')
+    await snap('tools')
+   }
+   await key('p')
+  }
+  await visit('oria')
+  await key('p');await snap('normal')
+  console.log('Restored',await report(0))
+  if(await p.evaluate(()=>!!er.photo.scope))throw Error('View not reset')
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

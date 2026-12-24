@@ -51,3 +51,13 @@
  #photo-tools{top:auto;bottom:calc(var(--pc-y) + 5.55em);left:var(--pc-x);width:auto;max-height:min(45%,26em)}
  .shutter{margin-left:.4em}
 }
+
+.rangefinder{top:50%;left:50%;translate:-50% -50%;width:min(104vw,117vh);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 120vmax #01060bfd,0 0 5vmin 2.2vmin #000d inset,0 0 19vmin 4.2vmin #00182394 inset;border:.45vmin solid #192832}
+.rangefinder i,.rangefinder span,.rangefinder i:before,.rangefinder i:after{position:absolute;top:50%;left:50%;translate:-50% -50%;opacity:.86;filter:drop-shadow(0 1px 1px #0b151d88)}
+.rangefinder i{width:48%;height:.42em;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(5% - 1.5px),#fff 5%)}
+.rangefinder span{width:14%;height:14%;border-radius:50%;border:1px solid #fff7}
+.rangefinder i:before,.rangefinder i:after{content:'';width:100%;height:1px;background:linear-gradient(90deg,#fff 47%,transparent 47%,transparent 53%,#fff 53%)}
+.rangefinder i:after{rotate:90deg;width:37%}
+.scope-zoom{bottom:32%;right:var(--pc-x,3vw);gap:.42em;flex-direction:column}
+.scope-zoom button{color:white;background:#07161dd6}
+@media(max-height:475px){.scope-zoom{flex-direction:row;top:50%;bottom:auto;right:17px}}

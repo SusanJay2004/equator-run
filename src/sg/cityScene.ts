@@ -1,5 +1,5 @@
 import {Habitats} from './habitats'
-import {onDeck,waterLine} from './venues/basin'
+import {poolLevel} from './venues/basin'
 import {P,dist2} from '../math'
 import {Island} from './island'
 import {Cast} from './cast'
@@ -185,7 +185,7 @@ export class CityScene{
   cars.finish();spots.finish()
   lights.update(point,fresh||jumped)
   const wet=p.mode==='boat'||p.swim>.1
-  const mirrorY=onDeck(p.x,p.z)?waterLine:wet||p.mode==='heli'?seaLevel:p.y+Math.max(-1.217,p.heave)
+  const mirrorY=poolLevel(p.x,p.y,p.z)??(wet||p.mode==='heli'?seaLevel:p.y+Math.max(-1.217,p.heave))
   const camera=this.cameraPoint
   camera.x=p.x;camera.z=p.z;camera.y=p.y;camera.yaw=p.yaw
   camera.altitude=p.mode==='heli'?Math.max(0,p.y-sim.atlas.height.y(p.x,p.z)):0
@@ -201,7 +201,7 @@ export class CityScene{
     camera.headlamps=take.drive?daylight?.127:1:0
     return take.mirror
    }
-   return onDeck(x,z)?waterLine:Number.POSITIVE_INFINITY
+   return poolLevel(x,y,z)??Number.POSITIVE_INFINITY
   }
   return mirrorY
  }

@@ -6,7 +6,7 @@ import {ride} from './goldenMile'
 import {Footing} from './footing'
 import {AccessPoint,boundsOf,envelope,currentStreet} from './access'
 import {Body} from './traffic'
-import {waterLine,onDeck} from './venues/basin'
+import {poolLevel} from './venues/basin'
 import {seaLevel} from './ground'
 import {openSites} from './interiors'
 
@@ -136,7 +136,7 @@ export class Traveller extends Motor{
   const ped=this.mode==='foot'
   const x=this.x,z=this.z
   const water=f.wet(x,z,this.y)
-  let ground=water?(onDeck(x,z)?waterLine:seaLevel):ped?f.at(x,z,this.y,.37):f.wheel(x,z,this.y)
+  let ground=water?(poolLevel(x,this.y,z)??seaLevel):ped?f.at(x,z,this.y,.37):f.wheel(x,z,this.y)
   if(!ped){
    let launch=0
    for(const ramp of ramps){
