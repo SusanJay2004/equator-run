@@ -7,6 +7,7 @@ import {Lettering} from './wordmarks'
 import {Portrait} from './portrait'
 import {Faces} from './facialMesh'
 import {actorLayers,castStyles} from './costume'
+import {selection} from '../wardrobe'
 import {sportswear} from './fibres'
 import {B,Cut} from './cut'
 import {jacket} from './jacket'
@@ -14,7 +15,7 @@ import {tailoring,type Passenger} from './attire'
 import {trousers} from './trousers'
 export interface Action{
  clock:number;phase:number;speed:number
- crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
+ slide?:number;rest?:number;crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
  look?:number;pitch?:number;talk?:number;left?:number;right?:number;stride?:number;portrait?:number
 }
 export class Performer{
@@ -55,6 +56,24 @@ export class Performer{
   actorLayers(this.group)
   this.pose({clock:0,phase:0,speed:0})
  }
+ private outfit=0
+ // Recut only the skinned clothing. All looks share the performer's
+ // existing joints, eye tracking, hair, portrait atlas and gait.
+ wear(kit:number,words:Lettering,data:Faces){
+  if(this.outfit===kit)return
+  const c=new Cut(this.id,this.cut.fine)
+  if(kit){
+   const [base,lining,lit,belt,coat,,,,,band]=selection(kit).swatch
+   c.cfg={...c.cfg,base,coat,accent:lining,lit,band:band||belt}
+  }
+  jacket(c,words,data)
+  trousers(c)
+  const garment=c.bind()
+  this.body.geometry.dispose()
+  this.body.geometry=garment
+  this.cut=c
+  this.outfit=kit
+ }
  // Two-link IK under the pelvis keeps stance feet on the road. Both
  // feet have independent height offsets for kerbs, ramps and stairs.
  pose(p:Action){
@@ -62,7 +81,7 @@ export class Performer{
   const {male,pelvis,knee,ankle}=this.cut
   const b=this.flex
   const moving=smooth(.014,1.61,Math.abs(speed)),running=smooth(2.94,6.16,Math.abs(speed)),turn=p.lean||0
-  const sit=p.seated||0,air=p.air||0,crouch=p.crouch||0,swim=p.swim||0
+  const sit=p.seated||0,rest=p.rest||0,slide=p.slide||0,air=p.air||0,crouch=p.crouch||0,swim=p.swim||0
   const gait=(1-sit)*(1-swim)*(1-.714*air)*moving
   const idle=(1-gait)*(1-air)*(1-sit)*(1-swim)
   const pose=idle*(p.portrait||0)
@@ -99,9 +118,14 @@ export class Performer{
    let bend=kneeAngle+femur+tibia
    let joint=pitch-hip-bend-b[0].rotation.x
    if(air){hip+=air*(.31+.19*k);bend-=.403*air;joint+=air*.053}
-   hip=lerp(hip,1.562-.093*k,sit)
-   bend=lerp(bend,-1.137+.113*k,sit)
+   hip=lerp(hip,1.562-.093*k+.068*rest,sit)
+   bend=lerp(bend,-1.137+.113*k-.413*rest,sit)
    joint=lerp(joint,-.325,sit)
+   if(slide){
+    hip=lerp(hip,1.734+.042*k,slide)
+    bend=lerp(bend,-.253-.035*k,slide)
+    joint=lerp(joint,-.378,slide)
+   }
    hip=lerp(hip,.143+.314*step,swim);bend=lerp(bend,-.2-.127*step,swim)
    b[thigh].rotation.set(hip,-k*(.043+.062*idle+.156*sit),k*(.047+.098*sit+.065*crouch+.042*pose)-shift*.71,'YZX')
    b[thigh+1].rotation.set(bend,0,0)
@@ -114,6 +138,13 @@ export class Performer{
    if(sit){
     upper=lerp(upper,1.029+k*.142*(p.steer||0),sit);fore=lerp(fore,1.014,sit)
     abduct*=1.-.762*sit
+    upper=lerp(upper,.326+.067*k+.028*breathe,rest)
+    fore=lerp(fore,1.07-.037*k+.009*breathe,rest)
+    abduct+=.034*k*rest
+   }
+   if(slide){
+    upper=lerp(upper,-.113+.164*k,slide);fore=lerp(fore,.313+.11*Math.sin(9*t),slide)
+    abduct+=.587*k*slide
    }
    if(swim){
     upper=lerp(upper,.82+1.86*step,swim)

@@ -62,7 +62,7 @@ const btn=(id:string,text:string,style='',disable=false,key='')=>'<button type="
 const hint=(name:string,body:string)=>'<div><strong>'+name+'</strong><span>'+body+'</span></div>'
 const tile=(name:string,word:string)=>'<header><small>'+word+'</small><h2>'+name+'</h2></header>'
 const seal=(i:number)=>'<i class="seal seal'+i+'">'+['荣','琪','梁','弈'][i]+'</i>'
-const level=(i:number)=>'<small>BLK '+(101+regulars[i].unit)+'　·　'+regulars[i].grade+'</small>'
+const level=(i:number)=>'<small>BLK 105　·　'+regulars[i].grade+'</small>'
 function choices(q:TableGame){
  const a=q.log
  const list=regulars.map((r,i)=>{
@@ -70,7 +70,7 @@ function choices(q:TableGame){
   const rec=line.length?'续局 · '+line.length+' 手':a.wins[i]?a.wins[i]+' 胜 · 独立 '+a.flawless[i]+' 胜':'首胜 S$ '+r.award
   return '<button type="button" class="teaPlayer" data-action="tea-join'+(i+1)+'">'+seal(i)+'<span><b>'+r.name+'</b>　'+r.title+level(i)+'</span><em>'+rec+'　›</em></button>'
  }).join('')
- return tile('楼下见','TOA PAYOH　/　X I A N G Q I')+'<p>组屋底层，茶刚泡好。挑一桌，红方先走。</p><div class="teaRoster">'+list+'</div>'+
+ return tile('楼下见','TOA PAYOH　/　X I A N G Q I')+'<p>105 座楼下，茶刚泡好。挑一桌，红方先走。</p><div class="teaRoster">'+list+'</div>'+
   (a.best.some(line=>line.length)?'<div class="teaBest"><small>最快胜局</small>'+a.best.map((line,i)=>line.length?btn('best'+i,regulars[i].name+' · '+line.length+' 手'):'').join('')+'</div>':'')+
   '<div class="teaPair">'+btn('puzzles','连将残局 <b>'+a.studies.filter(Boolean).length+' / '+studies.length+'</b>','teaPrime')+
   btn('join4',a.rounds[3].length?'双人续局':'同桌双人','teaPale')+'</div>'+
@@ -186,7 +186,7 @@ export class TeaUI{
  close(){
   this.root.hidden=true;this.last='';this.owner=undefined;this.ai.stop();this.focus=-1
  }
- control(c:string,g:Game):'leave'|undefined{
+ control(c:string,g:Pick<Game,'chess'>):'leave'|undefined{
   const a=g.chess
   if(!a)return
   if(c==='exit')return 'leave'
@@ -229,7 +229,7 @@ export class TeaUI{
   else if(c==='last')a.viewLog(1000)
   this.focus=-1
  }
- key(k:string,g:Game){
+ key(k:string,g:Pick<Game,'chess'>){
   const a=g.chess
   if(!a)return
   const go=(id:string)=>this.control(id,g)
@@ -310,13 +310,16 @@ export class TeaUI{
  }
  draw(g:Game,city:City,dt:number){
   const a=g.chess!
-  this.root.hidden=false
-  if(this.owner!==a){this.owner=a;this.last='';this.previousPanel='';this.pick=-1;this.url=this.copyHint=''}
-  this.ai.think(a)
   const light=g.state
   light.rain=0;light.damage=light.flash=0
   city.draw(g.p,g.traffic,g.parked,light,dt,false,true,g)
-  this.view=city.tea
+  this.paint(a,city.tea!)
+ }
+ paint(a:TableGame,view:TeaView){
+  this.root.hidden=false
+  if(this.owner!==a){this.owner=a;this.last='';this.previousPanel='';this.pick=-1;this.url=this.copyHint=''}
+  this.ai.think(a)
+  this.view=view
   const busy=String(!a.open)
   if(this.board.getAttribute('aria-busy')!==busy)this.board.setAttribute('aria-busy',busy)
   const key=[a.id,a.epoch,a.panel,a.selected,a.confirm,a.thinking,a.match.history.length,a.label,a.speaker,a.motion>0,a.hint,a.view,a.replayIndex,a.failed,a.autoplay,this.url,this.copyHint].join('|')

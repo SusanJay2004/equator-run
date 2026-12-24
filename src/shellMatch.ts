@@ -79,7 +79,8 @@ export class ShellMatch{
   this.reveal()
  }
  get challenge(){return challengers[this.game]}
- get players(){return this.together?['玩家一','玩家二']:['林岚',this.puzzle?'棋社':this.challenge.name]}
+ player='林岚'
+ get players(){return this.together?['玩家一','玩家二']:[this.player,this.puzzle?'棋社':this.challenge.name]}
  get together(){return this.game===4}
  get puzzle(){return this.game===3}
  get target(){return this.goal?.target??0}

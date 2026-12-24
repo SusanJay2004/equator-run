@@ -39,6 +39,7 @@ export class Cast{
  private old=new Set<number>()
  private air=0
  portrait=0
+ previewKit?:number
  private paintId=-1
  private recipe=-1
  constructor(readonly sim:Island,readonly d:Optics,readonly f:Fabric,readonly words:Lettering,readonly data:Faces){}
@@ -54,6 +55,7 @@ export class Cast{
  show(stamp:number,dt:number,spots:GroundContacts,light:StreetLights){
   const sim=this.sim,p=sim.p
   const actor=this.actor()
+  actor.wear(this.previewKit??sim.profile.kit??0,this.words,this.data)
   for(const a of this.actors.values())a.group.visible=a===actor
   const model=rideId(p.mode,p.model)
   const pilot=p.mode!=='foot'&&isCar(model)

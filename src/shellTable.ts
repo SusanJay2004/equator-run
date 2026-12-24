@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type {Display} from './render'
+type RoomDisplay={scene:T.Object3D;camera:T.PerspectiveCamera;mat:T.Material;copies:(g:T.BufferGeometry,count:number)=>T.InstancedMesh}
 import {Batch,S,V} from './geometry'
 import {abs,clamp,cos,dist2,lerp,max,sin,smooth,TAU} from './math'
 import {columnOf,fullBoard,market,owner} from './congkak'
@@ -118,7 +118,7 @@ export class ShellTable{
  private count=0
  private id=-1
  private projected=new T.Vector3()
- constructor(private d:Display){
+ constructor(private d:RoomDisplay){
   this.frame=carve().mesh(d.mat,true)
   this.pieces=d.copies(cowrie().geometry(true),98)
   this.pieces.frustumCulled=false

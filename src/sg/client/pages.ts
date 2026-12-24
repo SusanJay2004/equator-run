@@ -75,7 +75,7 @@ export function menu(a:Session,key:string){
  }
  if(key==='more'){
   drawer('活动与联机','SINGAPORE   /   2070',entry('story','book','主线故事',p.chapter===8?'已通关':'第 '+(p.chapter+1)+' 章')+
-   entry('jobs','race','城市活动',a.agenda.run?.name||'公路赛、巴士、德士与追逐')+entry('online','globe','联机房间')+common,footer+back)
+   entry('jobs','race','城市活动',a.agenda.run?.name||'公路赛、巴士、德士与追逐')+entry('rooms','home','城市生活','南窗工作室、楼下象棋与龙形滑梯')+entry('online','globe','联机房间')+common,footer+back)
   return
  }
  drawer('赤道 2070','EQUATOR RUN',common,footer+back)

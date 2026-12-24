@@ -4,14 +4,16 @@ import { extname } from 'node:path'
 const base='src/sg/client/'
 const read=path=>readFile(path,'utf8')
 const version='4.0.0'
+const venueStyles=['home','neighbours','seeds']
 const image='sg/first-light.webp'
 const mime={'.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2'}
 const data=async path=>'data:'+(mime[extname(path)]||'application/octet-stream')+';base64,'+(await readFile(path)).toString('base64')
 export async function cityPage(dev=false,offline=false){
+ const worker=await build({entryPoints:['src/xiangqiWorker.ts'],format:'iife',bundle:true,write:false,minify:true,target:'es2022'})
  const files=(await readdir(base)).filter(f=>f.endsWith('.css')).sort()
  const [html,svg,css,client]=await Promise.all([
-  read(base+'layout.html'),read(base+'brand.svg'),Promise.all(files.map(f=>read(base+f))),
-  build({entryPoints:[base+'main.ts'],format:'iife',bundle:true,write:false,legalComments:'none',minify:!dev,charset:'utf8',target:'es2022',define:{__DEV__:JSON.stringify(dev),__VERSION__:JSON.stringify(version)}})
+  read(base+'layout.html'),read(base+'brand.svg'),Promise.all([...files.map(f=>read(base+f)),...venueStyles.map(f=>read('src/'+f+'.css'))]),
+  build({entryPoints:[base+'main.ts'],format:'iife',loader:{'.webp':'dataurl'},bundle:true,write:false,legalComments:'none',minify:!dev,charset:'utf8',target:'es2022',define:{__CHESS_WORKER__:JSON.stringify(worker.outputFiles[0].text),__DEV__:JSON.stringify(dev),__VERSION__:JSON.stringify(version)}})
  ])
  let style=css.join('\n')
  for(const match of style.matchAll(/font\(([a-z0-9.-]+)\)/g)){

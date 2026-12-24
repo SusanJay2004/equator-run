@@ -1,0 +1,98 @@
+import {dist2} from '../../math'
+import {ShellVisit} from '../venues/shells'
+import {TeaVisit,SlideVisit} from '../venues/courtyard'
+import {TeaUI} from '../../teaUI'
+import {HomeUI} from '../../homeUI'
+import {StudioVisit} from '../venues/studio'
+import type {Interior} from '../venues/stage'
+import {byId,places,type Waypoint} from '../places'
+import {drawer,entry,fold,primary,sub} from './ui'
+import type {Moment} from './hud'
+import type {Session} from './main'
+const sites=places.filter(p=>p.group==='生活')
+export class Rooms{
+ private studio?:HomeUI
+ private tea?:TeaUI
+ active?:Interior
+ readonly prefs={radio:0}
+ nourished=0
+ constructor(private a:Session){}
+ sound(_name:string){}
+ private get enabled(){
+  const a=this.a
+  return !a.career.live&&!a.agenda.active&&a.i.p.mode==='foot'
+ }
+ get near(){
+  const p=this.a.point
+  if(this.enabled)return sites.find(t=>dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
+ }
+ hint(m:Moment){
+  const v=this.near
+  if(v&&!m.prompt){
+   m.prompt='进入'+v.title
+   if(this.a.touch)m.action='进入'
+  }
+  return m
+ }
+ use(){
+  const near=this.near
+  if(!near)return false
+  this.a.nav.set()
+  this.open(near)
+  return true
+ }
+ open(t:Waypoint){
+  if(t.group!=='生活'||!this.enabled)return
+  const a=this.a
+  a.controls.clear()
+  a.r.v.guests.length=a.i.others.length=0
+  switch(t.id){
+   case 'jade':case 'tides':this.active=new ShellVisit(a,t.id);break
+   case 'chess':this.active=new TeaVisit(a,this.tea??=new TeaUI());break
+   case 'dragon':this.active=new SlideVisit(a);break
+   case 'home':this.active=new StudioVisit(a,this.studio??=new HomeUI());break
+  }
+  a.r.v.landmarks.interior=this.active?.id||''
+  a.refresh()
+ }
+ exit(quiet=false){
+  const r=this.active
+  if(!r)return
+  this.active=undefined
+  const a=this.a
+  a.r.v.landmarks.interior=''
+  r.close()
+  a.controls.clear()
+  a.r.restartRate()
+  a.r.d.invalidate()
+  if(!quiet){
+   a.hud.welcome(performance.now())
+   a.hud.note(byId(r.id)?.en||'返回街面',1.63)
+   a.save()
+   a.refresh()
+  }
+ }
+ handle(op:string,id:string,e?:Event,cmd=op){
+  const a=this.a
+  if(this.active){this.active.command(cmd,e);return true}
+  if(op==='rooms'){a.show('rooms');return true}
+  if(op==='door'){
+   if(a.career.live||a.agenda.active){fold('结束当前活动？','将保留已完成的进度。','前往','leave-for|'+id);return true}
+  }else if(op!=='leave-for')return false
+  const t=sites.find(p=>p.id===id)
+  if(t)void a.go(t)
+  return true
+ }
+ paint(){
+  drawer('城市生活','AROUND SINGAPORE',
+   sub('大巴窑  /  TOA PAYOH')+
+   entry('door|home','home','南窗工作室','回家看猫、打理花园、冲一杯南洋咖啡。')+
+   entry('door|chess','gamepad','楼下见','象棋 · 三位街坊、同屏双人和棋局推演')+
+   entry('door|dragon','camera','龙形滑梯','大巴窑 6 巷 · 彩虹拱与三连拍')+
+   entry('locate|home','map','在地图上查看','105 Lorong 1 · 大巴窑 1 巷')+
+   sub('东部  /  EAST')+
+   entry('door|jade','gamepad','翡翠亭','如切民众俱乐部 · 传统播棋')+
+   entry('door|tides','gamepad','潮汐亭','芽笼士乃 · 传统播棋'),
+   primary('close','返回'))
+ }
+}

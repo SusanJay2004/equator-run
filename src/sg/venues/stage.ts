@@ -1,0 +1,80 @@
+import * as T from 'three'
+import {Uniforms,value} from '../optics'
+import type {Session} from '../client/main'
+import type {Input} from '../../motion'
+import type {Performer} from '../performer'
+
+export interface Interior{
+ id:string
+ tick(k:Input,dt:number):void
+ draw(dt:number):void
+ key(code:string,e?:KeyboardEvent):void
+ command(id:string,e?:Event):void
+ drag?(x:number,y:number):void
+ zoom?(delta:number):void
+ get yaw():number
+ close():void
+}
+
+// The room uses metre coordinates. Both cameras share the same optical
+// axis. Keep its own origin so floor picking and any off-centre shot
+// survive a move to another district or a different storey.
+export class Stage{
+ readonly camera=new T.PerspectiveCamera(62,1,.071,6500)
+ readonly scene=new T.Group()
+ get mat(){return this.a.r.v.f.standard}
+ copies(g:T.BufferGeometry,count:number){
+  const m=new T.InstancedMesh(g,this.mat,count)
+  m.frustumCulled=false
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  return m
+ }
+ readonly canvas:HTMLCanvasElement
+ readonly uniforms:Uniforms
+ readonly offset=new T.Vector3()
+ readonly focus=new T.Vector3()
+ readonly lens={display:this}
+ private angles=new T.Euler(0,0,0,'YXZ')
+ private location=new T.Vector3()
+ constructor(readonly a:Session,x:number,y:number,z:number,origin={x:0,y:0,z:0}){
+  const d=a.r.d,u=d.u
+  this.focus.set(x,y,z)
+  this.scene.position.copy(this.offset.set(x-origin.x,y-origin.y,z-origin.z))
+  this.camera.aspect=d.camera.aspect
+  this.canvas=d.r.domElement
+  const at=(src:T.IUniform,c:string)=>({get value(){return src.value[c]}})
+  this.uniforms={
+   uSun:u.keyDir,uLight:u.sunlight,uTime:u.clockTime,uHorizon:u.aerial,
+   uShadows:at(u.shadows,'x'),uShadowTex:u.nearDepth,uShadowVP:u.nearSun,
+   uDay:at(u.weather,'x'),uDusk:at(u.weather,'y'),uWet:at(u.weather,'z'),uRain:at(u.weather,'w'),uFlash:at(u.conditions,'z'),
+   uMirrorOn:value(0),uMirror:value(null),uMirrorVP:value(new T.Matrix4())
+  }
+  d.scene.add(this.scene)
+  d.invalidate()
+ }
+ reflow(){
+  this.a.r.reflow()
+  this.camera.aspect=this.a.r.d.camera.aspect
+ }
+ draw(dt:number,act?:(body:Performer)=>void){
+  const cam=this.camera,p=this.location.copy(cam.position).add(this.offset)
+  const r=this.angles.setFromQuaternion(cam.quaternion,'YXZ')
+  this.a.r.render(dt,{steady:true,hide:true,
+   pose:{x:p.x,y:p.y,z:p.z,yaw:-r.y,pitch:r.x,roll:r.z,fov:cam.fov},
+   stage:{focus:this.focus,frame:cam.projectionMatrix,act}})
+ }
+ dispose(){
+  this.scene.removeFromParent()
+  const mats=new Set<T.Material>()
+  this.scene.traverse(o=>{
+   if(o instanceof T.Mesh||o instanceof T.Line||o instanceof T.Points){
+    o.geometry?.dispose()
+    if(o instanceof T.InstancedMesh)o.dispose()
+    if(Array.isArray(o.material))for(const m of o.material)mats.add(m)
+    else mats.add(o.material)
+   }
+  })
+  for(const m of mats)if(m!==this.mat)m?.dispose()
+  this.a.r.d.invalidate()
+ }
+}

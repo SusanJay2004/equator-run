@@ -1,5 +1,4 @@
 import * as T from 'three'
-import type {Display} from './render'
 import {building105 as base,fixtures,high} from './apartment'
 import {type UV,type V} from './geometry'
 import {type Profile} from './save'
@@ -30,7 +29,14 @@ const fragmentShader=`
  varying vec3 rgb,n,world;
  varying vec2 tex;
  varying float id;
- uniform sampler2D uHomeMap,uPost,uShadowTex;
+ uniform sampler2D uHomeMap,uPost;
+ #ifdef HARDWARE_PCF
+ uniform highp sampler2DShadow uShadowTex;
+ float compareAt(vec2 uv,float z){return texture(uShadowTex,vec3(uv,z));}
+ #else
+ uniform sampler2D uShadowTex;
+ float compareAt(vec2 uv,float z){return step(z,texture2D(uShadowTex,uv).r);}
+ #endif
  uniform vec3 uSun,uHorizon,uLight,uNest,uFeet,uPaws,uTint,uTrim;
  uniform float uShadows,uDay,uDusk,uTime,uWet,uRain,uFlash;
  uniform mat4 uShadowVP;
@@ -45,8 +51,7 @@ const fragmentShader=`
    float z=q.z-.00036;
    if(any(greaterThan(abs(q-.5),vec3(.5))))return 1.;
    vec2 d=vec2(.00043,.00072),f=vec2(-d.y,d.x);
-   return .25*(step(z,texture2D(uShadowTex,q.xy+d).r)+step(z,texture2D(uShadowTex,q.xy-d).r)+
-     step(z,texture2D(uShadowTex,q.xy+f).r)+step(z,texture2D(uShadowTex,q.xy-f).r));
+   return .25*(compareAt(q.xy+d,z)+compareAt(q.xy-d,z)+compareAt(q.xy+f,z)+compareAt(q.xy-f,z));
  }
  float edge(vec2 p,float w){
    vec2 d=.5-abs(fract(p)-.5);
@@ -269,7 +274,7 @@ export class HomeMaterial{
  private image=document.createElement('canvas')
  private tex:T.CanvasTexture
  private src=''
- constructor(d:Display,private readonly tileArt:string){
+ constructor(d:{uniforms:Record<string,T.IUniform>},private readonly tileArt:string){
   this.image.width=2048;this.image.height=1024
   for(let i=0;i<16;i++)paint(this.image.getContext('2d')!,i)
   this.tex=new T.CanvasTexture(this.image)

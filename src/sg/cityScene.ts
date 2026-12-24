@@ -31,6 +31,7 @@ import {Motorways} from './motorway'
 import {Exposure,applyFrame} from './follow'
 
 export interface ViewOptions{
+ stage?:{focus:import('three').Vector3;frame:import('three').Matrix4;act?:(body:import('./performer').Performer)=>void}
  pose?:Exposure;rear?:boolean;hide?:boolean;steady?:boolean;freeze?:boolean;distance?:number
 }
 export class CityScene{
@@ -124,7 +125,7 @@ export class CityScene{
  }
  render(dt:number,options:ViewOptions={}){
   const mirror=this.assemble(dt,options)
-  this.d.render(this.cameraPoint,this.sim.sky,mirror)
+  this.d.render(this.cameraPoint,this.sim.sky,mirror,options.stage?.frame)
  }
  private assemble(dt:number,options:ViewOptions){
   const {d,sim,spots,lights,cars,cast}=this
@@ -154,6 +155,7 @@ export class CityScene{
   d.u.focusAt.value.set(p.x,p.y+(foot?1.062:large?2.01:1.149),p.z,
    options.pose||follow.inside||follow.hide?0:foot?.82:large?5.351:3.124)
   cast.present(spots,lights,cars,!!options.hide||!options.pose&&follow.hide)
+  options.stage?.act?.(cast.actor())
   const daylight=sky.sun.alt>=9&&sky.rain<=.2
   this.highway.update(p,sim.clock,sim.trafficScale)
   const samples=sim.traffic.cars
@@ -176,6 +178,11 @@ export class CityScene{
   this.wash.show(p,sim.clock)
   this.wake.step(p,sim.clock,fresh||!!options.hide)
   this.monsoon.step(sky,p.mode==='car'?[p.body(),...samples]:samples,step,!!d.rearView)
+  if(options.stage){
+   const {x,y,z}=options.stage.focus
+   camera.x=x;camera.y=y;camera.z=z
+   return Number.POSITIVE_INFINITY
+  }
   return mirrorY
  }
  dispose(){

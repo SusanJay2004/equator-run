@@ -5,7 +5,8 @@ export const castStyles=[
  {name:'米娅',tag:'MIA',series:'ORCHID',title:'幽兰',height:.951,shape:.95,skin:0xc28464,brow:0x341c2a,hair:0x491b2c,dye:0xec4d50,iris:0x388b77,base:0x181633,coat:0x090e14,accent:0xf94a81,lit:0xf4b1ff,band:0x23dfcb},
  {name:'沈渡',tag:'SHEN',series:'MONSOON',title:'白潮',height:1.058,shape:1.072,skin:0xe4a885,brow:0x33242b,hair:0x887c78,dye:0xe4ded5,iris:0x6c9697,base:0x222a31,coat:0x13151c,accent:0xb59162,lit:0xffe194,band:0xd7402a}
 ] as const
-export type Silhouette=typeof castStyles[number]
+type Dyes='base'|'coat'|'accent'|'lit'|'band'
+export type Silhouette=Omit<typeof castStyles[number],Dyes>&Record<Dyes,number>
 export const M={face:200,eye:201,liner:202,brow:203,hair:204,roots:205,lash:206,braid:207}
 export function actorLayers(root:import('three').Object3D){
  root.traverse(o=>{o.layers.set(L.people)})

@@ -3,8 +3,7 @@ import {boardW,boardH,drop,lid,pitch,tableY,tabletop} from './chessArt'
 import {file,row,fromSquare,toSquare,General,Match} from './xiangqi'
 import {TableGame,tableSites} from './teaHouse'
 import {clamp,lerp,max,min,sin,smooth} from './math'
-import type {Display} from './render'
-import {PLAYER} from './render'
+import {PLAYER} from './layers'
 import type {World} from './world'
 
 const local=(sq:number,y=.03)=>new T.Vector3((file(sq)-4)*pitch,y,(row(sq)-4.5)*pitch)
@@ -65,7 +64,7 @@ export class TeaView{
  private target=new T.Vector3()
  private start=new T.Vector3()
  private sight=new T.Vector3()
- constructor(public d:Display,public w:World){
+ constructor(public d:{camera:T.PerspectiveCamera;scene:T.Object3D;canvas:HTMLCanvasElement},public w?:World,private centre?:{x:number;y:number;z:number;yaw:number}){
   const b=this.root
   const base=new T.Mesh(new T.BoxGeometry(boardW+.001,.037,boardH+.001),solid(0x7e3b19))
   base.position.y=-.019
@@ -87,6 +86,12 @@ export class TeaView{
   }
   b.traverse(o=>o.layers.set(PLAYER))
   b.visible=false;d.scene.add(b)
+ }
+ cleanup(){
+  for(const a of this.surfaces)a.map?.dispose()
+  const drops=new Set<T.Texture>()
+  this.root.traverse(m=>{if(m instanceof T.Mesh&&m.material.map&&!this.surfaces.includes(m.material))drops.add(m.material.map)})
+  for(const drop of drops)drop.dispose()
  }
  hide(){this.root.visible=false;this.previous=undefined}
  hit(x:number,y:number){
@@ -160,9 +165,11 @@ export class TeaView{
   const cam=this.d.camera,a=this.root
   const entry=q!==this.previous||q.epoch!==this.previousEpoch
   this.previous=q;this.previousEpoch=q.epoch
-  const table=tableSites(this.w)[q.place]
+  const table=this.centre??tableSites(this.w!)[q.place]
   a.visible=true
-  a.position.set(table.x,tableY,table.z);a.rotation.y=-table.yaw;a.updateMatrixWorld()
+  const yTop=tableY+(this.centre?.y??0)
+  this.cloth.constant=-yTop-.012
+  a.position.set(table.x,yTop,table.z);a.rotation.y=-table.yaw;a.updateMatrixWorld()
   const tinted=night*.094
   for(const m of this.surfaces)m.color.setRGB(.981-tinted*.47,.974-tinted,.977-tinted*.87)
   this.drawPosition(q,q.shown,time)

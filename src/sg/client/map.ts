@@ -196,7 +196,7 @@ export class IslandMap{
    '<div class="opposite mx-meta"><span>'+mode+'</span><em>'+area(t)+'</em></div>'+
    '<div class="row mx-actions">'+(nav?.id===t.id&&dist2(t,nav)<.01?stop():'<button class="weak" data-cmd="geo|route">'+icon('compass')+'导航</button>')+
    (t.id==='pin'||t.id==='coords'?'<button class="weak" data-cmd="geo|air" title="乘直升机从上空查看" aria-label="从上空查看">'+icon('heli')+'</button>':'')+
-   '<button class="action-btn" data-cmd="geo|start">'+icon(modeIcon(t.mode))+(t.group==='测速'||t.group==='磁带'||t.group==='检修'?'前往附近':'前往')+icon('chevrons')+'</button></div>')
+   '<button class="action-btn" data-cmd="geo|start">'+icon(modeIcon(t.mode))+(t.group==='测速'||t.group==='磁带'||t.group==='检修'?'前往附近':t.group==='生活'?'进入':'前往')+icon('chevrons')+'</button></div>')
  }
  private select(t:Waypoint,frame=true){
   this.dest=t

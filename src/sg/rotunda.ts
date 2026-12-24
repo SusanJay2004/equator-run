@@ -202,7 +202,7 @@ export class Rotunda{
   this.pigment.set(c.r+.051,c.g+.062,c.b+.081)
   for(const m of this.models)m.scale.setScalar(size)
  }
- hero(id:number){
+ hero(id:number,kit=0){
   const a=this.actor,style=castStyles[id]
   if(this.car)this.car.group.visible=false
   if(!a||a.id!==id){
@@ -210,8 +210,9 @@ export class Rotunda{
    this.actor=new Performer(id,this.v.f,this.v.words,this.v.cast.data)
    this.scene.add(this.actor.group)
   }
+  this.actor!.wear(kit,this.v.words,this.v.cast.data)
   this.actor!.group.visible=true;this.index=id
-  this.paint(1.52,style.lit)
+  this.paint(1.52,kit?this.actor!.cut.cfg.lit:style.lit)
   this.d.invalidate()
  }
  model(id:number,color:number,finish:number){

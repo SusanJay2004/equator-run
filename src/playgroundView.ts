@@ -2,7 +2,7 @@ import * as T from 'three'
 import {clamp,cos,lerp,sin,smooth} from './math'
 import {dragon} from './residents'
 import {deckRise,hoops,landAt,rideAt,Slide} from './playground'
-import {PLAYER,type Display} from './render'
+import {PLAYER} from './layers'
 
 const colour=(v:number)=>new T.Color().setRGB((v>>16)/255,((v>>8)&255)/255,(v&255)/255)
 const lamps=[0xff7942,0xffbd27,0xc6fa4d,0x2affe1,0xaa75ff]
@@ -12,7 +12,7 @@ export class Playground{
  root=new T.Group()
  lights:T.MeshBasicMaterial[]=[]
  paper=new T.InstancedMesh(new T.BoxGeometry(.046,.017,.091),new T.MeshBasicMaterial(),182)
- constructor(public d:Display){
+ constructor(public d:{scene:T.Object3D;camera:T.PerspectiveCamera}){
   for(const h of hoops){
    const m=new T.MeshBasicMaterial({color:colour(lamps[h.i])})
    this.lights.push(m)
@@ -77,13 +77,13 @@ export class Playground{
   let az=0
   let ex=lerp(lerp(x-3.54,.132,width),x+1.971,near)
   let ey=lerp(3.313+.086*cos(time*.463),p.y+2.694,near)
-  let ez=lerp(-12.459,-4.353,near)
-  const under=smooth(2.773,3.71,t)*(1-smooth(5.778,6.277,t))
-  ex=lerp(ex,Math.max(x-2.903,-4.61),steps)
+  let ez=lerp(-12.459,-5.833,near)
+  const under=smooth(1.742,2.229,t)*(1-smooth(5.778,6.277,t))
+  ex=lerp(ex,Math.max(x-2.903,-4.61),smooth(1.376,2.106,t))
   ey=lerp(ey,p.y+3.046,steps)
   ey=lerp(ey,1.304+deckRise(ex),under)
-  ez=lerp(ez,-.054,smooth(1.65,3.066,t))
-  ax=lerp(ax,x,steps)
+  ez=lerp(ez,-.054,smooth(1.592,2.093,t))
+  ax=lerp(ax,x,under||steps)
   ex=lerp(ex,x+1.412,deck);ey=lerp(ey,5.246,deck);ez=lerp(ez,-6.935,deck)
   ax=lerp(ax,x-.325*width,deck);ay=lerp(ay,3.32,deck);az=lerp(az,z,deck)
   ex=lerp(ex,x+.823,front);ey=lerp(ey,3.73,front);ez=lerp(ez,z-4.43,front)

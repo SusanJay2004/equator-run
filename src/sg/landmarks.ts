@@ -1,3 +1,6 @@
+import {shells} from './venues/kampong'
+import {toaPayoh} from './venues/neighbours'
+import {terrace} from './venues/terrace'
 import {Monuments} from './atelier'
 import {marina} from './marina'
 import {sands} from './sands'
@@ -42,5 +45,8 @@ export function signatureSites(m:Monuments){
  roadside(m)
  autoService(m)
  rescueApron(m)
+ terrace(m)
+ toaPayoh(m)
+ shells(m)
  changi(m)
 }

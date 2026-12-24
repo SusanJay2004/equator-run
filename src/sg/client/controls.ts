@@ -7,7 +7,7 @@ const padMap:Record<number,string>={0:'Space',1:'KeyF',2:'KeyE',11:'KeyV',8:'Key
 interface Hand{x:number;y:number;key?:string;node:HTMLElement}
 const edit=(e:Event)=>e.target instanceof Element&&!!e.target.closest('input,select,textarea,[contenteditable]')
 const active=(e:Event)=>e.target instanceof Element&&!!e.target.closest('input,select,button,a,textarea,[contenteditable],[data-hold],[data-cmd],[data-drag]')
-const commands=new Set(['Space','Backspace','Tab','Enter','Minus','Equal','Escape','PageUp','PageDown','BracketLeft','BracketRight','ShiftLeft','ShiftRight','ControlLeft','ControlRight','AltLeft','AltRight','Slash','Backquote','F2','F3','F9'])
+const commands=new Set(['Space','Backspace','Tab','Enter','Minus','Equal','Escape','PageUp','PageDown','BracketLeft','BracketRight','ShiftLeft','ShiftRight','ControlLeft','ControlRight','AltLeft','AltRight','Slash','Backquote','Home','End','F2','F3','F9'])
 export interface Handler{
  command:(button:string,e?:Event)=>void
  key:(code:string,e?:KeyboardEvent)=>void
@@ -39,23 +39,23 @@ export class Controls{
   })
   addEventListener('keyup',e=>this.keys.delete(e.code))
   document.addEventListener('click',e=>{
-   const b=e.target instanceof Element?e.target.closest<HTMLElement>('[data-cmd]'):null
+   const b=e.target instanceof Element?e.target.closest<HTMLElement>('[data-cmd],[data-action]'):null
    if(!b||b.matches(':disabled'))return
    if(b instanceof HTMLButtonElement)b.blur()
-   h.command(b.dataset.cmd!,e)
+   h.command(b.dataset.cmd||b.dataset.action||'',e)
   })
   addEventListener('blur',()=>{this.clear();h.blur()})
   document.addEventListener('visibilitychange',()=>{if(document.hidden){this.clear();h.blur()}})
   document.addEventListener('pointerlockchange',()=>{this.locked=document.pointerLockElement===el('view')})
   document.addEventListener('pointerdown',e=>{
    if(!(e.target instanceof HTMLElement||e.target instanceof SVGElement)||e.button>2)return
-   const b=e.target.closest<HTMLElement>('[data-hold]')
-   if(!b&&active(e))return
+   const b=e.target.closest<HTMLElement>('[data-hold],[data-key]')
+   if(!b&&(active(e)||e.target.closest('[data-action],#hmLure,#tea,#lobby')))return
    if(!b&&e.target.closest('#panel:not([data-rotate]),[data-wheel],.drawer,#dialog,#intro,#loading'))return
    this.lastDevice=e.pointerType==='touch'?'touch':'pointer'
    const node=b||el('view')
    if(!this.locked)try{node.setPointerCapture(e.pointerId)}catch{}
-   const p={x:e.clientX,y:e.clientY,key:b?.dataset.hold,node}
+   const p={x:e.clientX,y:e.clientY,key:b?.dataset.hold||b?.dataset.key,node}
    if(b){
     e.preventDefault()
     b.classList.add('press')

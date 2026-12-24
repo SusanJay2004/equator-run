@@ -708,6 +708,188 @@ await inspection(name,async(p,shot,base)=>{
    a.look(-1.51,.164,false)
   })
   await snap('front',16)
+ }else if(script==='home'||script==='flat'){
+  await p.evaluate(()=>{er.g.hour=16.48;er.g.clock='hold';er.g.weather='clear';er.changed(true)})
+  if(script==='home'){
+   await key('Tab');await cmd('rooms');await snap('selection',4)
+   await cmd('door|home')
+   await city()
+  }else await visit('home')
+  await snap('rise',3)
+  const house=id=>p.locator('#home [data-action="house-'+id+'"]:visible').last().click({timeout:7055})
+  await p.waitForFunction(()=>er.crashed||er.rooms.active?.home.intro<=0)
+  if(await p.evaluate(()=>er.crashed))throw Error('home crash')
+  await snap('roof',8)
+  await key('v');await snap('arch',7)
+  await key('v')
+  const guide=async(index,name)=>{
+   await key('f')
+   if(index===1)await snap('plan',3)
+   await house('go'+index)
+   const reached=await p.evaluate(()=>{
+    const r=er.rooms.active
+    for(let j=0;j<1300&&r.home.steering;j++)r.tick(er.controls.sample('foot',r.yaw),1/60)
+    return r.home.page
+   })
+   console.log('105',name,reached)
+   if(reached!==name)throw Error('Failed door')
+   await snap(name,10)
+  }
+  for(const [id,n] of [[1,'salon'],[2,'desk'],[3,'cabinet'],[4,'kitchen'],[5,'wardrobe'],[6,'bed'],[7,'vinyl'],[8,'couch'],[9,'cat'],[10,'scope'],[11,'garden'],[12,'bench'],[13,'toy']]){
+   await guide(id,n)
+   if(id===4)await house('kopi')
+   if(id===6){
+    await house('hour2')
+    if(!await p.evaluate(()=>er.g.hour===18.567))throw Error('clock')
+   }
+   if(id===8){await key('v');await snap('seat',6);await key('v')}
+   if(id===10){await key('e');await snap('eye',6)}
+   if(id===12){await house('hour3');await snap('late',18)}
+   await key('Escape')
+  }
+  await key('r');await snap('street',13);await mark('street')
+  await key('v');await key('v');await snap('lobby',12)
+  await key('e');await snap('lift',8)
+  await p.waitForFunction(()=>er.rooms.active?.home.intro<=0)
+  await snap('nightWalk',11)
+  await house('leave');await snap('back',11)
+  console.log('Home',await p.evaluate(()=>[er.db.flat.visits,er.g.hour,!!er.rooms.active,er.rooms.nourished]))
+
+ }else if(script==='looks'){
+  await keyStart();await key('c')
+  const fits=()=>p.evaluate(()=>[er.i.active,er.db.kit,er.db.money,er.db.closet.slice(),er.r.v.cast.actor().outfit])
+  const base=await fits()
+  await snap('actors',10)
+  await cmd('shop|tab|1')
+  for(let j=0;j<8;j++){
+   if(j%2===0)await key(String(1+j/2))
+   await cmd('shop|kit|'+j);await snap('kit'+j,6)
+  }
+  await cmd('shop|kit|3');await key('Escape');await frames(6)
+  if(JSON.stringify(base)!==JSON.stringify(await fits()))throw Error('Preview modified save')
+  await key('c');await key('2');await key('Tab');await cmd('shop|kit|4');await cmd('shop|accept');await frames(8)
+  const bill=await fits()
+  if(bill[0]!==1||bill[1]!==4||base[2]-bill[2]!==920||!bill[3].includes(4)||bill[4]!==4)throw Error('kit cost '+JSON.stringify(bill))
+  await key('f');await snap('road',9)
+  await visit('home')
+  await p.waitForFunction(()=>er.rooms.active?.home.intro<=0)
+  await snap('porch',11)
+  const go=async id=>{await key('f');await p.locator('#home [data-action="house-go'+id+'"]').last().click()
+   await p.evaluate(()=>{const r=er.rooms.active;for(let j=0;j<1000&&r.home.steering;j++)r.tick(er.controls.sample('foot',r.yaw),1/60)})}
+  await go(5);await snap('wardrobe',11)
+  await p.locator('[data-action="house-kit1"]').click();await snap('wardrobe1',9)
+  await p.locator('[data-action="house-wear"]').click();await key('Escape');await go(12);await snap('bench',10)
+  await key('Escape');await go(8);await snap('sofa',6);await key('r');await snap('outside',8)
+  const paid=await fits()
+  if(paid[1]!==1||paid[2]!==bill[2]||paid[4]!==1)throw Error('outfit change')
+  console.log('Kits',base,bill,paid)
+  await p.reload()
+  await p.waitForFunction(()=>window.er?.ready,undefined,{timeout:135000});await keyStart();await snap('save',8)
+  const saved=await fits()
+  if(JSON.stringify(paid)!==JSON.stringify(saved))throw Error('kit save '+JSON.stringify(saved))
+  console.log('Restored',saved)
+
+ }else if(script==='neighbours'||script==='dragon'){
+  await p.evaluate(()=>{er.g.hour=17.91;er.g.clock='hold';er.g.weather='after';er.changed(true)})
+  if(script!=='dragon'){
+   await visit('chess');await snap('tables',10)
+   await p.locator('[data-action="tea-join1"]').click()
+   await p.waitForFunction(()=>er.rooms.active.chess.open)
+   await snap('view',13)
+   const tap=async square=>{
+    const [x,y,s]=await p.evaluate(n=>{
+     const v=er.rooms.active.view
+     const pt=v.root.position.clone().set((n%9-4)*.0875,.012,(Math.floor(n/9)-4.5)*.0875)
+     v.root.localToWorld(pt).project(v.d.camera)
+     const x=(1+pt.x)*innerWidth/2,y=(1-pt.y)*innerHeight/2
+     return [x,y,v.hit(x,y)]
+    },square)
+    if(s!==square)throw Error('Chess square '+square+' => '+s)
+    await p.mouse.click(x,y)
+   }
+   await tap(58);await snap('picked',7)
+   await tap(49)
+   await p.waitForFunction(()=>er.rooms.active.chess.match.history.length>=2&&er.rooms.active.chess.open,undefined,{timeout:11999})
+   await snap('replied',9)
+   console.log('Chess reply',await p.evaluate(()=>er.rooms.active.chess.match.history.map(m=>m.word)))
+   await key('v');await snap('plan',12);await key('v');await snap('side',18);await key('v')
+   await key('l');await snap('replay',10);await key('Escape');await key('Escape');await snap('tableside',9)
+   await key('e');await frames(6);await p.locator('[data-action="tea-join1"]').click()
+   if(await p.evaluate(()=>er.rooms.active.chess.match.moves.length)!==2)throw Error('chess save')
+   await key('Escape')
+   for(const i of [2,3]){
+    await visit('chess='+i)
+    await p.waitForFunction(()=>er.rooms.active.chess.open)
+    await key('v');await key('v');await snap('chess'+i,17)
+    await key('Escape');await key('Escape')
+   }
+  }
+  await visit('dragon')
+  await snap('park',13)
+  await key('Space')
+  await p.evaluate(()=>{
+   const j=er.rooms.active,advance=j.tick.bind(j)
+   j.tick=(k,dt)=>{
+    advance(k,dt)
+    const q=j.dragon,n=q.next
+    if(n>=0&&q.t>=2.072+[2,6,12,18,22][n]*.4715/2.061)er.key('Space')
+   }
+  })
+  for(const [name,t]of [['tail',2.36],['rings',4.602],['head',8.12],['drop',11.314],['land',12.48]]){
+   await p.waitForFunction(t=>er.rooms.active.dragon.t>=t,t)
+   await shot(name)
+  }
+  await p.waitForFunction(()=>er.rooms.active.dragon.done)
+  await snap('strip',15)
+  const results=await p.evaluate(()=>[er.rooms.active.dragon.score,er.db.slide.visits,er.rooms.active.ui.photos.length])
+  console.log('Park',results)
+  if(results.join('/')!=='1500/1/3')throw Error('Slide score')
+  await key('Escape');await snap('parkSide',14)
+  await key('e');await snap('park2',11)
+  if(!await p.evaluate(()=>er.rooms.active?.dragon?.ready))throw Error('Park re-entry blocked')
+
+ }else if(script==='shells'){
+  await p.evaluate(()=>{er.g.hour=17.2;er.g.clock='hold';er.g.weather='clear';er.changed(true)})
+  const board=async(id,hand)=>{
+   await visit(id)
+   await snap('entrance'+id,9)
+   await cmd('desk-go|3')
+   await snap('board'+id,13)
+   const slot=await p.evaluate(()=>{
+    const a=er.rooms.active,j=a.match.goal.best
+    const pos=a.table.project(j)
+    return [j,pos.x*innerWidth/100,pos.y*innerHeight/100]
+   })
+   const [j,x,y]=slot
+   const hit=await p.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('[data-action]')?.dataset.action,[x,y])
+   if('ck-pit'+j!==hit)throw Error('Hit '+hit+' expected '+j+' at '+x+' '+y)
+   if(hand)await p.touchscreen.tap(x,y)
+   else await p.mouse.click(x,y)
+   await snap('seed'+id,5)
+   await key('v');await key('v')
+   await p.waitForFunction(()=>er.rooms.active.match.score,undefined,{timeout:12750})
+   await snap('score'+id,10)
+   const report=await p.evaluate(()=>er.rooms.active.match.score)
+   console.log('Shells',id,JSON.stringify(report))
+   if(report.winner||report.reward!==(hand?0:270))throw Error('Puzzle settlement')
+   await p.locator('[data-action="ck-club"]:visible').click()
+   await cmd('desk-go|4')
+   await snap('local'+id,11)
+   await key('Escape');await snap('break'+id,3)
+   await cmd('desk-resume');await key('f')
+   await snap('back'+id,8)
+  }
+  await board('jade',false)
+  await p.setViewportSize({width:390,height:844})
+  await board('tides',true)
+  await visit('home');await p.waitForFunction(()=>er.rooms.active.home.intro<=0);await snap('flat',10)
+  await p.locator('[data-action="house-map"]').tap();await snap('touch',6)
+  await p.locator('[data-action="house-leave"]').tap()
+  await p.setViewportSize({width:1296,height:729})
+  await visit('dragon');await key('Space')
+  await p.waitForFunction(()=>er.rooms.active.dragon.t>2.158)
+  await shot('under')
+
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)
@@ -719,4 +901,4 @@ await inspection(name,async(p,shot,base)=>{
   await cmd('recall');await snap('ride')
   await cmd('map');await snap('mx')
  }
-},hand?{w:390,h:844,touch:true}:{w,h:Math.round(w*9/16)})
+},hand?{w:390,h:844,touch:true}:{w,h:Math.round(w*9/16),touch:script==='shells'})

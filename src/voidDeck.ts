@@ -141,7 +141,7 @@ export function voidDeck(m:Batch,b:Batch,sc:LightingMap,p:Building,tint:number){
 }
 
 const rainbow=[ruby,orange,0xff7724,gold,0xb4cf24,0x15a686,0x00aec9,0x2964ac,0x854683]
-function dragonSlide(b:Batch,n:Batch){
+export function dragonSlide(b:Batch,n:Batch,label=true){
  const {x,z}=dragon
  b.place(x,.202,z,0,()=>{
   // Sand tray edged in rubber and inset in the red track.
@@ -150,7 +150,7 @@ function dragonSlide(b:Batch,n:Batch){
   b.tile(0,.015,-1.23,21.97,14.89,0xffdf96,S.sand)
   for(const side of [-1,1]){
    b.cyl(10.03+side*.487,.622,2.078,.039,1.281,sea,0,6)
-   b.panel(10.03,1.225,2.078+side*.043,1.34,.668,side<0?0:Math.PI,paper,S.print,clubUV(4))
+   if(label)b.panel(10.03,1.225,2.078+side*.043,1.34,.668,side<0?0:Math.PI,paper,S.print,clubUV(4))
   }
   b.box(10.03,1.225,2.078,1.404,.713,.074,sea)
   // Wave tunnel. The height of every hoop follows the tread below it.

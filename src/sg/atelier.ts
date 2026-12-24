@@ -50,6 +50,7 @@ export class Studio{
  }
 }
 export class Monuments{
+ interior=''
  hour=12
  rain=0
  readonly hosts=new Set<Walker[]>()

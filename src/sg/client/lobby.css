@@ -1,0 +1,11 @@
+#lobby{position:fixed;inset:0;z-index:18;display:flex;isolation:isolate;pointer-events:auto;align-items:stretch;background:linear-gradient(90deg,#0003,transparent 65%)}
+#lobby .drawer{display:flex;flex-direction:column;width:clamp(26em,36vw,40em);max-width:100%;padding:var(--bar) clamp(18px,2.74vw,78px);height:100%;min-height:0;background:linear-gradient(135deg,#111b2cef,#080e19fa);backdrop-filter:blur(22px)}
+#lobby .sheet{min-height:0;overflow:auto;flex:auto;margin:1em 0;touch-action:pan-y}
+#lobby .entry{font-size:1em;min-height:4.5em}
+#lobby .entry small,#lobby .overline{white-space:normal;line-height:1.48}
+#lobby .entry:focus-visible,#lobby button:focus-visible{outline:1.8px solid var(--mint);outline-offset:-3px}
+#lobby .lobby-score{padding:2em 0 1em;line-height:1.7}
+#lobby .lobby-score>strong{color:var(--signal);font:700 2.4em var(--display)}
+#lobby .lobby-score>b{color:var(--mint)}
+#lobby .lobby-score>p{color:var(--ice);white-space:pre-line}
+@media(max-height:490px){#lobby .drawer{padding:13px 23px;width:min(29em,62vw)}#lobby h2{font-size:1.63em}#lobby .entry{min-height:3em}}

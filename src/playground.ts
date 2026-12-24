@@ -1,6 +1,6 @@
 import {dist2,clamp,lerp,cos,sin,TAU,smooth} from './math'
 import type {P,Pose} from './math'
-import type {Driver} from './vehicles'
+import type {Motor as Driver} from './motion'
 import {dragon} from './residents'
 
 // Stations in metres relative to the sand pit. The rendering batches, the

@@ -1,11 +1,11 @@
 import * as T from 'three'
 import type {Game} from './game'
-import type {Flat} from './flat'
+import type {Flat,HomeHost} from './flat'
 import type {City} from './scene'
 import {high,local,inside,walls,places,fixtures,pathTo,room} from './apartment'
 import {furnishings,readyIn,plantings,produce,trophies,favourite,wake} from './address'
 import {allowedBand} from './nightSet'
-import {stationsFM} from './audio'
+import {stationsFM} from './radioCard'
 import {views} from './postcards'
 import {sleeves} from './vinyl'
 import {selection} from './wardrobe'
@@ -47,10 +47,11 @@ const zone=(h:Flat)=>{
  return '厨房'
 }
 
+interface Projector{display:{camera:T.Camera;canvas:HTMLCanvasElement}}
 export class HomeUI{
  private root=document.getElementById('home')!
  private target?:Flat
- private city?:City
+ private city?:Projector
  private marker=''
  private actions:string[]=[]
  private active=-1
@@ -90,7 +91,7 @@ export class HomeUI{
   h.pitch=clamp(h.pitch+dy*.00343/zoom,-.583,h.page==='scope'?1.296:h.seated?.416:1.183)
  }
 
- control(id:string,g:Game){
+ control(id:string,g:HomeHost){
   const h=g.home
   if(!h)return
   const i=this.actions.indexOf(id)
@@ -104,7 +105,7 @@ export class HomeUI{
   this.marker=''
   return result
  }
- key(k:string,g:Game){
+ key(k:string,g:HomeHost){
   const h=g.home!
   const send=(id:string)=>this.control(id,g)
   if(k==='KeyR')return send('leave')
@@ -149,7 +150,7 @@ export class HomeUI{
   const tabs=places.map((q,i)=>btn('go'+i,'<b>'+pad(i+1)+'</b>'+q.name,'','hmSelect')).join('')
   return '<section class="hmFloor">'+head(h,'屋顶平面图','TOA PAYOH')+'<div class="hmLayout"><div><div class="hmChart">'+body+'</div>'+
     '<div class="hmLegend"><b>◆　你在这里</b><b>●　柑仔</b><span>北　↑</span></div>'+
-    '<p>选一个地点，林岚会自己走过去。按方向键随时接手。</p></div>'+
+    '<p>选一个地点，角色会自己走过去。按方向键随时接手。</p></div>'+
     '<nav>'+tabs+'</nav></div><footer><span>'+summary(h)+'</span>'+btn('back','收起','F')+btn('leave','下楼','R')+'</footer></section>'
  }
 
@@ -173,7 +174,7 @@ export class HomeUI{
     profile.closet.map(i=>{
      const q=selection(i)
      return option('kit'+i,dots(q.swatch.slice(0,2))+q.name,h.displayKit===i,profile.kit===i?'穿着中':'试穿')
-    }).join('')+fixed('wear','换上「'+selection(h.displayKit).name+'」')+note('更多衣服在乌节路的裁缝店。'))
+    }).join('')+fixed('wear','换上「'+selection(h.displayKit).name+'」')+note('从角色菜单的「衣装」页试穿其他配色。'))
   }
   if(page==='desk'){
    const images=profile.pictures.flatMap((src,i)=>src?[i]:[])
@@ -269,7 +270,7 @@ export class HomeUI{
   }
  }
 
- private capture(h:Flat,c:City){
+ private capture(h:Flat,c:Projector){
   h.shot=false
   try{
    const canvas=c.display.canvas
@@ -280,12 +281,15 @@ export class HomeUI{
   }catch{h.say('照片未保存，请检查浏览器下载权限。')}
  }
  draw(g:Game,c:City,dt:number,touch:boolean){
+  const light=g.state
+  light.rain*=inside(g.home!.area)?.068:1
+  c.draw(g.p,g.traffic,g.parked,light,dt,false,true,g)
+  this.present(g,c,touch)
+ }
+ present(g:HomeHost,c:Projector,touch:boolean){
   const h=g.home!,box=this.root
   if(h!==this.target||touch!==this.showTouch){this.marker='';this.target=h;this.showTouch=touch}
   box.hidden=false;this.city=c
-  const light=g.state
-  light.rain*=inside(h.area)?.068:1
-  c.draw(g.p,g.traffic,g.parked,light,dt,false,true,g)
   if(h.shot)this.capture(h,c)
   const a=h.page,r=h.toy
   const content=h.intro>0?'entry':h.walking?[h.closest?.id,h.target?.id,zone(h)].join('/'):a==='garden'||a==='kitchen'||a==='bed'?Math.floor(g.profile.time):a==='cat'?dist(h.area,h.cat)<1.53:a==='vinyl'?g.sleeve>=0&&g.t-g.playAt<8:r?.stage

@@ -2,7 +2,7 @@ import type {Mode} from '../motion'
 import type {P} from '../math'
 import {goldenShoe,Visit} from './island'
 import {gps} from './atlas'
-export const shelves=['地标','海湾','街区','自然','校园','空中','水上'] as const
+export const shelves=['地标','海湾','街区','自然','校园','空中','水上','生活'] as const
 export type Shelf=typeof shelves[number]
 export interface Waypoint extends P{
  id:string
@@ -71,6 +71,11 @@ export const places:Waypoint[]=[
  site('reservoir','中央集水区','Central Catchment',-4245,-7691,-46,-16,'空中','heli',285),
  site('bay','滨海湾巡航','Marina Reservoir',467,220,46,0,'水上','boat'),
  site('coast','圣淘沙南岸','Sentosa Cove',-2374,5460,-61,0,'水上','boat'),
+ site('home','南窗工作室','Toa Payoh · 105 Lorong 1',-310.58,-6005.86,0,3,'生活'),
+ site('chess','楼下见 · 象棋','Toa Payoh · Chess',-340.39,-6002.32,0,-8,'生活'),
+ site('dragon','龙形滑梯','Dragon Playground · Lorong 6',269.61,-5083.26,-90,6,'生活'),
+ site('jade','翡翠亭 · 传统播棋','Joo Chiat Community Club',5803.28,-2343,0,-11,'生活'),
+ site('tides','潮汐亭 · 传统播棋','Wisma Geylang Serai',4967,-3328,0,-11,'生活'),
  site('ubin','乌敏岛南岸','Pulau Ubin',12401,-12360,77,0,'水上','boat')
 ]
 export const byId=(id:string)=>places.find(p=>p.id===id)

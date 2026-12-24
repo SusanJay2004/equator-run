@@ -7,6 +7,7 @@ import {clamp} from './math'
 const btn=(id:string,name:string,key='')=>'<button type="button" data-action="park-'+id+'">'+name+(key?'<kbd>'+key+'</kbd>':'')+'</button>'
 const title='<header><small>TOA PAYOH　/　RAINBOW</small><h2>海龙滑梯</h2></header>'
 
+type Rider=Pick<Game,'dragon'|'sound'>&{startJob:(id:'dragon')=>void}
 export class ParkUI{
  root=document.getElementById('dragon')!
  private state=''
@@ -16,7 +17,7 @@ export class ParkUI{
  private portrait?:HTMLElement
  private timing?:HTMLElement
  hide(){this.root.hidden=true}
- control(id:string,g:Game){
+ control(id:string,g:Rider){
   const a=g.dragon
   if(!a)return
   if(id==='leave')return 'leave'
@@ -24,21 +25,24 @@ export class ParkUI{
   if(id==='save'&&a.done)souvenir(a,this.photos)
   if(id==='hit')a.hit()
  }
- key(k:string,g:Game){
+ key(k:string,g:Rider){
   if(k==='Escape'||k==='KeyF')return 'leave'
   if(k==='KeyP')return this.control('save',g)
   if(k==='KeyR')return this.control('repeat',g)
   if(k==='Enter'||k==='Space'||k==='KeyE')return this.control(g.dragon!.done?'repeat':'hit',g)
  }
  draw(g:Game,city:City,dt:number){
-  const a=g.dragon!,box=this.root
-  if(a!==this.last){this.last=a;this.state='';this.photos=[]}
-  box.hidden=false
   const light=g.state
   light.hour=18.456;light.wet=.233;light.rain=light.flash=light.damage=0
   city.draw(g.p,g.traffic,g.parked,light,dt,false,true,g)
+  this.paint(g,city.display.canvas)
+ }
+ paint(g:Rider,canvas:HTMLCanvasElement){
+  const a=g.dragon!,box=this.root
+  if(a!==this.last){this.last=a;this.state='';this.photos=[]}
+  box.hidden=false
   if(this.photos.length<3&&a.t>=shutter[this.photos.length]){
-   this.photos.push(frame(city.display.canvas))
+   this.photos.push(frame(canvas))
    g.sound('snap')
   }
   const state=a.ready?'ready':a.done?'done':'go'
@@ -46,7 +50,7 @@ export class ParkUI{
    this.state=state
    box.className='park-'+state
    if(a.ready){
-    box.innerHTML='<section>'+title+'<p>彩环亮起，白点进入中线时拍一下。<br>五个音连起来，试试听出旋律。</p>'+
+    box.innerHTML='<section>'+title+'<p>彩环亮起，白点进入中线时拍一下。<br>连中五环，留下一组三连拍。</p>'+
      '<div class="parkStats"><strong>最佳　'+a.log.best+' 分</strong><b>'+(a.log.perfect?'全中纪念章　★':'首获满分　＋S$ 650')+'</b></div>'+
      '<footer>'+btn('hit','出发','空格')+btn('leave','回街上','Esc')+'</footer></section>'
    }else if(a.done){

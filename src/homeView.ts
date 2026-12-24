@@ -4,9 +4,9 @@ import {at,clamp,decay,dist,dist2,heading,lerp,offset,sin,cos,smooth} from './ma
 import {building105 as base,high,encounter,inside,where} from './apartment'
 import {furnishings,growing,trophies} from './address'
 import {paws} from './kitten'
-import {Display} from './render'
+import type {Display} from './render'
 import type {Flat} from './flat'
-import type {Game} from './game'
+import type {HomeHost} from './flat'
 import tilemasters from '../assets/tilemasters.webp'
 import {HomeMaterial,A} from './homeMaterial'
 import {rooms,fan,collection} from './homeRooms'
@@ -53,7 +53,7 @@ export class HomeView{
  private zoom=0
  private last?:Flat
  private step=-1
- private mat:T.ShaderMaterial
+ readonly mat:T.ShaderMaterial
  private mesh(build:(b:Batch)=>void,replace?:T.Mesh){
   if(replace){
    replace.removeFromParent()
@@ -64,7 +64,7 @@ export class HomeView{
   this.deck.add(obj)
   return obj
  }
- constructor(private d:Display){
+ constructor(private d:{camera:T.PerspectiveCamera;scene:T.Object3D;uniforms:Record<string,T.IUniform>}){
   this.root.position.set(base.x,high,base.z)
   d.scene.add(this.root)
   this.source=new HomeMaterial(d,tilemasters)
@@ -73,7 +73,7 @@ export class HomeView{
   this.far=this.mesh(scenic)
   this.root.add(this.far)
  }
- private furniture(g:Game){
+ private furniture(g:HomeHost){
   if(!this.wheel){
    this.mesh(rooftop)
    this.wheel=this.mesh(fan)
@@ -114,7 +114,7 @@ export class HomeView{
   })
  }
 
- update(g:Game,dt:number){
+ update(g:HomeHost,dt:number){
   this.root.visible=true
   const h=g.home,uniforms=this.mat.uniforms
   this.deck.visible=!!h||dist2(this.d.camera.position,base)<151**2
@@ -230,7 +230,7 @@ export class HomeView{
    shot(-5.252,1.782,.868,-7.638,1.061,-3.248,53.13)
   }else if(h.page==='wardrobe'){
    h.showBody=true
-   shot(-9.438,1.208,-.263,-7.519,.889,-.193,62.46)
+   shot(-9.438,1.25,-.263,-7.68,.937,-.191,65.462)
   }else if(h.page==='vinyl'){
    shot(-7.786,1.647,3.872,-8.526,1.32,1.916,50.1)
   }else if(h.page==='garden'){

@@ -254,11 +254,16 @@ export class Optics{
   batch.push(r.compileAsync(this.fullscreen,this.screenCam))
   await Promise.all(batch)
  }
- render(p:ViewState,sky:Atmosphere,mirrorY=0){
+ render(p:ViewState,sky:Atmosphere,mirrorY=0,framing?:T.Matrix4){
   const r=this.r,cam=this.camera,u=this.u,q=this.quality
   this.count++
-  const nearPlane=cam.position.y-p.y>43?1.42:cam.position.y-p.y>14?.43:.154
+  const nearPlane=framing?.071:cam.position.y-p.y>43?1.42:cam.position.y-p.y>14?.43:.154
   if(cam.near!==nearPlane){cam.near=nearPlane;cam.updateProjectionMatrix()}
+  if(framing){
+   const e=cam.projectionMatrix.elements
+   e[8]=framing.elements[8];e[9]=framing.elements[9]
+   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
+  }
   cam.updateMatrixWorld()
   this.adjust(sky,p)
   r.info.reset()

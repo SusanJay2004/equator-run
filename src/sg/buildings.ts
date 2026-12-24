@@ -260,7 +260,7 @@ export function buildings(stream:Streams,f:Fabric,a:Atlas){
  shell(1,[499,746,1040,1310],0,24)
  stream.layer(cellSide,[298,517,783,1143],(set,tile)=>{
   const b=new Batch()
-  forBuildings(a,tile,t=>furnishRoof(b,t,a.height.y(t.x,t.z)+t.h,rims[t.seed%rims.length]))
+  forBuildings(a,tile,t=>t.id!==103626737&&furnishRoof(b,t,a.height.y(t.x,t.z)+t.h,rims[t.seed%rims.length]))
   set.static(b,f.standard,L.solid)
  },1.31)
  for(const close of [false,true]){

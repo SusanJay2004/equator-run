@@ -16,7 +16,7 @@ import {Follow} from './follow'
 export type Parked=CarPose&{mode:Exclude<Mode,'foot'>;durability:number;boost:number;power:number;paintCode?:number;id:number;runningLights?:number}
 export type Visit={point:P;yaw?:number;y?:number;mode?:Mode;model?:number;onLane?:boolean}
 export interface Account{
- model:number;colors:number[];tune:number[];finishes:number[]
+ model:number;colors:number[];tune:number[];finishes:number[];kit?:number
 }
 export const demoAccount=()=>({model:0,colors:cars.map(c=>+c.color),tune:cars.map(()=>0),finishes:cars.map(()=>0)})
 export const goldenShoe={x:-412.46,z:887.10,yaw:.555}

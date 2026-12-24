@@ -1,3 +1,4 @@
+import {collection} from '../../wardrobe'
 import {castStyles} from '../costume'
 import {Rotunda} from '../rotunda'
 import {cars,paint,modelsForSale,bikeModel} from '../../motion'
@@ -19,6 +20,7 @@ const colorRow=(prefix:string,colors:readonly string[],now:number,names?:string[
 export class Gallery{
  private room?:Rotunda
  private actor=0
+ private kit=0
  private index=0
  private tab=0
  private color=0
@@ -55,6 +57,7 @@ export class Gallery{
   this.zoomed=false
   this.tab=0
   this.actor=this.a.i.active
+  this.kit=this.a.db.kit
   this.stage.open(car)
   if(car)this.select(Math.max(0,fleet.indexOf(this.a.db.model)))
   else this.paint()
@@ -104,13 +107,21 @@ export class Gallery{
   if(catalog)el('sheet').querySelector('.marked')?.scrollIntoView({block:'nearest'})
  }
  private castPage(){
-  const a=castStyles[this.actor]
-  const body=castStyles.map((r,j)=>'<button class="cast-item row '+(j===this.actor?'marked':'')+'" data-cmd="shop|actor|'+j+'" style="--stripe:'+hue(r.lit)+';--coat:'+hue(r.base)+'">'+
+  const a=castStyles[this.actor],db=this.a.db
+  const owned=(i:number)=>db.closet.includes(i)
+  const cost=owned(this.kit)?0:collection[this.kit].price
+  const body=this.tab===1?sub('配色方案',money(db.money))+collection.map((q,j)=>{
+   const shade=j?q.swatch[0]:a.base,trim=j?q.swatch[2]:a.lit
+   return '<button class="cast-item row swatch'+(j===this.kit?' marked':'')+'" data-cmd="shop|kit|'+j+
+    '" style="--stripe:'+hue(trim)+';--coat:'+hue(shade)+'"><i></i><span><b>'+q.name+'</b><small>'+(j?q.en:a.series+'   /   本色')+
+    '</small></span><em>'+(j===db.kit?'已选用':owned(j)?'已拥有':money(q.price))+'</em></button>'
+  }).join(''):castStyles.map((r,j)=>'<button class="cast-item row '+(j===this.actor?'marked':'')+'" data-cmd="shop|actor|'+j+'" style="--stripe:'+hue(r.lit)+';--coat:'+hue(r.base)+'">'+
    '<i><em>0'+(j+1)+'</em></i><span><b>'+r.name+'</b><small>'+r.tag+' &nbsp; / &nbsp; '+r.series+'</small></span><em>'+r.title+'</em></button>').join('')
-  const footer=slim('shop|spin','看背面','rewind')+primary('shop|accept',this.actor===this.a.i.active?'继续':'换为'+a.name,'check')
+  const cta=cost?cost>db.money?'余额不足':'购买 '+money(cost):this.kit!==db.kit?'换上衣装':this.actor===this.a.i.active?'继续':'换为'+a.name
+  const footer=slim('shop|spin','看背面','rewind')+primary('shop|accept',cta,'check',cost>db.money)
   drawer('角色','CREW   /   SINGAPORE',body,footer,
-   '<div class="hero-name"><small>0'+(this.actor+1)+' &nbsp; / &nbsp; '+tags[this.actor]+'</small><b>'+a.series+'</b></div>','gallery crew-rail')
-  this.stage.hero(this.actor)
+   '<div class="hero-name"><small>0'+(this.actor+1)+' &nbsp; / &nbsp; '+(this.kit?collection[this.kit].name+' · '+a.name:tags[this.actor])+'</small><b>'+a.series+'</b></div>'+segmented('shop|tab',['角色','衣装'],this.tab),'gallery crew-rail')
+  this.stage.hero(this.actor,this.kit)
  }
  private paint(scroll?:number){
   this.viewport?.disconnect()
@@ -136,6 +147,7 @@ export class Gallery{
    if(this.vehicle){this.select(this.index+k);return}
    this.actor=mod(this.actor+k,castStyles.length)
   }else if(action==='actor')this.actor=n
+  else if(action==='kit'&&collection[n])this.kit=n
   else if(action==='tab'){this.tab=n;scroll=0}
   else if(action==='focus'){this.zoomed=!this.zoomed;stage.focus(this.zoomed)}
   else if(action==='spin'){stage.spin(Math.PI/.007,0);return}
@@ -146,6 +158,12 @@ export class Gallery{
   else if(action==='neon')this.trim=updateFinish(this.trim,{neon:!decodeFinish(this.trim).neon})
   else if(action==='accept'){
    if(!this.vehicle){
+    if(!db.closet.includes(this.kit)){
+     const item=collection[this.kit]
+     if(!item||db.money<item.price)return
+     db.money-=item.price;db.closet.push(this.kit)
+    }
+    db.kit=this.kit
     a.close(true);a.command('face|'+this.actor)
    }else{
     const {canOwn,owned,cost,afford}=this.totals()
@@ -175,6 +193,7 @@ export class Gallery{
   else if(k==='KeyV')this.command('spin')
   else if(!this.vehicle&&/^Digit[1-4]$/.test(k))this.command('actor',String(+k.slice(-1)-1))
   else if(this.vehicle?k==='KeyG':k==='KeyC')this.a.close()
+  else if(k==='Tab'&&!this.vehicle)this.command('tab',String(1-this.tab))
   else if(k==='Tab'&&this.vehicle&&modelsForSale.includes(this.model))this.command('tab',String((this.tab+1)%(this.model===bikeModel?2:3)))
  }
  drag(x:number,y:number){this.stage.spin(x,y)}

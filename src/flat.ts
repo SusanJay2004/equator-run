@@ -4,7 +4,12 @@ import {fromRoof,high,Interaction,local,nearby,Place,places,pathTo,push,room,whe
 import {furnishings,plantings,readyIn,wake} from './address'
 import {Kitten,CatGame} from './kitten'
 import type {Game} from './game'
-import type {Driver,Input} from './vehicles'
+import type {Motor as Driver,Input} from './motion'
+
+export type HomeHost=Pick<Game,'profile'|'t'|'sleeve'|'playAt'|'nourished'|'sound'|'save'|'hour'|'home'>&{
+ p:Driver
+ prefs:{radio:number}
+}
 import {selection} from './wardrobe'
 
 export type InsidePage=Interaction|'walk'|'plan'
@@ -45,7 +50,7 @@ export class Flat{
  get seated(){return this.page==='bench'||this.page==='couch'}
  get steering(){return this.steps.length>0}
  get waypoint(){return this.steps[0]}
- constructor(public g:Game){
+ constructor(public g:HomeHost){
   this.home.visits++
   this.g.save()
  }
