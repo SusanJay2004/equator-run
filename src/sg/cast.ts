@@ -40,6 +40,7 @@ export class Cast{
  private air=0
  portrait=0
  previewKit?:number
+ dispatch?:{tint:number,shift:import('../fireShift').FireShift}
  private paintId=-1
  private recipe=-1
  constructor(readonly sim:Island,readonly d:Optics,readonly f:Fabric,readonly words:Lettering,readonly data:Faces){}
@@ -91,7 +92,7 @@ export class Cast{
   this.air=0
   const sky=sim.sky
   const lights=sky.sun.alt<9||sky.rain>.2||p.y<sim.atlas.height.y(p.x,p.z)-1.6?1:.093
-  const tone=bodyFinish(model,sim.paintCode),finish=model<0?0:p.finish
+  const tone=bodyFinish(model,this.dispatch?.tint??sim.paintCode),finish=model<0?0:p.finish
   if(pilot){
    let car=this.coupe
    if(!car||car.id!==model){
@@ -108,6 +109,10 @@ export class Cast{
    car.pose({speed:p.speed,steering:model===-2?-p.roll*3:p.steering,wheel:p.wheel,lights,brake:p.stopping,dents:p.dents,
     pitch:p.pitch*(model<0?1:.436),roll:p.roll*(model<0?1:.57),siren:p.siren})
    if(car instanceof TwoWheels)car.drive(p)
+   if(this.dispatch&&p.truck&&car instanceof Heavy){
+    const a=this.dispatch.shift
+    car.elevate(a.rig,a.gate)
+   }
    if(car instanceof Heavy||car instanceof Touring)car.doorsOpen(sim.door)
    car.seat(actor,stamp,p.steering,sim.follow.inside)
    if(!p.air)car.floor(spots,light)

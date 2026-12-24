@@ -2,7 +2,7 @@ import {abs,atan2,clamp,dist,dist2,heading,max,min,offset,sin,sqrt,wrap,type Pos
 import {swift} from './firePlot'
 import {StreetCurve} from './filmRoute'
 import type {Call} from './alarms'
-import {neutral,swiftModel,type Driver,type Input} from './vehicles'
+import {neutral,swiftModel,type Motor as Driver,type Input} from './motion'
 import type {World} from './world'
 
 export function readyEngine(p:Driver){

@@ -32,7 +32,7 @@ function bar(m:Batch,f:Batch,y:number,z:number,width:number){
  }
 }
 
-function pumper(m:Batch,f:Batch){
+export function pumper(m:Batch,f:Batch){
  // Short wheelbase tender with exposed water turret and hose rack.
  m.box(0,.745,-.043,1.94,.547,7.907,black)
  m.box(0,1.777,-1.41,2.452,2.31,5.59,red,S.paint)
@@ -85,7 +85,7 @@ function pumper(m:Batch,f:Batch){
  bar(m,f,3.273,3.634,2.107)
 }
 
-function rescue(m:Batch,f:Batch){
+export function rescue(m:Batch,f:Batch){
  // The side stripe continues over the two rear doors, below the glass.
  m.box(0,.674,-.043,1.73,.782,6.11,black)
  m.box(0,1.47,-.817,2.097,2.105,4.893,white,S.paint)
@@ -133,7 +133,7 @@ function rescue(m:Batch,f:Batch){
  bar(m,f,2.691,1.214,1.843)
  m.box(0,2.702,-.772,1.319,.155,1.629,silver,S.enamel)
 }
-function antique(m:Batch,f:Batch){
+export function antique(m:Batch,f:Batch){
  const gold=S.chrome,wood=0x76391d
  // Brass radiator, leather seats, straight timber ladders and a hose reel.
  m.box(0,.679,0,1.473,.412,5.741,rouge,S.paint)

@@ -35,6 +35,7 @@ import {roadside} from './speedSign'
 import {nationalStadium} from './stadium'
 import {autoService} from './serviceYard'
 import {rescueApron} from './rescueApron'
+import {centralFire} from './centralFire'
 import {resort} from './resort'
 import {oceanarium} from './oceanarium'
 import {weave} from './weave'
@@ -53,6 +54,7 @@ export function signatureSites(m:Monuments){
  wakefront(m)
  gateway(m)
  resort(m)
+ centralFire(m)
  oceanarium(m)
  weave(m)
  islandShops(m)

@@ -1,3 +1,5 @@
+import {EmberVisit} from '../venues/ember'
+import {emberLink,watch} from '../hillStreet'
 import {SurfVisit} from '../venues/surf'
 import {pontoon,surfDesk,surfLink} from '../sportsWater'
 import {Cruise} from '../venues/cruise'
@@ -120,7 +122,8 @@ export class Rooms{
   const a=this.a
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
-  if(surfLink(t.id))this.active=new SurfVisit(a,t.id)
+  if(t===watch||emberLink(t.id))this.active=new EmberVisit(a,t.id)
+  else if(surfLink(t.id))this.active=new SurfVisit(a,t.id)
   else if(island)this.active=new Booklet(a,t)
   else if(monsoon.some(v=>v.id===t.id))this.active=new MonsoonVisit(a,t.id)
   else if(t.group==='缆车')this.active=new CableVisit(a,t.id)
@@ -177,6 +180,8 @@ export class Rooms{
    entry('door|chess','gamepad','楼下见','象棋 · 三位街坊、同屏双人和棋局推演')+
    entry('door|dragon','camera','龙形滑梯','大巴窑 6 巷 · 彩虹拱与三连拍')+
    entry('locate|home','map','在地图上查看','105 Lorong 1 · 大巴窑 1 巷')+
+   sub('禧街  /  HILL STREET')+
+   entry('door|ember','car','火线来电','中央消防局 · 雨燕 42 · 5 处警情与季风班')+
    sub('空中缆车  /  SKY NETWORK')+
    liftDoors.map((v,i)=>entry('door|'+v.id,'cable',v.title,(i<3?'花柏山线':'圣淘沙线')+' · '+v.en)).join('')+
    sub('圣淘沙  /  MONSOON')+

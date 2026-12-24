@@ -1,0 +1,67 @@
+#ember-ui{position:absolute;inset:0;font-size:clamp(12px,1vw,17px);font-variant-numeric:tabular-nums;color:white;pointer-events:none;--trim:#81f8ec;--flame:#ffb369;--m:clamp(11px,2.33vw,72px)}
+#ember-ui>*{position:absolute}
+#ember-ui.covered,#ember-ui.sleep{visibility:hidden}
+#ember-ui.sleep>*{pointer-events:none}
+#ember-ui header,#ember-nav,#ember-meter,#ember-water,#ember-brief,#ember-keys{box-shadow:0 4px 24px #11090d26;border:1px solid #dbedff3b;border-radius:7px;background:linear-gradient(125deg,#0f1520ec 15%,#070c17dc);backdrop-filter:blur(12px);overflow:hidden}
+#ember-ui button{display:flex;align-items:center;justify-content:center;gap:.54em;color:white;font-weight:720;font-size:1em;padding:.66em 1em;min-height:40px;background:#0a1323eb;border:1px solid #f1f5fc5e;border-radius:6px;pointer-events:auto}
+#ember-ui button:hover,#ember-ui button.press{background:#235761}
+#ember-ui button.hot{background:var(--flame);color:#17121b}
+#ember-ui header{top:var(--bar);left:var(--m);display:flex;align-items:center;padding:.729em 1.2em .937em;gap:1.1em;min-width:21.8em}
+#ember-ui header strong{font:italic 800 2.61em/1 Drive;color:var(--flame);border-right:1px solid #ffe6dc59;padding-right:.47em}
+#ember-ui small{display:block;letter-spacing:.042em;font-size:.819em;font-weight:700;color:var(--trim)}
+#ember-title{display:block;font-size:1.373em;margin-top:.12em}
+#ember-time{margin-left:auto;font:800 1.674em/1 var(--display)}
+#ember-ui header>span{position:absolute;inset:auto 0 0 0;height:.242em;background:#ffffff20}
+#ember-strip,#ember-pressure{display:block;background:var(--trim);transform-origin:left;width:100%;height:100%}
+#ember-ui nav{top:var(--bar);right:var(--m);display:flex;gap:.359em}
+#ember-nav{left:var(--m);bottom:var(--bar);width:min(14.6em,24vh);padding:.36em}
+#ember-chart{width:100%;display:block;pointer-events:auto;cursor:zoom-in;border-radius:.368em}
+#ember-nav>div{padding:.31em .5em}
+#ember-turn{font-size:1.244em;line-height:1.46}
+#ember-ui.scope #ember-nav{width:min(43vw,54vh)}
+#ember-ui.scope #ember-chart{cursor:zoom-out}
+#ember-meter{bottom:var(--bar);right:var(--m);padding:.82em 1.388em;text-align:right}
+#ember-value{display:block;font:800 3.3em/.98 var(--display)}
+#ember-unit{font-size:.838em;color:var(--trim)}
+#ember-water{right:var(--m);bottom:var(--bar);padding:.826em 1.114em;width:13.87em}
+#ember-water em{font-size:1.088em;color:var(--flame);font-style:normal}
+#ember-water>i{display:block;background:#c8dde642;height:.43em;margin-top:.64em}
+#ember-keys,#ember-brief{left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 33em);text-align:center;line-height:1.58}
+#ember-keys{bottom:var(--foot);padding:.626em 1.19em;color:#dbedea;font-size:.93em}
+#ember-brief{bottom:calc(var(--foot) + 3.242em);padding:.723em 1.264em;max-width:min(39em,54vw);color:white;white-space:pre-wrap;text-wrap:balance}
+#ember-aim{width:100%;height:100%;inset:0;pointer-events:auto;touch-action:none;cursor:crosshair}
+#ember-ui.by-touch #ember-keys{max-width:none;bottom:var(--foot);right:var(--m);left:auto;transform:none;background:transparent;display:flex;gap:.373em;overflow:visible;backdrop-filter:none;padding:0;border:0;box-shadow:none}
+#ember-keys .move{position:fixed;left:var(--m);bottom:var(--foot);width:clamp(89px,22vh,146px);pointer-events:auto;display:grid;touch-action:none}
+#ember-keys .move > i{width:35%;min-width:30px}
+#ember-ui.by-touch #ember-meter,#ember-ui.by-touch #ember-water{bottom:calc(var(--foot) + 4.25em)}
+#ember-ui.by-touch #ember-nav{bottom:calc(var(--foot) + clamp(98px,25vh,161px))}
+.ember-headnote{line-height:1.75;color:var(--dim);font-size:.88em}
+@media(max-width:800px),(max-height:485px){
+ #ember-ui{font-size:11px;--bar:12px;--foot:11px}
+ #ember-ui header{gap:.72em;min-width:17.451em;padding:.667em .848em .825em}
+ #ember-ui header strong{font-size:2.061em}
+ #ember-ui button{min-height:35px;padding:.564em .733em}
+ #ember-nav>div{padding:.166em .331em}
+ #ember-nav{width:clamp(92px,24vh,13em)}
+ #ember-brief{font-size:1.02em;max-width:45vw;padding:.477em .727em;bottom:calc(var(--foot) + 3.996em)}
+ #ember-keys{max-width:56vw;line-height:1.44;font-size:.916em}
+ #ember-water{padding:.649em .831em;width:11.6em}
+ #ember-value{font-size:2.22em}
+ #ember-ui.by-touch #ember-nav{bottom:calc(var(--foot) + clamp(93px,24vh,151px))}
+ #ember-ui.by-touch #ember-water{left:var(--m);right:auto;bottom:var(--foot)}
+}
+@media(max-width:560px){
+ #ember-ui header{left:11px;min-width:0;max-width:calc(100vw - 174px)}
+ #ember-time{display:none}
+ #ember-title{font-size:1.16em}
+ #ember-ui nav{right:9px}
+ #ember-ui button{font-size:11px;min-height:37px}
+ #ember-nav{width:10.966em}
+ #ember-ui.by-touch #ember-brief{bottom:auto;top:7.18em;max-width:calc(100vw - 32px)}
+ #ember-ui.by-touch #ember-keys{max-width:calc(100vw - 174px);justify-content:flex-end;flex-wrap:wrap}
+ #ember-ui.by-touch #ember-meter{bottom:calc(var(--foot) + 8em)}
+ #ember-keys{max-width:95vw}
+ #ember-ui:not(.by-touch) #ember-nav,#ember-ui:not(.by-touch) #ember-meter,#ember-ui:not(.by-touch) #ember-water{bottom:7em}
+ #ember-brief{max-width:80vw;bottom:7.3em}
+ #ember-ui.scope #ember-nav{width:min(68vw,36vh)}
+}

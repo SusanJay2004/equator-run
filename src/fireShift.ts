@@ -4,7 +4,7 @@ import {BasketRig,WaterLine,acrossWall,offWall,onWall,hinge,moveTo,gap,
 import {calls,dockPoint,closePivot,rankFor,type Call} from './alarms'
 import {DispatchGuide,readyEngine} from './dispatchGuide'
 import {swift} from './firePlot'
-import {neutral,type Driver,type Input} from './vehicles'
+import {neutral,type Motor as Driver,type Input} from './motion'
 import type {World} from './world'
 
 export type DispatchStage='drive'|'park'|'set'|'wash'|'lift'|'board'|'down'|'street'|'fold'|'done'
@@ -70,15 +70,15 @@ export class FireShift{
  private landing:XYZ
  private climbGoal:XYZ
  private still=0
- constructor(public track:number,public paint=0){
+ constructor(public track:number,public paint=0,incident?:Call){
   if(!validShift(track))throw RangeError('dispatch')
-  const c=this.call=calls[track%routeCount]
+  const c=this.call=incident??calls[track%routeCount]
   this.guide=new DispatchGuide(c)
   this.spots=c.heat.map(a=>({...a,heat:1,wet:0,out:-1}))
   const pivot=hinge(c.truck)
   const height=c.heat.reduce((y,q)=>y+q.y,0)/c.heat.length
   this.nozzleGoal=onWall(c.wall,{u:0,y:height-1.284},offWall(c.wall,pivot)*.578)
-  this.landing={...offset(pivot,c.wall.yaw+Math.PI,8.59,.548),y:.549}
+  this.landing={...offset(pivot,c.wall.yaw+Math.PI,8.59,.548),y:c.truck.y+.549}
   this.climbGoal=this.nozzleGoal
   this.cursor.y=height
  }
@@ -190,7 +190,7 @@ export class FireShift{
  }
  private applyWater=(q:Spray,amount:number)=>{
   if(this.stage!=='wash')return
-  const x=acrossWall(this.call.wall,q.end),y=q.end.y
+  const x=acrossWall(this.call.wall,q.end),y=q.end.y-this.call.wall.y
   let connected=false
   for(const a of this.spots){
    const d=hypot(x-a.u,y-a.y)
@@ -228,7 +228,7 @@ export class FireShift{
   this.change('lift');this.radio.push('lift')
   this.approach=0
   this.rig.pan=this.rig.tilt=0
-  this.cursor={u:0,y:this.nozzleGoal.y+1.22}
+  this.cursor={u:0,y:this.nozzleGoal.y-this.call.wall.y+1.22}
  }
  private reach(p:Driver,dt:number){
   const {wall}=this.call,q=dockPoint(this.focus)

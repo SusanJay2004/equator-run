@@ -1,6 +1,6 @@
 import {inspection} from './inspect.mjs'
 const [,,name='drive',script='intro',width='1366']=process.argv
-const w=+width,hand=script==='mobile'
+const w=+width,hand=script==='mobile'||script==='fs-mobile'
 await inspection(name,async(p,shot,base)=>{
  const key=k=>p.keyboard.press(k)
  const cmd=s=>p.locator('[data-cmd="'+s+'"]:visible').first().click()
@@ -1847,6 +1847,84 @@ await inspection(name,async(p,shot,base)=>{
   await hour(16.448);await visit('weave');await snap('weave',22)
   await path([[-3496.571,3193,200],[-3506.62,3221],[-3509.58,3252,179],[-3508,3272]],'arcade')
   if(await p.evaluate(()=>!!er.crashed))throw Error('Waterfront failed')
+ }else if(['ember','embers','ember-storm','fs-mobile'].includes(script)){
+  const handheld=script==='fs-mobile'
+  if(handheld)await p.setViewportSize({width:844,height:390})
+  const choose=async id=>{
+   await visit('ember='+id)
+   await p.waitForFunction(()=>!!er.rooms.active?.work)
+  }
+  const go=async (to,frames=150000)=>p.evaluate(([to,frames])=>{
+   const room=er.rooms.active,a=room.work,g=a.shift,who=er.i.p
+   const k=er.controls.sample('foot',0)
+   let j=0
+   for(;j<frames&&!g.ready;j++){
+    if(g.stage===to||typeof to==='number'&&a.at>to)break
+    if(g.working){
+     if(g.stage==='lift'?!g.aligned:g.highlight<0)g.seek()
+     if(!g.aimHold)g.use(who)
+    }
+    room.tick(k,1/90)
+    er.i.clock+=1/90
+   }
+   if(to==='wash'||to==='board'||to==='set')er.i.sync()
+   return [g.stage,g.cooled,g.saved,Math.round(a.at),g.call.building,Math.round(g.elapsed),j,room.lobby,who.model]
+  },[to,frames])
+  const record=async (to,tag,n=18)=>{
+   const v=await go(to)
+   console.log('Shift',tag,v.join('/'))
+   if(typeof to==='string'&&to!==v[0])throw Error('shift '+tag+' '+v)
+   await snap(tag,n)
+  }
+  if(script==='ember'||handheld){
+   await visit('ember');await snap('shift')
+   await cmd('ember-sky|1');await snap('duty')
+   await key('ArrowLeft');await key('Digit1')
+   await snap('cab',32)
+   await key('v');await snap('eyes',23)
+   await key('v');await key('v')
+   await key('e');await record(33,'escape')
+   await key('u');await key('r');await key('e')
+   await record(914,'travel')
+   await key('m');await snap('area',14);await key('m')
+   await record('park','cones',11)
+   await record('wash','hose',26)
+   const point=await p.evaluate(()=>{
+    const a=er.rooms.active,g=a.work.shift,m=g.mark,c=er.r.d.camera
+    const t=c.position.clone().set(m.x,m.y,m.z).project(c)
+    return [innerWidth*(.5+t.x*.5),innerHeight*(.5-t.y*.5)]
+   })
+   const touch=handheld?await p.context().newCDPSession(p):undefined
+   if(touch)await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:Math.round(point[0]),y:Math.round(point[1])}]})
+   else {await p.mouse.move(...point);await p.mouse.down()}
+   await frames(12)
+   console.log('Touch target',point,await p.evaluate(()=>[er.rooms.active.finger,er.rooms.active.work.shift.primed]))
+   await snap('jet',13)
+   if(touch)await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+   else await p.mouse.up()
+   await record('lift','reach',27)
+   await record('board','board',14)
+   await record('down','descend',24)
+   await record('street','safe',11)
+   await record('done','return',15)
+   await cmd('desk-leave');await snap('bay',21)
+  }else{
+   for(const id of (script==='embers'?[2,3,4,5]:[6,7,8,9,10])){
+    await choose(id);await snap('truck'+id)
+    await key('e')
+    await record('wash','water'+id,23)
+    await record('board','basket'+id,14)
+    if(id%5>=3||!(id%5)){
+     await go('down')
+     await record('board','second'+id,13)
+    }
+    await record('done','win'+id,17)
+    await cmd('desk-leave')
+   }
+  }
+  const end=await p.evaluate(()=>[!!er.crashed,er.db.dispatch.scores,er.i.p.mode,er.r.v.props?.constructor.name,!!er.i.traffic.closure,er.i.sky.mode===er.g.clock&&er.i.sky.weather===er.g.weather])
+  console.log('Complete',end)
+  if(end[0]||end[2]!=='foot'||end[3]||end[4]||!end[5])throw Error('dispatch cleanup')
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

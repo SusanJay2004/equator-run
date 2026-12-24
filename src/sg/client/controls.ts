@@ -106,13 +106,14 @@ export class Controls{
  }
  private center(){
   this.stick.x=this.stick.y=0
-  el('stick')?.style.removeProperty('transform')
+  document.querySelectorAll<HTMLElement>('.move > i').forEach(marker=>marker.style.removeProperty('transform'))
  }
  private analog(dx:number,dy:number,node:HTMLElement){
   const rad=node.clientWidth*.359
   const scale=Math.max(rad,Math.hypot(dx,dy),1)
   this.stick.x=dx/scale;this.stick.y=dy/scale
-  el('stick').style.transform='translate('+this.stick.x*rad+'px,'+this.stick.y*rad+'px)'
+  const marker=node.querySelector('i')
+  if(marker)marker.style.transform='translate('+this.stick.x*rad+'px,'+this.stick.y*rad+'px)'
  }
  clear(){
   this.keys.clear()

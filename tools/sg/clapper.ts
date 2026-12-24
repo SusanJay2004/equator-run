@@ -222,6 +222,7 @@ async function main(){
   weather.step(p,.016,Date.parse('2026-12-24T12:00:00+08:00'),true)
   d.invalidate()
   const start=performance.now()
+  landmarks.hour=weather.hour;landmarks.rain=weather.rain
   landmarks.update(p)
   stream.update(p,Infinity,true)
   tryPortrait(profile,turn,dist,eye,blink)

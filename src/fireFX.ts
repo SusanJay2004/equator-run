@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {clamp,cos,dist2,floor,min,mod,sin,smooth,TAU} from './math'
-import {COACH,FX,type Display} from './render'
+import {COACH,FX} from './layers'
+import type {BlazeDisplay as Display} from './blazePort'
 import {acrossWall,offWall,onWall,writeJet,type XYZ} from './swiftRig'
 import type {FireShift} from './fireShift'
 
@@ -268,7 +269,7 @@ export class FireFX{
     const k=clamp(z/.464),fade=1-k
     for(let j=0;j<(cap?6:3);j++){
      const b=seed+j*91.413,angle=random(b)*TAU,r=Math.sqrt(k)*(.33+1.131*random(b+1.916))*s.size
-     const pt=onWall(w,{u:u+r*cos(angle),y:p.y+r*sin(angle)-k*k*1.12},d+random(13.5+b)*k*.913)
+     const pt=onWall(w,{u:u+r*cos(angle),y:p.y-w.y+r*sin(angle)-k*k*1.12},d+random(13.5+b)*k*.913)
      const size=.037+.073*random(b+8.176)
      q.add(pt.x,pt.y,pt.z,4,size*.571,size,fade*.846,angle)
     }

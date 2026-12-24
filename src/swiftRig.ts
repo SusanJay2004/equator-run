@@ -128,7 +128,8 @@ export class BasketRig implements Reach{
   const next=moveTo(this.pitch,target,min(.736*speed,7.23/this.length)*dt)
   const extending=abs(wrap(yaw-demand.yaw))<.543
   const length=moveTo(this.length,extending?demand.length:minBoom,9.24*dt)
-  const pitch=max(next,Math.asin((.46+deckDrop-h.y)/length))
+  // Limits are measured above the supports, including elevated streets.
+  const pitch=max(next,Math.asin(clamp((base.y+.46+deckDrop-h.y)/length,-1,1)))
   const maxLength=room/cos(pitch)
   const safe=max(minBoom,min(length,maxLength))
   this.moving=Math.abs(this.length-safe)+Math.abs(this.pitch-pitch)+Math.abs(this.yaw-yaw)>.000012

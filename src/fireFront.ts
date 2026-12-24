@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Batch,S,type UV} from './geometry'
-import {DETAIL,SMALL,FX,COACH,type Display} from './render'
+import {DETAIL,SMALL,FX,COACH} from './layers'
+import type {BlazeDisplay as Display,FrontPrint as FleetSigns} from './blazePort'
 import {RNG,cos,dist2,min,sin,TAU} from './math'
 import type {Call} from './alarms'
 import {offWall,type Aim} from './swiftRig'
@@ -10,7 +11,6 @@ import {Ginger} from './catRig'
 import {Kitten} from './kitten'
 import {A} from './homeMaterial'
 import {alloy,amber,carbon,hivis,iron,ivory,pi} from './swiftBody'
-import type {FleetSigns} from './stationType'
 
 const dark=0x332c2b,rust=0x5d3d36,white=0xfffcea,red=0xd62c24
 const cream=0xe2dbca,blue=0x11667b,sand=0xbba484
@@ -417,6 +417,9 @@ export class FireFront{
   this.outer.add(this.building,this.names,this.soot.sheet)
   this.outer.position.set(c.wall.x,c.wall.y,c.wall.z)
   this.outer.rotation.y=-c.wall.yaw
+ }
+ freePrint(){
+  this.names?.material.uniforms.atlas.value.dispose()
  }
  draw(a:FireShift|undefined,dt:number){
   this.root.visible=!!a&&dist2(this.d.camera.position,a.call.wall)<306**2

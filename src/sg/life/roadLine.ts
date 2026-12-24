@@ -29,7 +29,7 @@ export class RoadLine{
  readonly stations:number[]=[]
  length=0
  private constructor(readonly i:Island,readonly routes:Route[]){}
- static join(i:Island,pins:LinePoint[],lane=.5){
+ static join(i:Island,pins:LinePoint[],lane=.5,apron:Pose[]=[]){
   const routes:Route[]=[]
   for(let j=1;j<pins.length;j++){
    const a=pins[j-1],b=pins[j]
@@ -38,6 +38,7 @@ export class RoadLine{
    routes.push(route)
   }
   const line=new RoadLine(i,routes)
+  for(const p of apron)line.points.push({...p,room:1.6,limit:7.4,station:0})
   line.steps(lane)
   if(line.points.length<3)return
   line.smooth()

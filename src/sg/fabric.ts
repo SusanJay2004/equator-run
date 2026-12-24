@@ -13,7 +13,7 @@ export const F={
  wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
- worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172
+ worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
@@ -231,6 +231,25 @@ void main(){
   em=tint*(.141+night*.776+.212*ripple)+vec3(.025,.18,.264)*white;
  }
  ${roofFinish}
+ if(k==173){
+  // Stretchers and recessed lime mortar, in metres. Fade the joints
+  // in the distance so the brickwork does not shimmer as the car moves.
+  vec2 cell=vec2(m.x*4.327,w.y*10.917);
+  float aa=max(fwidth(cell.x),fwidth(cell.y));
+  cell.x+=.5*mod(floor(cell.y),2.);
+  vec2 st=fract(cell)-.5;
+  float edge=max(abs(st.x)*.966,abs(st.y)*1.024);
+  float joint=smoothstep(.453-min(.191,aa*.463),.484+min(.191,aa*.463),edge);
+  float grit=fb(w.xz*35.41+w.yy*28.51);
+  float detail=1.-smoothstep(.143,.842,aa);
+  tint*=.81+.252*hash21(floor(cell))+.126*grit;
+  tint=mix(tint,vec3(.293,.229,.184),mix(.116,joint,detail));
+  if(dist<42.&&planar<.5){
+   vec3 bevel=vec3(-n.z,0.,n.x)*st.x+vec3(0.,st.y,0.);
+   n=normalize(n+bevel*.66*joint*detail);
+  }
+  rough=.83-.331*wet;
+ }
  if(k==172){
   // Glass light flutes. Vertical sweeps transition through saturated
   // jade, ultramarine and pearl as the sun drops below the horizon.

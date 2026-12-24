@@ -329,6 +329,7 @@ function priority(a:Commuter,b:Commuter){
 }
 interface Pool {e:number;weight:number;lo:number;hi:number}
 export class Traffic{
+ closure?:(x:number,y:number,z:number,half:number,spawn:boolean)=>boolean
  cars:Commuter[]=[]
  private rng=new RNG(704269)
  private id=1
@@ -404,6 +405,7 @@ export class Traffic{
   const bus=at>8&&lane===0&&s.kind<=3&&!express(s)&&!(s.flags&64)&&s.width>6.3&&rng.chance(.152)
   const id=bus?8:rng.pick([1,1,2,2,2,4,4,5,5,7,14,14,14,14,14,14,14,14,15,15,16,17])
   const [half]=footprint(id)
+  if(this.closure?.(start.x,start.y,start.z,half,true))return false
   for(const c of this.cars){
    if(Math.abs(c.y-start.y)>2.52)continue
    const dx=start.x-c.x,dz=start.z-c.z
@@ -445,6 +447,12 @@ export class Traffic{
    car.setRate(t)
    for(const o of list)if(o!==car)car.following(o)
    for(const o of obstacles)car.following(o,o===obstacles[0])
+   if(this.closure&&car.speed<19.21){
+    const lead=car.route.progress+1.78+car.speed*1.3
+    car.route.sample(lead,car.arrival)
+    const p=car.arrival
+    if(this.closure(p.x,p.y,p.z,car.half,false))car.desired=0
+   }
    car.forecast()
   }
   // Reserve the merging space first. The final oriented box pass is
@@ -458,6 +466,7 @@ export class Traffic{
   }
   for(const c of list){
    c.propose(dt)
+   if(this.closure&&c.travel>0&&this.closure(c.x,c.y,c.z,c.half,false))c.yield()
    for(const body of obstacles){
     if(c.travel>0&&overlapVehicles(c,body,.052)&&!overlapVehicles(c.old,body,.052))c.yield()
    }

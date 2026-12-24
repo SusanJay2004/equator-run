@@ -24,7 +24,7 @@ function enable(cam:T.Camera,ids:number[]){
 }
 function lightPass(span:number,depth:number){
  const camera=new T.OrthographicCamera(-span,span,span,-span,1,depth),map=new T.WebGLRenderTarget(4,4,{
-  depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType),depthBuffer:true,stencilBuffer:false,generateMipmaps:false
+  format:T.RedFormat,depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType),depthBuffer:true,stencilBuffer:false,generateMipmaps:false
  })
  const tex=map.depthTexture!
  tex.compareFunction=T.LessEqualCompare

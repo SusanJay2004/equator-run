@@ -172,8 +172,14 @@ export class Heavy extends Carrier{
     m.position.set(s*.546-.228,1.641,-4.878)
     this.chassis.add(m);this.blades.push(m)
    }
-   this.eye.set(.62,2.424,-3.532);this.seatPose.set(.62,1.431,-3.443)
+   this.eye.set(.567,2.306,-3.535);this.seatPose.set(.62,1.431,-3.443)
    this.control.position.set(.62,1.893,-3.945);this.control.rotation.x=-.471
+   cab.box(0,2.622,-3.512,2.293,.025,2.268,0x161a24,K.leather)
+   cab.box(0,2.597,-4.433,.435,.039,.213,leather,K.black)
+   for(let j=0;j<2;j++){
+    cab.box(.16-j*.32,2.575,-4.42,.035,.015,.123,0x87ffee,K.black)
+    cab.box(.586-j*1.172,2.602,-4.537,.775,.037,.15,0x252930,K.leather)
+   }
    cab.tube([.62,1.717,-3.998],[.62,1.893,-3.945],.065,leather,K.rubber,10)
    this.gauge=new MultiDisplay(d,this.group,'fire',.549)
    this.gauge.screen.position.set(.665,1.912,-4.216)

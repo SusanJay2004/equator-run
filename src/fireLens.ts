@@ -18,7 +18,7 @@ function set(cam:T.PerspectiveCamera,eye:XYZ,aim:XYZ,fov:number,roll=0){
 // would pass back through the bay. Strong side views keep the truss and
 // passenger in the shot without hiding the operator's chosen window.
 export function fireLens(cam:T.PerspectiveCamera,orbit:ChaseCam,p:Driver,a:FireShift,grade=0){
- const t=a.clock,q=a.call,wall=q.wall
+ const t=a.clock
  const portrait=clamp(1.27-cam.aspect)
  if(a.driving){
   if(a.camera===1&&!orbit.reverse){
@@ -37,7 +37,12 @@ export function fireLens(cam:T.PerspectiveCamera,orbit:ChaseCam,p:Driver,a:FireS
   }
   return false
  }
- const side=(p.yaw-wall.yaw)>0?1:-1
+ return ladderLens(cam,p,a)
+}
+export function ladderLens(cam:T.PerspectiveCamera,p:{yaw:number;x:number;z:number;y:number},a:FireShift){
+ const t=a.clock,q=a.call,wall=q.wall
+ const portrait=clamp(1.27-cam.aspect)
+ const side=wrap(p.yaw-wall.yaw)>0?1:-1
  const front=(u:number,y:number,d:number)=>onWall(wall,{u,y},d)
  const d=offWall(wall,p)
  const look=(u:number,y:number,stand:number,tu:number,ty:number,td:number,fov:number)=>
@@ -45,7 +50,7 @@ export function fireLens(cam:T.PerspectiveCamera,orbit:ChaseCam,p:Driver,a:FireS
  if(a.stage==='park'||a.stage==='set'||a.stage==='fold'){
   const mid=a.stage==='park'?0:a.stage==='fold'?1-smooth(0,1.231,a.age):smooth(1.71,3.841,a.age)
   const turn=acrossWall(wall,p)
-  const y=a.rig.floor(p).y
+  const y=a.rig.floor(p).y-wall.y
   look(turn+side*(13.588+7.632*mid+1.9*sin(t*.58)),3.65+mid*8.127,d-6.12+mid*11.07,
    turn*.694,2.15+mid*y*.4,d-mid*d*.212,40+mid*10.64)
   return false
@@ -53,22 +58,22 @@ export function fireLens(cam:T.PerspectiveCamera,orbit:ChaseCam,p:Driver,a:FireS
  const f=a.floor,u=acrossWall(wall,f),h=offWall(wall,f)
  if(a.stage==='board'||a.stage==='street'){
   const k=smooth(0,1.43,a.age)
-  if(a.camera===2)look(u+7.987,f.y+4.86,h+6.25,u,f.y+.85,h,37.79)
+  if(a.camera===2)look(u+7.987,f.y-wall.y+4.86,h+6.25,u,f.y-wall.y+.85,h,37.79)
   else if(a.stage==='street'){
    const moving=rescuePosition(a,a.saved)
-   look(u-5.761,f.y+1.611+k*.852,h-4.396,acrossWall(wall,moving),moving.y+(a.focus.skin===1?.446:.927),offWall(wall,moving),31.5)
+   look(u-5.761,f.y-wall.y+1.611+k*.852,h-4.396,acrossWall(wall,moving),moving.y-wall.y+(a.focus.skin===1?.446:.927),offWall(wall,moving),31.5)
   }else if(a.focus.skin===1){
    const pet=rescuePosition(a,a.saved)
-   look(u+2.476-.314*k,f.y+2.241,h+1.662,acrossWall(wall,pet),pet.y+.451,offWall(wall,pet),32)
+   look(u+2.476-.314*k,f.y-wall.y+2.241,h+1.662,acrossWall(wall,pet),pet.y-wall.y+.451,offWall(wall,pet),32)
   }
-  else look(u+4.647-.533*k,f.y+1.986-.492*k,h+2.292,u,f.y+.741,h-.349,32)
+  else look(u+4.647-.533*k,f.y-wall.y+1.986-.492*k,h+2.292,u,f.y-wall.y+.741,h-.349,32)
   return false
  }
  if(a.stage==='down'){
   const k=smooth(0,2.94,a.age)
-  if(a.focus.skin===1&&a.camera===0){look(u+3.49,f.y+3.186,h+1.648-k*3.01,u,f.y+.497,h,31.7);return false}
+  if(a.focus.skin===1&&a.camera===0){look(u+3.49,f.y-wall.y+3.186,h+1.648-k*3.01,u,f.y-wall.y+.497,h,31.7);return false}
   const offset=a.camera===1?5.29:a.camera===2?17.75:10.175
-  look(u+offset,f.y+3.21+k,h+4.129-k*8.291,u,f.y+.672,h,35)
+  look(u+offset,f.y-wall.y+3.21+k,h+4.129-k*8.291,u,f.y-wall.y+.672,h,35)
   return false
  }
  const wash=a.stage==='wash'
@@ -85,7 +90,7 @@ export function fireLens(cam:T.PerspectiveCamera,orbit:ChaseCam,p:Driver,a:FireS
  const stand=max(reach,angle*1.342)
  const zoom=clamp(114.592*Math.atan(angle/stand),top?46:31,75)
  const targetY=wash?focus+.26:lerp(focus,a.cursor.y,.445)
- const eyeY=top?targetY+12.8:a.camera===1?max(targetY+1.466,f.y+2.131):targetY+5.667
+ const eyeY=top?targetY+12.8:a.camera===1?max(targetY+1.466,f.y-wall.y+2.131):targetY+5.667
  const shift=top?min(9.26,d*.391):a.camera===1?-2.34:4.052
  const centre=wash?0:(mid+a.cursor.u*.215)
  set(cam,front(centre+shift,eyeY,stand),front(centre,targetY,0),zoom)

@@ -161,7 +161,7 @@ export class Session implements Handler{
  }
  save(){
   if(!this.ready||this.title||this.busy||this.crashed)return
-  if(!this.book.write(this.i,!this.agenda.active)&&!this.warn){
+  if(!this.book.write(this.i,!this.agenda.active&&this.rooms.active?.id!=='ember')&&!this.warn){
    this.warn=true
    toast('本地存储不可用，请从设置导出存档。',4100)
   }
