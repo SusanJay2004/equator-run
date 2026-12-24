@@ -15,7 +15,7 @@ const decks=[
 ]
 const both=[-1,1]
 const floor=courtFloor
-function station(t:Works,index:number){
+export function station(t:Works,index:number){
  const {style:b,mid:m,near:n}=t
  const c=decks[index]
  b.tile(0,floor,0,post*2,baseline*2,c[1],S.mark)

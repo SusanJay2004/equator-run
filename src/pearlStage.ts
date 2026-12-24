@@ -187,7 +187,7 @@ function entrance(t:Works,x:number,z:number){
   near.panel(x+i*.291,1.221,z-.216,.22,.017,0,i%2?coral:pine,S.paint)
  }
 }
-function plaza(t:Works,sc:StreetBuilder,r:RNG){
+function plaza(t:Works,sc:Pick<StreetBuilder,'glow'|'shade'>,r:RNG){
  const {base,style,mid,near}=t
  base.tile(0,.186,-6.51,48.3,47.775,0xb59772,S.cobbles)
  base.tile(0,.197,-15.838,36.4,27.651,0x886055,S.cobbles)
@@ -277,7 +277,7 @@ function cornice(t:Works){
   mid.oval(x,y,z,.094,.094,.092,i%4?gold:coral,S.strip,6,4)
  }
 }
-export function pearlStage(t:Works,sc:StreetBuilder){
+export function pearlStage(t:Works,sc:Pick<StreetBuilder,'glow'|'shade'>){
  placeWork(t,stageEast,()=>{
   const {base,style,mid,near}=t
   const r=new RNG(57914)

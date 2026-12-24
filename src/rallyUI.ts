@@ -32,7 +32,7 @@ export class RallyHUD{
   this.root.classList.toggle('rbPair',a.pair)
   this.root.classList.toggle('rbPause',score)
   this.root.classList.toggle('rbTouch',touch)
-  const name=[a.pair?'玩家一':'林岚',a.opponent]
+  const name=[a.pair?'玩家一':a.user,a.opponent]
   for(const j of [0,1]){
    write('Who'+j,(a.server===j?'●　':'')+name[j])
    write('Score'+j,String(a.score[j]))

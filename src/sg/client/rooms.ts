@@ -1,4 +1,7 @@
 import {dist2} from '../../math'
+import {ShuttleVisit} from '../venues/shuttle'
+import {PoolVisit} from '../venues/pool'
+import {TheatreVisit} from '../venues/pearl'
 import {ShellVisit} from '../venues/shells'
 import {TeaVisit,SlideVisit} from '../venues/courtyard'
 import {TeaUI} from '../../teaUI'
@@ -47,6 +50,9 @@ export class Rooms{
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
   switch(t.id){
+   case 'shuttle':case 'delta':case 'marine':this.active=new ShuttleVisit(a,t.id);break
+   case 'pool':this.active=new PoolVisit(a);break
+   case 'pearl':this.active=new TheatreVisit(a);break
    case 'jade':case 'tides':this.active=new ShellVisit(a,t.id);break
    case 'chess':this.active=new TeaVisit(a,this.tea??=new TeaUI());break
    case 'dragon':this.active=new SlideVisit(a);break
@@ -90,9 +96,15 @@ export class Rooms{
    entry('door|chess','gamepad','楼下见','象棋 · 三位街坊、同屏双人和棋局推演')+
    entry('door|dragon','camera','龙形滑梯','大巴窑 6 巷 · 彩虹拱与三连拍')+
    entry('locate|home','map','在地图上查看','105 Lorong 1 · 大巴窑 1 巷')+
+   sub('社区球场  /  BADMINTON')+
+   entry('door|shuttle','gamepad','义顺环路','羽毛球 · 阿华 / 同屏双人')+
+   entry('door|delta','gamepad','立达路下段','羽毛球 · 心瑜 / 同屏双人')+
+   entry('door|marine','gamepad','马林通道','羽毛球 · 贾米尔 / 同屏双人')+
    sub('东部  /  EAST')+
    entry('door|jade','gamepad','翡翠亭','如切民众俱乐部 · 传统播棋')+
-   entry('door|tides','gamepad','潮汐亭','芽笼士乃 · 传统播棋'),
+   entry('door|tides','gamepad','潮汐亭','芽笼士乃 · 传统播棋')+
+   entry('door|pool','waves','珊瑚短池','加东游泳中心 · 六道自由泳')+
+   entry('door|pearl','star','珍珠戏台','东海岸公园 · 操龙逐珠'),
    primary('close','返回'))
  }
 }

@@ -890,6 +890,135 @@ await inspection(name,async(p,shot,base)=>{
   await p.waitForFunction(()=>er.rooms.active.dragon.t>2.158)
   await shot('under')
 
+ }else if(script==='pearl'){
+  const hour=async h=>p.evaluate(h=>{er.g.hour=h;er.g.clock='hold';er.g.weather=h<18?'clear':'after';er.changed(true)},h)
+  await hour(14);await visit('pearl');await snap('marquee',10)
+  await cmd('desk-go|6');await snap('launch',16)
+  await key('Space');await key('q');await snap('scales',24)
+  await hour(18.874);await key('v');await snap('dusk',19)
+  await hour(21.57);await key('v');await snap('sweep',34)
+  await key('Escape');await cmd('desk-back');await cmd('desk-go|3')
+  await snap('dual',8);await key('Space')
+  await p.waitForFunction(()=>er.rooms.active.play.clock>=-.2)
+  await snap('bead',12)
+  const result=await p.evaluate(()=>{
+   const r=er.rooms.active,v=r.play,k=er.controls.sample('foot',0)
+   for(let j=0;j<7000&&v.mode!=='done';j++){
+    const goal=v.pending
+    if(goal){v.gesture(goal.x,goal.y);if(v.clock>=goal.t)v.hit(goal.voice)}
+    r.advance(k,1/60)
+   }
+   return [v.mode,v.perfect,v.longest,er.db.bill.count[0],er.db.bill.best[0]]
+  })
+  console.log('Pearl',result)
+  if(!result[1]||result[3]!==1)throw Error('Show did not complete')
+  await snap('result',11);await cmd('desk-leave');await snap('public',16)
+  await key('e');await snap('repeat',8)
+
+ }else if(script==='pool'){
+  const hour=h=>p.evaluate(h=>{er.g.hour=h;er.g.clock='hold';er.g.weather=h<18?'clear':'after';er.changed(true)},h)
+  const swim=(par,frozen=true)=>p.evaluate(({par,frozen})=>{
+   const r=er.rooms.active,v=r.play,k=er.controls.sample('foot',0)
+   if(!v)return
+   r.tick=Object.getPrototypeOf(Object.getPrototypeOf(r)).tick.bind(r)
+   for(let j=0;j<18000&&v.mode!=='over'&&v.time<par;j++){
+    const s=v.me
+    if(v.mode==='stand')v.start()
+    if(v.mode==='race'&&!s.ready&&v.time>=.075)v.hit('push')
+    if(v.atWall&&v.wallIn<.277&&!s.push)v.hit('push')
+    else if(s.catching&&s.ready&&v.next<=.003)v.hit(v.side)
+    r.advance(k,1/90)
+   }
+   if(frozen&&v.mode!=='over')r.tick=()=>{}
+   return [v.mode,v.me.finish,v.place,v.walls,v.perfect,er.db.aquatic.starts[v.course]]
+  },{par,frozen})
+  const camera=async j=>p.evaluate(j=>er.rooms.active.play.camera=j,j)
+  await hour(13.8);await visit('pool');await snap('entry',17)
+  await cmd('desk-go|0')
+  await snap('block',18)
+  await key('v');await snap('sides',13);await key('Space');await snap('count',14)
+  await swim(.486);await snap('air',7)
+  await swim(3.306);await snap('side',9)
+  await camera(0);await snap('front',9)
+  await camera(2);await snap('top',7)
+  await camera(3);await snap('eyes',7)
+  await camera(0);await swim(4.972,false);await snap('normal',18)
+  for(const j of [0,1,2]){
+   if(j){
+    await hour(j===1?18.93:21.21);await cmd('desk-back');await cmd('desk-go|'+j);await key('Space')
+    await swim(4.094);await snap('evening'+j,13)
+    await swim(10.937);await snap('wall'+j,8)
+   }
+   const r=await swim(142)
+   console.log('SWIM',JSON.stringify(r))
+   if(r[0]!=='over'||r[5]!==1||r[3]!==[0,1,3][j])throw Error('No pool score')
+   await snap('result'+j,13)
+  }
+  await cmd('desk-leave');await snap('ground',11);await key('e');await snap('again',8)
+  await key('Escape');await p.keyboard.down('w');await frames(146);await p.keyboard.up('w')
+  await mark('steps');await snap('stairs',4)
+ }else if(script==='bath'){
+  await p.evaluate(()=>{er.g.hour=16.1;er.g.clock='hold';er.g.weather='cloud';er.changed(true)})
+  await visit('pool');await key('Escape')
+  const move=async (to,go=1)=>p.evaluate(([z,go])=>{
+   const k={...er.controls.sample('foot',0),view:0,gas:go},b=er.i.p
+   for(let j=0;j<1311&&(b.z-z)*go>0;j++)er.i.advance(k,1/90,true)
+   return [b.x,b.y,b.z,b.swim,b.mode]
+  },[to,go])
+  console.log('Gate',await move(-1722));await snap('portico',17)
+  console.log('Block',await move(-1725));await snap('rim',14)
+  const a=await move(-1739)
+  console.log('Wet',a);await snap('wet',21)
+  const line=await p.evaluate(()=>er.r.d.camera.position.y)
+  if(line<1.731)throw Error('Pool camera submerged')
+  await key('v');await snap('far',8);await key('v');await snap('goggles',9);await key('v');await key('v')
+  const c=await move(-1755)
+  console.log('Exit',c);await snap('cafe',15)
+  if(a[3]<.9||c[3]>.09)throw Error('Not swimming at expected depth')
+ }else if(script==='court'){
+  const hour=h=>p.evaluate(h=>{er.g.hour=h;er.g.clock='hold';er.g.weather=h<18?'cloud':'after';er.changed(true)},h)
+  const volley=async (point=false)=>p.evaluate(point=>{
+   const r=er.rooms.active,v=r.play,k=er.controls.sample('foot',0)
+   r.tick=Object.getPrototypeOf(Object.getPrototypeOf(r)).tick.bind(r)
+   for(let j=0;j<27102&&v.phase!=='done';j++){
+    if(v.phase==='point'&&point)break
+    if(v.phase==='point')v.next()
+    const who=v.receiver
+    if((!who||v.pair)&&v.phase==='serve'&&!v.orders[who])v.queue(who,'clear',.481,0)
+    if(v.phase==='play'&&(!who||v.pair)&&!v.orders[who]){
+     const kind=v.count%3===1?'smash':v.count%3===0?'clear':'drop'
+     if(v.plan.contact(kind)-v.age<=.024)v.queue(who,kind,Math.sign(Math.sin(v.count))* .76,.28)
+    }
+    r.advance(k,1/90)
+   }
+   return [v.phase,v.count,v.velocity,v.score,er.db.swings.games,er.db.swings.pair,v.best]
+  },point)
+  let i=0
+  for(const id of ['shuttle','delta','marine']){
+   await hour([15.36,18.734,21.9][i]);await visit(id)
+   await snap('hall'+i,14)
+   await cmd('desk-go|0');await snap('serve'+i,12)
+   await key('j');await snap('serveUp'+i,15)
+   await key('v');await snap('return'+i,11)
+   console.log('Point',await volley(true))
+   await key('t');await snap('replay'+i,9)
+   await key('v');await snap('change'+i,14)
+   const card=await volley()
+   if(card[0]!=='done'||card[4][i]!==1)throw Error('Badminton score')
+   console.log('Match',JSON.stringify(card));await snap('result'+i,6)
+   if(i===0){
+    await cmd('desk-back');await cmd('desk-go|1')
+    await p.keyboard.down('d');await p.keyboard.down('ArrowLeft');await snap('two',9)
+    const aim=await p.evaluate(()=>er.rooms.active.play.aims.map(t=>t.x))
+    console.log('Human axes',aim)
+    if(aim[0]!==1||aim[1]!==-1)throw Error('Shared aim')
+    await p.keyboard.up('ArrowLeft');await p.keyboard.up('d')
+    const pair=await volley();console.log('Pair',pair)
+    if(pair[5]!==1)throw Error('No pair recorded')
+   }
+   await cmd('desk-leave')
+   await snap('court'+i,13);i++
+  }
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

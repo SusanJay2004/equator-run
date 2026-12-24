@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type {Cast} from './cast'
+type Cast=Pick<import('./cast').Cast,'write'>
 import {abs,clamp,cos,hypot,lerp,max,sin,smooth} from './math'
 import {courtFloor,sign} from './shuttle'
 import {linkJoint} from './roadRider'

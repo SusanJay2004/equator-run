@@ -77,7 +77,7 @@ export function trousers(c:Cut){
  }
  c.add('leg',b)
 }
-function footwear(c:Cut,dir:number){
+export function footwear(c:Cut,dir:number){
  const {cfg,id,fine}=c,{band,accent,lit}=cfg
  const b=new Batch(),hi=id===3?161:id===2?198:174
  const pale=id===0||id===1,base=pale?white:0x151726,sole=pale?0xd6d4c5:0x212630

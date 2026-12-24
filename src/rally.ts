@@ -63,13 +63,13 @@ export class Rally{
  get power(){return this.plan?this.plan.at(this.plan.contact('smash')).y:0}
  get winner(){return this.score[0]>this.score[1]?0 as const:1 as const}
  get share(){return this.review>=0?this.review/this.recording.length:0}
- constructor(mode:number,seed=3121537){
+ constructor(mode:number,seed=3121537,readonly user='林岚'){
   this.id=mode%3;this.skill=meetings[this.id];this.pair=mode>=3
   this.rng=new RNG(seed)
   this.arrange()
  }
  get opponent(){return this.pair?'玩家二':this.skill.name}
- private stadium(side:Side){return side===0?this.pair?'玩家一':'林岚':this.opponent}
+ private stadium(side:Side){return side===0?this.pair?'玩家一':this.user:this.opponent}
  private arrange(){
   this.count=this.fx=this.age=0
   this.lastFrame=-1;this.recording=[]

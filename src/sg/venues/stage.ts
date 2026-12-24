@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {Batch} from '../../geometry'
 import {Uniforms,value} from '../optics'
 import type {Session} from '../client/main'
 import type {Input} from '../../motion'
@@ -23,6 +24,7 @@ export class Stage{
  readonly camera=new T.PerspectiveCamera(62,1,.071,6500)
  readonly scene=new T.Group()
  get mat(){return this.a.r.v.f.standard}
+ model(b:Batch,compact=false){return new T.Mesh(b.geometry(compact),this.mat)}
  copies(g:T.BufferGeometry,count:number){
   const m=new T.InstancedMesh(g,this.mat,count)
   m.frustumCulled=false
@@ -36,10 +38,12 @@ export class Stage{
  readonly lens={display:this}
  private angles=new T.Euler(0,0,0,'YXZ')
  private location=new T.Vector3()
- constructor(readonly a:Session,x:number,y:number,z:number,origin={x:0,y:0,z:0}){
+ private orientation=new T.Quaternion()
+ constructor(readonly a:Session,x:number,y:number,z:number,origin={x:0,y:0,z:0},angle=0){
   const d=a.r.d,u=d.u
   this.focus.set(x,y,z)
-  this.scene.position.copy(this.offset.set(x-origin.x,y-origin.y,z-origin.z))
+  this.scene.rotation.y=-angle
+  this.scene.position.copy(this.offset.set(origin.x,origin.y,origin.z).applyQuaternion(this.scene.quaternion).negate().add(this.focus))
   this.camera.aspect=d.camera.aspect
   this.canvas=d.r.domElement
   const at=(src:T.IUniform,c:string)=>({get value(){return src.value[c]}})
@@ -47,6 +51,7 @@ export class Stage{
    uSun:u.keyDir,uLight:u.sunlight,uTime:u.clockTime,uHorizon:u.aerial,
    uShadows:at(u.shadows,'x'),uShadowTex:u.nearDepth,uShadowVP:u.nearSun,
    uDay:at(u.weather,'x'),uDusk:at(u.weather,'y'),uWet:at(u.weather,'z'),uRain:at(u.weather,'w'),uFlash:at(u.conditions,'z'),
+   uLaneTrail:u.uLaneTrail,
    uMirrorOn:value(0),uMirror:value(null),uMirrorVP:value(new T.Matrix4())
   }
   d.scene.add(this.scene)
@@ -57,8 +62,8 @@ export class Stage{
   this.camera.aspect=this.a.r.d.camera.aspect
  }
  draw(dt:number,act?:(body:Performer)=>void){
-  const cam=this.camera,p=this.location.copy(cam.position).add(this.offset)
-  const r=this.angles.setFromQuaternion(cam.quaternion,'YXZ')
+  const cam=this.camera,p=this.location.copy(cam.position).applyQuaternion(this.scene.quaternion).add(this.offset)
+  const r=this.angles.setFromQuaternion(this.orientation.multiplyQuaternions(this.scene.quaternion,cam.quaternion),'YXZ')
   this.a.r.render(dt,{steady:true,hide:true,
    pose:{x:p.x,y:p.y,z:p.z,yaw:-r.y,pitch:r.x,roll:r.z,fov:cam.fov},
    stage:{focus:this.focus,frame:cam.projectionMatrix,act}})

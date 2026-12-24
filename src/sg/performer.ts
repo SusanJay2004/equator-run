@@ -12,6 +12,7 @@ import {sportswear} from './fibres'
 import {B,Cut} from './cut'
 import {jacket} from './jacket'
 import {tailoring,type Passenger} from './attire'
+import {teamKit,type Team} from './teamKit'
 import {trousers} from './trousers'
 export interface Action{
  clock:number;phase:number;speed:number
@@ -27,12 +28,15 @@ export class Performer{
  cut:Cut
  material:T.ShaderMaterial
  readonly scale:number
- constructor(readonly id:number,f:Fabric,words:Lettering,data:Faces,fine=true,guest?:Passenger){
+ constructor(readonly id:number,f:Fabric,words:Lettering,data:Faces,fine=true,guest?:Passenger,team?:Team){
   this.scale=castStyles[id].height
   const c=this.cut=new Cut(id,fine)
-  if(guest)tailoring(c,data,guest)
-  else jacket(c,words,data)
-  trousers(c)
+  if(team)teamKit(c,data,team)
+  else{
+   if(guest)tailoring(c,data,guest)
+   else jacket(c,words,data)
+   trousers(c)
+  }
   const g=c.bind()
   this.material=sportswear(f.d)
   this.body=new T.SkinnedMesh(g,this.material)
@@ -50,7 +54,7 @@ export class Performer{
   }
   this.skeleton=new T.Skeleton(this.flex)
   this.body.bind(this.skeleton)
-  this.face=new Portrait(id,f,data,fine,guest)
+  this.face=new Portrait(id,f,data,fine,guest,team)
   this.flex[B.crown].add(this.face.group)
   this.group.scale.setScalar(this.scale)
   actorLayers(this.group)
@@ -90,6 +94,8 @@ export class Performer{
   const shift=idle*(.022+.004*sin(t*1.43))+.061*pose+.031*gait*s
   const hipRock=gait*.095*c
   const drop=.011+.019*pose+idle*(.0005+.00083*sin(2.72*t))+.319*crouch+sit*.615+.099*air+.448*swim
+  const beat=a*.897+.446*t
+  const drive=smooth(.262,1.927,Math.abs(speed))*swim
   const high=pelvis-drop+gait*lerp(-.029-.027*cos(2*a),-.009+.069*cos(2*a),running)
   b[0].position.set(shift,high,.024*idle-.078*gait+.062*crouch)
   b[0].rotation.set(-.031-moving*.052-.037*crouch-1.17*swim,hipRock+.078*idle-.138*pose,.043*pose-.05*shift-.009*gait*s)
@@ -159,6 +165,32 @@ export class Performer{
    b[arm+2].rotation.set(-.089+.112*running,-.126*k,.036*k)
    b[arm+3].rotation.set(.078+running*.233,0,-k*(.363+.633*gait+.297*sit))
    b[19+i].rotation.set(-.186-.301*gait-Math.max(0,-step)*.616*gait-.36*air-.734*sit-.076*sin(t*3.735+k)*gait,.128*k,.098*k)
+  }
+  if(swim>.004){
+   const stroke=.383*cos(beat)*drive,breath=smooth(.311,.926,sin(beat-.817))*drive
+   const a=b[0].rotation
+   a.x=lerp(a.x,-.339-1.001*drive,swim)
+   a.y+=stroke
+   b[0].position.y+=swim*(-.224+.13*drive+.022*sin(2*beat))
+   b[1].rotation.y+=.21*stroke
+   b[3].rotation.x+=swim*(.12*drive-.403)
+   b[4].rotation.y-=.927*breath
+   b[4].rotation.x+=.154*drive
+   for(let j=0;j<2;j++){
+    const k=j*2-1,arm=5+j*4,leg=13+j*3
+    const w=beat+j*Math.PI,z=Math.max(0,-sin(w))
+    const target=Math.PI-w
+    const set=.417+.203*cos(w)
+    const sweep=set+Math.atan2(sin(target-set),cos(target-set))*drive
+    const rot=b[arm].rotation
+    rot.set(lerp(rot.x,sweep,swim),k*.069*swim,lerp(rot.z,k*(.789+(.476*z-.627)*drive),swim),'XYZ')
+    b[arm+1].rotation.set(lerp(b[arm+1].rotation.x,.516+drive*(.189*sin(w)+.657*z),swim),0,-k*.238*swim)
+    b[arm+2].rotation.y+=1.112*k*swim
+    const kick=sin(2*beat+j*Math.PI)
+    b[leg].rotation.x=lerp(b[leg].rotation.x,.254-.131*drive+.189*kick,swim)
+    b[leg+1].rotation.x=lerp(b[leg+1].rotation.x,-.211-.139*kick,swim)
+    b[leg+2].rotation.x=lerp(b[leg+2].rotation.x,-.856,swim)
+   }
   }
   this.face.glance(t,p.talk)
  }

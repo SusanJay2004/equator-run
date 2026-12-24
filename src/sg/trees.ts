@@ -235,6 +235,9 @@ function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
     kind=3;distance=13.21
    }
   }
+  if((x> -2506&&x< -2474&&z< -16437&&z> -16466)||(x> -2885&&x< -2859&&z>104&&z<134)||(x>6284&&x<6315&&z> -1864&&z< -1832))return // badminton courts
+  if(x>3762&&x<3874&&z> -1771&&z< -1707)return // Katong Swimming Complex
+  if(x>9448&&x<9508&&z> -2453&&z< -2390)return // Angsana Green
   if(z>3900&&x< -2810&&x> -4475){
    if(z>4150&&x< -3350&&x> -3460)return
   }

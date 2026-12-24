@@ -51,6 +51,7 @@ export class Studio{
 }
 export class Monuments{
  interior=''
+ badminton?:import('./venues/judge').Score
  hour=12
  rain=0
  readonly hosts=new Set<Walker[]>()

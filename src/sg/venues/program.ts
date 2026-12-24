@@ -37,6 +37,15 @@ export abstract class Programme implements Interior{
   this.lobby='list'
   this.display()
  }
+ protected shortcuts(k:string){
+  if(k==='KeyR')this.start(this.selection)
+  else if(k==='KeyF')this.a.rooms.exit()
+  else if(k==='Escape'||k==='Tab')this.pause()
+  else if(k==='KeyP')this.capture=true
+  else return false
+  return true
+ }
+ private capture=false
  protected pause(){
   this.lobby='pause'
   this.display()
@@ -125,6 +134,13 @@ export abstract class Programme implements Interior{
  draw(dt:number){
   if(this.built)this.paint(this.lobby==='play'?dt:0)
   else this.a.r.render(dt,{steady:true})
+  if(this.capture){
+   this.capture=false
+   const a=document.createElement('a')
+   a.href=this.a.r.d.r.domElement.toDataURL('image/png')
+   a.download='Equator-2070-'+this.id+'-'+Date.now()+'.png'
+   a.click()
+  }
  }
  close(){
   this.reset()

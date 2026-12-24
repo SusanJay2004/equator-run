@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Batch,S,V} from './geometry'
 import {abs,clamp,cos,dist2,hypot,lerp,max,min,P,sin,smooth,TAU} from './math'
-import type {Display} from './render'
+import type {RoomDisplay as Display} from './sg/venues/build'
 import type {Rally,RallyPlayer,RallyView} from './rally'
 import {courtFloor,other,post,Side,sign,tape} from './shuttle'
 import {courtShift,courtsEast} from './townPlan'
@@ -81,7 +81,6 @@ class CourtGear{
  }
  draw(actors:Cast,props:StreetProps,base:P,frame:RallyView,t:number,person:number,live:boolean,id:number){
   this.root.visible=true
-  const {ball}=frame
   for(const p of frame.pair){
    const x=base.x+p.x,z=base.z+p.z
    const look=p.side===1?person:id
@@ -89,13 +88,16 @@ class CourtGear{
    courtPose(actors,this.bats[p.side],p,frame,x,z,t,[1.024,1.062,1.03,1.083][look])
    props.shadow(x,courtFloor+.008,z)
   }
+  this.fly(base,frame.ball,frame.spin,live)
+ }
+ fly(base:P,ball:RallyView['ball'],spin:number,live:boolean){
   const x=base.x+ball.x,z=base.z+ball.z
   const b=this.bird
   b.position.set(x,courtFloor+ball.y,z)
   vector.subVectors(b.position,this.last)
   if(vector.lengthSq()>1e-8){
    b.quaternion.setFromUnitVectors(up,vector.normalize())
-   b.rotateY(frame.spin)
+   b.rotateY(spin)
   }
   this.last.copy(b.position)
   b.scale.setScalar(live?1.47:1.14)
@@ -125,9 +127,9 @@ class CourtNets{
  root=new T.Group()
  private data=new T.PlaneGeometry(post*2,.679,40,6)
  private shaking=false
- constructor(d:Display){
+ constructor(d:Display,single=false){
   const mat=fabric()
-  for(const j of [-1,1,0]){
+  for(const j of single?[0]:[-1,1,0]){
    const g=j===0?this.data:this.data.clone()
    const uv=g.attributes.uv,p=g.attributes.position
    for(let i=0;i<p.count;i++){
@@ -179,8 +181,8 @@ export class RacketHall{
    d.scene.add(m);this.trail.push(m)
   }
  }
- camera(a:Rally,shake:boolean){
-  const cam=this.d.camera,o=courtsEast[a.id],view=a.picture(),ball=view.ball
+ camera(a:Rally,shake:boolean,o:P=courtsEast[a.id]){
+  const cam=this.d.camera,view=a.picture(),ball=view.ball
   const close=cam.aspect<1
   const top=close?1.131:1
   const wobble=shake?a.fx*.162*sin(65*a.time):0
@@ -250,6 +252,21 @@ export class RacketHall{
    }
    this.left++
   }
+ }
+ match(a:Rally,swing:(p:RallyPlayer,v:RallyView,bat:T.Mesh)=>void){
+  const base={x:0,z:0},frame=a.picture()
+  const g=this.sets[0]??=new CourtGear(this.d)
+  for(const m of this.trail)m.visible=false
+  this.hit.visible=false
+  const nets=this.nets??=new CourtNets(this.d,true)
+  nets.show(base,a)
+  for(const p of frame.pair)swing(p,frame,g.bats[p.side])
+  g.fly(base,frame.ball,frame.spin,true)
+  this.landing(a,base,frame)
+ }
+ dispose(){
+  const mat=(this.nets?.root.children[0] as T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>|undefined)?.material
+  mat?.map?.dispose()
  }
  paint(actors:Cast,props:StreetProps,p:Driver,a:Rally|undefined,t:number,hour:number){
   for(const g of this.sets)g.root.visible=false

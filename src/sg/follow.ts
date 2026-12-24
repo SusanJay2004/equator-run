@@ -3,6 +3,7 @@ import {clamp,sin,cos,lerp,decay,smooth,turn,wrap,dist,min,max,abs} from '../mat
 import type {Point} from './pavement'
 import type {Traveller} from './traveller'
 import type {PilotRig} from './touring'
+import {waterLine,onDeck} from './venues/basin'
 import {seaLevel} from './ground'
 
 export interface Exposure{
@@ -125,14 +126,14 @@ export class Follow{
   desired*=vertical*this.zoom*(foot?1:far?1.371:low?.88:1)+power*.069*motion
   const pitch=foot?low?.027:far?-.177:-.097:heli?-.253-.19*crane:boat?-.232:p.large?-.203:low?-.034:far?-.263:-.168
   this.aimPitch=decay(this.aimPitch,pitch+grade*.735-.024*this.pull,10.3,step)
-  const tilt=clamp(this.aimPitch+this.tilt,-1.282,1.072)
+  const tilt=clamp(this.aimPitch+this.tilt-(foot?p.swim*.162:0),-1.282,1.072)
   const depth=cos(tilt)*desired
   const target={x:start.x-s*depth,z:start.z+c*depth,y:start.y-sin(tilt)*desired}
   const floor=p.terrain
   let floorY=floor.at(target.x,target.z,target.y,.083,3.516)
-  if(floor.wet(target.x,target.z,target.y))floorY=seaLevel
+  if(floor.wet(target.x,target.z,target.y))floorY=onDeck(target.x,target.z)?waterLine:seaLevel
   if(!p.air&&floorY>p.y+2.646&&p.y<floor.r.a.height.y(p.x,p.z)-1.288)floorY=p.y
-  target.y=max(target.y,floorY+.32)
+  target.y=max(target.y,floorY+.32,foot&&p.swim>.1?p.y+.374:-Infinity)
   const limit=this.clearance(p,start,target,foot)
   this.extent=snap||limit<this.extent?limit:decay(this.extent,limit,8.462,dt)
   const v=min(1,this.extent/len(start,target))

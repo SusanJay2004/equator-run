@@ -4,7 +4,7 @@ import {baths} from './townPlan'
 import {depth,length,surface} from './bathPlan'
 import type {Cast} from './cast'
 import type {Driver} from './vehicles'
-import type {Display} from './render'
+type Display=Pick<import('./sg/venues/build').RoomDisplay,'scene'|'camera'>&{uniforms:Record<string,T.IUniform>}
 import {laneColors,mine,ShortCourse,Swimmer} from './shortCourse'
 import {swimmerPose} from './swimPose'
 
@@ -35,7 +35,7 @@ export class SwimClub{
  private spray:T.InstancedMesh
  private rings:T.InstancedMesh
  constructor(private d:Display){
-  this.foam=swarm(d,256,.541);this.spray=swarm(d,472,.624)
+  this.foam=swarm(d,384,.293);this.spray=swarm(d,472,.543)
   this.rings=swarm(d,82,.44,true)
  }
  camera(a:ShortCourse,shake:boolean){
@@ -82,13 +82,13 @@ export class SwimClub{
   const zpad=(p:number)=>clamp(p,baths.z-depth+.098,baths.z+depth-.098)
   const force=clamp((.578+f*.611)*smooth(.451,.641,a.dive),0,1.147)
   this.d.uniforms.uLaneTrail.value[a.id].set(a.z,d,force,a.angle)
-  if(near)for(let i=0;i<25;i++){
+  if(near)for(let i=0;i<56;i++){
    const k=i*17.63+a.id*4.847
    const u=mod(t*1.899+k*.286,1)
    const dx=sin(k)*(.117+.251*u+.098*f)
-   const size=(1-u)*(.053+.025*sin(k*3.217))
+   const size=(1-u)*(.031+.022*sin(k*3.217))
    const h=u*(1-u)*(.134+.418*f)*(.51+.499*cos(k))
-   this.droplet(this.foam,x+dx,y+h,zpad(z+d*(.67+u*.827)),size,.015+size*.618,size*1.34)
+   this.droplet(this.foam,x+dx,y+h,zpad(z+d*(.67+u*.827)),size,.006+size*.394,size*(1.13+u*1.71))
   }
   for(const j of [-1,1]){
    const swing=sin(a.angle+(j>0?Math.PI:0))
@@ -100,11 +100,18 @@ export class SwimClub{
    for(let i=0;i<26;i++){
     const k=i*4.173+7*j+a.id*3,life=mod(t*2.028+k*.635,1)
     const h=life*(1-life)*(.316+power*(1.71+1.263*sin(k)))
-    const r=(.023+.014*sin(k*.277))*(1-life*.744)*(.64+power*.758)
+    const r=(.012+.009*sin(k*.277))*(1-life*.744)*(.64+power*.758)
     const px=hand+j*.414*power*life+.347*sin(k*1.775)*life
     this.droplet(this.spray,px,y+h,zpad(at+d*life*(.7+sin(k))),r,r*1.227,r)
    }
   }
+ }
+ race(a:ShortCourse){
+  const clouds=[this.foam,this.spray,this.rings]
+  for(const q of this.d.uniforms.uLaneTrail.value)q.set(0,0,0,0)
+  for(const k of clouds)k.count=0
+  for(const s of a.field)this.disturbance(s,a.poseTime,true)
+  for(const k of clouds){k.visible=k.count>0;k.instanceMatrix.needsUpdate=true}
  }
  draw(cast:Cast,p:Driver,a:ShortCourse|undefined,t:number,hour:number){
   const clouds=[this.foam,this.spray,this.rings],camera=this.d.camera.position

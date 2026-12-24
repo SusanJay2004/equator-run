@@ -76,6 +76,11 @@ export const places:Waypoint[]=[
  site('dragon','龙形滑梯','Dragon Playground · Lorong 6',269.61,-5083.26,-90,6,'生活'),
  site('jade','翡翠亭 · 传统播棋','Joo Chiat Community Club',5803.28,-2343,0,-11,'生活'),
  site('tides','潮汐亭 · 传统播棋','Wisma Geylang Serai',4967,-3328,0,-11,'生活'),
+ site('shuttle','义顺环路球场','Yishun Ring Road',-2495.914,-16454.386,119.57,3,'生活'),
+ site('delta','立达路下段球场','Lower Delta Road',-2878.341,118.79,96.05,3,'生活'),
+ site('marine','马林通道球场','Marine Drive',6295.399,-1843.142,43.23,3,'生活'),
+ site('pool','珊瑚短池','Katong Swimming Complex',3849.703,-1711.161,0,14,'生活'),
+ site('pearl','珍珠戏台','Angsana Green · East Coast Park',9478.7,-2401.117,0,17,'生活'),
  site('ubin','乌敏岛南岸','Pulau Ubin',12401,-12360,77,0,'水上','boat')
 ]
 export const byId=(id:string)=>places.find(p=>p.id===id)

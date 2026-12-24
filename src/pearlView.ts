@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Batch,S} from './geometry'
 import {clamp,cos,dist2,sin,max} from './math'
-import type {Display} from './render'
+import type {RoomDisplay as Display} from './sg/venues/build'
 import {stageEast} from './townPlan'
 import {orchestra} from './pearlPlan'
 import {joints,parade,SilkFlight,taper} from './silkFlight'

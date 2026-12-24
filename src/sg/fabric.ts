@@ -10,7 +10,7 @@ export const F={
  rear:15,front:16,blue:17,red:18,poster:19,sign:20,screen:21,leaf:23,wall:24,
  signalA:25,signalB:26,brake:27,plate:30,skin:31,cloth:32,strip:33,grate:38,
  frond:39,canopy:41,slab:42,tiles:45,curb:50,brass:89,silver:71,
- wood:60,perforated:84,flag:97,flute:90,
+ wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
  worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169
@@ -248,6 +248,16 @@ void main(){
   tint*=green;
   if(dist<88.)tint*=.936+.187*fb(w.xz*28.);
   em=tint*(.127+.391*night);rough=.796;
+ }
+ if(k==64){
+  // Gilt silk brocade, rim sheen from the fibre tips.
+  float incidence=sat(abs(dot(n,V)));
+  float sheen=(1.-incidence)*(1.-incidence);
+  tint*=.895+.216*sheen;
+  em=tint*(.045+night*(.186+.14*sheen));
+  metal=.115;
+  rough=.428;
+  trans=.239;
  }
  if(k==166){
   vec2 st=m*vec2(507.,441.);

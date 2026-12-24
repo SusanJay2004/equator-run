@@ -2,7 +2,7 @@ import {Batch,S,tone} from './geometry'
 import {RNG,cos,sin,TAU} from './math'
 import {extent,Estate,LanePlan,plinth,storey,supports} from './townPlan'
 import {addressUV,labelUV} from './eastIndex'
-import {DETAIL,FINE,SMALL} from './render'
+import {DETAIL,FINE,SMALL} from './layers'
 import {plant,shrub} from './greenery'
 import type {StreetBuilder} from './roads'
 

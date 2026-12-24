@@ -26,10 +26,12 @@ function hoop(b:Batch,x:number,y:number,z:number,r:number,w:number,ink:number,wa
  const point=(a:number):V=>[x+r*sin(a),y+r*cos(a),z]
  for(let i=0;i<24;i++)b.tube(point(i*TAU/24),point((i+1)*TAU/24),w,wall&&i%6<2?cream:ink,S.enamel,7,w,false)
 }
-function pool(t:Works){
+function pool(t:Works,drawWater:boolean){
  const {base:b,style:s,mid:m,near:n}=t
- b.box(0,.183,0,43,.067,51,stone,S.concrete,0,false)
- b.tile(0,surface,0,width,length,water,S.pool,0,[50,0,50+width,length])
+ if(drawWater){
+  b.box(0,.183,0,43,.067,51,stone,S.concrete,0,false)
+  b.tile(0,surface,0,width,length,water,S.pool,0,[50,0,50+width,length])
+ }
  // Unglazed slip-resistant stone gutter and lane ropes.
  for(const i of both){
   const half=width*.5
@@ -47,7 +49,7 @@ function pool(t:Works){
   }
   for(let j=-4;j<=4;j++)m.tile((half+.064)*i,.258,j*2.5,.12,.135,mint,S.mark)
  }
- for(let j=-2;j<=2;j++){
+ if(drawWater)for(let j=-2;j<=2;j++){
   const x=j*laneWidth
   s.box(x,.251,0,.063,.067,length,blue,S.enamel)
   for(let i=0;i<125;i++){
@@ -259,10 +261,10 @@ function bleachers(t:Works,z:number){
  s.box(-16.088,1.948,z,.127,.959,6.577,deep,S.stucco)
  m.box(-16.088,2.51,z,.153,.165,6.658,teak,S.teak)
 }
-export function coralClub(t:Works,sc:StreetBuilder){
+export function coralClub(t:Works,sc:Pick<StreetBuilder,'shade'|'glow'>,drawWater=true){
  const r=new RNG(17924)
  placeWork(t,baths,()=>{
-  pool(t)
+  pool(t,drawWater)
   gallery(t)
   gate(t,r)
   for(const j of both)for(const z of deckPalms){

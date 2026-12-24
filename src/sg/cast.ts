@@ -54,6 +54,7 @@ export class Cast{
  get driver(){return this.pilot}
  show(stamp:number,dt:number,spots:GroundContacts,light:StreetLights){
   const sim=this.sim,p=sim.p
+  this.d.u.poolGuest.value.set(p.x,p.z,p.mode==='foot'?p.swim:0,p.yaw)
   const actor=this.actor()
   actor.wear(this.previewKit??sim.profile.kit??0,this.words,this.data)
   for(const a of this.actors.values())a.group.visible=a===actor
@@ -68,7 +69,7 @@ export class Cast{
    const s=actor.group
    if(s.parent!==this.d.scene)this.d.scene.add(s)
    s.scale.setScalar(actor.scale)
-   s.position.set(p.x,p.y-p.swim*.457,p.z)
+   s.position.set(p.x,p.y-p.swim*(.663-.208*smooth(.262,1.927,p.stride)),p.z)
    s.rotation.set(0,-p.yaw,0,'YXZ')
    actor.face.group.visible=true
    const h=p.terrain.at(p.x,p.z,p.y)

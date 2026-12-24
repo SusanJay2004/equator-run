@@ -50,7 +50,7 @@ export class Controls{
   document.addEventListener('pointerdown',e=>{
    if(!(e.target instanceof HTMLElement||e.target instanceof SVGElement)||e.button>2)return
    const b=e.target.closest<HTMLElement>('[data-hold],[data-key]')
-   if(!b&&(active(e)||e.target.closest('[data-action],#hmLure,#tea,#lobby')))return
+   if(!b&&(active(e)||e.target.closest('[data-action],#hmLure,#tea,#lobby,#ptStage')))return
    if(!b&&e.target.closest('#panel:not([data-rotate]),[data-wheel],.drawer,#dialog,#intro,#loading'))return
    this.lastDevice=e.pointerType==='touch'?'touch':'pointer'
    const node=b||el('view')

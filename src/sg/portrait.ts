@@ -7,6 +7,7 @@ import {Fabric,F} from './fabric'
 import {pipe,sculpt,smoothChain,arc,up,bezier,lathe,pi,changeY} from './loft'
 import {actorLayers,castStyles,M} from './costume'
 import type {Passenger} from './attire'
+import {swimmingCap,type Team} from './teamKit'
 import {groom} from './groom'
 
 function eyes(b:Batch,id:number,points:V[],rims:number[][],shell:(x:number,y:number)=>number){
@@ -60,7 +61,7 @@ export class Portrait{
  brows=new Batch()
  details=new Batch()
  meshes:T.Mesh[]=[]
- constructor(readonly id:number,readonly f:Fabric,readonly data:Faces,fine=true,guest?:Passenger){
+ constructor(readonly id:number,readonly f:Fabric,readonly data:Faces,fine=true,guest?:Passenger,team?:Team){
   const sty=castStyles[id]
   this.skin=complexion(f.d,id,guest?.age)
   const {points:base,quads,rims}=data.heads
@@ -71,7 +72,9 @@ export class Portrait{
   const project=conform(points,faces)
   eyes(this.brows,id,points,rims,project)
   this.details.oval(0,[.048,.045,.048,.046][id],-.078,.027,.011,.012,0x25101a,F.rubber,12,6)
-  const tangent=groom(id,this.brows,this.details,project,fine,guest)
+  const cap=team?.kit==='pool'
+  if(cap)swimmingCap(this.details,team)
+  const tangent=cap?new T.BufferAttribute(new Float32Array(3*this.brows.vertices),3):groom(id,this.brows,this.details,project,fine,guest)
   geometry.setAttribute('flow',new T.BufferAttribute(new Float32Array(3*points.length),3))
   const iris=this.brows.mesh(this.skin.material)
   iris.geometry.setAttribute('flow',tangent)

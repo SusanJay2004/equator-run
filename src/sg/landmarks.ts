@@ -1,3 +1,6 @@
+import {courtside} from './venues/courtside'
+import {aquatic} from './venues/aquatic'
+import {angsana} from './venues/angsana'
 import {shells} from './venues/kampong'
 import {toaPayoh} from './venues/neighbours'
 import {terrace} from './venues/terrace'
@@ -48,5 +51,8 @@ export function signatureSites(m:Monuments){
  terrace(m)
  toaPayoh(m)
  shells(m)
+ angsana(m)
+ aquatic(m)
+ courtside(m)
  changi(m)
 }
