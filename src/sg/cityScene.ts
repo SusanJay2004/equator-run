@@ -1,3 +1,4 @@
+import {ExpressFleet} from './expressFleet'
 import {Habitats} from './habitats'
 import {poolLevel} from './venues/basin'
 import {P,dist2} from '../math'
@@ -46,6 +47,7 @@ export class CityScene{
  readonly lights:StreetLights
  readonly landmarks:Monuments
  readonly flights:Flyers
+ readonly express:ExpressFleet
  readonly habitats:Habitats
  readonly highway:Motorways
  readonly monsoon:Monsoon
@@ -85,6 +87,8 @@ export class CityScene{
   this.landmarks=new Monuments(r,f,words,w,green)
   signatureSites(this.landmarks)
   this.landmarks.hosts.add(this.queue)
+  this.express=new ExpressFleet(d,f,words)
+  this.landmarks.hosts.add(this.express.passengers)
   this.flights=new Flyers(a,f,words)
   this.habitats=new Habitats(d,f.standard,sim)
   this.highway=new Motorways(d,sim.n)
@@ -175,6 +179,7 @@ export class CityScene{
   options.stage?.act?.(cast.actor())
   options.act?.(cast.actor())
   const daylight=sky.sun.alt>=9&&sky.rain<=.2
+  this.express.update(sim.clock)
   this.highway.update(p,sim.clock,sim.trafficScale)
   const samples=sim.traffic.cars
   for(const c of samples){
@@ -224,6 +229,7 @@ export class CityScene{
   this.monsoon.dispose()
   this.wake.dispose();this.wash.dispose()
   this.landmarks.dispose()
+  this.express.dispose()
   this.flights.dispose()
   this.stream.dispose()
   this.forest.dispose()

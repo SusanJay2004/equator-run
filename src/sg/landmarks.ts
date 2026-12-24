@@ -13,6 +13,7 @@ import {toaPayoh} from './venues/neighbours'
 import {terrace} from './venues/terrace'
 import {Monuments} from './atelier'
 import {marina} from './marina'
+import {overpasses} from './viaduct'
 import {sands} from './sands'
 import {gardens} from './gardens'
 import {marinaShow} from './marinaShow'
@@ -45,6 +46,7 @@ import {resort} from './resort'
 import {oceanarium} from './oceanarium'
 import {weave} from './weave'
 export function signatureSites(m:Monuments){
+ overpasses(m)
  sands(m)
  waterfront(m)
  marina(m)

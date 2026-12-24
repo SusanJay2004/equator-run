@@ -1,10 +1,11 @@
 import * as T from 'three'
 import {abs,clamp,cos,lerp,max,min,sin,smooth} from './math'
-import {Display,PLAYER} from './render'
+import {PLAYER} from './layers'
+type Display={camera:T.PerspectiveCamera;scene:T.Group|T.Scene;mat:T.Material}
 import {cargo,express,maintenanceY as floor,Relay,sweepers,targets,winch} from './relay'
 import {blot,cassette,falcon,marker,scanner,walkway,winchShip} from './relayArt'
 import {stations} from './rail'
-import type {Driver} from './vehicles'
+import type {Motor as Driver} from './motion'
 
 const down=new T.Vector3(0,-1,0),up=new T.Vector3(0,1,0)
 export class RelayView{
@@ -22,7 +23,7 @@ export class RelayView{
   uniforms:{fade:{value:1}},transparent:true,blending:T.AdditiveBlending,depthWrite:false
  }))
  private v=new T.Vector3()
- constructor(private d:Display){
+ constructor(private d:Display,layer:number=PLAYER,private atStation=(x:number)=>stations.some(s=>s.line&&abs(x-s.cx)<40)){
   this.decks=[walkway(d,false),walkway(d,true)]
   const tape=cassette(d)
   this.cases=cargo.map(()=>tape.clone())
@@ -35,7 +36,7 @@ export class RelayView{
   const a=this.helicopter=winchShip(d),b=this.bird=falcon(d)
   this.pointer=marker(d)
   this.group.add(...this.decks,...this.cases,...this.sensor,this.pointer,this.shadow,b.body,b.beam,a.hull,a.grip,a.cable,this.pulse)
-  this.group.traverse(m=>m.layers.set(PLAYER))
+  this.group.traverse(m=>m.layers.set(layer))
   this.d.scene.add(this.group)
  }
  private camera(p:Driver,r:Relay,shake:boolean){
@@ -75,7 +76,7 @@ export class RelayView{
    ty=lerp(ty,q.y-2.35+3.223*k,b)
    fov-=10*b
   }
-  if(!r.lift&&stations.some(s=>s.line&&abs(x-s.cx)<40)){
+  if(!r.lift&&this.atStation(x)){
    y=min(y,22.245);ez=clamp(ez,665.5,674.5)
   }
   lens.position.set(x,y,ez);lens.lookAt(tx,ty,tz)

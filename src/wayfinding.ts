@@ -1,14 +1,10 @@
 import * as T from 'three'
-import {UV} from './geometry'
 import {businesses} from './retail'
 import {plate,roads} from './streets'
 import {stops} from './line'
 import {stations,railOrder,railNames} from './rail'
-const rows=32
-export const wordmarkUV=(n:number):UV=>{
- const x=n%4*.25,y=1-Math.floor(n/4)/rows
- return [x+.001,y-.984/rows,x+.249,y-.016/rows]
-}
+import {wordmarkUV,rows} from './signCell'
+export {wordmarkUV}
 export const centerNames=['ORRIS','PALM & CO.','HÉLIO','C I R R U S','BANYAN','SKY LANE','NORI','L A G O','SOLSTICE','LEONIE']
 export function wayfinding(){
  const c=document.createElement('canvas')

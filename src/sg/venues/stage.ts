@@ -62,11 +62,14 @@ export class Stage{
   this.a.r.reflow()
   this.camera.aspect=this.a.r.d.camera.aspect
  }
- draw(dt:number,act?:(body:Performer)=>void){
+ worldLens(){
   const cam=this.camera,p=this.location.copy(cam.position).applyQuaternion(this.scene.quaternion).add(this.offset)
   const r=this.angles.setFromQuaternion(this.orientation.multiplyQuaternions(this.scene.quaternion,cam.quaternion),'YXZ')
-  this.a.r.render(dt,{steady:true,hide:true,
-   pose:{x:p.x,y:p.y,z:p.z,yaw:-r.y,pitch:r.x,roll:r.z,fov:cam.fov},
+  return {x:p.x,y:p.y,z:p.z,yaw:-r.y,pitch:r.x,roll:r.z,fov:cam.fov}
+ }
+ draw(dt:number,act?:(body:Performer)=>void){
+  const cam=this.camera
+  this.a.r.render(dt,{steady:true,hide:true,pose:this.worldLens(),
    stage:{focus:this.focus,frame:cam.projectionMatrix,act,moving:this.moving}})
  }
  dispose(){

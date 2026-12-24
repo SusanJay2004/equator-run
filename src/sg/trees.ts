@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {bazaar,postcards} from './islandGuide'
 import {openApproach} from './airspace'
+import {trainDoors} from './expressLine'
 import {clearRopeway} from './lineRide'
 import {V,UV,Batch,unit,cross,add,scale,tone,sub,between} from '../geometry'
 import {RNG,TAU,cos,sin,lerp,clamp,P} from '../math'
@@ -258,6 +259,9 @@ function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
   const y=a.height.y(x,z)
   if(x< -2675&&x> -4605&&z>2300&&z<4798){
    if(Math.abs(x-bazaar.x)<20.4&&Math.abs(z-bazaar.z)<21.9||postcards.some(t=>(t.point.x-x)**2+(t.point.z-z)**2<5.611**2))return
+  }
+  if(x> -3520&&x<15260&&z> -8000&&z<1980)for(const {spot,foot} of trainDoors){
+   if(Math.abs(x-foot.x)<12&&((x-foot.x)**2+(z-foot.z)**2<5.56**2||(x-spot.x)**2+(z-spot.z)**2<4.58**2))return
   }
   if(!clearRopeway(x,z,y)||!openApproach(x,z,y))return
   places.push({x,z,yaw:TAU*unitHash(seed*3),kind,y,height})

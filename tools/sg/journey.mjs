@@ -1,6 +1,6 @@
 import {inspection} from './inspect.mjs'
 const [,,name='drive',script='intro',width='1366']=process.argv
-const w=+width,hand=script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
+const w=+width,hand=script==='midnight-hand'||script==='metro-hand'||script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
 await inspection(name,async(p,shot,base)=>{
  const key=k=>p.keyboard.press(k)
  const cmd=s=>p.locator('[data-cmd="'+s+'"]:visible').first().click()
@@ -2399,6 +2399,115 @@ await inspection(name,async(p,shot,base)=>{
    console.log('exit',track,await p.evaluate(()=>[er.point.pose(),er.rooms.near?.id,er.db.money]))
    if(!await p.evaluate(()=>er.rooms.near?.id==='roofs'))throw Error('missed ladder '+track)
   }
+ }else if(script==='metro'||script==='metro-hand'||script==='metro-door'){
+  const clock=async(hour=18.32,weather='after')=>p.evaluate(([hour,weather])=>{er.g.clock='hold';er.g.hour=hour;er.g.weather=weather;er.r.apply(false,true)},[hour,weather])
+  const act=async k=>hand?p.locator('#mrt-ui [data-cmd="mrt-control|Key'+k.toUpperCase()+'"]').tap():key(k)
+  const info=async id=>console.log(id,await p.evaluate(()=>{
+   const a=er.rooms.active,r=a?.ride
+   return JSON.stringify([er.point.pose(),er.rooms.near?.id||'',a?.id||'',r?.id,r?.dir,r?.aboard,r?.train?.stop,r?.train?.speed,er.r.d.stats.tris])
+  }))
+  await clock()
+  if(script==='metro-door'){
+   for(let i=1;i<=10;i++){
+    await visit('train='+i);await snap('hall'+i,10);await key('r');await snap('exit'+i,10)
+    await info('exit'+i)
+    await key('e');await snap('street'+i,4)
+    if(!await p.evaluate(()=>er.rooms.active?.list))throw Error('No station '+i)
+    else await cmd('mrt-leave')
+   }
+  }else{
+   await visit('train');await snap('desk',9)
+   await cmd('mrt-stop|0');await snap('platform',19)
+   await act('x');await snap('open',4)
+   await act('e');await snap('cabin',12);await info('aboard')
+   if(!await p.evaluate(()=>er.rooms.active.ride.aboard))throw Error('not aboard')
+   await p.evaluate(()=>{const a=er.rooms.active;a.time+=13;a.update()})
+   await snap('forward',21)
+   for(const v of [1,2,3]){
+    await act('v');await snap('lens'+v,15)
+   }
+   await act('e');await snap('book',12);await act('x');await snap('next',20)
+   await info('next')
+   if(!await p.evaluate(()=>er.rooms.active.ride.id===6&&!er.rooms.active.ride.aboard))throw Error('missed stop')
+   if(hand)await p.setViewportSize({width:844,height:390})
+   await act('f');await snap('return',15)
+   await act('e')
+  if(!await p.evaluate(()=>er.rooms.active.ride.aboard))await act('x')
+  await snap('reverse',12);await info('reverse')
+   if(!await p.evaluate(()=>er.rooms.active.ride.aboard))throw Error('waiting')
+   await act('x');await snap('terminal',11)
+   await info('terminal')
+   await act('r');await snap('exit',12);await info('exit')
+   if(!await p.evaluate(()=>!er.rooms.active&&er.rooms.near?.id==='train=1'))throw Error('missed street exit')
+   if(!hand){
+    await clock(19.17,'cloud')
+    await visit('train=7');await snap('tanjong',12)
+    await act('x');await act('e');await act('v')
+    await p.evaluate(()=>{const a=er.rooms.active;a.time+=26;a.update()})
+    await snap('view',25)
+    await act('x');await snap('shenton',15)
+    await act('x');await snap('parade',15)
+    await act('x');await snap('park',15)
+    await act('r');await snap('trees',17);await info('trees')
+   }
+  }
+ }else if(script==='midnight'||script==='midnight-hand'){
+  console.log('atlas occupancy',await p.evaluate(()=>{
+   const r=er.r.v.words,a=er.i.atlas
+   const roads=new Set(a.streets.filter(s=>s.kind<=3&&s.name).map(s=>s.name))
+   if(roads.size!==r.streets.size)throw Error('Road names lost during atlas packing')
+   const row=[...r.streets.values()]
+   for(const uv of [...r.map.values(),...row])if(uv[0]>=uv[2]||uv[1]>=uv[3]||uv.some(x=>x<0||x>1))throw Error('Invalid text UV')
+   return [r.map.size,roads.size,r.streets.size,...row[0].slice(2).map((v,i)=>Math.round((v-row[0][i])*4096))]
+  }))
+  await visit('relay')
+  const data=async label=>console.log(label,await p.evaluate(()=>{
+   const a=er.rooms.active,q=a?.r
+   return JSON.stringify([er.point.pose(),er.point.mode,q?.t,q?.total,q?.retries,q?.evaded,q?.jam,er.db.relayBest,er.db.relayClean,er.db.money,er.i.sky.hour])
+  }))
+  const button=async k=>hand?p.locator('#relayBoard [data-key="'+k+'"]').first().tap():key(k)
+  await snap('opening',8)
+  await data('start')
+  if(hand)await p.locator('#relayBoard [data-action]').tap()
+  else await key('Tab')
+  await snap('menu',9)
+  await cmd('desk-resume')
+  await button('KeyV')
+  await p.evaluate(()=>{
+   const a=er.rooms.active
+   a.step=a.tick.bind(a)
+   a.tick=()=>{}
+  })
+  for(const stop of [1,7.78,9.324,12.5,14,26,34,35.96,36.38,38.31,45,59.243,64.1,66.52,68.33,70.22,73]){
+   const state=await p.evaluate(stop=>{
+    const a=er.rooms.active,q=a.r
+    const k=er.controls.sample('foot',0)
+    for(let i=0;i<1080&&a.lobby==='play'&&!q.win&&q.t<stop;i++){
+     if(q.ready)a.key('KeyE')
+     if(q.synced&&Math.abs(q.offset)<.079)a.key('KeyJ')
+     k.gas=q.close?0:Math.sign(q.dx)
+     k.steer=0;k.jump=false
+     if(q.avoid&&q.eta<.524){
+      if(q.avoid.type===2)k.steer=-1
+      if(q.avoid.type===3)k.steer=1
+      if(q.avoid.type===0&&!q.jump)k.jump=true
+      if(q.avoid.type===1&&!q.slide)a.key('KeyX')
+     }
+     a.step(k,1/60)
+     if(q.failed||q.retries||q.alerts)throw Error('failed '+q.why+' at '+q.t)
+    }
+    return [q.win,q.index,q.evaded,q.jam,q.t,q.total,er.point.y,a.lobby]
+   },stop)
+   if(hand&&stop===7.78)await p.setViewportSize({width:844,height:390})
+   if(stop===12.5||stop===26||stop===64.1)await button('KeyV')
+   await snap('t'+Math.round(stop*100),10)
+   console.log(stop,state.join(' '))
+   if(state[0])break
+  }
+  await data('done')
+  if(!await p.evaluate(()=>er.db.relayRuns===1&&er.db.relayClean===1&&er.db.relayBest>9000&&er.rooms.active.r.perfect))throw Error('bad score')
+  await cmd('pickup');await snap('helicopter',15);await data('pickup')
+  if(!await p.evaluate(()=>!er.rooms.active&&er.point.mode==='heli'))throw Error('no helicopter')
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

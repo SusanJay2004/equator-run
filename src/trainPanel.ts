@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {abs,clamp,round} from './math'
 import {Batch,S} from './geometry'
-import {Display,PLAYER} from './render'
+import {PLAYER} from './layers'
 import {coachGap,stations,trackHeight,Train} from './rail'
 
 function dashboard(){
@@ -34,7 +34,7 @@ export class TrainPanel{
  private c:CanvasRenderingContext2D
  private group=new T.Group()
  private key=''
- constructor(d:Display){
+ constructor(private d:{mat:T.Material;scene:T.Scene},layer:number=PLAYER){
   const canvas=document.createElement('canvas')
   canvas.width=960;canvas.height=208
   const map=this.texture=new T.CanvasTexture(canvas)
@@ -48,17 +48,30 @@ export class TrainPanel{
   face.position.set(8.751,1.932,0)
   face.rotation.y=-Math.PI*.5
   this.group.add(dashboard().mesh(d.mat),face)
-  this.group.traverse(o=>o.layers.set(PLAYER))
+  this.group.traverse(o=>o.layers.set(layer))
   d.scene.add(this.group)
  }
- update(q?:Train){
+ dispose(){
+  this.group.removeFromParent()
+  this.texture.dispose()
+  for(const o of this.group.children)if(o instanceof T.Mesh){
+   o.geometry.dispose()
+   if(o.material!==this.d.mat)o.material.dispose()
+  }
+ }
+ update(q?:Train,frame?:{x:number;y:number;z:number;yaw:number;pitch:number}){
   this.group.visible=!!q
   if(!q)return
-  this.group.position.set(q.x+coachGap*q.service.dir,trackHeight,q.z)
-  this.group.rotation.y=q.service.dir===1?0:Math.PI
+  if(frame){
+   this.group.position.set(frame.x,frame.y,frame.z)
+   this.group.rotation.set(0,Math.PI/2-frame.yaw,frame.pitch,'YXZ')
+  }else{
+   this.group.position.set(q.x+coachGap*q.service.dir,trackHeight,q.z)
+   this.group.rotation.y=q.service.dir===1?0:Math.PI
+  }
   const s=stations[q.stop!==-1?q.stop:q.next]||stations[q.last]
   if(!s)return
-  const speed=round(q.speed*3.6),meters=5*round(abs(s.cx-q.x)/5)
+  const speed=round(q.speed*3.6),meters=5*round(abs(q.service.legs[q.service.order.indexOf(s.id)].b-q.x)/5)
   const key=[q.service.id,s.id,speed,meters,q.stop>=0,q.door>.91].join()
   if(key===this.key)return
   this.key=key
@@ -74,7 +87,7 @@ export class TrainPanel{
    c.arc(134,118,94,.86*Math.PI,(.86+f*1.28)*Math.PI)
    c.stroke()
   }
-  gauge(1,'#273848');gauge(clamp(speed/100),color)
+  gauge(1,'#273848');gauge(clamp(speed/(frame?310:100)),color)
   word(134,110,86,String(speed),white)
   word(134,171,28,'km/h',mid)
   const x=425
@@ -83,7 +96,7 @@ export class TrainPanel{
   word(x,169,39,s.english,color,297)
   c.fillStyle=color;c.fillRect(603,29,95,69)
   word(650,66,37,s.code,'#091522')
-  word(809,66,42,q.stop>=0?q.door>.91?'OPEN':'STOP':meters+' m',white,217)
+  word(809,66,42,q.stop>=0?q.door>.91?'OPEN':'STOP':meters>4999?(meters/1000).toFixed(1)+' km':meters+' m',white,217)
   for(let i=0;i<5;i++){
    const t=q.service.order[i]
    c.fillStyle=t===s.id?white:color

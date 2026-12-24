@@ -1,3 +1,5 @@
+import {Midnight} from '../venues/midnight'
+import {MetroVisit} from '../venues/metro'
 import {Ridges} from '../venues/ridges'
 import {ladderAt} from '../gelamCourse'
 import {stamps} from '../../quay'
@@ -49,7 +51,7 @@ import type {Session} from './main'
 import {SouthVisit} from '../venues/clubhouse'
 import {deckVisit,parkedView} from '../baySpace'
 import {eventsNear,label} from '../../club'
-const sites=places.filter(p=>p.id==='island'||p.group==='生活'||p.group==='动物'||p.group==='缆车')
+const sites=places.filter(p=>p.id==='island'||p.group==='生活'||p.group==='动物'||p.group==='缆车'||p.group==='高架')
 export class Rooms{
  private rolls=new Map<number,RiverFilm>()
  readonly reels=new Map<number,Print>()
@@ -85,7 +87,7 @@ export class Rooms{
    if(ix>=0)return mileLink(aliases[ix])
   }
   if(this.enabled&&p.y<2&&p.y> -1&&Math.abs(p.x-3758)<72&&atCounter(p))return byId('hawker')
-  if(this.enabled)return sites.find(t=>!['dash','tide','liner','roofs'].includes(t.id)&&dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
+  if(this.enabled)return sites.find(t=>!['dash','tide','liner','roofs','relay'].includes(t.id)&&dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
  }
  hint(m:Moment){
   const v=this.near
@@ -183,7 +185,7 @@ export class Rooms{
   const island=(here||t.id==='island')&&t.group==='海岛'
   const south=t.id==='spiral'&&!this.a.career.live&&!this.a.agenda.active
   const ship=t.id==='liner'&&here&&!this.a.career.live&&!this.a.agenda.active&&dockEntry(this.a.point)
-  if(!this.enabled&&!south&&!ship||!island&&t.group!=='生活'&&t.group!=='动物'&&t.group!=='缆车')return
+  if(!this.enabled&&!south&&!ship||!island&&t.group!=='生活'&&t.group!=='动物'&&t.group!=='缆车'&&t.group!=='高架')return
   const a=this.a
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
@@ -194,10 +196,12 @@ export class Rooms{
   else if(surfLink(t.id))this.active=new SurfVisit(a,t.id)
   else if(island)this.active=new Booklet(a,t)
   else if(monsoon.some(v=>v.id===t.id))this.active=new MonsoonVisit(a,t.id)
+  else if(t.group==='高架')this.active=new MetroVisit(a,t.id,here)
   else if(t.group==='缆车')this.active=new CableVisit(a,t.id)
   else if(t.group==='动物')this.active=new NatureVisit(a,Number(t.id.slice(-1))-1)
   else if(aliases.includes(t.id))this.active=new MileVisit(a,this.pins??=new PinHUD())
   else switch(t.id){
+   case 'relay':this.active=new Midnight(a);break
    case 'letters':this.active=new BayVisit(a);break
    case 'boat':case 'prints':this.active=new Cruise(a,t.id,this.rolls);break
    case 'peony':this.active=new PeonyVisit(a);break
@@ -238,7 +242,7 @@ export class Rooms{
   if(op==='door'){
    if(a.career.live||a.agenda.active){fold('结束当前活动？','将保留已完成的进度。','前往','leave-for|'+id);return true}
   }else if(op!=='leave-for')return false
-  const t=sites.find(p=>p.id===id)
+  const t=id==='train'?byId(id):sites.find(p=>p.id===id)
   if(t)void a.go(t)
   return true
  }
@@ -249,6 +253,9 @@ export class Rooms{
    entry('door|chess','gamepad','楼下见','象棋 · 三位街坊、同屏双人和棋局推演')+
    entry('door|dragon','camera','龙形滑梯','大巴窑 6 巷 · 彩虹拱与三连拍')+
    entry('locate|home','map','在地图上查看','105 Lorong 1 · 大巴窑 1 巷')+
+   sub('高架  /  EXPRESS')+
+   entry('door|train','train','高架列车','赤道线、海岸线 · 十站、四种车窗视角')+
+   entry('door|relay','train','午夜换轨','夜间特快 · 在东海岸上空截回录音')+
    sub('滨海湾  /  MARINA BAY')+
    entry('door|letters','star','滨海来信','鱼尾狮公园 · 2,400 架无人机、烟火和水幕')+
    sub('滨海南  /  MARINA SOUTH')+

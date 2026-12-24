@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Batch,S} from './geometry'
-import {Display} from './render'
+type Display={mat:T.Material}
 import {helicopter,rotor} from './models'
 import {coachGap} from './rail'
 

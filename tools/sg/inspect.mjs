@@ -26,6 +26,7 @@ export async function inspection(name,check,params={}){
   const errors=[],began=Date.now()
   page.setDefaultTimeout(80000)
   page.on('pageerror',e=>{console.error('Page:',e);errors.push(e)})
+  page.on('requestfailed',r=>console.warn('Request failed',r.url().split('?')[0].slice(0,180),r.failure()?.errorText))
   page.on('console',m=>{
    const msg=m.text()
    if(m.type()==='error'||msg.includes('GL_INVALID'))errors.push(msg)

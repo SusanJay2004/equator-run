@@ -1,6 +1,6 @@
 import {abs,clamp,decay,lerp,max,min,Pose,round,sin,smooth} from './math'
 import {services,trackHeight,Train} from './rail'
-import type {Driver,Input} from './vehicles'
+import type {Motor as Driver,Input} from './motion'
 
 export const maintenanceY=trackHeight+3.925
 export const relayStart:Pose={x:-844,z:services[2].z,y:maintenanceY,yaw:Math.PI/2}

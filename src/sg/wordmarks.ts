@@ -2,6 +2,7 @@ import {booths} from '../quay'
 import {bazaarMenus,postcards} from './islandGuide'
 import {plates} from '../nightMenu'
 import {standNumber} from './venues/stalls'
+import {railSigns} from './expressLine'
 import {stationIds} from './busLine'
 import * as T from 'three'
 import {Batch,UV,V} from '../geometry'
@@ -25,6 +26,7 @@ export const marques=[
  'PACIFIC','MERIDIAN','N E X T','O V E R T U R E','STRATOS','R I S E','I O N I C','L U M E N'
 ]
 const names=[
+ ...railSigns,
  ...booths.flatMap(q=>[q.title,q.item,q.english,'S$ '+q.price]),
  'CENTRAL FIRE STATION','CIVIL DEFENCE HERITAGE GALLERY','中央消防局','1909','01','02','03','04','05','SWIFT   /   42',
  '新加坡海洋生态馆','跨海步道','环球影城','BOARDWALK','SINGAPORE OCEANARIUM','W E A V E','薇  福','TIDE  88','SENTOSA BOARDWALK','SENTOSA POST','海 星 街 市','CENTRAL BEACH BAZAAR','ISLAND GUIDE','AIR MAIL',
@@ -67,28 +69,43 @@ export class Lettering{
   const slot=(x:number,y:number,dx:number,dy:number):UV=>[(x+2)/w,1-(y+dy-2)/h,(x+dx-2)/w,1-(y+2)/h]
   ctx.textBaseline='middle';ctx.textAlign='center'
   const items=Array.from(new Set([...merchants,...marques,...names]))
-  const startY=Math.ceil(items.length/8)*65+20
-  if(startY>h-36)throw Error('Sign plate atlas full')
-  for(const [i,name] of items.entries()){
-   const x=i%8*512,y=Math.floor(i/8)*65
+  // Fit by measured advance, keeping full text resolution for long signs.
+  // Packing short names together leaves room for many more local streets.
+  const plates=items.map((name,i)=>{
    const serif=i%4===1&&i<merchants.length
    const weight=serif?500:i%5===0?900:670
    ctx.font=weight+' 56px '+(serif?'Georgia':'Arial')+', "Microsoft YaHei", sans-serif'
-   ctx.fillStyle='white'
-   let width=Math.max(76,Math.min(500,ctx.measureText(name).width+27))
-   ctx.fillText(name,x+256,y+35,472)
-   this.map.set(name,slot(x+256-width*.5,y,width,65))
+   const width=Math.ceil(Math.max(76,Math.min(500,ctx.measureText(name).width+27)))
+   return {font:ctx.font,width,name}
+  }).sort((a,b)=>b.width-a.width)
+  const rows:number[]=[]
+  ctx.fillStyle='white'
+  for(const p of plates){
+   const dx=p.width+8
+   let i=rows.findIndex(u=>u+dx<=w)
+   if(i<0){i=rows.length;rows.push(0)}
+   const x=rows[i]+4,y=i*65
+   rows[i]+=dx
+   ctx.font=p.font
+   ctx.fillText(p.name,x+p.width/2,y+35,472)
+   this.map.set(p.name,slot(x,y,p.width,65))
   }
-  ctx.font='600 26px Arial, sans-serif'
+  const startY=rows.length*65+20
+  if(startY>h-36)throw Error('Sign plate atlas full')
   const roads=[...new Set(a.streets.filter(s=>s.kind<=3&&s.name).map(s=>s.name))]
+  const rowsLeft=h-startY
+  const dh=Math.max(24,Math.min(36,Math.floor(Math.sqrt(w*rowsLeft/Math.max(1,roads.length)/6.7))))
+  const columns=Math.ceil(roads.length/Math.floor(rowsLeft/dh))
+  const dx=Math.min(240,Math.floor(w/Math.max(1,columns)))
+  const cols=Math.floor(w/dx)
+  ctx.font='600 '+Math.floor(dh*.725)+'px Arial, sans-serif'
   for(const [i,name] of roads.entries()){
-   const x=i%17*240,y=startY+Math.floor(i/17)*36
-   if(y+36>=h)break
+   const x=i%cols*dx,y=startY+Math.floor(i/cols)*dh
    ctx.fillStyle='#126759'
-   ctx.fillRect(x,y,240,36)
+   ctx.fillRect(x,y,dx,dh)
    ctx.fillStyle='#ffffff'
-   ctx.fillText(roadLabel(name),x+120,y+19,221)
-   this.streets.set(name,slot(x,y,240,36))
+   ctx.fillText(roadLabel(name),x+dx*.5,y+dh*.527,dx-14)
+   this.streets.set(name,slot(x,y,dx,dh))
   }
   this.texture=detailTexture(new T.CanvasTexture(ctx.canvas),false,8)
   f.d.u.words={value:this.texture}

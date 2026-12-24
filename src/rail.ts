@@ -53,7 +53,7 @@ export function platformBounds(p:P,id:number,dir:Direction){
  }
  p.x=station.cx+dx;p.z=station.cz-dir*lateral
 }
-export type RailLeg={a:number;b:number;start:number;arrive:number;accel:number;peak:number;ramp:number}
+export type RailLeg={a:number;b:number;start:number;arrive:number;accel:number;peak:number;ramp:number;motion?:(dt:number)=>{x:number;speed:number}}
 export type RailService={id:number;dir:Direction;line:number;phase:number;order:number[];legs:RailLeg[];end:number;z:number}
 function plan(id:number):RailService{
  const line=id>>1,dir:Direction=id%2===0?1:-1
@@ -100,8 +100,9 @@ export function trainAt(route:RailService,run:number,time:number):Train{
  const stop=standing?order[i]:-1
  const last=standing?stop:order[i-1]??-1
  const next=order[standing?i+1:i]??-1
- const speed=clamp(min(dt,to)*accel,0,peak)
- const x=to<=0?b:dt<ramp?a+dir*.5*accel*dt*dt:to<ramp?b-dir*.5*accel*to*to:a+dir*peak*(dt-.5*ramp)
+ const move=to>0?legs[i].motion?.(dt):undefined
+ const speed=move?.speed??clamp(min(dt,to)*accel,0,peak)
+ const x=move?move.x:to<=0?b:dt<ramp?a+dir*.5*accel*dt*dt:to<ramp?b-dir*.5*accel*to*to:a+dir*peak*(dt-.5*ramp)
  const door=standing?smooth(.26,1.077,holding)*(1-smooth(6.291,7.24,holding)):0
  return {x,z,run,service:route,speed,stop,next,last,door,holding,eta:standing?0:max(0,to),elapsed:t}
 }
@@ -110,8 +111,8 @@ export function incoming(route:RailService,id:number,time:number){
  const train=trainAt(route,run,time)
  return {run,train,wait:max(0,at+run*headway+1.069-time)}
 }
-export function activeTrains(time:number,show:(q:Train)=>void){
- for(const route of services){
+export function activeTrains(time:number,show:(q:Train)=>void,planned=services){
+ for(const route of planned){
   const last=floor((time-route.phase)/headway)
   for(let run=last;run>=last-floor(route.end/headway)-1;run--){
    const train=trainAt(route,run,time)
@@ -131,8 +132,8 @@ export class RailTrip{
  waiting=false
  request=false
  service:RailService
- constructor(public id:number,public dir:Direction,t:number){
-  this.service=serviceFor(id,dir)
+ constructor(public id:number,public dir:Direction,t:number,readonly planned=services){
+  this.service=planned[stations[id].line*2+(dir===1?0:1)]
   const v=incoming(this.service,id,t)
   this.train=v.train;this.wait=v.wait
  }
@@ -172,6 +173,6 @@ export class RailTrip{
  }
  alight(t:number){
   const dir=goesFrom(this.id,this.dir)?this.dir:direction(this.id)
-  return new RailTrip(this.id,dir,t)
+  return new RailTrip(this.id,dir,t,this.planned)
  }
 }

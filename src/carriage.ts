@@ -1,12 +1,12 @@
 import {Batch,S,V} from './geometry'
 import {carriageDoors,coachGap,platformHeight,routeColors,trackHeight} from './rail'
-import {panel} from './stations'
+import {panel} from './railDecor'
 
 const steel=0x8f9eaa,ink=0x132331,titanium=0x36404a,white=0xdee4df,cream=0xfffcf4,teal=0x158478,amber=0xe8ad2f
 const sides=[-1,1]
 const level=platformHeight-trackHeight
 const width=1.571
-function spine(b:Batch,color:number,glass:Batch){
+function spine(b:Batch,color:number,glass:Batch,label:typeof panel){
  // Wrapped bodysides are lofted at the shoulder and sill, with genuine
  // openings between the vertical posts. Nothing covers the camera windows.
  b.box(0,.64,0,18.028,level*2-1.279,3.135,titanium,S.railSteel)
@@ -30,7 +30,7 @@ function spine(b:Batch,color:number,glass:Batch){
    b.box(x,2.302,z,.064,1.019,.117,titanium,S.railSteel)
    const yaw=s>0?Math.PI:0
    glass.panel(x,2.354,z,w-.462,.946,yaw,0x38546a,S.window)
-   panel(b,x,1.435,z+s*.071,1.585,.333,yaw,86)
+   label(b,x,1.435,z+s*.071,1.585,.333,yaw,86)
   }
   for(const d of carriageDoors){
    for(const u of sides)b.box(d+u*.869,1.841,z,.115,2.334,.157,ink,S.enamel)
@@ -39,7 +39,7 @@ function spine(b:Batch,color:number,glass:Batch){
   for(let j=-3;j<=3;j++)b.box(j*2.016,3.832,s*.714,1.349,.134,.751,0x7d898a,S.grate)
  }
 }
-function cab(b:Batch,glass:Batch,accent:number,forward:boolean){
+function cab(b:Batch,glass:Batch,accent:number,forward:boolean,label:typeof panel){
  const x=9.018
  // Each successive section is inset from the previous one. The dark belt
  // and headlight housings turn the front corner, as on the running cars.
@@ -56,7 +56,7 @@ function cab(b:Batch,glass:Batch,accent:number,forward:boolean){
  b.box(x+.054,1.75,0,.872,.106,2.761,ironBlue,S.enamel)
  b.box(x+.239,3.118,0,.495,.322,2.719,ink,S.enamel)
  b.box(x+.881,1.211,0,.14,.278,1.358,0x152e33,S.enamel)
- panel(b,x+.96,1.215,0,1.178,.261,Math.PI/2,86)
+ label(b,x+.96,1.215,0,1.178,.261,Math.PI/2,86)
  for(const s of sides){
   const lamp=forward?0xfaf8ce:0xff3024
   b.box(x+.887,1.169,s*1.033,.142,.291,.512,ink,S.enamel)
@@ -81,7 +81,7 @@ function bogies(b:Batch){
   }
  }
 }
-function saloon(b:Batch,line:number){
+function saloon(b:Batch,line:number,label:typeof panel){
  const seat=line?0x3e87b5:0x2aa393
  b.tile(0,level,.006,18.03,3.021,0x858787,S.enamel)
  for(const s of sides){
@@ -103,7 +103,7 @@ function saloon(b:Batch,line:number){
   for(const x of carriageDoors){
    const yaw=s===1?0:Math.PI
    b.box(x,3.085,1.412*s,1.999,.426,.231,white,S.enamel)
-   panel(b,x,3.086,1.288*s,1.964,.372,yaw,76+line)
+   label(b,x,3.086,1.288*s,1.964,.372,yaw,76+line)
    b.box(x,level+.015,s*1.402,1.677,.044,.273,0xffd736,S.enamel)
    for(const side of sides){
     b.box(x+.94*side,1.897,s*1.469,.126,2.115,.12,0xb7c9be,S.railSteel)
@@ -124,7 +124,7 @@ function saloon(b:Batch,line:number){
    b.box(x,1.872,z+.239*s,3.581,.037,.046,steel,S.railSteel)
    b.box(x,2.796,z+.24*s,3.567,.044,.042,steel,S.railSteel)
    const angle=s<0?Math.PI:0
-   panel(b,x-1.123,2.927,z+.237*s,.982,.206,angle,85)
+   label(b,x-1.123,2.927,z+.237*s,.982,.206,angle,85)
    b.box(7.755*u,1.152,z,1.826,.222,.469,seat,S.enamel)
    b.box(7.755*u,1.55,z+s*.168,1.826,.628,.126,seat,S.enamel)
   }
@@ -152,16 +152,17 @@ function slide(b:Batch,x:number,s:number,w:number,color:number){
  b.box(a-w*.371,1.836,z,.053,2.226,.136,amber,S.enamel)
  b.box(a+w*.357,1.477,z+s*.063,.046,.414,.054,ink,S.enamel)
 }
-export function carriage(line:number){
+export function carriage(line:number,unit?:number,label=panel){
  const ink=routeColors[line],outside=new Batch(),inside=new Batch(),glass=new Batch()
  const left=new Batch(),right=new Batch(),fixed=new Batch(),detail=new Batch(),windows=new Batch()
  for(let n=-1;n<=1;n++){
-  const x=n*coachGap
+  if(unit!==undefined&&unit!==n)continue
+  const x=unit===undefined?n*coachGap:0
   outside.place(x,0,0,0,()=>glass.place(x,0,0,0,()=>{
-   spine(outside,ink,glass)
-   if(n)outside.place(0,0,0,n<0?Math.PI:0,()=>glass.place(0,0,0,n<0?Math.PI:0,()=>cab(outside,glass,ink,n===1)))
+   spine(outside,ink,glass,label)
+   if(n)outside.place(0,0,0,n<0?Math.PI:0,()=>glass.place(0,0,0,n<0?Math.PI:0,()=>cab(outside,glass,ink,n===1,label)))
   }))
-  inside.place(x,0,0,0,()=>saloon(inside,line))
+  inside.place(x,0,0,0,()=>saloon(inside,line,label))
   detail.place(x,0,0,0,()=>bogies(detail))
   for(const a of carriageDoors)for(const side of sides){
    slide(side<0?left:right,x+a,-1,side,ink)
@@ -173,13 +174,17 @@ export function carriage(line:number){
  const names=[new Batch(),new Batch()]
  for(let i=0;i<2;i++){
   const face=names[i],tag=78+line*2+i
-  panel(face,coachGap+9.603,3.142,0,1.71,.261,Math.PI*.5,tag)
-  panel(face,coachGap+9.008,3.126,0,1.704,.337,-Math.PI*.5,tag)
-  panel(face,-coachGap-9.008,3.091,0,1.854,.361,Math.PI*.5,tag)
+  const span=unit===undefined?coachGap:0
+  if(unit===undefined||unit===1){
+   label(face,span+9.603,3.142,0,1.71,.261,Math.PI*.5,tag)
+   label(face,span+9.008,3.126,0,1.704,.337,-Math.PI*.5,tag)
+  }
+  if(unit===undefined||unit===-1)label(face,-span-9.008,3.091,0,1.854,.361,Math.PI*.5,tag)
  }
  const far=new Batch()
  for(const n of [-1,0,1]){
-  const x=n*coachGap
+  if(unit!==undefined&&unit!==n)continue
+  const x=unit===undefined?n*coachGap:0
   far.box(x,1.916,0,18.302,3.33,3.182,white,S.enamel)
   far.box(x,2.328,0,18.41,1.18,3.272,ink)
   far.box(x,1.04,0,18.38,.482,3.263,ink,S.strip)
