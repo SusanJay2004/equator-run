@@ -50,6 +50,7 @@ export class Studio{
  }
 }
 export class Monuments{
+ basket?:import('../hoops').CourtSession
  routine=0
  clearSky=0
  letters?:import('../bay').BayShow

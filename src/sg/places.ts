@@ -1,3 +1,4 @@
+import {hoopDoors} from './venues/grounds'
 import {guildDoor} from './venues/rooftopGym'
 import {orchardStops} from './busLine'
 import {trainStops} from './expressLine'
@@ -107,7 +108,7 @@ export const places:Waypoint[]=[
  site('dragon','龙形滑梯','Dragon Playground · Lorong 6',269.61,-5083.26,-90,6,'生活'),
  site('jade','翡翠亭 · 传统播棋','Joo Chiat Community Club',5803.28,-2343,0,-11,'生活'),
  site('tides','潮汐亭 · 传统播棋','Wisma Geylang Serai',4967,-3328,0,-11,'生活'),
- guildDoor,
+ guildDoor,...hoopDoors,
  site('shuttle','义顺环路球场','Yishun Ring Road',-2495.914,-16454.386,119.57,3,'生活'),
  site('delta','立达路下段球场','Lower Delta Road',-2878.341,118.79,96.05,3,'生活'),
  site('marine','马林通道球场','Marine Drive',6295.399,-1843.142,43.23,3,'生活'),
@@ -134,7 +135,7 @@ export const places:Waypoint[]=[
  site('ubin','乌敏岛南岸','Pulau Ubin',12401,-12360,77,0,'水上','boat')
 ]
 const mrt={...trainStops[0],id:'train',title:'高架列车',en:'EQUATOR EXPRESS'}
-export const byId=(id:string)=>id==='mrt'||id==='train'?mrt:id==='bus36'?orchardStops[0]:places.find(p=>p.id===(id==='wild'?'wild=1':id))??gelamSites.find(t=>t.id===id)??mileLink(id)??travelLink(id)??sightLink(id)??surfLink(id)??emberLink(id)
+export const byId=(id:string)=>id==='mrt'||id==='train'?mrt:id==='court'||id==='hoops'?hoopDoors[0]:id==='bus36'?orchardStops[0]:places.find(p=>p.id===(id==='wild'?'wild=1':id))??gelamSites.find(t=>t.id===id)??mileLink(id)??travelLink(id)??sightLink(id)??surfLink(id)??emberLink(id)
 export function landing(t:Waypoint):Visit{
  return {point:t,yaw:t.yaw,mode:t.mode,y:t.y,model:t.model,onLane:t.onLane}
 }

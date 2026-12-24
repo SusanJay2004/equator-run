@@ -1,6 +1,6 @@
 import {inspection} from './inspect.mjs'
 const [,,name='drive',script='intro',width='1366']=process.argv
-const w=+width,hand=script==='smith-hand'||script==='deck-hand'||script==='midnight-hand'||script==='metro-hand'||script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
+const w=+width,hand=script==='hoops-hand'||script==='smith-hand'||script==='deck-hand'||script==='midnight-hand'||script==='metro-hand'||script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
 await inspection(name,async(p,shot,base)=>{
  const key=k=>p.keyboard.press(k)
  const cmd=s=>p.locator('[data-cmd="'+s+'"]:visible').first().click()
@@ -2615,6 +2615,76 @@ await inspection(name,async(p,shot,base)=>{
   if(!await p.evaluate(()=>er.rooms.active.bout.win&&er.db.sparWins===1))throw Error('Tourney lost')
   await cmd('desk-leave');await snap('after',12)
   if(!await p.evaluate(()=>er.rooms.near?.id==='spar'))throw Error('wrong exit')
+ }else if(script==='hoops'||script==='hoops-hand'){
+  for(let n=0;n<3;n++){
+   const id='court='+(n+1)
+   await p.evaluate(n=>{er.g.clock='hold';er.g.hour=[17.316,21.52,8.62][n];er.g.weather=['clear','after','cloud'][n];er.r.apply(false,true)},n)
+   await visit(id)
+   await snap('desk'+n,7);await cmd('desk-leave')
+   await snap('place'+n,11)
+   const site=await p.evaluate(()=>[er.rooms.near?.id,er.point.pose(),er.db.money])
+   console.log('court',site)
+   if(site[0]!==id)throw Error('door not found')
+   await key('e')
+   await cmd('desk-go|0')
+   await snap('aim'+n,9)
+   if(hand&&n===0){
+    await p.locator('#court-ui [data-hold="KeyE"]').tap()
+    await snap('tap',8)
+    if(!await p.evaluate(()=>er.rooms.active.game.charge))throw Error('no charge')
+    await p.locator('#court-ui [data-hold="KeyE"]').tap()
+    await snap('release',7)
+    if(!await p.evaluate(()=>er.rooms.active.game.fly))throw Error('no shot')
+    await p.locator('.court-pause').tap()
+    await snap('pause',5)
+    await cmd('desk-restart')
+   }
+   if(hand&&n===1)await p.setViewportSize({width:844,height:390})
+   await p.evaluate(()=>{
+    const b=er.rooms.active
+    b.saved=b.tick
+    b.tick=()=>{}
+    b.runUntil=(step,until)=>{
+     for(let i=0;i<290;i++){if(until())return;step()}
+     throw Error('stuck')
+    }
+   })
+   for(let k=0;k<10;k++){
+    const charge=await p.evaluate(()=>{
+     const b=er.rooms.active,g=b.game
+     b.runUntil(()=>b.advance({brake:false,steer:-Math.sign(g.aim)},1/60),()=>Math.abs(g.aim)<.012)
+     b.runUntil(()=>b.advance({brake:true,steer:0},1/60),()=>g.power>=g.sweet-.006)
+     b.stage.reflow();b.view()
+     const c=b.stage.camera,pt=(x,y,z)=>c.position.clone().set(x,y,z).project(c)
+     const a=pt(g.pose.x,1.6,g.pose.z),goal=pt(g.board.x,3.23,g.board.z)
+     if(Math.max(Math.abs(a.x),Math.abs(a.y),Math.abs(goal.x),Math.abs(goal.y))>.846)
+      throw Error('unframed shot '+[a.x,a.y,goal.x,goal.y,g.turns].join('/'))
+     return g.quality
+    })
+    if(!charge)throw Error('bad aim')
+    if(!n||k===0||k===6||k===9)await snap('charge'+n+'-'+k,7)
+    await p.evaluate(()=>{
+     const b=er.rooms.active,g=b.game
+     b.runUntil(()=>b.advance({brake:false,steer:0},1/60),()=>g.age>.154||g.turns===10)
+    })
+    if(k===6||k===9||k===0)await snap('shoot'+n+'-'+k,8)
+    const made=await p.evaluate(()=>{
+     const b=er.rooms.active,g=b.game
+     b.runUntil(()=>b.advance({brake:false,steer:0},1/60),()=>!g.fly||g.hit&&g.age-g.hitTime>.09||g.done)
+     return g.hit
+    })
+    if(k===0||k===6||k===9)await snap('basket'+n+'-'+k,8)
+    if(!made)throw Error('missed '+k)
+    await p.evaluate(()=>{
+     const b=er.rooms.active,g=b.game
+     b.runUntil(()=>b.advance({brake:false,steer:0},1/60),()=>!g.fly||g.done)
+    })
+   }
+   await snap('win'+n,8)
+   console.log('won',await p.evaluate(()=>[er.db.baskets,er.db.money]))
+   if(!await p.evaluate(n=>er.db.baskets[n]===27&&er.rooms.active.lobby==='result',n))throw Error('no score')
+   await cmd('desk-leave');await snap('leave'+n,8)
+  }
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

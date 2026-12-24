@@ -27,7 +27,7 @@ export const marques=[
  'PACIFIC','MERIDIAN','N E X T','O V E R T U R E','STRATOS','R I S E','I O N I C','L U M E N'
 ]
 const names=[
- ...railSigns,...kungLetters,
+ ...railSigns,...kungLetters,'TOA PAYOH','ANG MO KIO','MARINE PARADE',
  ...booths.flatMap(q=>[q.title,q.item,q.english,'S$ '+q.price]),
  'CENTRAL FIRE STATION','CIVIL DEFENCE HERITAGE GALLERY','中央消防局','1909','01','02','03','04','05','SWIFT   /   42',
  '新加坡海洋生态馆','跨海步道','环球影城','BOARDWALK','SINGAPORE OCEANARIUM','W E A V E','薇  福','TIDE  88','SENTOSA BOARDWALK','SENTOSA POST','海 星 街 市','CENTRAL BEACH BAZAAR','ISLAND GUIDE','AIR MAIL',

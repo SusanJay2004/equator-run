@@ -7,6 +7,10 @@ import {Performer} from '../src/sg/performer'
 import {kickPose} from '../src/sg/venues/kickPose'
 import {Athlete} from '../src/sg/venues/athlete'
 import {Fighter} from '../src/spar'
+import {bindNet,basketNet} from '../src/sg/venues/parkCourt'
+import {shotPose} from '../src/sg/venues/shotPose'
+import {CourtSession,radius} from '../src/hoops'
+import {neutral} from '../src/motion'
 
 const w={map:new Map()} as any,mat={standard:new T.MeshBasicMaterial(),d:{u:{}}} as any
 const data=unpackFaces(readFileSync('assets/sg/portraits.mesh'))
@@ -56,4 +60,57 @@ test('Smith Street. Four rigs at twelve headings. Stance foot follows the mat th
  assert.equal(total,3552)
  assert.ok(high>.94&&worst<.002)
  assert.ok(front>.8&&back<.34)
+})
+
+test('Basketball. Handoff and release at both baseline corners, across all four character heights',()=>{
+ const p=new T.Vector3(),center=new T.Vector3()
+ let worst=0,lowest=1,total=0,desc=''
+ for(let id=0;id<4;id++){
+  const b=new Performer(id,mat,w,data,true,undefined,{kit:'court',stripe:0x85fbfe})
+  for(let i=0;i<3;i++){
+   const g=new CourtSession(i)
+   const k=neutral()
+   for(let n=0;n<4200&&!g.done;n++){
+    k.steer=Math.abs(g.aim)>.012?-Math.sign(g.aim):0
+    k.brake=!g.fly&&!k.steer&&g.power<g.sweet-.006
+    g.update(k,1/60,()=>{})
+    if(g.fly||!g.charge||g.animation<1||n%5)continue
+    shotPose(b,g,n/60)
+    b.group.updateMatrixWorld()
+    center.set(g.ball.x,g.ball.y,g.ball.z)
+    for(const j of [8,12]){
+     p.setFromMatrixPosition(b.flex[j].matrixWorld)
+     const error=Math.abs(p.distanceTo(center)-radius)
+     if(error>worst){worst=error;desc=[id,i,g.turns,j,g.animation].join(' ')}
+     total++
+    }
+   }
+   assert.equal(g.turns,10)
+   lowest=Math.min(lowest,g.score/27)
+  }
+  b.dispose()
+ }
+ assert.ok(total>1000)
+ assert.ok(worst<.011,desc)
+ assert.equal(lowest,1)
+})
+test('Net knots stay attached to the rim and settle back exactly after the ball passes',()=>{
+ for(const compact of [true,false]){
+  const geo=basketNet().geometry(compact),p=geo.getAttribute('position'),wave=bindNet(geo)
+  const start=p.array.slice()
+  let peak=0
+  for(let i=0;i<=60;i++){
+   wave(i/60)
+   for(let j=0;j<p.count;j++){
+    const x=p.getX(j),y=p.getY(j),z=p.getZ(j)
+    assert.ok(Math.abs(x)<.34&&Math.abs(z)<.34&&y>-.65&&y<.02)
+    if(y>=-.033)assert.ok(Math.abs(Math.hypot(x,z)-.228)<.025)
+    peak=Math.max(peak,-y)
+   }
+  }
+  assert.ok(peak>.56)
+  wave(1.5)
+  assert.deepEqual(p.array,start)
+  geo.dispose()
+ }
 })

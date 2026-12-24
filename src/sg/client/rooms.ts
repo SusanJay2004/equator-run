@@ -28,6 +28,8 @@ import {atCounter} from '../venues/stalls'
 import {FilmHUD} from '../../filmHUD'
 import type {Print} from '../../matinee'
 import {CinemaVisit} from '../venues/cinema'
+import {hoopDoors,hoopAt} from '../venues/grounds'
+import {BasketVisit} from '../venues/basketVisit'
 import {SparVisit} from '../venues/ringside'
 import {ShuttleVisit} from '../venues/shuttle'
 import {PoolVisit} from '../venues/pool'
@@ -77,6 +79,8 @@ export class Rooms{
   if(!this.a.career.live&&!this.a.agenda.active&&!p.air&&(p.mode==='car'||p.mode==='foot')&&deckVisit(p))return byId('spiral')
   if(this.enabled&&!p.air){
    if(p.y<2&&ladderAt(p)>=0)return byId('roofs')
+   const court=hoopAt(p)
+   if(court)return court
    const bus=nearestBay(p)
    if(bus)return bus
    const cart=refreshment(p)
@@ -200,6 +204,7 @@ export class Rooms{
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
   if(t.id==='liner'||t.id==='tide')this.active=new Sailing(a,t.id,here?dockEntry(a.point):'walk')
+  else if(t.id.startsWith('court='))this.active=new BasketVisit(a,t.id)
   else if(t.id.startsWith('roofs'))this.active=new Ridges(a,t.id,here)
   else if(south)this.active=new SouthVisit(a,here)
   else if(t===watch||emberLink(t.id))this.active=new EmberVisit(a,t.id)
@@ -286,7 +291,8 @@ export class Rooms{
    monsoon.map(v=>entry('door|'+v.id,'wing',v.name,v.en+' · 领航 / 自主 / 自由飞行')).join('')+
    sub('动物手记  /  WILD AT 1° N')+
    refuges.map(h=>entry('door|wild='+(h.id+1),'camera',h.name,h.place+' · '+h.call.join(' / '))).join('')+
-   sub('社区球场  /  BADMINTON')+
+   sub('社区运动  /  SPORTS')+
+   hoopDoors.map(v=>entry('door|'+v.id,'gamepad',v.title,'篮球十投 · '+v.en)).join('')+
    entry('door|spar','gamepad','瑞声会馆','史密斯街 · 南拳擂台')+
    entry('door|shuttle','gamepad','义顺环路','羽毛球 · 阿华 / 同屏双人')+
    entry('door|delta','gamepad','立达路下段','羽毛球 · 心瑜 / 同屏双人')+

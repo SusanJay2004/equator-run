@@ -5,6 +5,7 @@ import {goldenMile} from './amber'
 import {koonSeng} from './koonSeng'
 import {airportMarket} from './venues/foodHall'
 import {odeon} from './venues/odeon'
+import {hardCourts} from './venues/parkCourt'
 import {guildRoof} from './venues/rooftopGym'
 import {courtside} from './venues/courtside'
 import {aquatic} from './venues/aquatic'
@@ -49,6 +50,7 @@ import {weave} from './weave'
 export function signatureSites(m:Monuments){
  overpasses(m)
  guildRoof(m)
+ hardCourts(m)
  sands(m)
  waterfront(m)
  marina(m)
