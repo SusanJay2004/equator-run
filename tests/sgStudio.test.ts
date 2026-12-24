@@ -6,6 +6,8 @@ import {landing,byId} from '../src/sg/places'
 import {jadeLocation,redLocation} from '../src/sg/venues/locations'
 import {invalidSpot} from '../src/sg/footing'
 import {offset,clamp} from '../src/math'
+import {atCounter,findStall,hallStalls,hallPoint} from '../src/sg/venues/stalls'
+import {terraceRows} from '../src/sg/koonSeng'
 import {Matinee} from '../src/matinee'
 import {scanNegative} from '../src/filmClock'
 import {completeTrilogy,restoreCard} from '../src/marquee'
@@ -64,5 +66,45 @@ test('2070 / the three location shoots develop once, unlock the roadster and sup
    assert.ok(negative.frames.every(q=>Number.isFinite(q.clock+q.speed+q.steer+q.skid)))
    assert.equal(replay.first,true)
   }
+ }
+})
+test('2070 / Koon Seng Road terraces retain 21 individual plots with a narrow road-facing front',()=>{
+ const buildings=new Map(a.towers.map(b=>[b.id,b]))
+ for(const [side,ids] of terraceRows.entries()){
+  assert.equal(ids.length,side?8:13)
+  for(const id of ids){
+   const home=buildings.get(id)!
+   assert.ok(home)
+   const [x,z,u,v]=home.points
+   const w=Math.hypot(x-u,z-v)
+   assert.ok(w>4.6&&w<7.88)
+   const nx=(v-z)/w,nz=(x-u)/w,yard=side?3.192:4.797
+   // The last house is on a corner. Its address is on Koon Seng Road
+   // even though the side road lies slightly closer to the main wall.
+   const forward=a.distanceToStreet((x+u)/2+nx*yard,(z+v)/2+nz*yard,16,t=>t.kind<5)
+   assert.equal(forward.road?.name,'Koon Seng Road',String(id))
+   for(const e of [0,yard+.3])for(const [px,pz] of [[x,z],[u,v]]){
+    const gap=a.distanceToStreet(px+nx*e,pz+nz*e,16,t=>t.kind<5)
+    assert.ok(gap.d>(gap.road?.width||0)/2+.54,'Garden clearance '+[id,gap.road?.name,gap.d])
+   }
+  }
+ }
+})
+test('2070 / five-foot ways and 16 counters, six recipes still open on the late shift',()=>{
+ for(const id of ['hawker','peony']){
+  const t=byId(id)!
+  assert.ok(city.visit(landing(t)))
+  assert.ok(Math.hypot(t.x-city.p.x,t.z-city.p.z)<1.86)
+ }
+ const front=hallPoint(38.15,42.51)
+ for(let i=0;i<6;i++){
+  const stall=findStall(front,1.548,i)
+  assert.equal(stall.dish,i)
+  assert.ok(stall.i<6)
+  assert.equal(atCounter(stall.receipt),stall)
+ }
+ for(const stall of hallStalls){
+  assert.ok(city.visit({point:stall.receipt,y:.194,mode:'foot',yaw:stall.yaw}))
+  assert.equal(atCounter(city.p),stall)
  }
 })

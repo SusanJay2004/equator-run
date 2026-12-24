@@ -1,3 +1,5 @@
+import {koonSeng} from './koonSeng'
+import {airportMarket} from './venues/foodHall'
 import {odeon} from './venues/odeon'
 import {courtside} from './venues/courtside'
 import {aquatic} from './venues/aquatic'
@@ -56,5 +58,7 @@ export function signatureSites(m:Monuments){
  aquatic(m)
  courtside(m)
  odeon(m)
+ airportMarket(m)
+ koonSeng(m)
  changi(m)
 }

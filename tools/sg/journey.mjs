@@ -1077,6 +1077,122 @@ await inspection(name,async(p,shot,base)=>{
    if(check[0]!=='car'||check[1]!==12)throw Error('Car not at exit')
    await visit('rivoli');await cmd('desk-leave');await snap('marquee',15)
   }
+ }else if(script==='meal'||script==='tile'||script==='hall'){
+  const hour=(h,m=false)=>p.evaluate(([h,m])=>{er.g.hour=h;er.g.clock='hold';er.g.weather=h>=19?'rain':h<17?'clear':'after';er.g.screen.touch=m;er.changed(true)},[h,m])
+  const tap=op=>p.locator('#counter [data-action="ee-'+op+'"]:visible').last().click({timeout:9500})
+  if(script==='hall'){
+   await hour(18.857);await visit('hawker')
+   await tap('back');await snap('doors',21)
+   const walk=seconds=>p.evaluate(seconds=>{
+    const i=er.i,b=er.point,k=er.controls.sample('foot',-.4328)
+    k.view=-.4328;k.steer=0;k.gas=1;k.boost=false
+    const before=[b.x,b.z],measure=[]
+    for(let j=0;j<seconds*90;j++){
+     i.advance(k,1/90)
+     if(j%90===0)measure.push([b.x,b.y,b.z].map(n=>+n.toFixed(1)))
+    }
+    const travel=Math.hypot(b.x-before[0],b.z-before[1])
+    return [travel,measure]
+   },seconds)
+   const result=await walk(3.26)
+   console.log('Door',JSON.stringify(result))
+   if(result[0]<6)throw Error('Entrance closed')
+   await snap('entry',21)
+   const more=await walk(2.43)
+   console.log('Passage',JSON.stringify(more))
+   await p.evaluate(()=>er.i.follow.yaw=1.132)
+   await snap('aisle',17)
+   await hour(21.76);await snap('late',20)
+   const out=await walk(9.89)
+   console.log('North',JSON.stringify(out))
+   await snap('exit',18)
+   if(out[0]+more[0]+result[0]<44)throw Error('Aisle blocked')
+  }else if(script==='meal'){
+   await hour(19.304);await visit('hawker');await snap('list',9)
+   const baseCash=await p.evaluate(()=>er.db.money)
+   for(const i of [0,1,2,3,4,5]){
+    await tap('find'+i);await p.waitForFunction(()=>!er.busy)
+    await p.waitForFunction(i=>er.rooms.active?.row.dish===i&&er.rooms.active?.page==='meal',i,{timeout:11993})
+    if(!i)await snap('opening',11)
+    await tap('eat')
+    console.log('Meal',i,await p.evaluate(()=>[er.db.night.tastes,er.db.money,er.rooms.active.row.i,er.point.y]))
+    if(i!==5)await tap('menu')
+   }
+   await snap('six',11)
+   const value=await p.evaluate(()=>er.db.money)
+   console.log('Bill',baseCash,value)
+   if(value-baseCash!==809)throw Error('Bill')
+   await tap('menu');await tap('find5');await p.waitForFunction(()=>!er.busy)
+   await tap('eat')
+   if(await p.evaluate(()=>er.db.money)!==value-28)throw Error('Repeated reward')
+   await tap('begin');await snap('kitchen',22);await key('Space');await snap('wait',4);await tap('pause')
+   const result=await p.evaluate(()=>{
+    const r=er.rooms.active,s=r.service,k=er.controls.sample('foot',r.yaw)
+    for(let j=0;j<5000&&!s.finished;j++){
+     for(const h of s.stations)if(h.center)s.hit(h.lane)
+     r.tick(k,1/90)
+    }
+    return [s.served,s.perfect,s.score,s.stars,s.pay]
+   })
+   console.log('Kitchen',result)
+   if(result[0]<14||result[3]!==3)throw Error('Kitchen')
+   await snap('dinner',8);await key('f');await snap('stall',14)
+   await key('e');await snap('again',9)
+   await p.setViewportSize({width:398,height:844});await hour(2.296,true)
+   await tap('menu');await snap('menuSmall',7);await tap('find4')
+   await p.waitForFunction(()=>!er.busy);await snap('orderSmall',11);await tap('begin')
+   await snap('small',12)
+  }else{
+   await hour(16.51);await visit('peony');await snap('lobby',7)
+   await key('Escape');await snap('street',14)
+   await key('e');await tap('art0');await snap('tile',8)
+   await tap('pos0');await tap('undo');await key('h');await snap('help',6)
+   for(const i of [0,1,2]){
+    const result=await p.evaluate(i=>{
+     const r=er.rooms.active,t=r.inlay
+     if(i!==t.index)return [-1,0]
+     for(let j=0;j<340&&!t.done;j++){
+      const k=t.cells.findIndex((q,v)=>q!==4*v),b=t.cells.findIndex(q=>q>>2===k)
+      if(k!==b){r.submit('pos'+k);r.submit('pos'+b)}
+      else {t.cursor=k;r.submit('right')}
+     }
+     r.paint()
+     return [t.index,t.q.solved,t.q.moves,t.payout]
+    },i)
+    console.log('Tile',result)
+    if(!result[1])throw Error('Tile puzzle could not finish')
+    await snap('ready'+i,6)
+    if(i!==2)await tap('art'+(i+1))
+   }
+   await tap('wall');await p.waitForFunction(()=>er.rooms.active?.id==='home')
+   await snap('hanging',21)
+   await p.setViewportSize({width:390,height:844});await hour(18.904,true);await visit('peony');await snap('menuSmall',11)
+   await tap('art1');await tap('restart');await tap('restart');await snap('studySmall',6)
+  }
+ }else if(script==='katong'){
+  await p.evaluate(()=>{er.g.hour=10.535;er.g.clock='hold';er.g.weather='clear';er.changed(true)})
+  await visit('koon');await snap('heritage',27)
+  await visit('peony');await key('Escape');await snap('gate',17)
+  await key('v');await key('v');await snap('close',14)
+  await p.evaluate(()=>{er.g.hour=18.68;er.g.weather='after';er.changed(true)})
+  await visit('koon');await snap('street',29)
+  const check=await p.evaluate(()=>{
+   const i=er.i,k=er.controls.sample('foot',er.point.yaw)
+   let u=0
+   for(let j=0;j<270;j++){
+    k.view=er.point.yaw;k.gas=1
+    const {x,z}=er.point;i.advance(k,1/90);u+=Math.hypot(x-er.point.x,z-er.point.z)
+   }
+   return [u,er.point.pose(),er.crashed]
+  })
+  console.log('Koon',check)
+  await snap('croft',7)
+  await visit('peony')
+  await key('Escape');await key('e')
+  await p.waitForFunction(()=>er.rooms.active?.id==='peony')
+  await snap('courtyard',9)
+  await visit('hawker');await key('Escape');await p.evaluate(()=>er.i.follow.yaw-=.96)
+  await snap('wings',17)
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

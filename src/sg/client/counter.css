@@ -1,0 +1,11 @@
+#counter{position:absolute;inset:0;z-index:14;display:grid;place-items:center;background:linear-gradient(110deg,#031017a1,#0813165e)}
+#counter .eeDialog{overflow:auto;overscroll-behavior:contain;max-height:92dvh;max-width:95vw;border-radius:7px}
+#counter .eeDialog button{color:inherit;font-family:inherit;cursor:pointer;box-sizing:border-box}
+#counter .eeDialog :is(.eeGrid,.inPieces) button{padding:0;align-items:stretch;flex-direction:column}
+#counter .eeDialog .eePrimary,#counter .eeDialog .eeFire{color:#fffce1}
+#counter .eeDialog .eePrimary:hover,#counter .eeDialog .eeFire:hover,#counter .eeDialog .eeBtn:hover{color:#fff}
+#counter .eeDialog .eeHob{color:#252e26;width:100%;min-width:0}
+#counter .eeDialog .inTile{display:block;padding:0;border:none;border-radius:0;aspect-ratio:1}
+#counter .eeDialog .eeBtn{gap:.47em}
+#counter .eeDialog .eeBtn:disabled{opacity:.55;cursor:auto}
+@media(max-width:616px){#counter .eeDialog{max-height:94dvh}#counter .inPieces button>div{padding:.33em .63em}}

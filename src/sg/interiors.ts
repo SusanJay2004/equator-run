@@ -1,6 +1,7 @@
 // Replacements with a walkable interior use their real mesh for contact.
 // The same list applies before rendering, for placement, routes and saves.
 export const interiors={
+ airportMarket:[111610945],
  campus:[389084380,49968559,15522104],
  changi:[744520551],
  chinatown:[47298635,429674890,429674892,429674893,429674895,429674896,429674905],

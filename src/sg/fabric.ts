@@ -13,7 +13,7 @@ export const F={
  wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
- worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169
+ worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
@@ -194,6 +194,25 @@ void main(){
   em=tint*(.141+night*.776+.212*ripple)+vec3(.025,.18,.264)*white;
  }
  ${roofFinish}
+ if(k==170){
+  vec2 tile=fract(m)-.5;
+  float aa=clamp(length(fwidth(m)),.003,.44);
+  vec2 xy=abs(tile);
+  float r=length(tile);
+  float angle=atan(tile.y,tile.x+.00001);
+  float grout=smoothstep(.472-aa,.488+aa,max(xy.x,xy.y));
+  float frame=smoothstep(.378-aa,.421+aa,max(xy.x,xy.y));
+  float blossom=.233+.068*cos(8.*angle);
+  float petal=1.-smoothstep(blossom-aa,blossom+aa,r);
+  float leaf=1.-smoothstep(.078-aa,.095+aa,length(xy-.28));
+  vec3 flora=mix(vec3(.929,.791,.583),tint,frame);
+  flora=mix(flora,vec3(.029,.264,.182),leaf);
+  flora=mix(flora,mix(tint,vec3(.813,.129,.113),.27+.12*sin(angle*8.)),petal);
+  flora=mix(flora,vec3(.973,.652,.143),1.-smoothstep(.037-aa,.076+aa,r));
+  flora*=1.-.43*grout;
+  tint=mix(flora,.33*vec3(.792,.652,.537)+.52*tint,smoothstep(.202,.426,aa));
+  rough=.229+.162*grout;glass=.068;
+ }
  if(k==160||k==161){
   vec2 cell=k==160?mat2(.846,-.534,.534,.846)*w.xz*2.42:m*5.81;
   vec2 uv=abs(fract(cell)-.5);

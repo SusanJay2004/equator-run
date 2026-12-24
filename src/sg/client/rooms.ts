@@ -1,4 +1,6 @@
 import {dist2} from '../../math'
+import {MarketVisit,PeonyVisit} from '../venues/counter'
+import {atCounter} from '../venues/stalls'
 import {FilmHUD} from '../../filmHUD'
 import type {Print} from '../../matinee'
 import {CinemaVisit} from '../venues/cinema'
@@ -32,6 +34,7 @@ export class Rooms{
  }
  get near(){
   const p=this.a.point
+  if(this.enabled&&p.y<2&&p.y> -1&&Math.abs(p.x-3758)<72&&atCounter(p))return byId('hawker')
   if(this.enabled)return sites.find(t=>dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
  }
  hint(m:Moment){
@@ -55,6 +58,8 @@ export class Rooms{
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
   switch(t.id){
+   case 'peony':this.active=new PeonyVisit(a);break
+   case 'hawker':this.active=new MarketVisit(a);break
    case 'rivoli':this.active=new CinemaVisit(a,this.film??=new FilmHUD(),this.reels);break
    case 'shuttle':case 'delta':case 'marine':this.active=new ShuttleVisit(a,t.id);break
    case 'pool':this.active=new PoolVisit(a);break
@@ -110,6 +115,8 @@ export class Rooms{
    entry('door|jade','gamepad','翡翠亭','如切民众俱乐部 · 传统播棋')+
    entry('door|tides','gamepad','潮汐亭','芽笼士乃 · 传统播棋')+
    entry('door|pool','waves','珊瑚短池','加东游泳中心 · 六道自由泳')+
+   entry('door|peony','star','南屏花砖工坊','坤成路 · 三幅瓷画')+
+   entry('door|hawker','star','狮城夜市','旧机场路 51 号 · 食单和帮厨')+
    entry('door|rivoli','camera','丽华戏院','加东 · 翡翠潮 / 红线 / 夜兰')+
    entry('door|pearl','star','珍珠戏台','东海岸公园 · 操龙逐珠'),
    primary('close','返回'))

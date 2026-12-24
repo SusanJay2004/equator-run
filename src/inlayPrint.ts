@@ -1,4 +1,5 @@
-import type {Game} from './game'
+import type {Mosaic} from './inlay'
+type Workshop={profile:{ceramics:Mosaic[]};east:{inlay?:Inlay};hasStreetExit?:boolean}
 import {Inlay,murals,restored} from './inlay'
 import {icon} from './icons'
 import tilemasters from '../assets/tilemasters.webp'
@@ -7,15 +8,15 @@ const button=(id:string,title:string,cls='',disabled=false)=>'<button data-actio
 const banner=(title:string,sub:string,s:string,label:string)=>'<header><div><small>'+sub+'</small><h2>'+title+'</h2></div>'+button(s,icon('back',16)+' '+label,'eeClose')+'</header>'
 const paper='style="--glazed:url(&quot;'+tilemasters+'&quot;)"'
 const finished=(id:number)=>'<span class="inPicture" style="--motif:'+id*50+'%"></span>'
-function select(g:Game){
+function select(g:Workshop){
  const a=g.profile.ceramics
- return '<section class="eeSheet inLobby" '+paper+'>'+banner('南屏花砖工坊','KATONG　/　PEONY HALL','back','回庭院')+
+ return '<section class="eeSheet inLobby" '+paper+'>'+banner('南屏花砖工坊','KATONG　/　PEONY HALL','back',g.hasStreetExit?'回街面':'回庭院')+
  '<p>用旧照片对照，把三幅瓷画拼回去。每修好一幅，就能在南窗工作室的墙上看见它。</p>'+
  '<div class="inPieces">'+murals.map(({en,name,n,price},i)=>{
   const q=a[i],done=q.cells.every((v,k)=>v===4*k)
   return '<button data-action="ee-art'+i+'">'+finished(i)+'<div><small>'+en+'　/　'+n+' × '+n+'</small><strong>'+name+'</strong>'+
    '<span>'+['旋转','交换','旋转与交换'][i]+'<i>'+(done?'已装裱':q.moves?'继续 · '+q.moves+' 步':q.solved?'再试一次':'S$ '+price)+'</i></span></div></button>'
- }).join('')+'</div><footer><span>修复 '+restored(a)+' / 3　·　进度自动保存</span>'+button('guide','东岸手册','eeSmall')+'</footer></section>'
+ }).join('')+'</div><footer><span>修复 '+restored(a)+' / 3　·　进度自动保存</span>'+button('guide',g.hasStreetExit?'城市生活':'东岸手册','eeSmall')+'</footer></section>'
 }
 function square(a:Inlay,i:number){
  const n=a.m.n,code=a.cells[i],id=code>>2
@@ -32,7 +33,7 @@ function stats(a:Inlay){
  const panel=a.q
  return '<div class="inCount">'+[['归位',a.placed+' / '+a.cells.length],['步数',panel.moves],['提示',panel.helps]].map(([k,v])=>'<span><b>'+v+'</b><small>'+k+'</small></span>').join('')+'</div>'
 }
-export function inlayPrint(g:Game){
+export function inlayPrint(g:Workshop){
  const a=g.east.inlay
  if(!a)return select(g)
  const {name,n,en,rule,story}=a.m
