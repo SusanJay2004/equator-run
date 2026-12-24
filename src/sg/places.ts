@@ -61,6 +61,7 @@ export const places:Waypoint[]=[
  site('nus','新加坡国立大学','NUS · University Town',-8797,-2102,142,18,'校园'),
  site('ntu','南洋理工大学','NTU · The Hive',-18821,-6287,-2,23,'校园'),
  site('jewel','星耀樟宜','Jewel Changi Airport',15326,-8177,18,21),
+ site('concert','雨幕合奏','Jewel · Rain Vortex',15325.8,-8182.163,2,27,'生活','foot',.189),
  site('helix','螺旋桥','The Helix',958,-187,174,7,'海湾','foot',12.46),
  site('flyer','新加坡摩天观景轮','Singapore Flyer',1438,-418,-119,22,'海湾'),
  site('spectra','金沙活动广场','Event Plaza · Spectra',692.29,215.51,-53,0,'海湾'),

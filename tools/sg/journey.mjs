@@ -1,6 +1,6 @@
 import {inspection} from './inspect.mjs'
 const [,,name='drive',script='intro',width='1366']=process.argv
-const w=+width,hand=script==='lotus-hand'||script==='drop-hand'||script==='hoops-hand'||script==='smith-hand'||script==='deck-hand'||script==='midnight-hand'||script==='metro-hand'||script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
+const w=+width,hand=script.endsWith('-hand')||script==='mobile'||script==='fs-mobile'
 await inspection(name,async(p,shot,base)=>{
  const key=k=>p.keyboard.press(k)
  const cmd=s=>p.locator('[data-cmd="'+s+'"]:visible').first().click()
@@ -2870,6 +2870,55 @@ await inspection(name,async(p,shot,base)=>{
   await key('e');await snap('full')
   if(failure.length)throw Error('walk failed: '+failure.join(','))
 
+ }else if(script==='jewel'||script==='jewel-hand'){
+  const clock=hour=>p.evaluate(hour=>{er.g.clock='hold';er.g.hour=hour;er.g.weather='clear';er.r.apply(false,true)},hour)
+  await clock(14.34)
+  await visit('jewel')
+  await snap('day',23)
+  if(!await p.evaluate(()=>er.rooms.near?.id==='concert'&&!er.rooms.active))throw Error('wrong Rain Vortex entrance')
+  await key('e')
+  await snap('desk',7);await cmd('desk-go|0')
+  await snap('countdown',22)
+  await p.evaluate(()=>{const r=er.rooms.active;r.game.elapsed=3;r.tick=()=>{}})
+  if(hand)await p.locator('#rv-ui [data-key="KeyD"]').tap()
+  else await key('d')
+  if(!await p.evaluate(()=>er.rooms.active.game.perfect===1))throw Error('first note failed')
+  await snap('day-play',6)
+  await cmd('rain-pause');await snap('paused',5)
+  await cmd('desk-restart')
+  await p.evaluate(()=>{const v=er.rooms.active
+   for(let j=0;j<2200&&v.lobby==='play';j++)v.advance({},1/60)
+   if(er.db.encores||v.lobby!=='result')throw Error('no misses')
+  })
+  await snap('zero',6)
+  await cmd('desk-leave')
+  await clock(21.72)
+  await visit('concert')
+  await cmd('desk-leave')
+  await snap('night',17)
+  await key('e')
+  await cmd('desk-go|0')
+  const init=await p.evaluate(()=>{const r=er.rooms.active
+   r.tick=()=>{}
+   r.start(0)
+   return er.db.money
+  })
+  for(let t of [1,3.05,6.16,9,12.08,15.04,18.11,19.53,22.14,25.13,28.61,31.057,34.121,36.54]){
+   if(hand&&t===19.53)await p.setViewportSize({width:844,height:390})
+   const status=await p.evaluate(t=>{
+    const v=er.rooms.active,c=v.game
+    for(let n=0;n<300&&v.lobby==='play'&&c.elapsed<t;n++){
+     v.advance({},1/60)
+     for(const m of c.notes)if(!m.judgement&&m.time<=c.elapsed+.003)v.press('Key'+'DFJK'[m.lane])
+    }
+    return [c.score,c.hits,c.best,c.misses,er.db.money,er.db.encores,v.lobby,c.notes.length]
+   },t)
+   await snap('scene'+Math.floor(t),7)
+   console.log(t,status.join('/'))
+   if(t>36&&(status[0]!==10000||status[1]!==status[7]||status[4]!==init+2470||status[5]!==1||status[6]!=='result'))throw Error('rain tally')
+  }
+  await cmd('desk-leave');await snap('outside',8)
+  if(!await p.evaluate(()=>er.rooms.near?.id==='concert'&&!er.r.v.landmarks.concert))throw Error('stale projections')
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

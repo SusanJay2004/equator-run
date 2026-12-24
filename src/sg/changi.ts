@@ -1,5 +1,6 @@
 import {interiors} from './interiors'
 import * as T from 'three'
+import {rainVortex} from './rainVortex'
 import {V,Batch,add,sub,cross,unit,between,scale,tone} from '../geometry'
 import {TAU,cos,sin,RNG,clamp,smooth,lerp} from '../math'
 import {Studio,Monuments} from './atelier'
@@ -19,30 +20,9 @@ export const jewelCentre={x:15323,z:-8207},vortexCentre={x:15326,z:-8196}
 const X=15323,Z=-8207,az=.40153
 const vx=3*cos(az)+11*sin(az),vz=-3*sin(az)+11*cos(az)
 const height=40.05
-const waterProgram=streetFunctions+`
-void main(){
- clipMirror();
- float t=clockTime;
- vec2 uv=coord;
- float descent=1.-uv.y;
- vec2 roll=vec2(uv.x*265.,sqrt(descent+.014)*18.66-t*7.37);
- float a=fb(roll*vec2(.967,.44)),b=fb(roll*vec2(.373,.281)),d=fb(roll*vec2(.27,.64)+3.5*t);
- float q=.2*a+.67*b+.298*d;
- float flow=.375+.596*q;
- float light=.269+.581*q+.339*abs(dot(normalize(cameraPosition-worldPoint),worldNormal));
- float night=1.-day;
- vec3 pigmentDay=vec3(.306,.607,.696)+q*vec3(.284,.303,.358);
- vec3 violet=.592+.41*cos(vec3(1.9,3.6,5.97)+t*.6+descent*3.);
- vec3 shade=mix(pigmentDay,violet,.82*night)*light*(.88+.41*q);
- shade+=mix(vec3(.692,.811,1.),vec3(1.),day)*smoothstep(.76,1.021,q)*.7;
- gl_FragColor=vec4(shade,.29+.272*flow);
-}
-`
-const waterVertex=streetVertex
 function vortex(q:Studio){
  const {b}=q
- const curtain=new Batch()
- const material=new T.ShaderMaterial({uniforms:q.d.u,vertexShader:waterVertex,fragmentShader:waterProgram,transparent:true,depthWrite:false,side:T.DoubleSide})
+ const curtain=new Batch(),slab=new Batch()
  const jets=new Fountains(),rng=jets.rng
  const offset=(ang:number,y:number,r:number)=>arc([vx,y,vz],r,ang)
  curtain.place(X,0,Z,az,()=>{
@@ -52,12 +32,9 @@ function vortex(q:Studio){
     const r=3.654+.331*i+5.526*v**13.536+.711*(1.-v)**5+.177*sin(44.*t+7.121*v)+.148*sin(65.*t+3.*v)
     return offset(t,.532+v*39.56,r)
    }
-   sculpt(curtain,shape,94,27,0xa1dae7,F.aqua,true)
+   sculpt(curtain,shape,155,37,0xa1dae7,F.aqua,true)
   }
  })
- const falls=q.chunk.static(curtain,material,L.halo,41)
- q.chunk.cleanup(()=>material.dispose())
- if(falls)falls.renderOrder=41
  q.place(X,0,Z,az,()=>{
   b.cyl(vx,.263,vz,9.759,.319,0x193342,F.darkGlass,64)
   b.cyl(vx,.456,vz,9.113,.1,0x008e95,F.aqua,64)
@@ -87,11 +64,12 @@ function vortex(q:Studio){
    const angle=TAU*u
    return arc([vx*(1.-v),.189,vz*(1.-v)],7.+95.*v,angle,7.+68.*v)
   }
-  sculpt(b,floor,68,3,0x998d7d,F.slab,true)
+  slab.place(X,0,Z,az,()=>sculpt(slab,floor,96,4,0x998d7d,F.slab,true))
   for(const r of [11.213,12.861,13.126,14.112,17.65,19.662]){
    pipe(b,t=>offset(t*TAU,.184,r),61,.038,brass,F.silver,4)
   }
  })
+ rainVortex(q,curtain,slab)
  jets.finish(q)
 }
 

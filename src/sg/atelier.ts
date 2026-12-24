@@ -51,6 +51,7 @@ export class Studio{
 }
 export class Monuments{
  prints?:()=>{photos:readonly string[];archive:number}
+ concert?:import('../concert').Concert
  basket?:import('../hoops').CourtSession
  routine=0
  clearSky=0

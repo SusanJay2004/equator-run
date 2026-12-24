@@ -32,6 +32,7 @@ import {FilmHUD} from '../../filmHUD'
 import type {Print} from '../../matinee'
 import {CinemaVisit} from '../venues/cinema'
 import {hoopDoors,hoopAt} from '../venues/grounds'
+import {RainVisit} from '../venues/rainVisit'
 import {BasketVisit} from '../venues/basketVisit'
 import {SparVisit} from '../venues/ringside'
 import {ShuttleVisit} from '../venues/shuttle'
@@ -82,6 +83,7 @@ export class Rooms{
   if(!this.a.career.live&&!this.a.agenda.active&&!p.air&&(p.mode==='car'||p.mode==='foot')&&deckVisit(p))return byId('spiral')
   if(this.enabled&&!p.air){
    if(p.y<2&&ladderAt(p)>=0)return byId('roofs')
+   if(p.x>15304&&Math.abs(p.y-.189)<.9&&(p.x-15326)**2+(p.z+8196)**2<20.5**2)return byId('concert')
    const card=photoNumber(p)
    if(card>=0)return collection[card].spot
    const lift=skyCall(p)
@@ -245,6 +247,7 @@ export class Rooms{
   a.r.v.guests.length=a.i.others.length=0
   if(t.id==='liner'||t.id==='tide')this.active=new Sailing(a,t.id,here?dockEntry(a.point):'walk')
   else if(t.id==='wing'||t.id.startsWith('flight='))this.active=new DropVisit(a,t.id)
+  else if(t.id==='concert')this.active=new RainVisit(a)
   else if(t.id.startsWith('court='))this.active=new BasketVisit(a,t.id)
   else if(t.id.startsWith('roofs'))this.active=new Ridges(a,t.id,here)
   else if(south)this.active=new SouthVisit(a,here)
@@ -315,6 +318,8 @@ export class Rooms{
    entry('door|bus36=1','bus','双层巴士','36 路上层前排 · 乌节路至新达城')+
    entry('door|train','train','高架列车','赤道线、海岸线 · 十站、四种车窗视角')+
    entry('door|relay','train','午夜换轨','夜间特快 · 在东海岸上空截回录音')+
+   sub('樟宜  /  CHANGI')+
+   entry('door|concert','waves','雨幕合奏','星耀樟宜 · 四轨水幕光影秀')+
    sub('滨海湾  /  MARINA BAY')+
    entry('door|gallery','camera','莲花影廊','艺术科学博物馆 · 展出自己的 16 张明信片')+
    entry('door|skypark','walk','金沙 · 空中花园','三号塔 · 船首观景平台')+
