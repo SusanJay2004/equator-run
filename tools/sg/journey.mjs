@@ -1,6 +1,6 @@
 import {inspection} from './inspect.mjs'
 const [,,name='drive',script='intro',width='1366']=process.argv
-const w=+width,hand=script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
+const w=+width,hand=script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
 await inspection(name,async(p,shot,base)=>{
  const key=k=>p.keyboard.press(k)
  const cmd=s=>p.locator('[data-cmd="'+s+'"]:visible').first().click()
@@ -2120,6 +2120,143 @@ await inspection(name,async(p,shot,base)=>{
   await snap('move');console.log('three',await analyse())
   await p.evaluate(()=>{const v=er.r.v;v.terrain.maskX=-9999;v.d.invalidate();er.g.level=3;er.r.apply(true,false,true)})
   await snap('level');console.log('four',await analyse())
+ }else if(script==='liner'||script==='liner-boats'||script==='liner-hand'){
+  const night=script==='liner-boats',hand=script==='liner-hand'
+  await p.evaluate(night=>{er.g.clock='hold';er.g.hour=night?20.5:18.16;er.g.weather=night?'after':'mist';er.r.apply(false,true)},night)
+  await visit('liner');await snap('gate',27);await mark('gate')
+  const guide=async(n,t=false)=>{
+   await key('t');await frames(3)
+   if(n===0)await shot('deck')
+   if(n<10&&!hand)await key(''+(n+1)%10)
+   else await p.locator('[data-dest="'+n+'"]').click()
+   await frames(4)
+   if(hand)await p.locator('#deckPilot').tap()
+   else await key('u')
+   await frames(4)
+   for(let i=0;i<12;i++){
+    const a=await p.evaluate(()=>{
+     const u=er.rooms.active,p=u.p
+     for(let j=0;j<352&&u.guide.active;j++){const dt=1/60;er.i.clock+=dt;u.tick(er.controls.sample('foot',u.yaw),dt)}
+     return [u.guide.active,p.x,p.y,p.z,p.yaw,u.deckPin]
+    })
+    if(t&&i===0)await snap('ramp',17)
+    if(!a[0]){console.log('arrive',n,...a);break}
+    await frames(2)
+   }
+   await frames(18)
+  }
+  if(hand){
+   await guide(0);await snap('destination',14)
+   await p.locator('#port-prompt').tap();await snap('seen',12)
+   await p.setViewportSize({width:844,height:390})
+   await snap('wide',12);await p.locator('#deckCompass').tap();await snap('chart',10)
+  }else if(!night){
+   const before=await p.evaluate(()=>er.db.money)
+   for(let i=0;i<6;i++){
+    await guide(i,!i)
+    await key('e');await snap('sleeve'+i,8)
+   }
+   await guide(6);await key('e');await snap('dance',19)
+   await key('v');await key('v');await snap('crown',19)
+   await guide(7);await snap('swimmer',15)
+   await key('v');await key('v');await snap('pool',22)
+   const done=await p.evaluate(()=>[er.db.money,er.db.sleeves])
+   console.log('collected',before,done)
+   await key('Escape');await snap('jetty',24)
+   if(done[0]-before!==1680||done[1].length!==6)throw Error('incomplete vinyl')
+  }else{
+   for(const [n,id] of [[8,'heli'],[9,'boat']]){
+    await guide(n)
+    await snap('door'+id,12);await key('f');await snap(id,25)
+    const aboard=await p.evaluate(()=>[er.point.mode,er.rooms.near?.id,er.i.parked.length,er.point.pose()])
+    console.log('off',id,...aboard)
+    if(aboard[0]!==id||aboard[1]!=='liner')throw Error('unable to transfer')
+    await key('f');await snap('return'+id,11)
+    if(!await p.evaluate(()=>er.rooms.active?.id==='liner'))throw Error('unable to return')
+   }
+   await guide(13);await key('e');await snap('back',13)
+  }
+ }else if(script==='tide'||script==='tide-hand'){
+  const mobile=script==='tide-hand'
+  await visit('tide');await snap('welcome-aboard',12)
+  const phase=()=>p.evaluate(()=>{const v=er.rooms.active
+   return [v.id,v.tide.phase,v.tide.age,v.p.pose(),v.lens.cam.yaw,v.lens.display.camera.fov,er.r.metrics]
+  })
+  const jump=async (dest,age=0)=>{
+   const a=await p.evaluate(({dest,age})=>{
+    const v=er.rooms.active,a=v.tide,tap=k=>v.key(k)
+    const step=1/60
+    for(let i=0;i<14000&&!a.stopped;i++){
+     if(a.phase===dest&&a.age>=age)break
+     const k=er.controls.sample(v.p.mode,v.p.yaw)
+     if(a.phase==='wire'){
+      if(!v.p.crouch)tap('KeyX')
+      else if(a.age>.346)k.gas=1
+      if(a.near(v.p))tap('KeyE')
+     }else if(a.goal){
+      if(a.near(v.p)&&!a.pilot.active)tap('KeyE')
+      else if(!a.pilot.active&&a.age>.48)tap('KeyU')
+      k.boost=true
+     }else if(a.phase==='groove'){
+      const b=a.dance
+      if(b.lead<.047&&b.index<12)tap('Key'+'ADWS DASW AWDS'.replaceAll(' ','')[b.index])
+     }else if(a.phase==='tune'&&a.dial.caught&&a.dial.moving)tap('KeyE')
+     else if(a.phase==='fight'){
+      er.controls.keys.add('KeyJ')
+      k.view=Math.PI*.5
+      if(a.fight.nearBolt<.241)tap('KeyK')
+     }else if(a.phase==='chase'){
+      if(!a.chase.coPilot)tap('KeyU')
+      if(a.chase.window)tap('KeyK')
+      k.gas=1;k.boost=true
+     }else if(a.card)break
+     er.i.clock+=step;v.tick(k,step)
+    }
+    er.controls.keys.delete('KeyJ')
+    return [a.phase,a.hour,a.fight?.kills,a.fight?.hp,a.alarm,a.chase?.i,a.resets,er.i.parked.length]
+   },{dest,age})
+   console.log(dest,age,a)
+   if(a[0]!==dest)throw Error('stopped in '+JSON.stringify(await phase()))
+  }
+  await jump('prologue',4.2);await snap('intro2',7)
+  await jump('prologue',9.1);await snap('intro3',7)
+  await jump('prologue',13.4);await snap('intro4',7)
+  await key('e');await snap('invite',9)
+  if(mobile){
+   for(const [w,h] of [[390,844],[320,568],[844,390],[720,342]]){
+    await p.setViewportSize({width:w,height:h});await snap('invite'+w,6)
+    if(!await p.evaluate(()=>[...document.querySelectorAll('.rDecision')].every(n=>{
+     const a=n.parentNode.getBoundingClientRect(),b=n.getBoundingClientRect()
+     return b.top>0&&b.bottom<innerHeight&&b.top>a.top-1&&b.bottom<=a.bottom+1&&b.left>0&&b.right<innerWidth+1
+    })))throw Error('hidden card on '+w+'x'+h)
+   }
+   await p.setViewportSize({width:390,height:844})
+   await p.locator('#raidOpt1').tap();await snap('start',16)
+   await p.locator('#rPilot').tap();await snap('guide',18)
+   await p.setViewportSize({width:844,height:390})
+   await jump('groove',2.5);await snap('dance',11)
+   await jump('fight',2.2);await snap('fight',9)
+   await p.locator('.rHold').tap();await snap('stop',10)
+   await p.locator('#wake-pause [data-key="Tab"]').tap()
+  }else{
+   await key('2');await snap('start',10)
+   await key('t');await snap('map',7);await key('t')
+   await jump('wire');await snap('alarm',16);await jump('tune');await snap('lock',13)
+   await jump('fight',1.91);await snap('boss',14)
+   await key('v');await key('v');await snap('gun',12);await key('v');await key('v')
+   await jump('needle',.37);await snap('player',8)
+   await jump('needle',3.23);await snap('master',8)
+   await jump('choice');await snap('route',9);await key('2')
+   await jump('chase',3.32);await snap('heli',20)
+   await jump('chase',17.75);await snap('city',15)
+   await jump('chase',34.35);await snap('bay',14)
+   await jump('finale',2);await snap('flyby',18)
+   await key('e');await snap('receipt',15)
+   const take=await p.evaluate(()=>[er.db.money,...er.db.tideBest])
+   await key('Enter');await snap('back',22)
+   console.log('awarded',take,'restored',await p.evaluate(()=>[er.point.mode,er.i.sky.mode,er.i.sky.weather,er.point.pose(),er.i.parked.length]))
+   if(!take[4]||await p.evaluate(()=>!!er.rooms.active||er.i.sky.weather!==er.g.weather||er.i.sky.mode!==er.g.clock))throw Error('mission settlement failed')
+  }
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

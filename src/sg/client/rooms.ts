@@ -1,3 +1,5 @@
+import {Sailing} from '../venues/sailing'
+import {dockEntry} from '../port'
 import {DashVisit} from '../venues/dash'
 import type {VehicleOrder} from '../../quarter'
 import {EmberVisit} from '../venues/ember'
@@ -61,6 +63,7 @@ export class Rooms{
  }
  get near(){
   const p=this.a.point
+  if(!this.a.career.live&&!this.a.agenda.active&&dockEntry(p))return byId('liner')
   if(!this.a.career.live&&!this.a.agenda.active&&!p.air&&(p.mode==='car'||p.mode==='foot')&&deckVisit(p))return byId('spiral')
   if(this.enabled&&!p.air){
    const level=levelAt(p)
@@ -74,12 +77,17 @@ export class Rooms{
    if(ix>=0)return mileLink(aliases[ix])
   }
   if(this.enabled&&p.y<2&&p.y> -1&&Math.abs(p.x-3758)<72&&atCounter(p))return byId('hawker')
-  if(this.enabled)return sites.find(t=>t.id!=='dash'&&dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
+  if(this.enabled)return sites.find(t=>!['dash','tide','liner'].includes(t.id)&&dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
  }
  hint(m:Moment){
   const v=this.near
   if(v&&!m.prompt){
    m.prompt=v.group==='动物'?'观察'+v.title:'进入'+v.title
+   if(v.id==='liner'){
+    m.prompt='潮汐号　·　登船'
+    if(this.a.touch)m.action='登船'
+    return m
+   }
    if(v.id==='spiral'){
     const b=parkedView(this.a.point)
     const where=eventsNear(b)
@@ -141,11 +149,13 @@ export class Rooms{
   if(t.id==='dash')return this.openDash()
   const island=(here||t.id==='island')&&t.group==='海岛'
   const south=t.id==='spiral'&&!this.a.career.live&&!this.a.agenda.active
-  if(!this.enabled&&!south||!island&&t.group!=='生活'&&t.group!=='动物'&&t.group!=='缆车')return
+  const ship=t.id==='liner'&&here&&!this.a.career.live&&!this.a.agenda.active&&dockEntry(this.a.point)
+  if(!this.enabled&&!south&&!ship||!island&&t.group!=='生活'&&t.group!=='动物'&&t.group!=='缆车')return
   const a=this.a
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
-  if(south)this.active=new SouthVisit(a,here)
+  if(t.id==='liner'||t.id==='tide')this.active=new Sailing(a,t.id,here?dockEntry(a.point):'walk')
+  else if(south)this.active=new SouthVisit(a,here)
   else if(t===watch||emberLink(t.id))this.active=new EmberVisit(a,t.id)
   else if(surfLink(t.id))this.active=new SurfVisit(a,t.id)
   else if(island)this.active=new Booklet(a,t)
@@ -205,6 +215,8 @@ export class Rooms{
    entry('door|dragon','camera','龙形滑梯','大巴窑 6 巷 · 彩虹拱与三连拍')+
    entry('locate|home','map','在地图上查看','105 Lorong 1 · 大巴窑 1 巷')+
    sub('滨海南  /  MARINA SOUTH')+
+   entry('door|liner','waves','潮汐号','滨海湾邮轮中心 · 三层甲板与六张黑胶')+
+   entry('door|tide','star','潮汐行动','午夜登船 · 两条潜入路线与四种结局')+
    entry('door|dash','car','402 米试驾','滨海林荫道、余东旋街、东海岸公园大道')+
    entry('door|spiral','car','南湾环楼','三圈螺旋坡道、展车、泊车学校与天台车聚')+
    sub('禧街  /  HILL STREET')+

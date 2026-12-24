@@ -47,7 +47,8 @@ const names=[
  'LAU PA SAT','老 巴 刹','SATAY','沙爹','LAKSA','ROTI PRATA','海南鸡饭','NASI LEMAK','KOPI','福建面','FISHBALL','冰豆花','KAYA TOAST','佛牙寺龍華院','MASJID SULTAN',
  '瑞丰行','同兴茶庄','永安堂','南洋饼家','ARCHIPEL','GROUND','KAIN','NONYA','CERAMICS','DEEPAM','LOTUS','MEENA','VEERAS','SPICE & CO.','MALA','COVE',
  '$ 2.50','$ 3.50','$ 4.80','$ 5.00','$ 6.50','$ 7.80','PAGODA  STREET','牛 车 水','BUSSORAH','HAJI LANE','甘榜格南','KERBAU','LITTLE  INDIA','C L A R K E   Q U A Y','NATIONAL STADIUM','秀  松',
- 'F I N I S H','402.336 M','EQ  •  402'
+ 'F I N I S H','402.336 M','EQ  •  402',
+ 'MARINA  BAY  CRUISE  CENTRE','滨海湾邮轮中心','DEPARTURES','ARRIVALS','DROP  OFF','COACHES','TIDELINE','CHECK  IN','GATE   A','GATE   B'
 ]
 export const deckLabel='EQUATOR   RUN'
 export function billboardUV(id:number):UV{

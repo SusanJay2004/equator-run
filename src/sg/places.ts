@@ -1,3 +1,4 @@
+import {jetty,byGate} from './port'
 import {atQuay} from './baySpace'
 import {entrance} from '../spiral'
 import {watch,emberLink} from './hillStreet'
@@ -99,6 +100,9 @@ export const places:Waypoint[]=[
  site('pool','珊瑚短池','Katong Swimming Complex',3849.703,-1711.161,0,14,'生活'),
  site('hawker','狮城夜市','51 Old Airport Road',3745.062,-2426.41,-24.8,7,'生活'),
  watch,mileGate,
+ {id:'liner',title:'潮汐号',en:'Tideline · Marina Bay Cruise Centre',...jetty,group:'生活',mode:'foot'},
+ {id:'tide',title:'潮汐行动',en:'Undertow · Marina South',...jetty,group:'生活',mode:'foot'},
+ {id:'mbcc',title:'滨海湾邮轮中心',en:'Marina Bay Cruise Centre',...byGate(-61,17),group:'地标',mode:'foot',yaw:Math.PI*.24,tilt:.09},
  drive('dash','402 米试驾','Marina Boulevard',62.24,458.88,122.59,'生活'),
  {id:'spiral',title:'南湾环楼',en:'South Motor Club · Marina Coastal Drive',group:'生活',...atQuay(entrance),mode:'car'},
  site('central-fire','禧街 · 中央消防局','Hill Street · Central Fire Station',-272.321,-673.823,-99,18.721,'街区'),

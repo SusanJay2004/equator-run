@@ -4,7 +4,7 @@ import { extname } from 'node:path'
 const base='src/sg/client/'
 const read=path=>readFile(path,'utf8')
 const version='4.0.0'
-const venueStyles=['home','neighbours','seeds','pearl','pool','rally','rivoli','east','amber','wild']
+const venueStyles=['home','neighbours','seeds','pearl','pool','rally','rivoli','east','amber','wild','tide']
 const image='sg/first-light.webp'
 const mime={'.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2'}
 const data=async path=>'data:'+(mime[extname(path)]||'application/octet-stream')+';base64,'+(await readFile(path)).toString('base64')
@@ -15,7 +15,8 @@ export async function cityPage(dev=false,offline=false){
   read(base+'layout.html'),read(base+'brand.svg'),Promise.all([...files.map(f=>read(base+f)),...venueStyles.map(f=>read('src/'+f+'.css'))]),
   build({entryPoints:[dev?'tools/sg/sight.ts':base+'main.ts'],format:'iife',loader:{'.webp':'dataurl'},bundle:true,write:false,legalComments:'none',minify:!dev,charset:'utf8',target:'es2022',define:{__CHESS_WORKER__:JSON.stringify(worker.outputFiles[0].text),__DEV__:JSON.stringify(dev),__VERSION__:JSON.stringify(version)}})
  ])
- let style=css.join('\n')
+ let helm=(await read('src/hud.css')).split('#sparBoard{',1)[0]
+ let style=helm+'\n'+css.join('\n')
  for(const match of style.matchAll(/font\(([a-z0-9.-]+)\)/g)){
   const path=match[1]
   const url=await data('node_modules/@fontsource/'+path.split('-latin')[0]+'/files/'+path)
@@ -23,6 +24,7 @@ export async function cityPage(dev=false,offline=false){
  }
  style=style.replace('coverWebP',offline?await data('assets/'+image):'assets/'+image)
  style=style.replace('passengerArt',offline?await data('assets/fares.webp'):'assets/fares.webp')
+ style=style.replaceAll('asset(undertow.webp)','url('+(offline?await data('assets/undertow.webp'):'assets/undertow.webp')+')')
  style=style.replaceAll('asset(amber-mile.webp)','url('+(offline?await data('assets/amber-mile.webp'):'assets/amber-mile.webp')+')')
  let cargo=''
  if(offline){

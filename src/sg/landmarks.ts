@@ -1,3 +1,5 @@
+import {terminalWorks} from './cruiseCentre'
+import {vessel} from './tideline'
 import {riverBridges} from './riverSpans'
 import {goldenMile} from './amber'
 import {koonSeng} from './koonSeng'
@@ -56,6 +58,7 @@ export function signatureSites(m:Monuments){
  gateway(m)
  resort(m)
  centralFire(m)
+ terminalWorks(m);vessel(m)
  southTower(m)
  oceanarium(m)
  weave(m)

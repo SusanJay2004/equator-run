@@ -11,7 +11,7 @@ export interface Walker extends Pose{
  role?:'clerk'|'security'|'delivery'
  style?:number
  phone?:boolean;umbrella?:boolean;idle?:number
- seat?:number;routine?:number
+ seat?:number;routine?:number;swim?:number
 }
 export const wardrobe=(a:Walker)=>a.style??cut(a.seed)
 export function gait(a:Walker,meters:number){
@@ -78,6 +78,30 @@ export class Parade{
   data[i++]=build;data[i++]=face;data[i++]=[48.22,44.94,48.32,45.72][face];data[i++]=face%2
   data[i++]=unitHash(seed);data[i++]=unitHash(seed+17);data[i++]=0;data[i]=0
   part(root,p.x,p.y,p.z,0,-p.yaw,0,height)
+  if(p.swim){
+   // Roll the shoulders and recover each elbow on the opposite half
+   // stroke. Keep the hips and flutter kick under the waterline.
+   const wave=sin(phase),roll=.412*cos(phase),arm=1.346+.031*wave
+   chest.multiplyMatrices(root,part(local,.037*wave,-.191+.03*cos(phase*2),0,-1.173,roll,.037*wave))
+   this.write(0,chest)
+   working.multiplyMatrices(chest,part(local,0,.537,-.019,.563,-.764*smooth(.44,.95,wave)-roll*.36,.055*wave))
+   this.write(1,working)
+   for(let k=0;k<2;k++){
+    const d=k*2-1,j=2+k*4,z=phase+k*Math.PI
+    working.multiplyMatrices(root,part(local,.089*d,-.208,0,-arm+.154*sin(z*3)))
+    this.write(j,working)
+    hinge.multiplyMatrices(working,part(local,0,-.404,0,-.197+.106*cos(z)))
+    this.write(j+1,hinge)
+    working.multiplyMatrices(hinge,part(local,0,-.364,0,-.951,.061*d,0))
+    this.write(10+k,working)
+    const air=smooth(-.138,.76,-sin(z))
+    working.multiplyMatrices(chest,part(local,d*(female?.18:.194)*build,.417,0,Math.PI-z,.31*d*air,d*(.251+.775*air)))
+    this.write(j+2,working)
+    hinge.multiplyMatrices(working,part(local,0,-.268,0,.312+.598*air,.021*d,-.08*d))
+    this.write(j+3,hinge)
+   }
+   return
+  }
   const lean=seated?-.116+.021*sin(clock*1.565):-.026-.052*m-.147*run+.009*sin(clock*2.42)
   chest.multiplyMatrices(root,part(local,swish,hip,0,lean,-shrug,-.51*swish))
   this.write(0,chest)

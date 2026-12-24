@@ -1,6 +1,6 @@
 import {abs,at,clamp,cos,dist,heading,hypot,lerp,max,min,mix,offset,Pose,P,sin,wrap} from './math'
 import {flightPad,skiff} from './liner'
-import type {Driver,Input} from './vehicles'
+import type {Motor as Driver,Input} from './motion'
 
 // The sea treatment crosses below two lanes of the viaduct. The air route
 // climbs over Tanjong and Chinatown, then dives down the centre of the bay.
@@ -40,10 +40,10 @@ export class Breakwater{
  private held=0
  private buffer=false
  coPilot=false
- constructor(readonly air:boolean,public assist:boolean){
+ constructor(readonly air:boolean,public assist:boolean,route?:{gates:Passage[];spawn:Pose}){
   const j=+air
-  this.gates=seaLanes[j]
-  this.spawn=departures[j]
+  this.gates=route?.gates??seaLanes[j]
+  this.spawn=route?.spawn??departures[j]
   this.budget=air?129:116
  }
  get target(){return this.gates[this.i]}

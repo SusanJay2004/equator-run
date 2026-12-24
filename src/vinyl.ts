@@ -1,6 +1,6 @@
 import {P,Pose,abs,dist,dist2,offset,at} from './math'
 import {berth,position,decks,aftBoat,flightDoor,skyPool,landing,aboard} from './liner'
-import type {Driver} from './vehicles'
+import type {Motor as Driver} from './motion'
 const half=Math.PI/2
 export const sleeves=[
  {u:-25.172,v:-8.235,k:0,a:-half,name:'潮池序曲',en:'High Water',hint:'隔着红毯，歌手在南侧乐室等你。',notes:[69,76,74,72,71,67,64,69],patch:0},

@@ -1,3 +1,4 @@
+import {atPort,cabinLimit} from './port'
 import type {PerspectiveCamera} from 'three'
 import {clamp,sin,cos,lerp,decay,smooth,turn,wrap,dist,min,max,abs} from '../math'
 import type {Point} from './pavement'
@@ -136,7 +137,8 @@ export class Follow{
   if(!p.air&&floorY>p.y+2.646&&p.y<floor.r.a.height.y(p.x,p.z)-1.288)floorY=p.y
   target.y=max(target.y,floorY+.32,foot&&p.swim>.1?p.y+.374:-Infinity)
   if((foot||p.mode==='car')&&deckVisit(p))target.y=deckEye(p,target,target.y)
-  const limit=this.clearance(p,start,target,foot)
+  let limit=this.clearance(p,start,target,foot)
+  if(foot&&atPort(p.x,p.z))limit=min(limit,cabinLimit(start,target))
   this.extent=snap||limit<this.extent?limit:decay(this.extent,limit,8.462,dt)
   const v=min(1,this.extent/len(start,target))
   // Keep an orbit at a narrow kerb outside the *side* of a long body.

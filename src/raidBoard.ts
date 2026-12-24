@@ -1,9 +1,10 @@
 import * as T from 'three'
 import {abs,clamp,cos,dist,fmtTime,heading,max,meters,min,pad,round,sin,wrap} from './math'
-import type {City} from './scene'
-import type {Game} from './game'
+import type {OnDeck as Game} from './deckBoard'
+import type {Step} from './deckRoute'
+type City={tide?:{course:Step[]}|null;display:{camera:T.PerspectiveCamera};cam:{yaw:number;walkView:number}}
 import type {TideRaid} from './tide'
-import type {Driver} from './vehicles'
+import type {Motor as Driver} from './motion'
 import type {Vec} from './wardens'
 import {chargeTime,aimTime} from './wardens'
 import {stepMarks,stepKeys,footwork,cues} from './backbeat'
@@ -226,7 +227,8 @@ export class RaidBoard{
    panel.hidden=false;this.previous=key;this.last=r
    this.blips.length=0;this.open=false
    if(r.locksCamera&&document.pointerLockElement)document.exitPointerLock()
-   find('city').style.cursor=r.phase==='fight'?'crosshair':r.locksCamera?'default':'grab'
+   const canvas=document.getElementById('view')??find('city')
+   canvas.style.cursor=r.phase==='fight'?'crosshair':r.locksCamera?'default':'grab'
   }
   if(r.movie){
    const [from,to,who,s]=r.subtitle

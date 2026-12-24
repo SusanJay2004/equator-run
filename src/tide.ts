@@ -1,5 +1,5 @@
 import {abs,max,min,Pose} from './math'
-import type {Driver,Input} from './vehicles'
+import type {Motor as Driver,Input} from './motion'
 import type {World} from './world'
 import {landing} from './liner'
 import {Backbeat,stepKeys,Tuner} from './backbeat'
@@ -29,7 +29,7 @@ export class TideRaid{
  private light=0
  private waiting=false
  private fork=-1
- constructor(public assist:boolean){}
+ constructor(public assist:boolean,private depart?:(air:boolean,assist:boolean)=>Breakwater){}
  get card(){return this.phase==='invite'||this.phase==='choice'}
  get movie(){return this.phase==='prologue'||this.phase==='needle'||this.phase==='finale'}
  get subtitle(){
@@ -115,7 +115,7 @@ export class TideRaid{
   this.say('林岚　｜　我来拦住它们，你去开驾驶台。',2.738)
  }
  private startChase(p:Driver){
-  this.chase=new Breakwater(!!this.route,this.assist)
+  this.chase=this.depart?.(!!this.route,this.assist)??new Breakwater(!!this.route,this.assist)
   this.chase.begin(p)
   this.snapped=true
   this.cut('chase','lift')
@@ -247,7 +247,10 @@ export class TideRaid{
   return this.locksCamera||!['KeyP','KeyY','KeyV','KeyN','Space'].includes(key)
  }
  get focus(){return this.fork}
- update(w:World,p:Driver,k:Input,dt:number,clock:number){
+ update(w:World,p:import('./vehicles').Driver,k:Input,dt:number,clock:number){
+  this.advance(p,k,dt,clock,(u,wet)=>p.update(w,u,wet,dt))
+ }
+ advance(p:Driver,k:Input,dt:number,clock:number,move:(u:Input,wet:number)=>void){
   this.clock=clock
   this.age+=dt
   this.until=max(0,this.until-dt)
@@ -273,7 +276,7 @@ export class TideRaid{
   }
   if(this.phase==='fight'){
    const a=this.fight!,prev=p.pose()
-   p.update(w,k,.076,dt);clampArea(p,prev)
+   move(k,.076);clampArea(p,prev)
    a.update(p,k,dt,!!k.fire)
    for(const cue of a.events)this.sounds.push(pulses[cue])
    if(a.failed)this.fall('阵列失守','fight')
@@ -285,7 +288,7 @@ export class TideRaid{
   }
   if(this.phase==='chase'){
    const c=this.chase!
-   p.update(w,c.control(p,k,dt),.534,dt)
+   move(c.control(p,k,dt),.534)
    const ev=c.update(p,dt)
    if(ev)this.sounds.push(chaseSounds[ev])
    if(ev==='end'){
@@ -313,7 +316,7 @@ export class TideRaid{
    }
   }
   const prev=p.pose()
-  p.update(w,k,.16,dt)
+  move(k,.16)
   if(this.phase==='service'&&p.z>=tripwires[0].p.z-.36&&abs(p.x-doorway.x)<2.1&&abs(p.y-doorway.y)<1.9){
    this.cut('wire')
   }

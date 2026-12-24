@@ -1,7 +1,7 @@
 import {DeckRoute,Step} from './deckRoute'
 import {destinations} from './vinyl'
 import {abs,cos,dist,heading,min,sin,TAU} from './math'
-import type {Input,Driver} from './vehicles'
+import type {Input,Motor as Driver} from './motion'
 
 // Cruise passengers can ask the purser to lead them to a selected deck.
 // The guide only provides walking input, never edits the player's position.

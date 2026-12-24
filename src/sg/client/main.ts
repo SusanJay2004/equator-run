@@ -161,7 +161,7 @@ export class Session implements Handler{
  }
  save(){
   if(!this.ready||this.title||this.busy||this.crashed)return
-  if(!this.book.write(this.i,!this.agenda.active&&this.rooms.active?.id!=='ember'&&this.rooms.active?.id!=='spiral'&&this.rooms.active?.id!=='dash')&&!this.warn){
+  if(!this.book.write(this.i,!this.agenda.active&&!['ember','spiral','dash','liner','tide'].includes(this.rooms.active?.id??''))&&!this.warn){
    this.warn=true
    toast('本地存储不可用，请从设置导出存档。',4100)
   }
@@ -321,6 +321,7 @@ export class Session implements Handler{
   if(this.title)return
   if(op==='face'){this.actor(+v);return}
   const p=i.p
+  if(cmd==='toggle'&&this.rooms.near?.id==='liner'&&this.rooms.use())return
   if(cmd==='use'&&(this.career.use()||this.rooms.use()))return
   if(cmd==='toggle'||cmd==='recall'){
    if(cmd==='recall'&&this.career.recall())return
@@ -427,7 +428,7 @@ export class Session implements Handler{
   this.rooms.nourished=Math.max(0,this.rooms.nourished-dt)
   const room=this.rooms.active
   if(room){
-   const input=k.sample('foot',room.yaw)
+   const input=k.sample(room.id==='tide'?p.mode:'foot',room.yaw)
    while(this.run>=frequency&&this.rooms.active===room){
     this.run-=frequency
     i.advance(input,frequency,false)

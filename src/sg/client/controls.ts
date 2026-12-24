@@ -1,3 +1,4 @@
+import {tideButton,type Phase} from '../../undertow'
 import {clamp} from '../../math'
 import type {Mode,Input} from '../../motion'
 import {el,visible,fill} from './dom'
@@ -17,6 +18,7 @@ export interface Handler{
 }
 export class Controls{
  keys=new Set<string>()
+ atSea?:()=>Phase
  private touch=new Map<number,Hand>()
  private device?:Gamepad
  private last:boolean[]=[]
@@ -143,18 +145,21 @@ export class Controls{
   const a=Array.from(navigator.getGamepads()).find(p=>p&&p.connected)
   if(!a){this.device=undefined;this.last.length=0;return}
   this.device=a
-  for(const key in padMap){
-   const j=Number(key),b=this.button(j)>.39
+  const phase=play&&this.atSea?.()
+  for(let j=0;j<16;j++){
+   const b=this.button(j)>.39
    if(b&&!this.last[j]){
     this.lastDevice='pad'
-    this.h.key(!play&&j===0?'Enter':!play&&j===1?'Escape':padMap[j])
+    const code=phase?tideButton(phase,j):!play&&j===0?'Enter':!play&&j===1?'Escape':padMap[j]
+    if(code)this.h.key(code)
    }
    this.last[j]=b
   }
   if(play&&(this.axis(2)||this.axis(3)))this.h.drag(this.axis(2)*dt*802*this.look,this.axis(3)*dt*576*this.look*(this.inverted?-1:1))
  }
  sample(mode:Mode,yaw:number):Input{
-  const k=(s:string)=>this.has(s),pad=this.button(7)-this.button(6),ped=mode==='foot'
+  const k=(s:string)=>this.has(s),ped=mode==='foot'
+  const phase=this.atSea?.(),pad=phase&&ped?0:this.button(7)-this.button(6)
   const dy=-this.stick.y+(ped||mode==='heli'?-this.axis(1):0)
   const stick=clamp(k('KeyD')+k('ArrowRight')-k('KeyA')-k('ArrowLeft')+this.stick.x+this.axis(0),-1,1)
   const act=k('Space')||this.button(0)>.46
@@ -163,7 +168,7 @@ export class Controls{
    steer:stick,strafe:clamp(k('KeyL')-k('KeyJ')+this.button(5)-this.button(4),-1,1),
    brake:mode==='heli'?!!k('KeyB'):!!act,
    lift:(act?1:0)-(k('KeyX')||this.button(3)>.51?1:0),
-   boost:!!(k('ShiftLeft')||k('ShiftRight')||this.button(4)>.49||this.button(10)),
+   boost:!!(k('ShiftLeft')||k('ShiftRight')||!phase&&this.button(4)>.49||this.button(10)),
    jump:!!act,fire:!!k('KeyQ')
   }
  }

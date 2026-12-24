@@ -1,6 +1,6 @@
 import {abs,clamp,cos,decay,dist,heading,lerp,max,min,mix,offset,P,sin,smooth,turn,wrap} from './math'
 import {berth,decks,position} from './liner'
-import type {Driver,Input} from './vehicles'
+import type {Motor as Driver,Input} from './motion'
 import {range3} from './breakwater'
 
 export type Vec=P&{y:number}

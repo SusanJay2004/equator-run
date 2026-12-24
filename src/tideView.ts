@@ -1,12 +1,18 @@
 import * as T from 'three'
-import {PLAYER} from './render'
+import {PLAYER} from './layers'
 import {berth,decks} from './liner'
 import {clamp,cos,lerp,max,min,mix,offset,sin,smooth,TAU} from './math'
 import {ArrowTrail} from './deckBoard'
 import {DeckRoute,type Step} from './deckRoute'
-import type {City} from './scene'
-import type {Game} from './game'
-import type {Driver} from './vehicles'
+import type {Batch} from './geometry'
+import type {RaidCamera} from './tideLens'
+type Game={p:Driver;t:number;tide?:TideRaid|null;prefs:{shake:boolean}}
+type City={
+ cam:RaidCamera;arrowLayer?:number;actorLayer?:number
+ display:{camera:T.PerspectiveCamera;mat:T.ShaderMaterial;model(b:Batch):T.Mesh;scene:T.Object3D}
+ people:{gripPoint:T.Vector3;otherHand:T.Vector3}
+}
+import type {Motor as Driver} from './motion'
 import type {TideRaid} from './tide'
 import {tripwires} from './undertow'
 import {aimTime,chargeTime,clipCover,type Vec,type Wardens} from './wardens'
@@ -78,10 +84,12 @@ export class TideView{
    const b=mark.clone()
    this.buoys.push(b);this.group.add(b)
   }
-  this.group.traverse(m=>m.layers.set(PLAYER))
+  this.group.traverse(m=>m.layers.set(city.actorLayer??PLAYER))
+  if(city.arrowLayer!=null)this.light.group.traverse(m=>m.layers.set(city.arrowLayer!))
   this.group.add(this.light.group)
   d.scene.add(this.group)
  }
+ dispose(){this.elite.geometry.dispose();this.low.geometry.dispose()}
  hide(){this.group.visible=false;this.trail.hide();this.last=''}
  private path(a:TideRaid,p:Driver,t:number){
   const q=a.goal,fx=this.light

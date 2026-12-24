@@ -1,5 +1,5 @@
 import {abs,at,clamp,decay,dist,lerp,max,min,P,Pose} from './math'
-import type {Driver} from './vehicles'
+import type {Motor as Driver} from './motion'
 
 // One ship-local plan drives the shell, rooms, player movement, navigation
 // and the positions of guests. Positive U goes east towards the bow.

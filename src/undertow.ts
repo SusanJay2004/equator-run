@@ -18,7 +18,7 @@ export const getaway=['破浪','越城']
 export const passages=[
  ['舞池里的暗号','在顶层跳对八步，借舞曲延长相位盾。','玻璃舞厅　/　C 层'],
  ['舷窗下的暗道','穿过红外线，在海图桌调准三道声纹。','航海图室　/　A 层'],
- ['从水面消失','沿十道浮标钻过高架，穿过西港外海。','船尾快艇　/　A 层'],
+ ['从水面消失','沿十道浮标穿过锚地，驶向西港外海。','船尾快艇　/　A 层'],
  ['从云里消失','爬升到两百多米，俯冲进滨海湾的灯海。','飞行甲板　/　B 层']
 ]
 export const finale=[
@@ -29,7 +29,7 @@ export const finale=[
 ] as const
 export type Phase='prologue'|'invite'|'floor'|'groove'|'service'|'wire'|'tune'|'array'|'fight'|'bridge'|'needle'|'choice'|'exit'|'chase'|'down'|'finale'|'clear'
 export const intro=[
- [0,3.72,'南岸客运码头　·　23:47','货船都关了灯。只有潮汐号还在开舞会。'],
+ [0,3.72,'滨海湾邮轮中心　·　23:47','货船都关了灯。只有潮汐号还在开舞会。'],
  [3.72,7.84,'沈雁　/　歌手','林岚，拍卖会上那张母盘，是我女儿第一次听见我唱歌的录音。'],
  [7.84,11.82,'林岚　/　夜班信使','你要我把它买回来？'],
  [11.82,16.48,'沈雁　/　歌手','不。零点一分，把它放给整座城听。']
@@ -79,4 +79,15 @@ export function payout(r:RaidStat,claim:boolean):Take{
 }
 export function summary(q:Take){
  return q.medal+'牌　'+fmtTime(q.time)+'　'+q.status+'　'+q.accuracy+'　反弹 '+q.parries+' 次　诱饵 '+q.dodges+' 次'
+}
+
+// Xbox order. Never let the shield button fall through to global mute.
+export function tideButton(phase:Phase,i:number){
+ const map:Record<number,string>={0:'Space',1:'KeyF',2:'KeyE',4:'KeyV',5:'KeyU',8:'KeyT',9:'Escape',11:'KeyX',12:'KeyQ',13:'KeyR'}
+ if(phase==='invite'||phase==='choice')Object.assign(map,{0:'Enter',14:'ArrowLeft',15:'ArrowRight'})
+ if(phase==='groove')Object.assign(map,{12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'})
+ if(phase==='chase'||phase==='fight')map[5]='KeyK'
+ if(phase==='chase')map[12]='KeyU'
+ if(phase==='fight')map[7]='KeyJ'
+ return map[i]
 }

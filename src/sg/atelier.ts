@@ -54,6 +54,7 @@ export class Monuments{
  practice?:import('../driveLab').DriveLab
  exhibits?:import('./southTower').Exhibits
  interior=''
+ gala?:import('../tide').TideRaid
  lift?:import('./lineRide').LineRide
  album?:import('../riverFilm').Album
  machine?:import('../pinMachine').PinMachine

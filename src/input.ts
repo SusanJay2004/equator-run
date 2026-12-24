@@ -4,16 +4,8 @@ import {Game} from './game'
 import {City} from './scene'
 import type {Phase} from './undertow'
 
-// Xbox order. Never let the shield button fall through to global mute.
-export function tideButton(phase:Phase,i:number){
- const map:Record<number,string>={0:'Space',1:'KeyF',2:'KeyE',4:'KeyV',5:'KeyU',8:'KeyT',9:'Escape',11:'KeyX',12:'KeyQ',13:'KeyR'}
- if(phase==='invite'||phase==='choice')Object.assign(map,{0:'Enter',14:'ArrowLeft',15:'ArrowRight'})
- if(phase==='groove')Object.assign(map,{12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'})
- if(phase==='chase'||phase==='fight')map[5]='KeyK'
- if(phase==='chase')map[12]='KeyU'
- if(phase==='fight')map[7]='KeyJ'
- return map[i]
-}
+import {tideButton} from './undertow'
+export {tideButton}
 export class Controls{
  keys=new Set<string>()
  touch=new Map<number,string>()

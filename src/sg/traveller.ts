@@ -8,6 +8,7 @@ import {AccessPoint,boundsOf,envelope,currentStreet} from './access'
 import {Body} from './traffic'
 import {poolLevel} from './venues/basin'
 import {motorRoof,deckContact,onPlinth,southBlock} from './baySpace'
+import {padHeight} from './port'
 import {seaLevel} from './ground'
 import {openSites} from './interiors'
 
@@ -129,8 +130,10 @@ export class Traveller extends Motor{
    }
    h=max(h,roof)
   }
+  const deck=padHeight(x,z)
+  h=max(h,deck??-Infinity)
   this.y=max(this.y,h)
-  this.grounded=this.y<=h+.043&&!a.water(x,z)
+  this.grounded=this.y<=h+.043&&(deck!==undefined||!a.water(x,z))
   if(this.y===h&&this.vy<0)this.vy=0
  }
  private land(f:Footing,dt:number,ramps:readonly Ramp[]){

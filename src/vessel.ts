@@ -1,7 +1,7 @@
 import {Batch,Ink,S,V,between} from './geometry'
 import {abs,cos,sin,lerp,TAU,max,min,clamp,RNG} from './math'
 import {berth,terminal,shipPoint,beam,gang,gangHeight,decks,hull,plates,stacks,deckWidth,opening,stairB,flightPad,basin} from './liner'
-import {Scenery} from './roads'
+import type {Scenery} from './roads'
 import {grand} from './grand'
 import {terrace} from './wintergarden'
 import {deckGear} from './deckGear'
@@ -354,6 +354,10 @@ function gangway(q:Shipyard,palm:Palm){
 }
 export function buildLiner(sc:Scenery,palm:Palm){
  const q=new Shipyard(sc)
+ plateVessel(q,palm)
+ q.finish(sc)
+}
+export function plateVessel(q:Shipyard,palm:Palm){
  q.place(berth.x,0,berth.z,0,()=>{
   fairedHull(q);floors(q);tenders(q);funnels(q);mast(q)
   gangway(q,palm)
@@ -361,5 +365,4 @@ export function buildLiner(sc:Scenery,palm:Palm){
   terrace(q)
   deckGear(q)
  })
- q.finish()
 }

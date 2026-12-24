@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {Batch,Ink,S,V,UV} from './geometry'
 import {at,cos,sin,TAU,abs,max,lerp} from './math'
-import {Scenery} from './roads'
-import {SMALL,DETAIL,FINE} from './render'
+import type {Scenery} from './roads'
+import {SMALL,DETAIL,FINE} from './layers'
 import {berth,shipPoint} from './liner'
 import atlas from '../assets/tideline.webp'
 
@@ -24,7 +24,7 @@ export class Shipyard{
  cover=new Batch()
  portions=[this.keel,this.trim,this.room,this.fine,this.glass,this.type,this.cover]
  index:Placard[]=[]
- constructor(public sc:Scenery){}
+ constructor(public sc:Pick<Scenery,'glow'|'shade'>){}
  place(x:number,y:number,z:number,a:number,build:()=>void){
   const parts=this.portions
   const next=(i:number)=>i===parts.length?build():parts[i].place(x,y,z,a,()=>next(i+1))
@@ -41,42 +41,7 @@ export class Shipyard{
   const uv:UV=[u+.002,v-.0608,u+.498,v-.0017]
   this.type.panel(x,y,z,w,h,a,0xffffff,0,uv)
  }
- finish(){
-  const {sc}=this,{x,z}=berth
-  sc.attach(this.keel,0,2190,x,z)
-  sc.attach(this.trim,SMALL,842,x,z)
-  sc.attach(this.room,DETAIL,492,x,z)
-  sc.attach(this.fine,FINE,253,x,z)
-  const pane=sc.addGeometry(this.glass.geometry(true),DETAIL,558,x,z,true)
-  const {uDay,uDusk,uHorizon,uZenith,uSun,uTime}=sc.display.uniforms
-  pane.material=new T.ShaderMaterial({
-   uniforms:{uDay,uDusk,uHorizon,uZenith,uSun,uTime},
-   side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
-   vertexShader:`
-    varying vec3 n;varying vec3 w;
-    void main(){
-     n=normal;w=position;
-     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-    }`,
-   fragmentShader:`
-    varying vec3 n;varying vec3 w;
-    uniform vec3 uSun,uHorizon,uZenith;
-    uniform float uDay,uDusk;
-    void main(){
-     vec3 e=normalize(cameraPosition-w);
-     vec3 d=normalize(n);
-     vec3 r=reflect(-e,d);
-     float a=abs(dot(d,e));
-     float rim=pow(max(0.,1.-a),4.);
-     vec3 sky=mix(uHorizon,uZenith,smoothstep(.01,.86,r.y));
-     sky=mix(vec3(.07,.16,.209),sky,smoothstep(-.32,.07,r.y));
-     sky+=vec3(1.,.75,.42)*pow(max(0.,dot(uSun,r)),142.)*3.*uDay;
-     float line=pow(.5+.5*sin(15.*r.y+5.*r.x),12.);
-     vec3 layer=mix(vec3(.038,.295,.346),sky,.715)+vec3(.146,.095,.048)*line;
-     gl_FragColor=vec4(layer,.186+.41*rim+.069*uDay);
-    }`
-  })
-  if(!this.index.length)return
+ sheet(){
   if(this.index.length>32)throw new RangeError('Cruise signage atlas is full')
   const sheet=document.createElement('canvas')
   sheet.width=sheet.height=2048
@@ -112,6 +77,45 @@ export class Shipyard{
    g.restore()
   }
   const map=new T.CanvasTexture(sheet)
+  return map
+ }
+ finish(sc:Scenery){
+  const {x,z}=berth
+  sc.attach(this.keel,0,2190,x,z)
+  sc.attach(this.trim,SMALL,842,x,z)
+  sc.attach(this.room,DETAIL,492,x,z)
+  sc.attach(this.fine,FINE,253,x,z)
+  const pane=sc.addGeometry(this.glass.geometry(true),DETAIL,558,x,z,true)
+  const {uDay,uDusk,uHorizon,uZenith,uSun,uTime}=sc.display.uniforms
+  pane.material=new T.ShaderMaterial({
+   uniforms:{uDay,uDusk,uHorizon,uZenith,uSun,uTime},
+   side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
+   vertexShader:`
+    varying vec3 n;varying vec3 w;
+    void main(){
+     n=normal;w=position;
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+   fragmentShader:`
+    varying vec3 n;varying vec3 w;
+    uniform vec3 uSun,uHorizon,uZenith;
+    uniform float uDay,uDusk;
+    void main(){
+     vec3 e=normalize(cameraPosition-w);
+     vec3 d=normalize(n);
+     vec3 r=reflect(-e,d);
+     float a=abs(dot(d,e));
+     float rim=pow(max(0.,1.-a),4.);
+     vec3 sky=mix(uHorizon,uZenith,smoothstep(.01,.86,r.y));
+     sky=mix(vec3(.07,.16,.209),sky,smoothstep(-.32,.07,r.y));
+     sky+=vec3(1.,.75,.42)*pow(max(0.,dot(uSun,r)),142.)*3.*uDay;
+     float line=pow(.5+.5*sin(15.*r.y+5.*r.x),12.);
+     vec3 layer=mix(vec3(.038,.295,.346),sky,.715)+vec3(.146,.095,.048)*line;
+     gl_FragColor=vec4(layer,.186+.41*rim+.069*uDay);
+    }`
+  })
+  if(!this.index.length)return
+  const map=this.sheet()
   map.anisotropy=Math.min(8,sc.display.renderer.capabilities.getMaxAnisotropy())
   const m=sc.addGeometry(this.type.geometry(true),SMALL,634,x,z,true)
   const lettering=new T.ShaderMaterial({

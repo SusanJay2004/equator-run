@@ -3,6 +3,7 @@ import {streetFunctions,streetVertex} from './helios'
 import {roofFinish} from './roofFinish'
 import {wallProgram} from './facade'
 import {Optics} from './optics'
+import {shipSurfaces} from './shipSurfaces'
 
 // Common pigment codes also cover the props retained from earlier chapters.
 export const F={
@@ -17,6 +18,9 @@ export const F={
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
+#ifdef TIDELINE
+uniform vec4 poolGuest;
+#endif
 uniform sampler2D concrete,rockMap,posters,words,billboards,windows,murals;
 uniform vec4 controls;
 vec3 softBox(vec3 n,vec3 v,float t){
@@ -449,6 +453,7 @@ void main(){
   glass=.198; rough=.179;
   em=tint*(.16+.485*night+.156*foam);
  }
+ ${shipSurfaces}
  float shade=shadeAt(w,n);
  vec3 direct=sunDiffuse(n,shade);
  float nv=sat(dot(V,n)),edge=power5(1.-nv);
@@ -458,6 +463,12 @@ void main(){
  }
  if(metal>.015||glass>.0||rough<.28){
   vec3 env=softBox(n,V,rough);
+  #ifdef TIDELINE
+  // A glossy cabin floor reflects the brass-lit ceiling. Limit the
+  // high-energy sky reflection to windows and outdoor surfaces.
+  vec3 panel=vec3(.24,.14,.071)*(.36+.83*pow(max(0.,n.y),6.));
+  env=mix(env,panel+env*.28,interior*(1.-glass)*.863);
+  #endif
   vec3 f=mix(vec3(specular),tint*.714,metal);
   vec3 bounce=env*(f+(1.-f)*edge*(1.-rough));
   col=mix(col,col*.173+env*(tint*.941+.151+edge*.47)+night*tint*.33,glass);

@@ -1,9 +1,13 @@
 import * as T from 'three'
 import {Batch,S} from './geometry'
 import {abs,clamp,cos,dist,heading,lerp,max,min,mix,mod,P,sin,TAU,wrap} from './math'
-import type {Game} from './game'
-import type {City} from './scene'
-import {FX} from './render'
+import type {Game as Original} from './game'
+import type {Motor} from './motion'
+import type {TideRaid} from './tide'
+export type OnDeck={p:Motor;profile:{sleeves:number[]};tide?:TideRaid|null}
+type Game=OnDeck&Pick<Original,'deckPin'|'sleeve'|'playAt'|'touring'|'guide'|'lead'|'deckSelect'|'t'>
+type City={cam:{yaw:number};display:{scene:T.Object3D};arrowLayer?:number;bow?:string}
+import {FX} from './layers'
 import {chartY,DeckRoute,routeLength,Step,storey} from './deckRoute'
 import {berth,decks,flights,landing,opening,partitions,plates,roomName} from './liner'
 import {destinations,sleeves} from './vinyl'
@@ -25,7 +29,7 @@ export class ArrowTrail{
   for(const s of [-1,1])b.beam([0,0,-.288],[s*.283,0,.063],.143,0xffffff,S.guide,.016)
   const m=this.mesh=new T.InstancedMesh(b.geometry(),new T.MeshBasicMaterial({side:T.DoubleSide,color:0xffffff}),160)
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false
-  m.layers.set(FX);m.visible=false;city.display.scene.add(m)
+  m.layers.set(city.arrowLayer??FX);m.visible=false;city.display.scene.add(m)
  }
  hide(){this.mesh.visible=false}
  update(path:Step[],t:number){
@@ -65,7 +69,7 @@ function trace(ctx:Ctx,path:Step[],level:number){
  }
  ctx.stroke()
 }
-export function overview(canvas:HTMLCanvasElement,g:Game,route:Step[],slot:number){
+export function overview(canvas:HTMLCanvasElement,g:OnDeck,route:Step[],slot:number){
  const ctx=canvas.getContext('2d')!,p=g.p
  const floor=storey(p)
  ctx.clearRect(0,0,canvas.width,canvas.height)
@@ -145,12 +149,17 @@ export class DeckBoard{
   document.documentElement.style.setProperty('--sleeves','url("'+atlas+'")')
   this.tag.onclick=()=>this.toggle()
   this.pilot.onclick=()=>this.g?.lead()
-  this.panel.addEventListener('click',e=>{
+  this.panel.onclick=e=>{
    const el=(e.target as HTMLElement).closest<HTMLButtonElement>('button')
    if(!el)return
    if(el.dataset.dest!==undefined)this.g?.deckSelect(+el.dataset.dest)
    this.toggle()
-  })
+  }
+ }
+ dispose(){
+  this.hide()
+  this.tag.onclick=this.pilot.onclick=this.panel.onclick=null
+  this.panel.replaceChildren();this.preview.replaceChildren()
  }
  hide(){
   this.panel.hidden=this.tag.hidden=this.pilot.hidden=this.preview.hidden=true
@@ -170,7 +179,7 @@ export class DeckBoard{
     '<span><em>'+grade(storey(s.p))+'　'+(found?'已收藏':s.slot>-1?'黑胶 '+(s.slot+1):'甲板')+'</em>'+s.name+'</span>'+(s.key?'<kbd>'+s.key+'</kbd>':'')+'</button>'
   }).join('')
   this.panel.innerHTML='<section><header><article><small>01° N　/　T I D E L I N E</small><h2>潮汐号　<span>甲板图</span></h2></article>'+
-   '<div id="deckHall"><b>◆　'+grade(storey(g.p))+'　'+roomName(g.p)+'</b><small>船尾　←　　北 ↑　　→　船头</small></div>'+
+   '<div id="deckHall"><b>◆　'+grade(storey(g.p))+'　'+roomName(g.p)+'</b><small>船尾　←　　'+(this.scene?.bow??'北 ↑')+'　　→　船头</small></div>'+
    '<button id="chartClose">返回 <kbd>T</kbd></button></header>'+
    '<div class="deckLayout"><div class="deckPlan"><canvas id="deckDrawing" width="1420" height="990" aria-label="潮汐号三层客舱和通行路线"></canvas>'+
    '<p><b>▲ 当前位置</b>　 <strong>▥ 楼梯</strong>　 ● 目的地　　'+(active<0?'选择一个地点，跟随金色箭头步行':destinations[active].name+'　·　再次选择可取消导航')+'</p></div>'+

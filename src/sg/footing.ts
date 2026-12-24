@@ -1,6 +1,7 @@
 import {clamp,cos,sin,P} from '../math'
 import {Atlas,Street,inRing,inShape,containsXY} from './atlas'
 import {Roadbed,motorway,closest,riverWalk,riverFloor} from './roadbed'
+import {hullBlock,terminalWall} from './port'
 import {deckSolid,deckSurface,onPlinth} from './baySpace'
 import {pierRims} from './merlion'
 import {pods} from './campus'
@@ -45,7 +46,7 @@ export function airport(x:number,z:number){
  return ((x-15323)/108)**2+((z+8207)/81)**2<1
 }
 export function invalidSpot(a:Atlas,x:number,y:number,z:number){
- if(deckSolid(x,y,z))return true
+ if(deckSolid(x,y,z)||terminalWall(x,y,z))return true
  if(x> -3364&&x< -3187&&z>3012&&z<3226){
   if(Math.hypot(x-mast.x,z-mast.z)<13.981)return true
   for(const t of ridges)if(y<t.top-.21&&inRing(x,z,t.plan))return true
@@ -149,6 +150,7 @@ export class Footing{
  wet(x:number,z:number,y?:number,marine=false){
   const a=this.r.a
   if(!marine&&(inBaths(x,z)||inSkyPool(x,z,y)))return true
+  if(marine&&hullBlock(x,z))return false
   if(!a.water(x,z)||stoneDeck(a,x,z))return false
   if(coast(a).sandShelf(x,z)>seaSurface-(marine?.044:.004))return false
   const level=y??a.height.y(x,z)

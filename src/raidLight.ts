@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {abs,cos,max,sin} from './math'
 import type {Burst,Vec} from './wardens'
-import {FX} from './render'
+import {FX} from './layers'
 
 const up=new T.Vector3(0,1,0)
 const material=(opacity=1)=>new T.MeshBasicMaterial({

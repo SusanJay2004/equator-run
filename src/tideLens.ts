@@ -1,6 +1,6 @@
 import type * as T from 'three'
-import type {Driver} from './vehicles'
-import type {ChaseCam} from './actors'
+import type {Motor as Driver} from './motion'
+export type RaidCamera={yaw:number;pitch:number;walkView:number;lookTime:number}
 import type {TideRaid} from './tide'
 import {abs,clamp,cos,decay,max,min,offset,sin,smooth,turn} from './math'
 import {berth,decks} from './liner'
@@ -9,7 +9,7 @@ import {deckPlayer} from './raidModels'
 
 // Give the camera continuous parallax in each shot, then cut. The harbour,
 // ballroom, vinyl and the actual avatar are the ones used during play.
-export function raidLens(r:TideRaid,p:Driver,c:T.PerspectiveCamera,cam:ChaseCam,dt:number,shake:boolean){
+export function raidLens(r:TideRaid,p:Driver,c:T.PerspectiveCamera,cam:RaidCamera,dt:number,shake:boolean){
  const t=r.age,a=r.phase,h=decks[2],x=p.x,y=p.y,z=p.z
  const eye=(x:number,y:number,z:number,b:number,k:number,v:number,fov:number,roll=0)=>{
   c.position.set(x,y,z);c.up.set(0,1,0);c.lookAt(b,k,v)

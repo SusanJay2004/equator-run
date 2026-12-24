@@ -35,6 +35,7 @@ import {Exposure,applyFrame} from './follow'
 
 export interface ViewOptions{
  stage?:{moving?:{yaw:number;mirror:number;drive?:boolean};focus:import('three').Vector3;frame:import('three').Matrix4;act?:(body:import('./performer').Performer)=>void}
+ routine?:number;act?:(body:import('./performer').Performer)=>void
  sectionY?:number;pose?:Exposure;rear?:boolean;hide?:boolean;steady?:boolean;freeze?:boolean;distance?:number
 }
 export class CityScene{
@@ -160,7 +161,7 @@ export class CityScene{
   lights.moving.length=0
   cars.begin()
   if(this.landmarks.routine&&(p.mode!=='foot'||!deckVisit(p)||p.stride>.174||p.air))this.landmarks.routine=0
-  cast.routine=this.landmarks.routine
+  cast.routine=options.routine??this.landmarks.routine
   cast.show(sim.clock,step,spots,lights)
   if(options.pose){
    cast.driver?.inside(false)
@@ -172,6 +173,7 @@ export class CityScene{
    options.pose||follow.inside||follow.hide?0:foot?.82:large?5.351:3.124)
   cast.present(spots,lights,cars,!!options.hide||!options.pose&&follow.hide)
   options.stage?.act?.(cast.actor())
+  options.act?.(cast.actor())
   const daylight=sky.sun.alt>=9&&sky.rain<=.2
   this.highway.update(p,sim.clock,sim.trafficScale)
   const samples=sim.traffic.cars
