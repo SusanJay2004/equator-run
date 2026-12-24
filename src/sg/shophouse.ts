@@ -139,9 +139,10 @@ export function shopFronts(p:ShopBuilder,t:Tower,style:number){
      continue
     }
     const at=Math.floor(((x-749)*.625+(z+1684)*.795+83)/3.769)
+    const guild=c<-.71&&s<-.3&&w<7&&(t.id===172769358||t.id===172769340)
     const paint=slim&&base<3.69&&at%4!==0&&width<5.72
     if(paint)wallPrint(p,centre,width,h,r,(at+18)%6)
-    else frontage(p,style,r,centre,width,base,high,back,awning,face,frame,edge,slim,voidBelow,names[style][(shop+k)%names[style].length])
+    else frontage(p,style,r,centre,width,base,high,back,awning,face,frame,edge,slim,voidBelow,names[style][(shop+k)%names[style].length],guild?(t.id===172769358?1:-1):0)
    }
   })))
   done++
@@ -149,7 +150,7 @@ export function shopFronts(p:ShopBuilder,t:Tower,style:number){
 }
 
 function frontage(p:ShopBuilder,style:number,r:RNG,x:number,w:number,h:number,top:number,back:number,
- out:number,colour:number,shutter:number,edge:number,narrow:boolean,pass:boolean,shop:string){
+ out:number,colour:number,shutter:number,edge:number,narrow:boolean,pass:boolean,shop:string,split:number){
  const {b,t,words,leaves}=p
  const cyan=0x74ffff,lit=style===QUAYS?r.pick([cyan,0xff4a55,0xff9952]):r.pick([0xffb978,0xffddb3,0xffbc72])
  const upright=clamp(w*.067,.186,.367)
@@ -207,9 +208,10 @@ function frontage(p:ShopBuilder,style:number,r:RNG,x:number,w:number,h:number,to
  b.box(x,h-.466,front+.039,w,.102,.344,edge,F.stone)
  b.tile(x,h-.471,front+span*.56,w*.553,.125,lit,F.strip)
  // Porcelain sign plaques and projecting blade signs alternate by parcel.
- b.box(x,fascia-.026,front-.148,w*.844,.768,.208,band,F.wood,0,false)
+ const plaque=split?w*.437:w*.844,cx=x+w*split*.221
+ b.box(cx,fascia-.026,front-.148,plaque,.768,.208,band,F.wood,0,false)
  b.box(x,fascia+.423,front-.146,w+.085,.151,.403,edge,F.stone,0,false)
- words.name(t,shop,x,fascia-.046,front-.264,Math.min(w*.766,shop.length<4?2.33:4.33),.517,0,0xffe2b9)
+ words.name(t,shop,cx,fascia-.046,front-.264,Math.min(plaque*.908,shop.length<4?2.33:4.33),split?.394:.517,0,0xffe2b9)
  if((narrow?w>3.931:w>4.951)&&top>1.711&&r.chance(marquee?.706:.352)){
   const px=left+upright+.184,high=fascia+1.302
   b.box(px,high+.644,-.845,.054,.068,1.568,iron,F.steel)

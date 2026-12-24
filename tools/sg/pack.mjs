@@ -17,9 +17,10 @@ export async function cityPage(dev=false,offline=false){
  ])
  const archive=await read('src/hud.css')
  const helm=archive.slice(archive.indexOf('#deckCompass{'),archive.indexOf('#sparBoard{'))
+ const spar=archive.slice(archive.indexOf('#sparBoard{'),archive.indexOf('#hud:before{')).replaceAll('.touching ','.hand ')
  const letters=archive.slice(archive.indexOf('#bayBoard{'),archive.indexOf('#roofBoard{'))
  const ridges=archive.slice(archive.indexOf('#roofBoard{'))
- let style=helm+letters+ridges+'\n'+css.join('\n')
+ let style=helm+spar+letters+ridges+'\n'+css.join('\n')
  for(const match of style.matchAll(/font\(([a-z0-9.-]+)\)/g)){
   const path=match[1]
   const url=await data('node_modules/@fontsource/'+path.split('-latin')[0]+'/files/'+path)

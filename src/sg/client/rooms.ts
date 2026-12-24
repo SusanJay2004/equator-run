@@ -28,6 +28,7 @@ import {atCounter} from '../venues/stalls'
 import {FilmHUD} from '../../filmHUD'
 import type {Print} from '../../matinee'
 import {CinemaVisit} from '../venues/cinema'
+import {SparVisit} from '../venues/ringside'
 import {ShuttleVisit} from '../venues/shuttle'
 import {PoolVisit} from '../venues/pool'
 import {TheatreVisit} from '../venues/pearl'
@@ -217,6 +218,7 @@ export class Rooms{
    case 'peony':this.active=new PeonyVisit(a);break
    case 'hawker':this.active=new MarketVisit(a);break
    case 'rivoli':this.active=new CinemaVisit(a,this.film??=new FilmHUD(),this.reels);break
+   case 'spar':this.active=new SparVisit(a);break
    case 'shuttle':case 'delta':case 'marine':this.active=new ShuttleVisit(a,t.id);break
    case 'pool':this.active=new PoolVisit(a);break
    case 'pearl':this.active=new TheatreVisit(a);break
@@ -285,6 +287,7 @@ export class Rooms{
    sub('动物手记  /  WILD AT 1° N')+
    refuges.map(h=>entry('door|wild='+(h.id+1),'camera',h.name,h.place+' · '+h.call.join(' / '))).join('')+
    sub('社区球场  /  BADMINTON')+
+   entry('door|spar','gamepad','瑞声会馆','史密斯街 · 南拳擂台')+
    entry('door|shuttle','gamepad','义顺环路','羽毛球 · 阿华 / 同屏双人')+
    entry('door|delta','gamepad','立达路下段','羽毛球 · 心瑜 / 同屏双人')+
    entry('door|marine','gamepad','马林通道','羽毛球 · 贾米尔 / 同屏双人')+

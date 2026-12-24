@@ -20,10 +20,10 @@ export class SparHUD{
    '<section class="martialAct">'+tile('ShiftLeft','闪身','Shift')+tile('Space','格挡','空格','parry')+tile('KeyJ','冲拳','J')+tile('KeyK','侧踢','K')+tile('KeyE','推掌','E','palm')+'</section></footer>'
  }
  active(on:boolean){this.root.hidden=!on}
- update(s:Sparring){
+ update(s:Sparring,player='林 岚'){
   this.active(true)
   const bar=(id:string,f:number)=>{el(id).style.transform='scaleX('+clamp(f)+')'}
-  label('sparNameA','林 岚');label('sparNameB',s.opponent.name)
+  label('sparNameA',player);label('sparNameB',s.opponent.name)
   bar('sparHPA',s.me.hp/100);bar('sparHPB',s.foe.hp/s.foe.capacity)
   bar('sparBodyA',s.me.stamina*.01);bar('sparBodyB',s.foe.stamina*.01)
   bar('sparCharge',s.me.charge*.01)

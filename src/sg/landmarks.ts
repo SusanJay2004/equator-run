@@ -5,6 +5,7 @@ import {goldenMile} from './amber'
 import {koonSeng} from './koonSeng'
 import {airportMarket} from './venues/foodHall'
 import {odeon} from './venues/odeon'
+import {guildRoof} from './venues/rooftopGym'
 import {courtside} from './venues/courtside'
 import {aquatic} from './venues/aquatic'
 import {angsana} from './venues/angsana'
@@ -47,6 +48,7 @@ import {oceanarium} from './oceanarium'
 import {weave} from './weave'
 export function signatureSites(m:Monuments){
  overpasses(m)
+ guildRoof(m)
  sands(m)
  waterfront(m)
  marina(m)

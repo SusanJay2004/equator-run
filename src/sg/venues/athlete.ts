@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {linkJoint} from '../../roadRider'
+import {linkJoint} from '../../twoLinks'
 import {B} from '../cut'
 import type {Performer} from '../performer'
 import {clamp} from '../../math'
@@ -30,13 +30,13 @@ export class Athlete{
   q2.copy(q0).invert().multiply(q1)
   b[3].quaternion.identity().slerp(q2,.22)
   b[4].quaternion.identity().slerp(q2,.78)
-  const theta=Math.cos(yaw)
+  const theta=Math.cos(yaw),along=Math.sin(yaw)
   for(let i=0;i<2;i++){
    const side=i?1:-1,leg=B.thighL+3*i,arm=B.armL+4*i
    from.set(side*f.cut.hip,0,.001).applyQuaternion(q0)
    k[10+i].decompose(tip,q3,size)
    tip.sub(base).multiplyScalar(1/s)
-   hint.set(.315*side*theta,.23,-theta)
+   hint.set(.315*side*theta+along,.23,.315*side*along-theta)
    this.link(leg)
    b[leg+2].quaternion.copy(q2).invert().multiply(q3)
    from.set(side*f.cut.ax,f.cut.shoulder-f.cut.pelvis,.001).applyQuaternion(q0)
@@ -49,7 +49,7 @@ export class Athlete{
     tip.set(0,-.286,0).applyMatrix4(k[i===1?9:5])
    }
    tip.sub(base).multiplyScalar(1/s)
-   hint.set(side*.563*theta,-1,.52*theta)
+   hint.set(side*.563*theta-.52*along,-1,.52*theta+side*.563*along)
    this.link(arm)
    b[arm+2].rotation.set(.011,-.171*side,0)
    b[arm+3].rotation.set(.122,0,-side*(i===1&&bat?1.21:.351))

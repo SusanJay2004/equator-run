@@ -1,4 +1,4 @@
-import {Display,Lighting} from './render'
+import {Display,Lighting,FX,SMALL} from './render'
 import {HomeView,closeToBlock} from './homeView'
 import {RainBell} from './rainBell'
 import {EastBeacon} from './eastBeacon'
@@ -187,7 +187,7 @@ export class City{
   this.effects=new Effects(this.display,world)
   this.yard=new YardFX(this.display)
   this.sport=new CourtFX(this.display)
-  this.spar=new SparView(this.display)
+  this.spar=new SparView(this.display,FX,SMALL)
   this.marine=new Maritime(this.display)
   this.flights=new FlightTraffic(this.display)
   this.lights=new ShowLights(this.display)

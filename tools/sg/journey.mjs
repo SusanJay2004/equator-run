@@ -1,6 +1,6 @@
 import {inspection} from './inspect.mjs'
 const [,,name='drive',script='intro',width='1366']=process.argv
-const w=+width,hand=script==='deck-hand'||script==='midnight-hand'||script==='metro-hand'||script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
+const w=+width,hand=script==='smith-hand'||script==='deck-hand'||script==='midnight-hand'||script==='metro-hand'||script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
 await inspection(name,async(p,shot,base)=>{
  const key=k=>p.keyboard.press(k)
  const cmd=s=>p.locator('[data-cmd="'+s+'"]:visible').first().click()
@@ -2552,6 +2552,69 @@ await inspection(name,async(p,shot,base)=>{
    await snap('terminal',21);await info('arrival')
    if(!await p.evaluate(()=>er.rooms.near?.id==='bus36=8'&&er.point.mode==='foot'))throw Error('wrong terminus')
   }
+ }else if(script==='weather'){
+  const poll=async()=>p.evaluate(async()=>{
+   const sky=er.i.sky,f=sky.feed
+   if(!f.fetching&&(!f.areas.length||!f.gauges.length)){f.next=0;await f.poll()}
+   return {gauges:f.gauges.length,areas:f.areas.length,air:f.areas[0],rain:f.gauges[0],time:Date.now(),state:[er.g.clock,er.g.weather,sky.hour,sky.snap]}
+  })
+  await keyStart()
+  await snap('street',30);await mark('init')
+  const state=await poll()
+  console.log('live',JSON.stringify(state))
+  await key('t');await snap('live',18)
+  await key('Escape');await snap('after',30);await mark('final')
+  if(!state.gauges||!state.areas)console.log('second',JSON.stringify(await poll()))
+  if(!await p.evaluate(()=>er.g.clock==='sg'&&er.g.weather==='live'))throw Error('not live')
+ }else if(script==='smith'||script==='smith-hand'){
+  const clock=async(hour,weather)=>p.evaluate(([hour,weather])=>{er.g.clock='hold';er.g.hour=hour;er.g.weather=weather;er.r.apply(false,true)},[hour,weather])
+  await clock(18.58,'after')
+  await visit('spar')
+  await snap('reception',9)
+  await cmd('desk-leave')
+  await snap('gate',13)
+  await key('e')
+  await cmd('desk-go|0')
+  await snap('ring',18)
+  if(hand){
+   await p.locator('.sparPause').tap()
+   await snap('pause',6)
+   await cmd('desk-restart')
+   await p.setViewportSize({width:844,height:390})
+  }
+  await p.evaluate(()=>{
+   const a=er.rooms.active
+   a.saved=a.tick
+   a.tick=()=>{}
+   a.taps=-200;a.dur=0;a.shots=new Set()
+  })
+  for(let s=0;s<30;s++){
+   const [tag,stats]=await p.evaluate(()=>{
+    const a=er.rooms.active,b=a.bout
+    for(let j=0;j<21000&&!b.done;j++){
+     const m=b.me,i=a.dur++,t=b.telegraph
+     if(b.active&&t&&t.left<.135&&t.left>0&&i-a.taps>23){a.press('Space');a.taps=i}
+     if(m.free&&m.counter>0&&b.gap<1.92){a.press(m.charge>=100?'KeyE':'KeyK');a.taps=i}
+     if(m.free&&b.foe.stun>.03&&i-a.taps>40&&m.stamina>27&&b.gap<1.41)a.press('KeyJ')
+     a.advance({gas:b.gap>.958?1:0,steer:0,brake:false},1/60)
+     const f=b.me.form
+     const id=b.intro>0&&b.level>0?'bow':b.ending?'down':!b.active?'':b.impact?.parry&&b.impact.age<.1?'parry':
+      f.kick>.968?'kick':f.palm&&f.extend>.95?'palm':f.wind>.624?'wind':t?.left<.176?'attack':b.gap<1.18?'near':''
+     if(!id||a.shots.has(id+b.level))continue
+     a.shots.add(id+b.level)
+     return [id+b.level,[b.level,b.parries,b.gap,b.me.hp,b.foe.hp,b.time]]
+    }
+    return ['finish',[b.win,b.score,b.parries,er.db.sparWins,er.db.sparBest]]
+   })
+   if(tag==='bow1')await clock(12.32,'clear')
+   if(tag==='bow2')await clock(21.4,'after')
+   console.log(tag,stats)
+   await snap(tag,tag==='finish'?12:7)
+   if(tag==='finish')break
+  }
+  if(!await p.evaluate(()=>er.rooms.active.bout.win&&er.db.sparWins===1))throw Error('Tourney lost')
+  await cmd('desk-leave');await snap('after',12)
+  if(!await p.evaluate(()=>er.rooms.near?.id==='spar'))throw Error('wrong exit')
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

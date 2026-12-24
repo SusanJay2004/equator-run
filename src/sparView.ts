@@ -1,6 +1,5 @@
 import * as T from 'three'
 import {clamp,cos,decay,heading,max,min,offset,sin,smooth,TAU,turn} from './math'
-import {Display,FX,SMALL} from './render'
 import type {Sparring} from './spar'
 
 export class SparView{
@@ -13,7 +12,7 @@ export class SparView{
  private glow=new T.MeshBasicMaterial({color:0xffcd7d,depthWrite:false,transparent:true,blending:T.AdditiveBlending,side:T.DoubleSide})
  private burst=new T.Mesh(new T.RingGeometry(.85,1,28),this.glow)
  private ray=new T.MeshBasicMaterial({color:0xffd95e,depthWrite:false,transparent:true,blending:T.AdditiveBlending})
- constructor(private d:Display){
+ constructor(private d:{scene:T.Object3D;camera:T.PerspectiveCamera},FX:number,SMALL:number){
   const blob=new T.CircleGeometry(1,24)
   for(let j=0;j<4;j++){
    const o=new T.Mesh(blob,new T.MeshBasicMaterial({color:0x0a0a12,transparent:true,opacity:j%2?.17:.34,depthWrite:false}))
@@ -21,6 +20,7 @@ export class SparView{
   }
   const shape=new T.ConeGeometry(.016,.24,4)
   for(let i=0;i<13;i++)this.sparks.add(new T.Mesh(shape,this.ray))
+  for(const o of this.sparks.children)o.layers.set(FX)
   this.sparks.layers.set(FX);this.burst.layers.set(FX)
   d.scene.add(this.sparks,this.burst)
  }

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {linkJoint} from './twoLinks'
+export {linkJoint} from './twoLinks'
 import {Batch} from './geometry'
 import {abs,clamp,cos,max,min,Pose,sin,smooth,wrap} from './math'
 import {arm,bracket,driveRing,grip,hubB,hubF,pivot,racerFork,racerFrame,spindle,tubular} from './fixedGear'
@@ -10,7 +12,7 @@ import type {Driver} from './vehicles'
 import type {NetPose} from './link'
 
 const up=new T.Vector3(0,1,0)
-const from=new T.Vector3(),to=new T.Vector3(),away=new T.Vector3(),joint=new T.Vector3(),unit=new T.Vector3()
+const from=new T.Vector3(),to=new T.Vector3(),away=new T.Vector3()
 const vector=new T.Vector3()
 const shaft=new T.Vector3(0,0,pivot)
 type Build=(fn:(b:Batch)=>void)=>T.Mesh
@@ -20,16 +22,6 @@ function connect(m:T.Mesh,a:T.Vector3,b:T.Vector3){
  vector.subVectors(b,a)
  m.scale.y=vector.length()
  m.quaternion.setFromUnitVectors(up,vector.normalize())
-}
-// Two rigid links solve either the knee (bending forward) or the elbow
-// (down and out). Chainring and bars own the two ends of each pose.
-export function linkJoint(a:T.Vector3,b:T.Vector3,hint:T.Vector3,l:number,r:number){
- unit.subVectors(b,a)
- const d=max(.00001,unit.length()),h=clamp((l*l-r*r+d*d)/(2*d),0,d)
- unit.normalize()
- hint.addScaledVector(unit,-hint.dot(unit)).normalize()
- const height=Math.sqrt(max(.000013,l*l-h*h))
- return joint.copy(a).addScaledVector(unit,h).addScaledVector(hint,height)
 }
 class Limbs{
  thigh:T.Mesh;shin:T.Mesh;upper:T.Mesh;lower:T.Mesh
@@ -47,14 +39,14 @@ class Limbs{
   shoe.rotation.x=-.105+.128*j*sin(crank)
   from.set(j*.084,.001,.014).applyQuaternion(body.quaternion).add(body.position)
   to.set(0,.103,.091).applyQuaternion(shoe.quaternion).add(shoe.position)
-  linkJoint(from,to,away.set(.065*j,.079,-1),.448,.433)
+  let joint=linkJoint(from,to,away.set(.065*j,.079,-1),.448,.433)
   connect(this.thigh,from,joint);connect(this.shin,joint,to)
   const m=this.hand
   m.position.set(j*grip[0],grip[1],grip[2]-pivot).applyAxisAngle(up,angle).add(shaft)
   m.rotation.set(.11,angle,.084*j)
   from.set(j*.167,.434,.004).applyQuaternion(body.quaternion).add(body.position)
   to.set(j*.014,.009,.039).applyQuaternion(m.quaternion).add(m.position)
-  linkJoint(from,to,away.set(.389*j,-1,.49),.329,.289)
+  joint=linkJoint(from,to,away.set(.389*j,-1,.49),.329,.289)
   if(first)joint.set(.336*j,.791,.047)
   connect(this.upper,from,joint);connect(this.lower,joint,to)
   this.upper.visible=!first

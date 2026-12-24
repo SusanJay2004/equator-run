@@ -1,0 +1,3 @@
+#sparBoard{--edge:clamp(16px,3.18vw,61px);--gold:#ffd47a;--paper:#fff5dc;--sea:#62f9e5;--tangerine:#ffca5c;--face:650 1em/1 var(--type)}
+#sparBoard .martialKey.press{color:#111620;background:var(--gold)}
+@media(max-width:394px){.hand #sparBoard .martialKey{min-width:0;padding:.725em .73em}}
