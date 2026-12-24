@@ -14,6 +14,7 @@ import {inSector,nearby,onLane} from './avenues'
 import {Roadbed,motorway} from './roadbed'
 import {L,Optics} from './optics'
 import {Fabric,F} from './fabric'
+import {ladderSites} from './gelamCourse'
 import {crownFrag,crownDepth} from './foliage'
 import {DistantGreen} from './distantGreen'
 import {Streams,Chunk,Sector} from './stream'
@@ -221,6 +222,7 @@ function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
  const a=r.a
  const addTree=(x:number,z:number,kind:number,height:number,seed:number,distance=6.68)=>{
   if(onApron(x,z)||onPlinth(x,z))return
+  if(x>826&&x<921&&z< -1543&&z> -1631&&ladderSites.some(p=>(p.x-x)**2+(p.z-z)**2<7.28**2))return
   if(x>2905&&x<2960&&Math.hypot(x-2933,z+877)<26)return
   if(underPorch(x,z)||atPlatform(x,z,1.09)||underRoof(x,z,1.034))return
   if(x< -18100&&Math.hypot(x+18829,z+6308)<19.63||x< -18450&&Math.hypot(x+18698,z+6366)<31.6||x< -8680&&x> -8851&&z> -2146&&z< -2059&&Math.hypot((x+8795)*.862,z+2104)<45.81)return

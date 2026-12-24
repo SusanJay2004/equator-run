@@ -1,6 +1,7 @@
 import {Batch,V} from '../geometry'
 import {clamp,cos,sin,RNG} from '../math'
 import {Atlas,Tower,entropy,inShape} from './atlas'
+import {ladderSites} from './gelamCourse'
 import {edges} from './buildings'
 import {F} from './fabric'
 import {garden} from './trees'
@@ -126,6 +127,17 @@ export function shopFronts(p:ShopBuilder,t:Tower,style:number){
   p.b.place(x,grade,z,angle,()=>p.t.place(x,grade,z,angle,()=>p.leaves.place(x,grade,z,angle,()=>{
    for(let k=0;k<count;k++){
     const centre=width*(k+.5)-w*.5
+    if(style===KAMPONG&&c<-.68&&s>.39&&ladderSites.some(p=>Math.hypot(x+centre*c-p.x,z+centre*s-p.z)<4.16)){
+     // A ladder bay replaces the projecting fascia, even at a party wall.
+     const b=p.b
+     b.box(centre,h*.5,-.019,width+.012,h+.2,.14,0x254447,F.flute)
+     b.panel(centre,h+high*.5,-.036,width+.013,high,0,face,F.stone)
+     for(const j of [-1,1]){
+      b.box(centre+j*(width*.5-.176),t.h*.5,-.059,.38,t.h,.287,edge,F.stone)
+      b.box(centre+j*(width*.5-.176),h*.5,-.24,.261,.912,.42,frame,F.ceramic)
+     }
+     continue
+    }
     const at=Math.floor(((x-749)*.625+(z+1684)*.795+83)/3.769)
     const paint=slim&&base<3.69&&at%4!==0&&width<5.72
     if(paint)wallPrint(p,centre,width,h,r,(at+18)%6)

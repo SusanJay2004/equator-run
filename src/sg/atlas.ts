@@ -1,3 +1,4 @@
+import {alignEaves} from './gelamTiles'
 import {readProfiles} from './profiles'
 import {CoverField} from './coverField'
 import {clamp,P} from '../math'
@@ -14,7 +15,7 @@ export const cellCentre=(id:number)=>{const z=Math.floor((id+512)/1024);return {
 export type Bounds={left:number,right:number,top:number,bottom:number}
 export type Shape=Bounds & {points:Float32Array,holes:Float32Array[]|null}
 export type Area=Shape&{kind:number}
-export type Tower=Area&P&{id:number,h:number,base:number,seed:number,form:number,part:boolean,arcade?:number}
+export type Tower=Area&P&{id:number,h:number,base:number,seed:number,form:number,part:boolean,arcade?:number,terrace?:number}
 export type Street=Bounds&{points:Float32Array,kind:number,width:number,flags:number,name:string,index:number}
 export type Feature=P&{kind:number}
 export function bounds(points:Float32Array):Bounds{
@@ -218,6 +219,7 @@ export class Atlas{
    t.base=base*.1
    t.h=height*.1
   }
+  for(const t of this.towers)if(t.x>=683&&t.x<=941)alignEaves(t)
   return this
  }
  cell(x:number,z:number){return this.cells.get(cellId(x,z))||Atlas.empty}

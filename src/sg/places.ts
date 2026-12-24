@@ -1,4 +1,5 @@
 import {coolers} from './refreshments'
+import {district,ladderSites} from './gelamCourse'
 import {jetty,byGate} from './port'
 import {atQuay} from './baySpace'
 import {entrance} from '../spiral'
@@ -32,7 +33,12 @@ export interface Waypoint extends P{
 const site=(id:string,title:string,en:string,x:number,z:number,heading=0,tilt=0,group:Shelf='地标',mode:Mode='foot',y?:number,lane=false):Waypoint=>
  ({id,title,en,x,z,yaw:heading*Math.PI/180,tilt:tilt*Math.PI/180,mode,group,y,onLane:lane})
 const drive=(id:string,name:string,en:string,x:number,z:number,h=0,group:Shelf='街区')=>site(id,name,en,x,z,h,0,group,'car',undefined,true)
+export const gelamSites:Waypoint[]=district.rooftopRoutes.map((q,i)=>({
+ id:'roofs='+i,group:'生活',mode:'foot',title:'屋脊 · '+q.title,en:'Kampong Gelam · '+q.name,
+ ...ladderSites[[0,0,1,2][i]]
+}))
 export const places:Waypoint[]=[
+ {id:'roofs',title:'屋脊电台',en:'Kampong Gelam · Rooftops',...ladderSites[0],group:'生活',mode:'foot'},
  site('robinson','罗敏申路','Robinson Road',goldenShoe.x,goldenShoe.z,31.80,0,'地标','car'),
  site('merlion','鱼尾狮公园','Merlion Park',277.4,-98.5,153,12),
  ...coolers.map(c=>c.spot),
@@ -66,6 +72,7 @@ export const places:Waypoint[]=[
  site('clarke','克拉码头','Clarke Quay',-712,-338,-24,6,'街区'),
  site('read','李德桥','Read Bridge',-766,-353,39,7,'街区'),
  drive('orchard','乌节路','Orchard Road',-2221,-2084,119),
+ site('gelam','甘榜格南 · 布索拉街','Bussorah Street · Kampong Gelam',863.4,-1705.5,-38,6,'街区'),
  site('haji','甘榜格南 · 哈芝巷','Kampong Glam · Haji Lane',740,-1695,-15,8,'街区'),
  site('sultan','苏丹回教堂','Sultan Mosque · Bussorah',846,-1726,-45,12,'街区'),
  drive('little-india','小印度','Little India',-127,-2148,22),
@@ -119,7 +126,7 @@ export const places:Waypoint[]=[
  ...refuges.map(({visitor:v,id,name,en})=>site('wild='+(id+1),name,en,v.x,v.z,v.yaw*180/Math.PI,-6,'动物','foot',v.y)),
  site('ubin','乌敏岛南岸','Pulau Ubin',12401,-12360,77,0,'水上','boat')
 ]
-export const byId=(id:string)=>places.find(p=>p.id===(id==='wild'?'wild=1':id))??mileLink(id)??travelLink(id)??sightLink(id)??surfLink(id)??emberLink(id)
+export const byId=(id:string)=>places.find(p=>p.id===(id==='wild'?'wild=1':id))??gelamSites.find(t=>t.id===id)??mileLink(id)??travelLink(id)??sightLink(id)??surfLink(id)??emberLink(id)
 export function landing(t:Waypoint):Visit{
  return {point:t,yaw:t.yaw,mode:t.mode,y:t.y,model:t.model,onLane:t.onLane}
 }

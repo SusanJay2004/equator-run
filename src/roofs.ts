@@ -1,5 +1,8 @@
 import {Lot,lots,Volume} from './gelam'
-import {at,clamp,dist2,heading,lerp,P,Pose,abs,sin,max,min} from './math'
+import {at,dist2,heading,P,Pose,abs,sin,max,min,lerp} from './math'
+import {makeBoardPhysics,CableEnd,Obstacle,cableY,wire} from './roofBoards'
+export {boardProgress,overBox,cableY,wire} from './roofBoards'
+export type {Obstacle,CableEnd,Board} from './roofBoards'
 
 // The builder and runner use the same pitch, ridge and projecting eaves.
 // All walkable surfaces are shop lots or temporary platforms in the lanes.
@@ -26,11 +29,7 @@ export function tiles(x:number,z:number){
  }
  return top
 }
-export type Board=P&{x1:number,z1:number,y:number,y1:number,w:number,yaw:number,length:number,launch:boolean}
-export const boards:Board[]=[]
-const deck=(a:P,b:P,y:number,y1:number,w:number,launch=false)=>{
- boards.push({...a,x1:b.x,z1:b.z,w,y,y1,yaw:heading(a,b),length:Math.sqrt(dist2(a,b)),launch})
-}
+export const {deck,boards,surface,kicker}=makeBoardPhysics(tiles)
 const x=ridges
 // Short overhangs leave an air gap at every crossing. Orange end boards
 // flex upward. The green service decks bridge changes in building height.
@@ -66,27 +65,6 @@ for(const side of [1,-1]){
  const a=at(717.5+side*29.76,-314.31),b=at(717.5+side*23.77,-314.31)
  deck(a,b,tiles(a.x,a.z)+.079,tiles(b.x,b.z)+.083,3.62)
 }
-export function boardProgress(b:Board,x:number,z:number){
- const dx=x-b.x,dz=z-b.z
- if(abs(dx)>b.length+b.w||abs(dz)>b.length+b.w)return -1
- const u=(b.x1-b.x)/b.length,v=(b.z1-b.z)/b.length
- if(abs(dx*v-dz*u)>b.w/2)return -1
- const f=(dx*u+dz*v)/b.length
- return f>=-.00001&&f<=1.00001?clamp(f):-1
-}
-export function surface(x:number,z:number){
- let y=tiles(x,z)
- for(const b of boards){
-  const k=boardProgress(b,x,z)
-  if(k>=0)y=max(y,lerp(b.y,b.y1,k))
- }
- return y
-}
-export function kicker(x:number,z:number,dx:number,dz:number){
- return boards.find(b=>b.launch?(b.x1-b.x)*dx+(b.z1-b.z)*dz>0&&boardProgress(b,x,z)>=0:
-  b.y===b.y1&&abs(dz)>abs(dx)&&boardProgress(b,x,z)>=0)
-}
-export type Obstacle=P&{y:number,w:number,d:number,h:number,bar:boolean}
 export const fixtures:Obstacle[]=[]
 function prop(x:number,z:number,bar=false,w=4.55,d=1.19,h=1.034){
  const y=surface(x,z)
@@ -113,11 +91,6 @@ prop(x[2],-328.46)
 prop(x[3],-354.35)
 prop(742.15,-362.52,false,1.13,4.614,.97)
 prop(692.19,-362.52,true,1.13,4.75)
-export function overBox(p:Obstacle,x:number,z:number,r=.204){
- return abs(p.x-x)<p.w*.5+r&&abs(p.z-z)<p.d*.5+r
-}
-
-export type CableEnd=P&{y:number}
 const anchor=(i:number,z:number)=>({x:x[i],y:surface(x[i],z),z})
 export const cables=[
  {a:anchor(0,-370.48),b:anchor(1,-370.48),name:'布索拉街'},
@@ -126,10 +99,6 @@ export const cables=[
  {a:anchor(2,-318.1),b:anchor(4,-316.21),name:'哈芝巷'},
  {a:anchor(3,-318.1),b:anchor(5,-314.21),name:'阿拉伯街'}
 ]
-export const cableY=4.519
-export function wire(a:CableEnd,b:CableEnd,t:number){
- return {x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t)+cableY-4*t*(1-t)*1.489,z:lerp(a.z,b.z,t)}
-}
 export const stairs=[
  {x:x[0],z:-306.775,y:.19,yaw:0,landing:anchor(0,-311.348)},
  {x:x[5],z:-306.775,y:.19,yaw:0,landing:anchor(5,-311.84)},

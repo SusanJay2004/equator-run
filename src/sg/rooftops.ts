@@ -86,7 +86,7 @@ function roofGarden(b:Batch,w:number,d:number,r:RNG){
 // Secondary plant, not a replacement for a landmark's surveyed mass.
 export function furnishRoof(b:Batch,t:Tower,y:number,accent:number){
  const {h,form,seed}=t
- if(t.arcade===1||h-t.base<2.9||form===7)return
+ if(t.terrace!==undefined||t.arcade===1||h-t.base<2.9||form===7)return
  const local=terraces(t)
  const ref=t.h>74,old=form===1
  if(!local.length)return

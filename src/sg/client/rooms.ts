@@ -1,3 +1,5 @@
+import {Ridges} from '../venues/ridges'
+import {ladderAt} from '../gelamCourse'
 import {stamps} from '../../quay'
 import {refreshment,lime} from '../refreshments'
 import {BayVisit} from '../venues/bayVisit'
@@ -69,6 +71,7 @@ export class Rooms{
   if(!this.a.career.live&&!this.a.agenda.active&&dockEntry(p))return byId('liner')
   if(!this.a.career.live&&!this.a.agenda.active&&!p.air&&(p.mode==='car'||p.mode==='foot')&&deckVisit(p))return byId('spiral')
   if(this.enabled&&!p.air){
+   if(p.y<2&&ladderAt(p)>=0)return byId('roofs')
    const cart=refreshment(p)
    if(cart)return cart.spot
    const level=levelAt(p)
@@ -82,12 +85,17 @@ export class Rooms{
    if(ix>=0)return mileLink(aliases[ix])
   }
   if(this.enabled&&p.y<2&&p.y> -1&&Math.abs(p.x-3758)<72&&atCounter(p))return byId('hawker')
-  if(this.enabled)return sites.find(t=>!['dash','tide','liner'].includes(t.id)&&dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
+  if(this.enabled)return sites.find(t=>!['dash','tide','liner','roofs'].includes(t.id)&&dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
  }
  hint(m:Moment){
   const v=this.near
   if(v&&!m.prompt){
    m.prompt=v.group==='动物'?'观察'+v.title:'进入'+v.title
+   if(v.id==='roofs'){
+    m.prompt='屋脊电台　·　沿梯上楼'
+    if(this.a.touch)m.action='上楼'
+    return m
+   }
    if(v.id.startsWith('drink=')){
     const c=refreshment(this.a.point)!
     m.prompt=c.item+'　S$ '+c.price+'　·　集章 '+stamps(this.a.db.quay)+' / 5'
@@ -180,6 +188,7 @@ export class Rooms{
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
   if(t.id==='liner'||t.id==='tide')this.active=new Sailing(a,t.id,here?dockEntry(a.point):'walk')
+  else if(t.id.startsWith('roofs'))this.active=new Ridges(a,t.id,here)
   else if(south)this.active=new SouthVisit(a,here)
   else if(t===watch||emberLink(t.id))this.active=new EmberVisit(a,t.id)
   else if(surfLink(t.id))this.active=new SurfVisit(a,t.id)
@@ -264,6 +273,8 @@ export class Rooms{
    sub('克拉码头  /  CLARKE QUAY')+
    entry('door|boat','waves','南风号','沿河醒来 / 桥上有星 · 六张照片')+
    entry('door|prints','camera','星海照相','冲印底片、制作明信片')+
+   sub('甘榜格南  /  KAMPONG GELAM')+
+   entry('door|roofs','star','屋脊电台','三条接力路线 · 八张录音卡')+
    sub('美芝路  /  BEACH ROAD')+
    entry('door|amber','book',mileGate.title,'800 Beach Road · 美食、钟表和街机厅')+
    sub('东部  /  EAST')+

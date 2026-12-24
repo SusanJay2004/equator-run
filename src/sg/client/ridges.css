@@ -1,0 +1,6 @@
+#roofBoard{--paper:#fffdf7;--sea:#8df9e7;--gold:#ffda8b;--ink:#091622;--face:650 1em/1 var(--type)}
+#roofBoard button.press{transform:scale(.96);background:#157975;color:#fff}
+#roofMapKey canvas{width:100%;height:100%;object-fit:contain}
+#roofBoard.tap #roofCue{pointer-events:auto;cursor:pointer}
+#roofBoard.tap #roofCue kbd{height:2em}
+@media(max-width:540px){#roofBoard.tap #roofCue{bottom:calc(var(--pad) + 11.75em)}}

@@ -56,6 +56,7 @@ export class Monuments{
  practice?:import('../driveLab').DriveLab
  exhibits?:import('./southTower').Exhibits
  interior=''
+ roofView?:{target:P,eye:P}
  gala?:import('../tide').TideRaid
  lift?:import('./lineRide').LineRide
  album?:import('../riverFilm').Album

@@ -30,6 +30,7 @@ import {waterfront} from './waterfront'
 import {siloso} from './siloso'
 import {laupasat} from './laupasat'
 import {chinatown} from './chinatown'
+import {gelamTops} from './gelamTops'
 import {sultan} from './sultan'
 import {lanterns} from './lanterns'
 import {kerbau} from './kerbau'
@@ -67,7 +68,7 @@ export function signatureSites(m:Monuments){
  siloso(m)
  laupasat(m)
  chinatown(m)
- sultan(m)
+ sultan(m);gelamTops(m)
  lanterns(m)
  kerbau(m)
  quay(m)

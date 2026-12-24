@@ -1,6 +1,6 @@
 import {inspection} from './inspect.mjs'
 const [,,name='drive',script='intro',width='1366']=process.argv
-const w=+width,hand=script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
+const w=+width,hand=script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
 await inspection(name,async(p,shot,base)=>{
  const key=k=>p.keyboard.press(k)
  const cmd=s=>p.locator('[data-cmd="'+s+'"]:visible').first().click()
@@ -2340,6 +2340,65 @@ await inspection(name,async(p,shot,base)=>{
   }
   await p.evaluate(()=>{er.g.hour=19.25;er.r.apply(false,true);er.i.follow.set(.394,1);er.i.follow.look(0,-.124,true)})
   await snap('path',27)
+ }else if(script==='ridges'||script==='ridges-hand'){
+  await p.evaluate(()=>{er.g.clock='hold';er.g.hour=16.93;er.g.weather='after';er.r.apply(false,true)})
+  await visit('gelam');await snap('lane',28)
+  await visit('roofs');await snap('menu',16)
+  await cmd('desk-go|0')
+  await snap('free',25)
+  if(hand)await p.locator('#roofMapKey').tap();else await key('t')
+  await snap('chart',9)
+  await key('8')
+  await snap('pin',9)
+  if(await p.evaluate(()=>er.rooms.active.roofs.destination!==7))throw Error('roof mark')
+  await key('e');await snap('road',14)
+  console.log('ladder',await p.evaluate(()=>[er.rooms.near?.id,er.point.pose()]))
+  if(!await p.evaluate(()=>er.rooms.near?.id==='roofs'&&!er.rooms.active))throw Error('stair')
+  await key('e');await snap('lift',29)
+  await p.waitForFunction(()=>!er.rooms.active?.roofs.fromGround)
+  await snap('top',9)
+  if(hand){
+   await p.setViewportSize({width:844,height:390})
+   await snap('landscape')
+   await visit('roofs=3');await snap('start')
+   await p.locator('#roofBoard nav [data-action]').tap()
+   await snap('pause',8)
+   await cmd('desk-leave')
+  }else for(const track of [1,2,3]){
+   await p.evaluate(track=>{er.g.hour=[0,7.56,16.1,18.77][track];er.r.apply(false,true)},track)
+   await visit('roofs='+track);await snap('start'+track,21)
+   await p.evaluate(()=>{
+    const e=er.rooms.active
+    e.manual=e.tick.bind(e)
+    e.tick=()=>{}
+   })
+   for(const stop of [null,[1.8,4.2,5.92,8.19,15.9],[4.5,13.5,21,28.5],[7,11.341,15.92,26.63,29.13,36]][track]){
+    const z=await p.evaluate(stop=>{
+     const e=er.rooms.active,p=e.p,r=e.roofs
+     const t=er.controls.sample('foot',0)
+     t.gas=1;t.boost=true
+     for(let k=0;k<3261&&!r.done&&r.elapsed<stop;k++){
+      t.view=r.facing(p)
+      const h=r.alert(p,t.view)
+      t.jump=false
+      if(!r.line&&!p.air&&!r.slide&&h){
+       if(h.kind==='wire'&&h.d<=2.084)e.key('KeyE')
+       if(h.kind==='bar'&&h.d<=3.05)e.key('KeyX')
+       if(h.kind==='fan'&&h.d<=3.15||h.kind==='gap'&&h.d<=2.48)t.jump=true
+      }
+      e.manual(t,1/60)
+      if(r.falls||r.clock-r.hitTime<.1)throw Error('fall or bump '+r.gate)
+     }
+     return [r.gate,r.elapsed,r.jumped,r.rolled,r.grabbed,r.done,e.lobby]
+    },stop)
+    await snap('ride'+track+'-'+Math.round(stop*10),14)
+    console.log(track,stop,z.join(' '))
+   }
+   if(!await p.evaluate(track=>er.db.roofBest[track-1]>0&&er.rooms.active.roofs.award==='金',track))throw Error('Missed target')
+   await cmd('desk-leave');await snap('exit'+track,16)
+   console.log('exit',track,await p.evaluate(()=>[er.point.pose(),er.rooms.near?.id,er.db.money]))
+   if(!await p.evaluate(()=>er.rooms.near?.id==='roofs'))throw Error('missed ladder '+track)
+  }
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)
