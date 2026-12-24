@@ -1,3 +1,5 @@
+import {DropVisit} from '../venues/dropVisit'
+import {skyCall,highStops,lobbyStops,downTo,wingsuit,infinity} from '../skyPath'
 import {nearestBay} from '../busLine'
 import {BusVisit} from '../venues/coachVisit'
 import {Midnight} from '../venues/midnight'
@@ -79,6 +81,8 @@ export class Rooms{
   if(!this.a.career.live&&!this.a.agenda.active&&!p.air&&(p.mode==='car'||p.mode==='foot')&&deckVisit(p))return byId('spiral')
   if(this.enabled&&!p.air){
    if(p.y<2&&ladderAt(p)>=0)return byId('roofs')
+   const lift=skyCall(p)
+   if(lift)return lift
    const court=hoopAt(p)
    if(court)return court
    const bus=nearestBay(p)
@@ -96,12 +100,23 @@ export class Rooms{
    if(ix>=0)return mileLink(aliases[ix])
   }
   if(this.enabled&&p.y<2&&p.y> -1&&Math.abs(p.x-3758)<72&&atCounter(p))return byId('hawker')
-  if(this.enabled)return sites.find(t=>!['dash','tide','liner','roofs','relay'].includes(t.id)&&dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
+  if(this.enabled)return sites.find(t=>!['dash','tide','liner','roofs','relay','flight'].includes(t.id)&&dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
  }
  hint(m:Moment){
   const v=this.near
   if(v&&!m.prompt){
    m.prompt=v.group==='动物'?'观察'+v.title:'进入'+v.title
+   if(highStops.includes(v)||lobbyStops.includes(v)){
+    const exit=highStops.includes(v)
+    m.prompt=exit?'乘电梯 · 返回地面':'搭乘电梯 · '+v.title
+    if(this.a.touch)m.action=exit?'下楼':'上楼'
+    return m
+   }
+   if(v===wingsuit){
+    m.prompt='翼装滑翔 · 选择航线'
+    if(this.a.touch)m.action='滑翔'
+    return m
+   }
    if(v.group==='巴士'){
     m.prompt='36 路　·　'+(v.id==='bus36=8'?'终点站 · 选择出发站':v.title+' 上车')
     if(this.a.touch)m.action='乘车'
@@ -170,6 +185,9 @@ export class Rooms{
    a.save()
    return true
   }
+  const lift=lobbyStops.indexOf(near)
+  if(lift>=0){void this.a.go(highStops[lift]);return true}
+  if(highStops.includes(near))return this.descend()
   if(near===bell){
    const a=this.a,t=a.r.d.time,v=a.r.v.landmarks
    if(t-v.bellAt>1.72||v.bellAt>t){
@@ -184,6 +202,13 @@ export class Rooms{
   const view=views.find(t=>t.spot===near)
   if(view){this.a.photo.telescope(view);return true}
   this.open(near,true)
+  return true
+ }
+ descend(){
+  if(!this.enabled)return false
+  const t=downTo(this.a.point)
+  if(!t)return false
+  void this.a.go(t)
   return true
  }
  openDash(order?:VehicleOrder){
@@ -204,6 +229,7 @@ export class Rooms{
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
   if(t.id==='liner'||t.id==='tide')this.active=new Sailing(a,t.id,here?dockEntry(a.point):'walk')
+  else if(t.id==='flight'||t.id.startsWith('flight='))this.active=new DropVisit(a,t.id)
   else if(t.id.startsWith('court='))this.active=new BasketVisit(a,t.id)
   else if(t.id.startsWith('roofs'))this.active=new Ridges(a,t.id,here)
   else if(south)this.active=new SouthVisit(a,here)
@@ -259,7 +285,7 @@ export class Rooms{
   if(op==='door'){
    if(a.career.live||a.agenda.active){fold('结束当前活动？','将保留已完成的进度。','前往','leave-for|'+id);return true}
   }else if(op!=='leave-for')return false
-  const t=id==='train'?byId(id):sites.find(p=>p.id===id)
+  const t=id==='train'?byId(id):sites.find(p=>p.id===id)??[...highStops,infinity].find(p=>p.id===id)
   if(t)void a.go(t)
   return true
  }
@@ -275,6 +301,10 @@ export class Rooms{
    entry('door|train','train','高架列车','赤道线、海岸线 · 十站、四种车窗视角')+
    entry('door|relay','train','午夜换轨','夜间特快 · 在东海岸上空截回录音')+
    sub('滨海湾  /  MARINA BAY')+
+   entry('door|skypark','walk','金沙 · 空中花园','三号塔 · 船首观景平台')+
+   entry('door|infinity','waves','金沙 · 无边泳池','面向市中心 · 150 米露天泳池')+
+   entry('door|flight','wing','翼装滑翔','从空中花园飞越滨海湾 · 三条路线')+
+   entry('door|canopy','walk','超级树 · 空中步道','滨海湾花园 · 南北平台之间 128 米')+
    entry('door|letters','star','滨海来信','鱼尾狮公园 · 2,400 架无人机、烟火和水幕')+
    sub('滨海南  /  MARINA SOUTH')+
    entry('door|liner','waves','潮汐号','滨海湾邮轮中心 · 三层甲板与六张黑胶')+

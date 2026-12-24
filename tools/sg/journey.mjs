@@ -1,6 +1,6 @@
 import {inspection} from './inspect.mjs'
 const [,,name='drive',script='intro',width='1366']=process.argv
-const w=+width,hand=script==='hoops-hand'||script==='smith-hand'||script==='deck-hand'||script==='midnight-hand'||script==='metro-hand'||script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
+const w=+width,hand=script==='drop-hand'||script==='hoops-hand'||script==='smith-hand'||script==='deck-hand'||script==='midnight-hand'||script==='metro-hand'||script==='ridges-hand'||script==='tide-hand'||script==='liner-hand'||script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
 await inspection(name,async(p,shot,base)=>{
  const key=k=>p.keyboard.press(k)
  const cmd=s=>p.locator('[data-cmd="'+s+'"]:visible').first().click()
@@ -2684,6 +2684,128 @@ await inspection(name,async(p,shot,base)=>{
    console.log('won',await p.evaluate(()=>[er.db.baskets,er.db.money]))
    if(!await p.evaluate(n=>er.db.baskets[n]===27&&er.rooms.active.lobby==='result',n))throw Error('no score')
    await cmd('desk-leave');await snap('leave'+n,8)
+  }
+ }else if(script==='gardens'){
+  const sky=hour=>p.evaluate(hour=>{er.g.clock='hold';er.g.hour=hour;er.g.weather='clear';er.r.apply(false,true)},hour)
+  const pin=async(tag,frames=15)=>{
+   await snap(tag,frames)
+   console.log(tag,await p.evaluate(()=>[er.point.pose(),er.point.swim,er.rooms.near?.id,er.r.d.stats?.tris]))
+  }
+  await sky(17.96)
+  await visit('skypark-lift');await pin('tower3')
+  await key('e');await p.waitForFunction(()=>!er.busy);await pin('skypark',27)
+  await visit('infinity');await pin('pool',21)
+  await p.evaluate(()=>{er.i.follow.yaw=er.point.yaw=-1.241;er.i.follow.tilt=-.05})
+  await p.keyboard.down('w')
+  await p.waitForFunction(()=>er.point.swim>.55,null,{timeout:5300}).catch(()=>(()=>{throw Error('Missed pool')})())
+  await p.keyboard.up('w')
+  await pin('splash',19)
+  await p.keyboard.down('w');await p.waitForTimeout(1870);await p.keyboard.up('w')
+  await pin('dip',12)
+  await p.keyboard.down('w');await p.waitForTimeout(5920);await p.keyboard.up('w')
+  await sky(19.127);await pin('gold',21)
+  await sky(21.157);await pin('night',27)
+  await key('r');await p.waitForFunction(()=>!er.busy);await pin('exit')
+  await sky(10.15)
+  await visit('grove-lift');await pin('lift')
+  await key('e');await p.waitForFunction(()=>!er.busy);await pin('treetop',26)
+  await visit('canopy')
+  await pin('bridge',21)
+  const chain=[[1299.25,482.666],[1297.986,481.311],[1296.777,479.819],[1295.667,478.184],[1294.7,476.4],[1293.788,474.423],[1292.834,472.235],[1291.875,469.868],[1290.943,467.354],[1290.075,464.725],[1289.305,462.014],[1288.667,459.254],[1288.198,456.477],[1287.93,453.715],[1287.9,451],[1288.1,448.251],[1288.49,445.387],[1289.056,442.447],[1289.783,439.466],[1290.656,436.481],[1291.661,433.53],[1292.782,430.65],[1294.006,427.877],[1295.316,425.248],[1296.7,422.8],[1298.191,420.489],[1299.825,418.251],[1301.586,416.095],[1303.459,414.032],[1305.429,412.07],[1307.48,410.218],[1309.598,408.486],[1311.768,406.883],[1313.973,405.418],[1316.2,404.1],[1318.542,402.915],[1321.067,401.845],[1323.721,400.894],[1326.449,400.068],[1329.198,399.37],[1331.912,398.806],[1334.538,398.38],[1337.02,398.098],[1339.306,397.963],[1341.34,397.98],[1343.168,398.245],[1344.873,398.807],[1346.454,399.599],[1347.91,400.555]]
+  const follow=async(points,name)=>{
+   const stats=await p.evaluate(points=>{
+    const p=er.point,k=er.controls.sample('foot',0)
+    k.gas=1;k.boost=true
+    let count=0,lowest=p.y
+    for(const [x,z] of points){
+     for(let i=0;i<117;i++){
+      if(Math.hypot(p.x-x,p.z-z)<.377)break
+      k.view=Math.atan2(x-p.x,p.z-z)
+      p.travel(k,0,1/60)
+      lowest=Math.min(lowest,p.y)
+      if(i===116)return {lowest,count,stuck:[x,z],at:p.pose()}
+     }
+     count++
+    }
+    er.i.follow.set(p.yaw)
+    return {lowest,count,end:p.pose()}
+   },points)
+   console.log('traverse',stats)
+   await pin(name,14)
+   return stats
+  }
+  const a=await follow(chain.slice(0,24),'west')
+  const b=await follow(chain.slice(24),'north')
+  const c=await follow(chain.reverse(),'back')
+  if(a.stuck||b.stuck||c.stuck||Math.min(a.lowest,b.lowest,c.lowest)<21.5)throw Error('Bridge incomplete')
+  await sky(19.15)
+  await visit('canopy-north');await pin('sun',23)
+  await sky(21.75);await pin('skyway',24)
+  await key('r');await p.waitForFunction(()=>!er.busy);await pin('ground')
+  await visit('sands');await pin('nightSky')
+  await sky(8.33);await pin('daySky')
+
+ }else if(script==='drop'||script==='drop-hand'){
+  for(let n=0;n<3;n++){
+   if(hand&&n===1)await p.setViewportSize({width:844,height:390})
+   await p.evaluate(n=>{
+    er.g.clock='hold';er.g.hour=[18.881,9.41,21.364][n];er.g.weather=['clear','cloud','after'][n]
+    er.r.apply(false,true)
+   },n)
+   await visit('flight='+(n+1))
+   await snap('pick'+n,15)
+   const saved=await p.evaluate(n=>[er.db.money,er.rooms.active.selection,er.point.pose()],n)
+   console.log('door',saved)
+   if(saved[1]!==n)throw Error('wrong runway')
+   await cmd('desk-go|'+n)
+   await snap('ready'+n,7)
+   const aligned=await p.evaluate(()=>{
+    const s=er.rooms.active.cam.s,p=er.point
+    const w=s.worldLens()
+    const e=s.scene.localToWorld(s.focus.clone())
+    return Math.hypot(e.x-p.x,e.y-p.y,e.z-p.z)<.39&&Math.hypot(w.x-p.x,w.y-p.y,w.z-p.z)<12
+   })
+   if(!aligned)throw Error('jump origin does not match deck')
+   if(!n){
+    await cmd('drop-pause');await snap('pause',4)
+    await cmd('desk-restart')
+   }
+   await p.evaluate(()=>{
+    const b=er.rooms.active
+    b.saved=b.tick;b.tick=()=>{}
+    b.ready=0
+    const p=b.pilot,k=er.controls.sample('foot',0),g=b.f
+    let f=0
+    b.until=(t,aim=false)=>{
+     for(let j=0;j<2310&&b.lobby==='play';j++){
+      if(!b.over&&g.time>=t&&(t<=12||!aim||g.opened))break
+      const q=g.current
+      if(f%5===0){
+       const h=Math.atan2(q.x-p.x,p.z-q.z)-p.yaw
+       const error=Math.atan2(Math.sin(h),Math.cos(h))
+       const bank=(error-g.bank*.178+g.wind/(g.opened?12:34))*3.03
+       k.steer=Math.sign(bank)*Number(Math.abs(bank)>.19)
+       const a=((Math.hypot(p.x-q.x,p.z-q.z)-3)/(p.y-.6)-2.21)*.65
+       k.gas=g.opened?Math.sign(a)*Number(Math.abs(a)>.14):0
+      }
+      k.jump=g.ready||g.opened&&!g.used&&p.y<3.25
+      b.saved(k,1/60)
+      f++
+     }
+     return [g.index,g.time.toFixed(2),g.hits,g.opened,g.touchdown,g.used,b.lobby,g.score,g.distance,er.db.money]
+    }
+   })
+   for(const [t,id] of [[.82,'suit'],[5.612,'fly'],[11.3,'dive'],[13.3,'release'],[17.371,'sea'],[26.31,'land'],[37,'won']]){
+    const state=await p.evaluate(t=>er.rooms.active.until(t),t)
+    if(t===5.612&&!n){await cmd('drop-view');await snap('visor',12);await cmd('drop-view')}
+    if(!n||[.82,5.612,17.371,37].includes(t))await snap(id+n,13)
+    if(t===37){
+     console.log('flight',state)
+     if(state[2]!==7||!state[4]||!state[5]||state[6]!=='result'||state[7]<7000||state[9]<=saved[0])throw Error('bad flight')
+    }
+   }
+   if(n===2){await cmd('drop-walk');await p.waitForFunction(()=>!er.busy);await snap('merlion',15)}
+   else{await cmd('desk-leave');await snap('return'+n,13)}
   }
  }else if(hand){
   await cmd('go');await city()

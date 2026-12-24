@@ -1,3 +1,5 @@
+import {roofH,spans,roofVertex,roofFrame,poolStart,poolEnd,poolA,poolB,serviceKiosks} from './skyPath'
+import {belvedere,skyDetail} from './skyPark'
 import {Batch,V,unit,sub,add,scale,between,cross} from '../geometry'
 import {RNG,clamp,lerp,sin,cos,smooth,TAU} from '../math'
 import {Studio,Monuments} from './atelier'
@@ -92,25 +94,25 @@ function hotel(q:Studio){
    b.box(-17.733,6.39,0,9.22,.829,length-9.6,iron,F.silver)
   })
  }
- const path=smoothChain([[1016.5,0,93.6],[1014.7,0,121.2],[1001,0,171.28],[980.61,0,230.09],[955.83,0,277.9],[928.4,0,326.36],[885.38,0,398.56]])
- const frame=(t:number)=>{
-  const p=path(t),n=unit(sub(path(t+.0007),path(t-.0007)))
-  const nx:V=[n[2],0,-n[0]]
-  const wid=(t<.15?17.651*Math.sqrt(Math.max(.0,1-((.15-t)/.15)**2)):18.024+.764*sin(t*4.312))
-  return {p,nx,wid,n}
- }
- const pt=(t:number,v:number,y:number):V=>{
-  const {p,nx,wid}=frame(t)
-  return plus(changeY(p,y),nx,wid*v)
- }
- const n=78,top=207.24
+ const n=spans,top=roofH,pt=roofVertex,frame=roofFrame
  for(let i=0;i<n;i++){
   const u=i/n,v=(i+1)/n
   const deckA=pt(u,-1,top),deckB=pt(u,1,top),deckC=pt(v,1,top),deckD=pt(v,-1,top)
-  b.quad(deckA,deckB,deckC,deckD,0xbba988,F.wood,undefined,up)
+  const pool=i>=poolStart&&i<poolEnd
+  const va=(t:number,u:number,y=0)=>pt(t,u,top+y,true)
+  if(pool){
+   const outer=va(u,poolA,-.042),next=va(v,poolA,-.042)
+   b.quad(changeY(deckA,-.892),outer,next,changeY(deckD,-.892),0x419594,F.aqua,undefined,up)
+   b.quad(va(u,poolB),deckB,deckC,va(v,poolB),0xc5aa89,F.deck,undefined,up)
+   for(const a of [poolA-.031,poolB+.128]){
+    const outer=a<poolA
+    b.beam(va(u,a,outer?-.091:-.037),va(v,a,outer?-.091:-.037),outer?.065:.266,0xb09b7e,F.stone,.071)
+    b.beam(va(u,a,outer?-.16:-.104),va(v,a,outer?-.16:-.104),outer?.059:.271,outer?0x458fa4:0x5de5ff,F.strip,.078)
+   }
+  }else b.quad(deckA,deckB,deckC,deckD,0xbba988,F.deck,undefined,up)
   for(const side of [-1,1]){
    const crossSection=(s:number)=>[
-    pt(s,side,top-.04),pt(s,1.007*side,top-1.182),pt(s,.973*side,top-2.46),
+    pt(s,side,top-(side<0&&pool?.89:.04)),pt(s,1.007*side,top-1.182),pt(s,.973*side,top-2.46),
     pt(s,.867*side,top-5.49+2.63*(1-smooth(0,.18,s))),
     pt(s,.62*side,top-10.42+6.39*(1-smooth(0,.181,s))),
     pt(s,0,top-14.41+10.07*(1-smooth(0,.183,s)))
@@ -122,32 +124,21 @@ function hotel(q:Studio){
     b.quad(A[j],D[j],D[j+1],A[j+1],col,F.silver,[0,0,1,1],scale(n,side))
     if(j===0||j===2)b.beam(A[j],D[j],.247,j===0?0xffe8bb:0xffb366,F.led)
    }
-   b.beam(pt(u,side*.959,top+1.29),pt(v,side*.959,top+1.29),.153,pearl,F.silver)
-   b.beam(pt(u,side*.959,top+.09),pt(u,side*.959,top+1.29),.091,silver,F.silver)
-   b.beam(pt(u,side*.90,top-.24),pt(v,side*.90,top-.24),.557,pearl,F.silver,.645)
-  }
-  if(u>.332&&v<.858){
-   b.quad(pt(u,-.97,top+.19),pt(u,-.30,top+.19),pt(v,-.30,top+.19),pt(v,-.97,top+.19),0x0da1bc,F.aqua,undefined,up)
-   b.beam(pt(u,-.98,top+.19),pt(v,-.98,top+.19),.317,0x7eeaff,F.led)
+   if(side>0||!pool&&(i<12||i>13)){
+    b.beam(pt(u,side*.959,top+1.184),pt(v,side*.959,top+1.184),.086,pearl,F.silver)
+    b.beam(pt(u,side*.959,top+.03),pt(u,side*.959,top+1.184),.066,bronze,F.silver)
+   }
+   if(side>0||!pool)b.beam(pt(u,side*.90,top-.24),pt(v,side*.90,top-.24),.557,pearl,F.silver,.645)
   }
  }
  b.quad(pt(1,-1,top),pt(1,1,top),pt(1,.612,top-9),pt(1,-.612,top-9),0x84786e,F.steel,undefined,frame(1).n)
- const r=new RNG(38171)
- for(let i=0;i<47;i++){
-  const t=.171+i/57
-  const v=i%2===0?.664:-.093
-  const p=pt(t,v,top+.12)
-  if(i%2===0||i%3===1)terracePalm(q,p,r.range(3.67,7.16),r)
-  garden(q.leaves,...p,r.range(1.472,3.392),r,4)
- }
- for(const t of [.249,.534,.906]){
-  const {nx,p}=frame(t)
-  q.place(p[0]+2,top,p[2]+2,Math.atan2(nx[2],nx[0]),()=>{
-   b.box(0,2.747,0,10.3,5.524,19.3,0x3b5362,F.glass)
-   b.box(0,5.557,0,12.05,.408,21.2,0xd0c4ac,F.silver)
-   b.box(0,5.057,0,10.456,.196,19.63,warm,F.led)
-  })
- }
+ b.beam(pt(1,-.956,top+1.205),pt(1,.956,top+1.205),.12,pearl,F.silver)
+ for(const {x,z,yaw} of serviceKiosks)q.place(x,top,z,yaw,()=>{
+  b.box(0,2.747,0,8.795,5.524,18.35,0x3b5362,F.glass)
+  b.box(0,5.557,0,10.489,.408,20.88,0xd8c6a4,F.silver)
+  b.box(0,5.057,0,8.96,.196,18.66,warm,F.led)
+  b.box(0,.243,0,8.951,.486,18.489,slate,F.stone)
+ })
  w.name(sign,'MARINA  BAY  SANDS',956.4,198.86,228.1,39.4,2.983,-1.207,warm)
 }
 const silver=0xb4b8b5
@@ -212,5 +203,7 @@ export function sands(m:Monuments){
  m.omit([1056849313,1056849314,1056849315])
  m.omitIn(t=>t.id>=827847245&&t.id<=827847307&&t.x>500&&t.x<960&&t.z>0)
  m.site(949,254,4090,hotel)
+ m.site(949,254,835,belvedere)
+ m.site(949,254,388,skyDetail)
  m.site(797,142,2381,pavilion)
 }

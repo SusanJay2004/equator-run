@@ -16,7 +16,7 @@ import {stroke} from '../loft'
 import type {Stage} from './stage'
 
 type Flight=WingFlight<Footing>
-function rig(id:number){
+export function rig(id:number){
  const b=new Batch(),c=wingColors[id],dark=0x17232f,ink=0x0c1521,metal=0xa8b7be
  b.oval(0,1.146,.168,.219,.318,.154,dark,F.woven,18,12)
  b.oval(0,1.254,.208,.192,.239,.117,c,F.woven,18,12)
@@ -42,7 +42,7 @@ const from=new T.Vector3(),target=new T.Vector3(),hint=new T.Vector3(),bend=new 
 const origin=new T.Vector3(),toward=new T.Vector3(),inv=new T.Quaternion()
 // Solve the hands in chest space. The elbows can open to follow the
 // risers as they bank, while the pilot's legs swing independently.
-function reins(actor:Performer,grips:T.Mesh[]){
+export function reins(actor:Performer,grips:T.Mesh[]){
  const bones=actor.flex,chest=bones[B.chest]
  chest.updateWorldMatrix(true,false)
  for(const [i,p] of grips.entries()){

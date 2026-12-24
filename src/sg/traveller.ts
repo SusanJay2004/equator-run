@@ -6,6 +6,7 @@ import {ride} from './goldenMile'
 import {Footing} from './footing'
 import {AccessPoint,boundsOf,envelope,currentStreet} from './access'
 import {Body} from './traffic'
+import {skyContact} from './skyPath'
 import {poolLevel} from './venues/basin'
 import {motorRoof,deckContact,onPlinth,southBlock} from './baySpace'
 import {padHeight} from './port'
@@ -206,6 +207,7 @@ export class Traveller extends Motor{
    if(ped)ride(this,period)
    if(south)deckContact(this,prev)
    this.walls(f,half,width,top)
+   if(ped&&this.y>20)skyContact(this,prev)
    this.traffic(obstacles,half,width,top)
    this.odometer+=dist(this,prev)
    if(mode==='boat'){

@@ -126,7 +126,7 @@ export class Wings{
    this.marks.push(event==='bull'?2:event==='ring'?1:0)
   }
   const pad=this.plan.target
-  if(p.x<104||p.x>576||p.z>435||this.time>37){
+  if(p.x<104||p.x>576||p.z>pad.z+34||this.time>37){
    this.distance=dist(p,pad);return 'out'
   }
   if(p.y<=pad.y){

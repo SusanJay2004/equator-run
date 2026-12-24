@@ -14,6 +14,7 @@ import {diningDeck} from './riverbank'
 import {houseKind} from './district'
 import {openSites} from './interiors'
 import {coast,seaSurface} from './coastline'
+import {skySurface,infinityPool} from './skyPath'
 import {inSkyPool} from './highTide'
 import {inBaths} from './venues/basin'
 import {escalator} from './goldenMile'
@@ -85,7 +86,7 @@ export class Footing{
  at(x:number,z:number,y?:number,step=.392,drop=3.1){
   const {r,mesh}=this,a=r.a
   const base=a.height.y(x,z),initial=y??base
-  const deck=deckSurface(x,z,initial)
+  const deck=(initial>20?skySurface(x,initial,z):undefined)??deckSurface(x,z,initial)
   if(deck!==undefined)return deck
   const tread=escalator(x,z,initial,step,drop)
   if(tread!==undefined)return tread
@@ -151,7 +152,7 @@ export class Footing{
  }
  wet(x:number,z:number,y?:number,marine=false){
   const a=this.r.a
-  if(!marine&&(inBaths(x,z)||inSkyPool(x,z,y)))return true
+  if(!marine&&(inBaths(x,z)||inSkyPool(x,z,y)||infinityPool(x,y,z)))return true
   if(marine&&hullBlock(x,z))return false
   if(!a.water(x,z)||stoneDeck(a,x,z))return false
   if(coast(a).sandShelf(x,z)>seaSurface-(marine?.044:.004))return false

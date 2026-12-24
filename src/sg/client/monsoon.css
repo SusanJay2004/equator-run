@@ -59,3 +59,8 @@
  #wing-ui .wing-start small{display:none}
  #wing-ui .wing-hold button{height:46px;width:46px}
 }
+
+#wg-lock{position:absolute;width:21px;height:21px;border:2px solid currentColor;background:#17213149;border-radius:50%;box-shadow:0 1px 5px #0005,0 0 0 1px #16223096;transform:translate(-50%,-50%);pointer-events:none}
+#wg-lock:after,#wg-lock:before{content:"";display:block;position:absolute;top:50%;left:50%;height:2px;width:10px;transform:translate(-50%,-50%);background:currentColor}
+#wg-lock:after{transform:translate(-50%,-50%) rotate(90deg)}
+#wing-ui.by-touch footer [data-cmd="drop-space"]{display:none}

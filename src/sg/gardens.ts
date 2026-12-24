@@ -1,6 +1,8 @@
 import {V,add,sub,unit,cross,scale,Batch,between,tone} from '../geometry'
 import {TAU,sin,cos,lerp,RNG,smooth,clamp} from '../math'
 import {Monuments,Studio} from './atelier'
+import {bridgePoint,bridgeCount,branches} from './skyPath'
+import {lift} from './skyPark'
 import {F} from './fabric'
 import {pipe,arc,pi,sculpt,up,smoothChain,changeY,lathe} from './loft'
 import {garden,spray} from './trees'
@@ -88,22 +90,70 @@ function supertree(q:Studio,i:number){
  })
 }
 function treetop(q:Studio){
- const {b}=q
- const line=smoothChain([[1305.5,22,488.2],[1294.7,22.36,476.4],[1287.9,22,451],[1296.7,21.85,422.8],[1316.2,22.11,404.1],[1341.34,22.501,397.98],[1354,22,406]])
- const pos=(t:number,offset:number,y:number)=>{
-  const p=line(t),ax=unit(sub(line(t+.0005),line(t-.0005)))
-  return [p[0]-ax[2]*offset,p[1]+y,p[2]+ax[0]*offset] as V
- }
+ const {b}=q,pos=bridgePoint
  const anchors:V[]=[[1306,39.71,488],[1276,32.4,442],[1328,45.9,449],[1318,31.107,395],[1354,42.46,406]]
- for(let i=0;i<69;i++){
-  const t=i/69,v=(i+1)/69
-  b.beam(pos(t,0,0),pos(v,0,0),2.39,0xb79551,F.grate,.193)
+ for(let i=0;i<bridgeCount;i++){
+  const t=i/bridgeCount,v=(i+1)/bridgeCount
+  b.quad(pos(t,-1.178,.0965),pos(v,-1.178,.0965),pos(v,1.178,.0965),pos(t,1.178,.0965),0xb79551,F.grate,undefined,up)
+  b.beam(pos(t,0,-.041),pos(v,0,-.041),2.39,0x896f44,F.brass,.201)
   for(const s of [-1,1]){
-   b.beam(pos(t,s*1.114,.1),pos(t,s*1.114,1.191),.049,0xc69241,F.silver)
-   b.beam(pos(t,s*1.114,1.21),pos(v,s*1.114,1.21),.073,0xf0c884,F.silver)
+   b.beam(pos(t,s*1.114,.091),pos(t,s*1.114,1.247),.061,0xc69241,F.silver)
+   b.beam(pos(t,s*1.114,1.248),pos(v,s*1.114,1.248),.079,0xf0c884,F.brass)
+   b.beam(pos(t,s*1.116,1.192),pos(v,s*1.116,1.192),.039,0xffbe55,F.strip,.028)
    b.beam(pos(t,s*1.20,-.04),pos(v,s*1.20,-.04),.084,0xffb142,F.illumine,.075)
-   if(i%5===0)b.tube(pos(t,1.18*s,.08),anchors[Math.floor(t*5)],.034,alloy,F.silver,4,.034,false)
+   if(i%5===0){
+    const a=anchors[Math.floor(t*5)],m=pos(t,0,0),p=pos(t,1.253*s,.089)
+    // Put the stays on the anchor's side. A stay reaching across
+    // the opposite rail would cut through a pedestrian's headroom.
+    if((p[0]-m[0])*(a[0]-m[0])+(p[2]-m[2])*(a[2]-m[2])>0){
+     b.tube(p,a,.035,alloy,F.silver,5,.034,false)
+     b.beam(p,pos(t,1.061*s,.088),.176,0x957344,F.brass)
+    }
+   }
   }
+ }
+ for(const p of branches){
+  q.place(p.x,p.y,p.z,p.angle,()=>{
+   b.cyl(0,-.217,0,p.r,.389,0x9a7856,F.silver,39,p.r-.336)
+   b.cyl(0,-.021,0,p.r,.029,0xc99a4e,F.grate,39)
+   b.cyl(0,-.286,0,p.r,.109,0xffba41,F.strip,39)
+   b.cyl(0,-1.216,0,p.r-.362,1.699,0xa47862,F.silver,25,3.134)
+   for(let i=0;i<40;i++){
+    const a=TAU*i/40,c=TAU*(i+1)/40
+    if(i>1&&i<38){
+     const pt=(h:number,u:number)=>arc([0,h,0],p.r-.149,u)
+     b.beam(pt(0,a),pt(1.141,a),.077,alloy,F.silver)
+     b.beam(pt(1.141,a),pt(1.141,c),.093,0xe3b25e,F.brass)
+     b.beam(pt(1.081,a),pt(1.081,c),.038,0xffc46d,F.illumine)
+    }
+   }
+   b.box(4.279,1.574,0,.216,3.162,2.94,dark,F.silver)
+   for(const k of [-1,1]){
+    b.box(4.397,1.343,k*.656,.063,2.721,1.261,0x46535b,F.darkGlass)
+    b.box(4.439,1.344,k*1.287,.041,2.718,.032,0xffce87,F.strip)
+   }
+   q.w.name(q.sign,'SKYWAY',4.402,2.918,0,1.564,.236,pi/2,0xffebc4)
+   q.w.name(q.sign,'22 M',4.441,1.657,0,.708,.27,pi/2,0xffbe55)
+   q.light(5.264,3.224,0,8,0xffb056,1.73)
+  })
+ }
+}
+function skywayDetail(q:Studio){
+ const {b}=q
+ lift(q,1);lift(q,2)
+ for(let i=0;i<bridgeCount;i++){
+  const p=(d:number,w:number,h:number)=>bridgePoint((i+d)/bridgeCount,w,h)
+  for(const s of [-1,1]){
+   for(const y of [.391,.626,.867,1.032])b.beam(p(0,s*1.112,y),p(1,s*1.112,y),.009,alloy,F.silver)
+   b.beam(p(.24,s*1.112,.244),p(.24,s*1.112,1.193),.013,0x855748,F.brass)
+   b.beam(p(.73,s*.942,.104),p(.941,s*.942,.104),.047,0xffda8c,F.strip,.007)
+   b.beam(p(0,s*1.086,.164),p(1,s*1.086,.164),.132,0x493235,F.silver,.144)
+   if(i%5===1){
+    b.oval(...p(.022,s*1.014,.789),.035,.063,.056,0xfff1de,F.bulb,6,4)
+    if(s===1)q.light(...p(.5,.14,1.182),7.652,0xffc055,1.041)
+   }
+  }
+  b.beam(p(.001,-1.118,.107),p(.001,1.118,.107),.052,0x6c4e3c,F.brass,.014)
  }
 }
 
@@ -191,6 +241,7 @@ function conservatory(q:Studio,cloud:boolean){
 export function gardens(m:Monuments){
  m.omit([171142595,171142597,886129429,530421063])
  m.omitIn(t=>t.x>1250&&t.x<1560&&t.z>170&&t.z<535&&grove.some(([x,z])=>Math.hypot(t.x-x,t.z-z)<4.39),true)
+ m.site(1328,449,309,skywayDetail)
  m.site(1328,449,1354,q=>{
   bloom(q)
   for(let i=0;i<12;i++)supertree(q,i)

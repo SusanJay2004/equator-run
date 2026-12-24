@@ -324,7 +324,7 @@ export class Session implements Handler{
   if(cmd==='toggle'&&this.rooms.near?.id==='liner'&&this.rooms.use())return
   if(cmd==='use'&&(this.career.use()||this.rooms.use()))return
   if(cmd==='toggle'||cmd==='recall'){
-   if(cmd==='recall'&&this.career.recall())return
+   if(cmd==='recall'&&(this.career.recall()||this.rooms.descend()))return
    const s=this.career.stage
    if(cmd==='toggle'&&s){
     if((s.trigger==='land'||s.trigger==='dock')&&this.career.use())return

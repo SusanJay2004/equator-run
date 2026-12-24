@@ -128,7 +128,7 @@ function hoop(active:boolean){
  }
  return b
 }
-function platform(){
+export function platform(){
  const b=new Batch()
  b.cyl(0,-1.379,0,1.025,2.734,0x255060,S.rubber,48,1.011)
  b.cyl(0,.004,0,1,.022,0xff902b,S.strip,52)

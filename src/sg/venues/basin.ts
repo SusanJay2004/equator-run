@@ -1,3 +1,4 @@
+import {roofArea,lip} from '../skyPath'
 import {gardenLevel,skyPool} from '../highTide'
 // Three basin footprints from Katong Swimming Complex (OSM ways
 // 111818198, 111818167 and 111818174). The eastern tank contains
@@ -14,4 +15,4 @@ export function inBaths(x:number,z:number){
  return onDeck(x,z)&&basins.some(t=>Math.abs(t.x-x)<t.width*.5&&Math.abs(t.z-z)<t.length*.5)
 }
 
-export const poolLevel=(x:number,y:number,z:number)=>onDeck(x,z)?waterLine:gardenLevel(x,y,z)?skyPool.y:undefined
+export const poolLevel=(x:number,y:number,z:number)=>onDeck(x,z)?waterLine:gardenLevel(x,y,z)?skyPool.y:roofArea(x,y,z)?lip:undefined

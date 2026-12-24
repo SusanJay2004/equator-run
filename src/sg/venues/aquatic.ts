@@ -6,6 +6,7 @@ import {attach} from './build'
 import {F} from '../fabric'
 import {sunlightFunctions,streetVertex} from '../helios'
 import {L,value} from '../optics'
+import {lip,roofVertex,poolStart,poolEnd,poolA,poolB,spans} from '../skyPath'
 import {skyPool} from '../highTide'
 import {basins,katong,waterLine} from './basin'
 import type {Monuments,Studio} from '../atelier'
@@ -62,7 +63,7 @@ void main(){
  c+=lamp(w,N,V,.193,.224)*vec3(.41,.81,1.);
  vec3 shine=spec(N,V,.164,vec3(.033))*shade*sunlight;
  float foam=d.z*smoothstep(.24,.87,fb(p.xz*22.+clockTime*.71));
- float opacity=sat(.33+fresnel*.735+foam*.651);
+ float opacity=sat((basinY>140.?.465:.33)+fresnel*.735+foam*.651);
  c=mix(c,reflected,fresnel/opacity);
  c+=vec3(.818,1.,1.)*foam*(.451+.367*day);
  gl_FragColor=vec4(c+shine,opacity);
@@ -249,4 +250,32 @@ export function aquatic(m:Monuments){
   }
   rim(3767,from,xmin,from+3.713)
  })
+}
+
+// The hotel pool bends with the hull. Its outer rim is not a straight
+// rectangle, so the floor, visible lining and the reflection share the
+// actual roof stations. The mesh coordinates already lie in world space.
+export function reflectingBasin(q:Studio){
+ const well=new Batch(),water=new Batch()
+ const y=lip
+ for(let i=poolStart;i<poolEnd;i++){
+  const f=(j:number,u:number,v:number)=>roofVertex(j/spans,u,v,true)
+  const a=f(i,poolA,y),b=f(i+1,poolA,y),c=f(i+1,poolB,y),d=f(i,poolB,y)
+  const floor=y-1.396
+  const e=f(i,poolA,floor),g=f(i+1,poolA,floor),h=f(i+1,poolB,floor),k=f(i,poolB,floor)
+  water.quad(a,b,c,d,0xffffff)
+  well.quad(e,g,h,k,0xffffff)
+  well.quad(a,b,g,e,0xffffff)
+  well.quad(c,d,k,h,0xffffff)
+  if(i===poolStart)well.quad(d,a,e,k,0xffffff)
+  if(i===poolEnd-1)well.quad(b,c,h,g,0xffffff)
+ }
+ const uniforms={...q.d.u,basinSize:value(new T.Vector4(2400,2400,0,0)),basinY:value(y)}
+ const lining=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:ceramic,side:T.DoubleSide})
+ const liquid=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:top,transparent:true,side:T.DoubleSide,depthWrite:false})
+ liquid.forceSinglePass=true
+ const surface=water.mesh(liquid,true),back=well.mesh(lining,true)
+ surface.renderOrder=-2
+ q.chunk.add(surface,L.sea,()=>{liquid.dispose();surface.geometry.dispose()})
+ q.chunk.add(back,L.sea,()=>{lining.dispose();back.geometry.dispose()})
 }
