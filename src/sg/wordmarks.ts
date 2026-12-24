@@ -24,7 +24,7 @@ export const marques=[
  'PACIFIC','MERIDIAN','N E X T','O V E R T U R E','STRATOS','R I S E','I O N I C','L U M E N'
 ]
 const names=[
- 'SENTOSA BOARDWALK','SENTOSA POST','海 星 街 市','CENTRAL BEACH BAZAAR','ISLAND GUIDE','AIR MAIL',
+ '新加坡海洋生态馆','跨海步道','环球影城','BOARDWALK','SINGAPORE OCEANARIUM','W E A V E','薇  福','TIDE  88','SENTOSA BOARDWALK','SENTOSA POST','海 星 街 市','CENTRAL BEACH BAZAAR','ISLAND GUIDE','AIR MAIL',
  ...bazaarMenus.flatMap(t=>[t.name,t.english,'S$ '+t.price]),...postcards.map(v=>v.name),
  'IMBIAH RIDGE','VILLAGE SKY COURT','SOUTHERN LOOKOUT',
  '圣淘沙站','港湾站','花柏山站','圣淘沙心之音站','英比奥观景台站','西乐索角站','SENTOSA','HARBOURFRONT','MOUNT FABER','SENSORYSCAPE','IMBIAH LOOKOUT','SILOSO POINT',

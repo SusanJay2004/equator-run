@@ -35,6 +35,9 @@ import {roadside} from './speedSign'
 import {nationalStadium} from './stadium'
 import {autoService} from './serviceYard'
 import {rescueApron} from './rescueApron'
+import {resort} from './resort'
+import {oceanarium} from './oceanarium'
+import {weave} from './weave'
 export function signatureSites(m:Monuments){
  sands(m)
  waterfront(m)
@@ -49,6 +52,9 @@ export function signatureSites(m:Monuments){
  islandAir(m)
  wakefront(m)
  gateway(m)
+ resort(m)
+ oceanarium(m)
+ weave(m)
  islandShops(m)
  siloso(m)
  laupasat(m)

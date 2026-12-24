@@ -13,7 +13,7 @@ export const F={
  wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
- worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171
+ worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
@@ -231,6 +231,26 @@ void main(){
   em=tint*(.141+night*.776+.212*ripple)+vec3(.025,.18,.264)*white;
  }
  ${roofFinish}
+ if(k==172){
+  // Glass light flutes. Vertical sweeps transition through saturated
+  // jade, ultramarine and pearl as the sun drops below the horizon.
+  vec2 delta=w.xz-vec2(-3350.5,3027.8);
+  float z=w.y/88.;
+  float phi=atan(delta.y,delta.x+.00001);
+  float t=clockTime*.68;
+  float p=phi*.31831+z*1.32;
+  float stripe=.5+.5*sin(40.72*z+4.*phi-3.18*t);
+  float pearl=pow(stripe,9.);
+  float cascade=fract(.19*t-.679*z+.123*sin(phi+p*4.+t));
+  float sparkle=pow(max(0.,1.-abs(cascade-.38)*7.),2.);
+  vec3 arc=mix(vec3(.036,.041,.613),vec3(.031,.907,.823),.5+.5*sin(1.26*t+7.*z+phi));
+  arc=mix(arc,vec3(1.,.253,.048),smoothstep(.5,.94,sin(z*9.4-1.19*t)));
+  arc=mix(arc,vec3(.862,.893,1.),pearl*.71);
+  float gain=.077+.183*stripe+sparkle;
+  tint=mix(tint,arc,.388+.49*night);
+  em=arc*gain*(.542+3.731*night)+vec3(1.,.944,.751)*pearl*(.118+1.897*night);
+  metal=.712;rough=.124;glass=.39;
+ }
  if(k==171){
   // Marine decking. Dimensions are in metres so the same plank pitch
   // survives ramps, long spans and differently tessellated lookouts.

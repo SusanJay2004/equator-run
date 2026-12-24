@@ -1,8 +1,9 @@
 import {clamp,cos,sin,P} from '../math'
-import {Atlas,Street,inShape,containsXY} from './atlas'
+import {Atlas,Street,inRing,inShape,containsXY} from './atlas'
 import {Roadbed,motorway,closest,riverWalk,riverFloor} from './roadbed'
 import {pierRims} from './merlion'
 import {pods} from './campus'
+import {mast,mastDeck,resortGround,ridges,wings} from './resortPlan'
 import {sentosaDeck} from './gatewayRoute'
 import {pontoon} from './sportsWater'
 import {diningDeck} from './riverbank'
@@ -43,6 +44,13 @@ export function airport(x:number,z:number){
  return ((x-15323)/108)**2+((z+8207)/81)**2<1
 }
 export function invalidSpot(a:Atlas,x:number,y:number,z:number){
+ if(x> -3364&&x< -3187&&z>3012&&z<3226){
+  if(Math.hypot(x-mast.x,z-mast.z)<13.981)return true
+  for(const t of ridges)if(y<t.top-.21&&inRing(x,z,t.plan))return true
+ }
+ if(x< -3450&&x> -3540&&z>3140&&z<3280&&y<11.88){
+  for(const t of wings)if(inRing(x,z,t.plan))return true
+ }
  if(x>15200&&airport(x,z)){
   const dx=x-15326,dz=z+8196
   const u=dx*cos(.40153)+dz*sin(.40153),v=-dx*sin(.40153)+dz*cos(.40153)
@@ -61,7 +69,7 @@ export function invalidSpot(a:Atlas,x:number,y:number,z:number){
  return inside(a,x,y,z)
 }
 export function stoneDeck(a:Atlas,x:number,z:number){
- if(onPier(x,z)||airport(x,z)||diningDeck(x,z)||pontoon(x,z))return true
+ if(onPier(x,z)||airport(x,z)||diningDeck(x,z)||pontoon(x,z)||mastDeck(x,z)||resortGround(x,z))return true
  for(const s of a.cell(x,z).areas)if(s.kind===8&&inShape(x,z,s))return true
  return false
 }
@@ -86,7 +94,7 @@ export class Footing{
   }
   const bridge=sentosaDeck(r,x,z,initial)??riverFloor(x,z,initial)
   if(bridge!==undefined&&bridge<=initial+step&&bridge>=initial-drop)return Math.max(actual,bridge)
-  let h=onPier(x,z)?.119:airport(x,z)?.189:diningDeck(x,z)?.193:pontoon(x,z)?z<3711.2?.087:.167:base
+  let h=onPier(x,z)?.119:airport(x,z)?.189:diningDeck(x,z)?.193:mastDeck(x,z)?.138:pontoon(x,z)?z<3711.2?.087:.167:base
   const streets=a.cell(x,z).streets
   let edge=0,motor=false
   for(const s of streets){

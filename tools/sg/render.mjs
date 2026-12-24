@@ -9,6 +9,7 @@ await run('tools/sg/clapper.ts',async(p,shot)=>{
   const [name,...cfg]=s
   console.log(name,await p.evaluate(c=>window.view(...c),cfg))
   await shot(name)
+  if(Number(process.env.FRAMES_ALL)>0)console.log(name,'frames',await p.evaluate(n=>window.bench(n),+process.env.FRAMES_ALL))
  }
  if(Number(process.env.FPS)>0)console.log(await p.evaluate(n=>window.bench(n),+process.env.FPS))
 },Math.round(scale*1440),Math.round(scale*810),process.argv[2]||'v001')

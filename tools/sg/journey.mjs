@@ -1803,6 +1803,50 @@ await inspection(name,async(p,shot,base)=>{
   await snap('wharf',18)
   console.log('pontoon',await foot(-4095,3744))
   await snap('quay',18)
+ }else if(script==='resort'){
+  const hour=hour=>p.evaluate(hour=>{er.g.clock='hold';er.g.hour=hour;er.g.weather='after';er.changed(true)},hour)
+  await hour(19.379)
+  await visit('beacon')
+  await snap('beacon',28)
+  await hour(11.214)
+  await visit('trail')
+  await snap('hills',26)
+  const path=async(points,label)=>{
+   let issue=false
+   for(let j=0;j<points.length;j++){
+    const [x,z,yaw,tilt]=points[j]
+    const test=await p.evaluate(([x,z,yaw,tilt])=>{
+     const i=er.i,p=i.p,c=er.controls.sample('foot',0)
+     let j=0,swim=0
+     for(;j<1850&&Math.hypot(x-p.x,z-p.z)>1.314;j++){
+      p.travel({...c,gas:1,view:Math.atan2(x-p.x,p.z-z),boost:true},i.sky.wet,1/81)
+      if(p.swim>.11||p.y<-.51)swim++
+     }
+     i.follow.set(yaw===undefined?p.yaw:yaw*Math.PI/180)
+     if(tilt!==undefined)i.follow.tilt=tilt*Math.PI/180
+     return [swim,j,p.x,p.z,p.y].map(x=>+x.toFixed(2))
+    },points[j])
+    if(test[0]!==0||test[1]>=1850){
+     console.log('BLOCKED',label,j,test)
+     issue=true
+     await snap('stuck'+label,21)
+     break
+    }
+    if(yaw!==undefined)await snap(label+j,18)
+    else await frames(7)
+   }
+   console.log('Walk',label,!issue)
+   if(issue)throw Error('Pedestrian route failed at '+label)
+  }
+  await hour(17.848)
+  await visit('gateway')
+  await path([[-3184,2993],[-3197.89,3048.62,-139],[-3206,3063],[-3233,3069],[-3277.75,3068,181],[-3316,3065.8],[-3349.8,3067.41,-19],[-3361.72,3086.59],[-3370.89,3118],[-3374.38,3150.81],[-3384.41,3185.22,-159],[-3401.2,3208.472],[-3416.1,3229,-148]],'trail')
+  await visit('oceanarium');await snap('ocean',37)
+  await hour(19.342);await snap('oceanlight',79)
+  await path([[-3454,3172],[-3459,3164,-25],[-3463,3150],[-3463,3147,144]],'ray')
+  await hour(16.448);await visit('weave');await snap('weave',22)
+  await path([[-3496.571,3193,200],[-3506.62,3221],[-3509.58,3252,179],[-3508,3272]],'arcade')
+  if(await p.evaluate(()=>!!er.crashed))throw Error('Waterfront failed')
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

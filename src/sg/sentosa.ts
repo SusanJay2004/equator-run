@@ -139,6 +139,7 @@ function earth(q:Studio){
   }
   for(const i of [-1,1]){
    for(let j=-2;j<=2;j++){
+    if(i>0&&(j===-1||j===0))continue
     const g=p(22.836,.346*j+(i<0?pi:0),.066)
     const dir=(i<0?pi:0)+j*.346-pi/2
     bench(b,...g,3.721,dir)
@@ -190,7 +191,7 @@ function portico(q:Studio){
    b.box(s*23.141,3.124,34.862,11.779,6.263,4.051,0x21415c,F.glass)
    b.box(s*23.141,6.49,34.524,12.733,.61,7.439,pearl,F.stone)
    b.box(s*23.141,7.742,34.786,12.174,2.324,5.761,bronze,F.fascia)
-   w.name(sign,s>0?'TAXI':'WATERFRONT',s*23.141,7.784,31.541,s>0?4.954:7.373,1.171,0,warm)
+   w.name(sign,s>0?'TICKETS':'WATERFRONT',s*23.141,7.784,31.541,s>0?4.954:7.373,1.171,0,warm)
    for(let i=0;i<4;i++){
     const px=s*(18.681+i*3.02)
     b.cyl(px,3.183,31.227,.174,6.206,pearl,F.stone,9)
@@ -198,6 +199,7 @@ function portico(q:Studio){
    terracePalm(q,[s*21.491,.043,24.123],12.409,rng)
    terracePalm(q,[s*30.327,.034,22.721],14.292,rng)
    for(let j=0;j<3;j++){
+    if(s===1&&j===2)continue
     planter(b,q.leaves,s*28.56,.053,16.146-j*10.416,pi*.5,9.174,rng)
     const p:V=[s*29.814,.037,12.604-j*10.416]
     terracePalm(q,p,rng.range(9.1,12.584),rng)

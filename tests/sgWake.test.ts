@@ -9,6 +9,9 @@ import {newRun,restoreJourney} from '../src/sg/book'
 import {loadCity} from '../tools/sg/read'
 import {boardwalkFootprint,coveredWalk,rampX,walkY} from '../src/sg/gatewayRoute'
 import {Island} from '../src/sg/island'
+import {invalidSpot} from '../src/sg/footing'
+import {byId} from '../src/sg/places'
+import {ridges,trail,mast,gallery,galleryAxial,wings} from '../src/sg/resortPlan'
 
 const i=new Island(loadCity()),f=i.pavement
 test('2070 / centre and both outer lanes stay in the water, with a level passage under the causeway',()=>{
@@ -97,5 +100,32 @@ test('2070 / Boardwalk and Siloso decking have a continuous floor above the wate
   assert.ok(!f.wet(surfGate.x,z,0))
   const h=f.at(surfGate.x,z,0)
   assert.ok(h>=.065&&h<.201)
+ }
+})
+
+test('2070 / match the waterfront visitor routes to the new collision and map footprints',()=>{
+ for(const id of ['gateway','beacon','trail','oceanarium','weave','uss']){
+  const t=byId(id)!
+  const h=f.at(t.x,t.z,t.y||0)
+  assert.ok(!invalidSpot(i.atlas,t.x,h,t.z)&&!f.wet(t.x,t.z,h),id+' arrival '+h)
+ }
+ for(const route of [trail,gallery]){
+  let prev:number|undefined
+  for(let j=0;j<=400;j++){
+   const [x,,z]=route(j/400)
+   const h=f.at(x,z,prev||.14)
+   assert.ok(!f.wet(x,z,h)&&!invalidSpot(i.atlas,x,h,z),'route '+[j,x,z,h])
+   if(prev!==undefined)assert.ok(Math.abs(h-prev)<.393,'step '+[j,x,z,h,prev])
+   prev=h
+  }
+ }
+ for(const t of [...ridges,mast]){
+  assert.ok(invalidSpot(i.atlas,t.x,0,t.z))
+ }
+ for(const {k,first,end} of wings){
+  for(let j=first;j<end;j++){
+   const [x,,z]=galleryAxial((j+.5)/32,k*15)
+   assert.ok(invalidSpot(i.atlas,x,0,z),'missing shop '+[j,x,z])
+  }
  }
 })

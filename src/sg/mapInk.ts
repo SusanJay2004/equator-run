@@ -1,5 +1,6 @@
 import {Area,Atlas,Bounds,cellRange,Street,Tower} from './atlas'
 import type {P} from '../math'
+import {mast,promenadeLine,ridges,wings,shopLots} from './resortPlan'
 import {boardwalkFootprint} from './gatewayRoute'
 type Pen=CanvasRenderingContext2D
 export function poly(c:Pen,a:Float32Array,loop=true){
@@ -153,7 +154,21 @@ export function drawChart(c:Pen,a:Atlas,b:Bounds,options:{names?:boolean;grid?:b
   }
  }
  if(local&&detail){
+  if(b.left< -3180&&b.right> -3540&&b.top<3280&&b.bottom>2999){
+   c.fillStyle=earth;c.beginPath();c.arc(mast.x,mast.z,mast.r,0,Math.PI*2);c.fill()
+   c.fillRect(mast.x-8.3,mast.z+13.2,16.6,29.3)
+   c.fillStyle='#387691';c.beginPath();c.arc(mast.x,mast.z,13.9,0,Math.PI*2);c.fill()
+   c.fillStyle='#456776'
+   for(const t of [...ridges,...wings]){
+    c.beginPath();poly(c,t.plan);c.fill()
+    c.strokeStyle='#5b968d';c.lineWidth=2.52;c.stroke()
+   }
+   c.lineWidth=4.7;c.strokeStyle='#59788a'
+   c.beginPath();poly(c,promenadeLine,false);c.stroke()
+   c.beginPath();c.moveTo(-3373,3140);c.lineTo(-3409,3145);c.lineTo(-3441,3158);c.lineTo(-3462,3169);c.stroke()
+  }
   for(const block of local.towers){
+   if(block.id===165365230||shopLots.has(block.id))continue
    c.fillStyle=block.h>120?'#55748a':block.h>50?'#476579':block.h>25?'#3c5566':'#324958'
    c.beginPath();footprint(c,block);c.fill('evenodd')
    if(s>1){c.strokeStyle='#7990a2';c.lineWidth=.38/s;c.stroke()}

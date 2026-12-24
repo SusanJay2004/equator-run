@@ -225,6 +225,8 @@ function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
   if(x>313&&x<508&&z< -249&&z> -365&&Math.abs((x-395)*.651-(z+350)*.759)<31)return
   if(x< -18660&&x> -18718&&z> -6997&&z< -6957)return
   if(places.length>=budget||x< -3400&&Math.hypot(x+3427,z-3246)<23.312||x>235&&x<298&&z< -54&&z> -125||Math.abs(x-1328)<43&&Math.hypot(x-1328,z-449)<42.79)return
+  if(x< -3461&&x> -3537&&z>3154&&z<3277)return
+  if(x< -3184&&x> -3456&&z>3045&&z<3238||x< -3443&&x> -3511&&z>3075&&z<3175)return
   if(z>2534&&z<3058&&x< -3154&&x> -3215)return
   if(z>3280&&x< -2130&&x> -4896){
    if(Math.abs(x+4095)<25&&z>3674&&z<3772)return
