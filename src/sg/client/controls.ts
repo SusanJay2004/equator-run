@@ -3,7 +3,7 @@ import type {Mode,Input} from '../../motion'
 import {el,visible,fill} from './dom'
 import {icon} from './icons'
 
-const padMap:Record<number,string>={0:'Space',1:'KeyF',2:'KeyE',3:'KeyV',8:'KeyM',9:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}
+const padMap:Record<number,string>={0:'Space',1:'KeyF',2:'KeyE',11:'KeyV',8:'KeyM',9:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}
 interface Hand{x:number;y:number;key?:string;node:HTMLElement}
 const edit=(e:Event)=>e.target instanceof Element&&!!e.target.closest('input,select,textarea,[contenteditable]')
 const active=(e:Event)=>e.target instanceof Element&&!!e.target.closest('input,select,button,a,textarea,[contenteditable],[data-hold],[data-cmd],[data-drag]')
@@ -166,10 +166,10 @@ export class Controls{
    jump:!!act,fire:!!k('KeyQ')
   }
  }
- show(mode:Mode,on:boolean,photo=false){
+ show(mode:Mode,on:boolean,photo=false,bike=false,heat=false){
   visible('touch',on)
   if(!on)return
-  const id=mode+(photo?'lens':'')
+  const id=mode+(photo?'lens':'')+(bike?'bike':'')+(heat?'heat':'')
   if(id===this.mode)return
   this.mode=id
   const held=(key:string,body:string,c='')=>'<button class="'+c+'" data-hold="'+key+'">'+body+'</button>'
@@ -181,6 +181,6 @@ export class Controls{
   const up=mode==='heli',onFoot=mode==='foot'
   fill('touch',steer+'<div class="thumb side">'+tap('view',icon('camera'))+tap('recall','叫车')+tap('actor','角色')+'</div><div class="thumb action">'+
    (up?held('KeyX','下降'):held('ShiftLeft',onFoot?'跑':'加速'))+held('Space',up?'上升':onFoot?'跳跃':'手刹')+
-   tap('toggle',onFoot?'上车':'离开')+tap('use','互动','accent')+'</div>')
+   (bike?held('KeyX','特技'):heat?tap('pulse','残影'):tap('toggle',onFoot?'上车':'离开'))+tap('use','互动','accent')+'</div>')
  }
 }

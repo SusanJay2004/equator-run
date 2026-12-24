@@ -353,6 +353,361 @@ await inspection(name,async(p,shot,base)=>{
    },[x,z,yaw,tilt,id,hour])
    console.log(name,JSON.stringify(q));await snap(name,21)
   }
+ }else if(script==='jobs'||script==='bus'){
+  await p.evaluate(()=>{er.g.level=1;er.g.weather='clear';er.g.clock='hold';er.g.hour=16.3;er.changed()})
+  await cmd('more');await cmd('jobs')
+  await snap('jobs',8)
+  const ongoing=async kind=>{
+   await city()
+   if(!await p.evaluate(kind=>er.agenda.run?.ticket.kind===kind&&!er.crashed,kind))throw Error('Activity failed: '+kind)
+  }
+  const position=async(k,back=0)=>{
+   const d=await p.evaluate(([k,back])=>{
+    const a=er.agenda.run,q=a.stops[k],i=er.i
+    const x=q.x-Math.sin(q.yaw)*back,z=q.z+Math.cos(q.yaw)*back
+    const ok=i.visit({point:{x,z},yaw:q.yaw,y:q.y,model:i.p.model,mode:i.p.mode})
+    i.populate()
+    return [ok,a.gate,a.close,+Math.hypot(q.x-er.point.x,q.z-er.point.z).toFixed(2),i.p.y.toFixed(2)]
+   },[k,back]);console.log('place',d)
+   return d
+  }
+  const live=async()=>{await key('Escape');await cmd('jobs');await cmd('desk|all')}
+  if(script==='jobs'){
+   await cmd('desk|race|0');await snap('info',7)
+   await cmd('event|race|0');await ongoing('race')
+   await snap('start',21)
+   await p.keyboard.down('w');await p.waitForFunction(()=>er.agenda.run.elapsed>2.4);await p.keyboard.up('w')
+   await snap('race',16)
+   await p.evaluate(()=>{
+    const r=er.agenda.run,i=er.i
+    r.gate=0;r.elapsed=0;r.trace.frames=[];r.trace.add(r.start,0)
+    for(let j=0;j<48000&&!r.report;j++){
+     r.line.sample(j*32/60,i.p)
+     er.agenda.step(1/60,i.input)
+    }
+   })
+   await snap('result',8)
+   const code=await p.evaluate(()=>er.agenda.run.report.code)
+   if(!code)throw Error('Missing lap')
+   await cmd('desk|exit');await city()
+   await p.evaluate(code=>{location.hash='#lap='+code},code)
+   await p.waitForFunction(()=>er.panel==='jobs')
+   await snap('trial',6)
+   await cmd('desk|store');await snap('inbox',6)
+   await cmd('desk|in|0');await cmd('desk|try');await ongoing('race')
+   await p.waitForFunction(()=>er.agenda.run.elapsed>2.35)
+   await snap('ghost',6)
+   await live()
+  }
+  await cmd('event|bus|0');await ongoing('bus')
+  await snap('bus',18)
+  for(let j=0;j<8;j++){
+   if(j<2||script==='bus'){
+    await position(j,30);await snap(j===0?'pullOver':'approach'+j,13)
+   }
+   const [ok,n,close]=await position(j)
+   if(!ok||n!==j||!close){await snap('badStop',9);throw Error('Inaccessible stop '+j)}
+   if(j<2)await p.evaluate(()=>{er.i.follow.look(1.223,-.255,false)})
+   await key('e')
+   if(j<2){
+    await p.waitForFunction(()=>er.i.boarding>1.2);await snap(j?'exchange':'open',3)
+   }
+   const state=await p.evaluate(()=>{
+    const r=er.agenda.run
+    for(let j=0;j<260&&r.freeze;j++)er.agenda.step(1/60,er.i.input)
+    return [r.gate,er.i.door,r.passengers]
+   });console.log('called',state)
+  }
+  await snap('shift',8);await cmd('desk|exit');await city()
+  await key('Tab');await cmd('jobs');await cmd('desk|hunt');await snap('chases',9)
+  await cmd('event|heat|1');await ongoing('heat')
+  await snap('hdb',20)
+  await position(0);await key('e');await snap('keys',14)
+  await key('e');await position(1);await key('f');await snap('bike',12)
+  const ok=await p.evaluate(()=>er.point.model===9&&er.point.mode==='car')
+  if(!ok)throw Error('Pickup failed')
+ }else if(script==='log'){
+  await p.evaluate(()=>{er.g.level=1;er.g.clock='hold';er.g.weather='after';er.g.hour=17.612;er.changed()})
+  await cmd('more');await cmd('records');await snap('records',4)
+  await cmd('locate|tape-4');await snap('find',6)
+  await cmd('geo|start');await city();await snap('neon',17)
+  const stats=await p.evaluate(async()=>{
+   const a=er,r=a.log,i=a.i,pts=r.pins().filter(t=>t.group==='磁带'||t.group==='测速'),issues=[],all=[]
+   for(const t of pts){
+    const tape=t.group==='磁带',label=t.id,y=t.y
+    const ok=i.visit({point:t,y,yaw:t.yaw,mode:t.mode})
+    if(!ok){issues.push([t.id,'visit']);continue}
+    const p=i.p
+    const j=Math.hypot(t.x-p.x,t.z-p.z)
+    if(!tape){
+     p.vx=44.125*Math.sin(p.yaw);p.vz=-44.125*Math.cos(p.yaw)
+     p.y=y-7;r.cooldown=0;r.step(1/60,0)
+     if(a.db.traps[t.key])issues.push([t.id,'lower'])
+     p.y=y
+    }
+    r.step(1/60,0)
+    all.push([label,j.toFixed(1),p.y.toFixed(1),p.kmh])
+    if(tape?!a.db.found.includes(t.key):!a.db.traps[t.key])issues.push([label,j,p.y,y,p.kmh])
+   }
+   r.check();a.save()
+   return {all,issues,awards:a.db.awards,found:a.db.found.length,traps:a.db.traps}
+  })
+  console.log(JSON.stringify(stats))
+  if(stats.issues.length)throw Error('Log site unreachable')
+  await key('Tab');await cmd('records')
+  await p.locator('[data-cmd="locate|trap-1"]').scrollIntoViewIfNeeded()
+  await snap('best',7)
+  await cmd('locate|trap-1');await cmd('geo|start');await city()
+  await snap('readout',24)
+  await p.keyboard.down('w')
+  await p.waitForFunction(()=>er.point.kmh>54)
+  await snap('moving',2)
+  await p.keyboard.up('w');await snap('clear',9)
+ }else if(script==='pits'){
+  await p.evaluate(()=>{er.g.level=2;er.g.clock='hold';er.g.weather='after';er.g.hour=18.689;er.changed()})
+  await cmd('more');await cmd('records')
+  await cmd('locate|trap-1');await cmd('geo|start');await city()
+  await p.keyboard.down('w');await p.waitForFunction(()=>er.point.kmh>48)
+  await p.keyboard.up('w')
+  await snap('matched',6)
+  await key('m')
+  const pitErrors=[]
+  for(let j=0;j<4;j++){
+   if(j)await key('m')
+   await cmd('geo|type|检修');await cmd('geo|select|'+j);await cmd('geo|start');await city()
+   await snap('approach'+j,11)
+   const result=await p.evaluate(()=>{
+    const i=er.i,d=er.log,goal=er.nav.goal,p=i.p
+    p.boost=12;p.durability=64
+    const ret=()=>[+(Math.hypot(p.x-goal.x,p.z-goal.z)).toFixed(2),+p.y.toFixed(2),Math.round(p.yaw*180/Math.PI)]
+    const from=ret()
+    let touched=0
+    const q={...i.input,gas:.48,steer:0,brake:false}
+    for(let j=0;j<265&&Math.hypot(p.x-goal.x,p.z-goal.z)>1.61;j++){
+     p.travel(q,0,.016,[])
+     touched=Math.max(p.impact,touched)
+    }
+    q.gas=0;p.speed=p.vx=p.vz=0
+    d.step(.016,0);const line=d.garage
+    return {from,to:ret(),touched,line}
+   })
+   console.log('pit',j,JSON.stringify(result))
+   await snap('garage'+j,8)
+   if(!result.line||result.touched>1.1){await snap('problem'+j,5);pitErrors.push(j);continue}
+   await p.waitForFunction(()=>er.point.durability===100&&er.point.boost>=99.8,null,{timeout:9000})
+   if(!j)await snap('fixed',9)
+  }
+  if(pitErrors.length)throw Error('Unable to enter repair bay '+pitErrors)
+ }else if(script==='ocean'||script==='winch'){
+  await p.evaluate(()=>{er.g.level=2;er.g.hour=17.128;er.g.clock='hold';er.g.weather='clear';er.changed()})
+  await cmd('more');await cmd('jobs')
+  if(script==='ocean'){
+   await cmd('event|sea|0');await city()
+   await snap('course',14)
+   await p.keyboard.down('w')
+   await p.waitForFunction(()=>er.agenda.run.elapsed>=4.5)
+   await snap('race',9)
+   await p.keyboard.up('w')
+   await p.evaluate(()=>er.i.follow.look(1.154,.119,false))
+   await snap('spray',13)
+   for(let j of [0,4,7,11,14,17]){
+    const v=await p.evaluate(j=>{
+     const r=er.agenda.run,line=r.line,t=r.stops[j],i=er.i
+     const a=line.sample(line.stations[j]-45)
+     if(!i.visit({point:a,mode:'boat',yaw:a.yaw}))return false
+     r.gate=j;r.rivals.forEach((z,n)=>{z.at=line.stations[j]-28-n*7;z.speed=22;z.tick(.022)})
+     er.nav.set(t);i.populate()
+     i.p.speed=25;i.p.vx=Math.sin(a.yaw)*25;i.p.vz=-Math.cos(a.yaw)*25
+     return true
+    },j)
+    if(!v)throw Error('stranded on turn '+j)
+    await snap('buoy'+j,14)
+   }
+   await key('Escape');await cmd('jobs');await cmd('desk|all')
+  }
+  await cmd('event|rescue|0');await city()
+  await snap('lift',13)
+  for(let j=0;j<3;j++){
+   await p.evaluate(j=>{
+    const r=er.agenda.run,t=r.stops[j],i=er.i,a=t.yaw
+    const d=j===0?99:14
+    i.visit({point:{x:t.x-Math.sin(a)*d,z:t.z+Math.cos(a)*d},mode:'heli',y:22,yaw:a})
+    i.populate()
+   },j)
+   await snap('raft'+j,14)
+   if(!j)await p.evaluate(()=>{
+    const i=er.i,t=er.agenda.run.goal
+    i.visit({point:t,mode:'heli',yaw:t.yaw,y:18})
+   })
+   await key('e')
+   if(j===0){
+    await p.waitForFunction(()=>er.agenda.run.rig.phase==='lower')
+    await snap('aim',5)
+    if(script==='ocean')await p.evaluate(()=>er.i.follow.look(.284,.039,false))
+    await snap('drop',8)
+    await p.waitForFunction(()=>er.agenda.run.rig.phase==='secure'||er.agenda.run.rig.phase==='lift')
+    await snap('hook',4)
+   }
+   await p.waitForFunction(j=>er.agenda.run.gate>j||er.agenda.run.report||er.crashed,j,{timeout:42000})
+   console.log('rescued',j,await p.evaluate(()=>[er.agenda.run.gate,er.point.y,er.agenda.run.rig.saved,er.db.rescues]))
+  }
+  await snap('safe')
+  if(!await p.evaluate(()=>er.agenda.run.report?.win&&er.db.rescues===2))throw Error('handover failed')
+ }else if(script==='ramp'){
+  await p.evaluate(()=>{er.g.level=2;er.g.hour=18.61;er.g.clock='hold';er.g.weather='after';er.changed()})
+  await cmd('more');await cmd('jobs');await cmd('event|bike|0');await city()
+  await snap('start',11)
+  await p.evaluate(()=>{
+   er.i.trafficScale=0;er.i.population=0;er.i.traffic.clear();er.i.crowd.clear()
+   er.controls.sample=()=>{
+    const i=er.i,p=i.p,r=er.agenda.run,b=r.round
+    const track=b.road.nearest(p,window.at||0)
+    window.at=track.at
+    const a=b.road.sample(track.at+8+Math.abs(p.speed)*.51)
+    const angle=Math.atan2(a.x-p.x,p.z-a.z)-p.yaw
+    const steer=Math.max(-1,Math.min(1,Math.atan2(Math.sin(angle),Math.cos(angle))*4.8))
+    return {...i.input,gas:p.speed>47?.317:1,lift:p.air||r.elapsed<1.99?-1:0,steer}
+   }
+  })
+  await p.waitForFunction(()=>er.agenda.run.elapsed>1.02)
+  await snap('lift',3)
+  await p.waitForFunction(()=>window.at>234)
+  await snap('approach',3)
+  await p.evaluate(()=>er.i.follow.look(1.11,.021,false))
+  await p.waitForFunction(()=>er.point.air||window.at>382)
+  await snap('stunt',5)
+  console.log('air',await p.evaluate(()=>[window.at,er.point.air,er.point.y,er.point.trick,er.point.durability]))
+  for(const step of [738,1980,2168,2320,2490,2660,2870,3020,3234,3390,3590,3780,3924,4100,4260]){
+   try{await p.waitForFunction(v=>window.at>v||er.agenda.run.report||er.crashed,step,{timeout:51000})}
+   catch(e){await shot('stuck');await mark('stuck');console.log(await p.evaluate(()=>[window.at,er.agenda.run.round.road.nearest(er.point,window.at),er.point.speed,er.point.durability,er.agenda.run.gate,er.agenda.run.elapsed]));throw e}
+   if(await p.evaluate(()=>er.agenda.run.report||er.crashed))break
+   await snap('km'+step,2)
+   console.log('ride',step,await p.evaluate(()=>[window.at,er.point.y,er.point.durability,er.agenda.run.gate,er.agenda.run.round.stunts,er.point.speed,er.point.x,er.point.z]))
+  }
+  await p.waitForFunction(()=>er.agenda.run.report||er.crashed,null,{timeout:47000})
+  await snap('grade')
+  const ok=await p.evaluate(()=>er.agenda.run.report.win&&er.db.airTricks===3)
+  if(!ok)throw Error('Freestyle run failed')
+ }else if(script==='fares'||script==='curbs'){
+  await p.evaluate(()=>{er.g.level=2;er.g.clock='hold';er.g.weather='after';er.g.hour=17.7;er.changed()})
+  await cmd('more');await cmd('jobs');await cmd('desk|cab');await snap('fares',4)
+  const along=(d=0)=>p.evaluate(d=>{
+   const i=er.i,p=i.p,q=er.agenda.run.trip.target,c=Math.cos(q.yaw),s=Math.sin(q.yaw)
+   const to={x:q.x-d*s,z:q.z+d*c}
+   const ok=i.visit({point:to,y:q.y,yaw:q.yaw,mode:'car',model:5})
+   p.color=10
+   return [ok,i.access.clear(q,5),Math.hypot(p.x-q.x,p.z-q.z),p.y,q.y,q.name]
+  },d)
+  const first=script==='fares'
+  const issues=[]
+  for(let j=0;j<(first?1:6);j++){
+   await cmd('event|cab|'+j);await city()
+   await snap('kerb'+j,11)
+   for(let k=0;k<3;k++){
+    let report=await along(k===0&&first?2.4:.52)
+    console.log('visit',j,k,report)
+    if(!report[0]||!report[1]||report[2]>6.8)issues.push([j,k,report])
+    await frames(3);await key('e')
+    if(!await p.evaluate(()=>er.agenda.run.freeze)){
+     await snap('fail'+j+'_'+k,3)
+     throw Error('Stop '+j+' / '+k+' failed')
+    }
+    if(first&&k===0){
+     await p.waitForFunction(()=>er.agenda.run.trip.phase==='board'&&er.agenda.run.trip.t>.21)
+     await snap('passenger',2)
+     await p.waitForFunction(()=>er.i.door>.87)
+     await snap('hinge',2)
+     await p.waitForFunction(()=>er.agenda.run.trip.t>2.53)
+     await snap('seat',2)
+    }
+    if(!first||k===1)await p.evaluate(()=>{
+     const r=er.agenda.run
+     for(let u=0;u<451&&r.freeze&&!r.report&&!r.trip.choosing;u++)er.agenda.step(1/30,er.i.input)
+    })
+    if(k===0){
+     await p.waitForFunction(()=>er.panel==='jobs')
+     if(first)await snap('conversation',4)
+     await cmd('desk|route|1');await city()
+     if(first)await snap('quote',15)
+    }else if(k===1){
+     await p.waitForFunction(()=>!er.agenda.run.freeze)
+     if(first)await snap('bakery',12)
+    }else{
+     if(first){
+      await p.waitForFunction(()=>er.agenda.run.trip.phase==='leave'&&er.agenda.run.trip.t>2.35)
+      await snap('alight',2)
+      await p.waitForFunction(()=>er.agenda.run.trip.phase==='bye')
+      await snap('farewell',3)
+     }
+     await p.waitForFunction(()=>er.agenda.run.report)
+     await snap('ticket'+j,5)
+     if(!await p.evaluate(j=>er.db.cabs[j*2+1]>0&&er.agenda.run.receipt.aligned===3,j))throw Error('No ticket')
+     if(first||j===5){await cmd('desk|exit');await city();break}
+     await cmd('desk|cab')
+    }
+   }
+  }
+  console.log('Bays',JSON.stringify(issues))
+  if(issues.length)throw Error('Unclear parking position')
+  await snap('out',7)
+ }else if(script==='passengers'){
+  await p.evaluate(()=>{er.g.level=2;er.g.clock='hold';er.g.weather='after';er.g.hour=15.9;er.changed()})
+  await cmd('more');await cmd('jobs');await cmd('desk|cab')
+  for(let j=0;j<6;j++){
+   await cmd('event|cab|'+j);await city()
+   await frames(5)
+   await p.evaluate(()=>{
+    const a=er,n=a.agenda.run.trip,q=n.target
+    a.i.visit({point:q,y:q.y,yaw:q.yaw,mode:'car',model:5});a.point.color=10
+    const c=n.passenger(a.point)
+    const angle=c.yaw-.349,dist=1.68
+    a.i.clock=56.12
+    a.i.crowd.clear();a.i.population=0
+    window.priorPlay=a.play
+    a.play=(_,dt)=>{
+     const pose={x:c.x+dist*Math.sin(angle),z:c.z-dist*Math.cos(angle),y:c.y+1.548,yaw:angle+Math.PI,pitch:-.078,roll:0,fov:33}
+     a.r.v.render(dt,{pose,steady:true})
+    }
+    document.getElementById('play').hidden=true
+   })
+   await snap('guest'+j,9)
+   await p.evaluate(()=>{er.play=window.priorPlay;document.getElementById('play').hidden=false})
+   await key('e')
+   await p.waitForFunction(()=>er.i.door>.74,null,{timeout:11900})
+   await snap('door'+j,1)
+   await p.waitForFunction(()=>er.agenda.run.trip.t>2.51||er.panel==='jobs')
+   await snap('duck'+j,2)
+   await p.waitForFunction(()=>er.panel==='jobs')
+   await cmd('desk|exit');await city()
+   await key('Tab');await cmd('jobs');await cmd('desk|cab')
+  }
+ }else if(script==='boarding'){
+  await p.evaluate(()=>{er.g.level=2;er.g.clock='hold';er.g.weather='after';er.g.hour=17.7;er.changed()})
+  await cmd('more');await cmd('jobs');await cmd('desk|cab');await cmd('event|cab|0');await city()
+  await p.evaluate(()=>{
+   const a=er,n=a.agenda.run.trip,q=n.target
+   a.i.visit({point:q,y:q.y,yaw:q.yaw,mode:'car',model:5})
+   a.point.color=10;a.i.crowd.clear();a.i.population=0
+   a.agenda.run.act('use')
+   const v=a.r.v
+   a.play=(_,dt)=>{v.render(.0333,{steady:true})}
+   n.phase='board';n.t=.1;a.nav.set();a.trace.run(false)
+   a.i.follow.kerb=true
+   document.getElementById('play').hidden=true
+  })
+  await frames(35)
+  for(const t of [.1,1.14,1.58,1.94,2.23,2.47,2.62,2.8,3.24,3.87]){
+   await p.evaluate(t=>{
+    const a=er.agenda.run.trip;a.t=t;er.i.clock=t+21;er.i.door=a.door
+   },t)
+   await snap('f'+Math.round(t*100),7)
+  }
+  await p.evaluate(()=>{
+   const a=er.i.follow;a.pull=.98;a.kerb=true
+   a.mode=2
+   a.look(-1.51,.164,false)
+  })
+  await snap('front',16)
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

@@ -29,8 +29,8 @@ async function bytes(key:string){
  return new Uint8Array(await r.arrayBuffer())
 }
 export async function islandData(){
- const [v,e,c,veg]=await Promise.all([binary('singapore.sgmap'),binary('relief.sgh'),binary('passages.sgp'),binary('vegetation.sgv')])
- return parseIsland(v,e,c,veg)
+ const [v,e,c,veg,profiles]=await Promise.all([binary('singapore.sgmap'),binary('relief.sgh'),binary('passages.sgp'),binary('vegetation.sgv'),binary('grades.sgg')])
+ return parseIsland(v,e,c,veg,profiles)
 }
 async function panorama(key:string){
  const buf=(await binary('sg/'+key+'_puresky_2k.hdr')).buffer

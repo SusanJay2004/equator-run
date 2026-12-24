@@ -105,6 +105,7 @@ export class Cast{
    car.pose({speed:p.speed,steering:model===-2?-p.roll*3:p.steering,wheel:p.wheel,lights,brake:p.stopping,dents:p.dents,
     pitch:p.pitch*(model<0?1:.436),roll:p.roll*(model<0?1:.57),siren:p.siren})
    if(car instanceof TwoWheels)car.drive(p)
+   if(car instanceof Heavy||car instanceof Touring)car.doorsOpen(sim.door)
    car.seat(actor,stamp,p.steering,sim.follow.inside)
    if(!p.air)car.floor(spots,light)
    this.seated=actor;this.pilot=car

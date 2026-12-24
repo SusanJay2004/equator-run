@@ -11,7 +11,7 @@ import {Lettering} from './wordmarks'
 import {CarPosture} from './superSport'
 import {MultiDisplay} from './multiDisplay'
 import {G,dimensions} from './bodies'
-import {vista} from './vista'
+import {vista,sideDoors} from './vista'
 import {enamel} from './workshop'
 import {pipe,pi} from './loft'
 import {GroundContacts} from './contacts'
@@ -83,6 +83,7 @@ function busWheel(b:Batch,r:number){
 export class Heavy extends Carrier{
  private ladder?:LadderView
  private wheels:Axle[]=[]
+ private doors:{panel:T.Group;middle:number;dz:number}[]=[]
  private blades:T.Mesh[]=[]
  private rig=new BasketRig({x:0,y:0,z:0,yaw:0})
  constructor(d:Optics,w:Lettering,id:number,c:number,finish=0){
@@ -110,6 +111,28 @@ export class Heavy extends Carrier{
    const film=new T.Mesh(g,paint.screen)
    film.renderOrder=7
    this.glass.add(film)
+   // Double-leaf plug doors slide past the exterior casing after the
+   // pneumatic outward stroke. Keep the player cabin's door hardware
+   // separate from the (opaque at distance) commuter mesh.
+   for(const [a,z] of sideDoors){
+    const w=(z-a)*.5
+    for(const side of [-1,1]){
+     const outline=new Batch(),glass=new Batch(),panel=new T.Group()
+     const middle=(a+z)*.5+side*w*.5
+     for(const edge of [-1,1]){
+      outline.box(0,1.205,edge*(w-.047)/2,.081,1.996,.045,dark,K.black)
+      outline.box(0,1.205+edge*.948,0,.08,.123,w-.038,dark,K.black)
+     }
+     outline.box(-.009,.979,0,.073,.029,w-.033,amber,K.black)
+     outline.box(.058,1.26,-side*.193,.024,.75,.032,leather,K.black)
+     glass.box(0,1.211,0,.031,1.834,w-.072,0x4c8692,K.glass)
+     const lite=glass.mesh(paint.screen,true)
+     lite.renderOrder=8
+     panel.add(outline.mesh(paint.enamel,true),lite)
+     this.chassis.add(panel)
+     this.doors.push({panel,middle,dz:side*(w-.064)})
+    }
+   }
    driver(cab,w,dash)
    this.eye.set(.639,1.947,-4.826);this.seatPose.set(.639,1.036,-4.779)
    this.control.position.set(.631,1.419,-5.182);this.control.rotation.x=-.703
@@ -172,7 +195,14 @@ export class Heavy extends Carrier{
   }
   this.attach(cab)
  }
+ doorsOpen(u:number){
+  const push=Math.min(1,Math.max(0,u*4.72))
+  const slide=Math.min(1,Math.max(0,(u-.19)/.81))
+  for(const {panel,middle,dz} of this.doors)
+   panel.position.set(-1.261-push*.102,0,middle+dz*slide*slide*(3-2*slide))
+ }
  override pose(p:CarPosture){
+  this.doorsOpen(0)
   super.pose(p)
   this.control.rotation.z=-p.steering*1.12
   const v=p.speed

@@ -17,14 +17,19 @@ import {Guidance} from '../guidance'
 import {cameraLabels} from '../follow'
 import type {Route} from '../network'
 import {menu} from './pages'
+import {DriveLog} from '../life/driveLog'
+import {driveIn,pits} from '../servicePads'
+import {runUp} from '../life/radioSites'
 import {Trace} from '../life/trace'
+import {Agenda} from './agenda'
+import {Run} from '../life/run'
 import {Career} from '../life/career'
 import {storyScreen} from './screenplay'
 import {fold} from './ui'
 
 const automatic=()=>matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<960
 const frequency=1/60
-type Panel=''|'pause'|'map'|'more'|'credits'|'settings'|'sky'|'story'|'help'|'garage'|'actor'|'camera'|'records'|'online'|'album'
+type Panel=''|'pause'|'map'|'more'|'credits'|'settings'|'sky'|'story'|'help'|'garage'|'actor'|'camera'|'records'|'online'|'album'|'jobs'
 export class Session implements Handler{
  readonly book=new Journal()
  readonly controls=new Controls(this)
@@ -37,7 +42,9 @@ export class Session implements Handler{
  map!:IslandMap
  hud!:HUD
  career!:Career
+ readonly agenda=new Agenda(this)
  trace!:Trace
+ log!:DriveLog
  private leave?:()=>void
  ready=false
  busy=false
@@ -72,7 +79,7 @@ export class Session implements Handler{
    this.r.markResize();this.redraw=12;this.visibility()
   })
   addEventListener('pagehide',()=>this.save())
-  addEventListener('hashchange',()=>{const t=this.link();if(t&&this.ready)void this.go(t)})
+  addEventListener('hashchange',()=>{if(!this.ready||this.agenda.hash())return;const t=this.link();if(t)void this.go(t)})
   el('view').addEventListener('webglcontextlost',e=>{
    e.preventDefault();this.save()
    this.crashed=true
@@ -90,11 +97,17 @@ export class Session implements Handler{
   this.r=await Runtime.create(this.book)
   const r=this.r,i=r.i
   this.nav=new Guidance(i)
+  this.log=new DriveLog(i,this.db,this.nav,()=>this.save())
   this.trace=new Trace(r.d,this.nav)
   this.map=new IslandMap(this.nav,(cmd,t,path)=>{
    if(!t)return
-   const enter=()=>void this.go(t,cmd==='route',path)
-   if(this.career.live){
+   const enter=()=>{
+    if(cmd==='start'&&(t.group==='磁带'||t.group==='测速'||t.group==='检修')){
+     const pit=pits.find(p=>p.id===t.id)
+     void this.go(pit?driveIn(pit):runUp(t)).then(()=>{if(this.playing)this.nav.set(t)})
+    }else void this.go(t,cmd==='route',path)
+   }
+   if(this.career.live||this.agenda.active){
     this.leave=enter
     fold('返回自由漫游？','会结束当前路段并保留主线进度。','继续前往','transfer')
    }else enter()
@@ -121,6 +134,7 @@ export class Session implements Handler{
    this.command(this.queued)
    this.queued=''
   }else{
+   if(this.agenda.hash())return
    const to=this.link()
    if(to)void this.go(to)
   }
@@ -144,7 +158,7 @@ export class Session implements Handler{
  }
  save(){
   if(!this.ready||this.title||this.busy||this.crashed)return
-  if(!this.book.write(this.i)&&!this.warn){
+  if(!this.book.write(this.i,!this.agenda.active)&&!this.warn){
    this.warn=true
    toast('本地存储不可用，请从设置导出存档。',4100)
   }
@@ -159,7 +173,7 @@ export class Session implements Handler{
   visible('panel',!!this.panel)
   visible('play',play&&this.g.screen.hud)
   if(!play||!this.g.screen.hud)this.trace.run(false)
-  this.controls.show(this.point.mode,play&&touch)
+  this.controls.show(this.point.mode,play&&touch,false,this.point.bike,!!this.career?.patrol.heat)
  }
  private release(){
   if(this.photo.active)this.photo.close()
@@ -182,17 +196,19 @@ export class Session implements Handler{
   panel.className=k
   panel.scrollTop=0
   if(!k){panel.replaceChildren();this.r.restartRate();return}
-  if(k==='story')storyScreen(this)
+  if(k==='jobs')this.agenda.paint()
+  else if(k==='story')storyScreen(this)
   else if(k==='album')this.album.open()
   else if(this.photo.active)this.photo.open()
   else if(this.gallery.showing)this.gallery.open(k==='garage')
   else if(k==='sky')this.options.sky()
   else if(k==='settings')this.options.settings()
-  else if(k==='map')this.map.open()
+  else if(k==='map')this.map.open(this.log.pins())
   else menu(this,k)
  }
  close(all=false){
   if(!all&&this.panel==='album'&&this.album.back())return
+  if(!all&&this.agenda.run?.report&&!this.stack.length){this.agenda.release(true);all=true;this.save()}
   if(this.panel==='story'&&this.career.page){
    if(this.career.page==='end'){this.career.page='';all=true}
    else if(!all){toast('请先选择一个选项');return}
@@ -200,7 +216,7 @@ export class Session implements Handler{
   if(all)this.stack.length=0
   this.show(this.stack.pop()||'',false)
  }
- async go(t?:Waypoint,route=false,path?:Route,mode:'free'|'story'='free'){
+ async go(t?:Waypoint,route=false,path?:Route,mode:'free'|'story'|Run='free'){
   if(this.busy||!this.ready)return
   this.controls.clear()
   const r=this.r,n=this.nav
@@ -229,6 +245,7 @@ export class Session implements Handler{
     if(initial)this.alerts()
    }
    this.career.stop()
+   this.agenda.release(!jump)
    if(t&&route)n.set(t,initial?undefined:path)
    else if(jump)n.set()
    this.busy=false
@@ -237,7 +254,8 @@ export class Session implements Handler{
    this.hud.welcome(this.last)
    if(t&&mode==='free')this.hud.note((route?'导航至  ':'')+t.title+'   /   '+t.en,3.55)
    if(mode==='story')this.career.begin()
-   if(jump)this.save()
+   else if(mode instanceof Run)this.agenda.begin(mode)
+   if(jump){this.log.reset();this.save()}
    if(this.link()&&location.protocol!=='file:')history.replaceState(null,'',location.pathname+location.search)
   }catch(e){
    this.busy=false;busy('')
@@ -249,6 +267,7 @@ export class Session implements Handler{
   if(this.title){this.close(true);return}
   this.save()
   this.career.stop()
+  this.agenda.release()
   this.nav.set()
   this.r.returnTitle()
   this.close(true)
@@ -270,14 +289,20 @@ export class Session implements Handler{
   if(!el('dialog').hidden){visible('dialog',false);fill('dialog','')}
   if(cmd==='dismiss'){this.leave=undefined;return}
   if(cmd==='transfer'){const task=this.leave;this.leave=undefined;task?.();return}
+  if(this.agenda.handle(op,v,b)||this.agenda.input(cmd))return
   if(cmd==='drive-story'){void this.go(this.career.prepare().at,false,undefined,'story');return}
   if(cmd==='leave-story'){this.career.stop();this.close(true);this.save();return}
   if(op==='ending'){this.career.choose(+v);return}
   if((this.panel==='settings'||this.panel==='sky')&&this.options.command(op,v))return
   if(this.photo.active&&(op==='lens'||op==='flag')){this.photo.command(v,b);return}
   if(this.gallery.showing&&(op==='shop'||op==='flag')){this.gallery.command(v,b);return}
+  if(op==='locate'){
+   this.show('map')
+   this.map.command('find',v)
+   return
+  }
   if(op==='print'){this.album.command(v,b);return}
-  if(op==='geo'){if(v==='end'&&this.career.playing)return;this.map.command(v,b);return}
+  if(op==='geo'){if(v==='end'&&(this.career.playing||this.agenda.active))return;this.map.command(v,b);return}
   if(cmd==='close'){this.close();return}
   if(cmd==='resume'){this.close(true);return}
   if(cmd==='home'){this.home();return}
@@ -368,7 +393,7 @@ export class Session implements Handler{
    return
   }
   if(code.match(/^Digit[1-4]$/)){this.actor(+code.slice(-1)-1);return}
-  const cmd:Record<string,string>={Escape:'pause',KeyP:'camera',KeyH:'hud',KeyT:'sky',KeyV:'view',KeyC:'actor',KeyG:'garage',KeyF:'toggle',KeyR:'recall',KeyE:'use',KeyO:'mouse',F3:'counter'}
+  const cmd:Record<string,string>={Escape:'pause',KeyP:'camera',KeyH:'hud',KeyT:'sky',KeyV:'view',KeyC:'actor',KeyG:'garage',KeyF:'toggle',KeyR:'recall',KeyE:'use',KeyJ:'pulse',KeyO:'mouse',F3:'counter'}
   this.command(cmd[code]||'',e)
  }
  drag(x:number,y:number){
@@ -387,19 +412,27 @@ export class Session implements Handler{
   const r=this.r,i=this.i,k=this.controls,g=this.g,p=i.p
   i.sky.step(p,dt)
   this.run=Math.min(frequency*9,this.run+dt)
-  const a=k.sample(p.mode,i.follow.yaw)
+  const a=k.sample(p.mode,i.follow.yaw),job=this.agenda.run
   while(this.run>=frequency&&this.playing){
    this.run-=frequency
-   i.advance(a,frequency)
-   this.career.update(frequency)
+   const before=p.odometer
+   i.advance(job?job.control(a):a,frequency,!job?.locked)
+   this.log.step(frequency,p.odometer-before,job?.locked,!job&&!this.career.live)
+   if(job)this.agenda.step(frequency,a)
+   else this.career.update(frequency)
   }
-  const units=this.career.patrol.cars
+  const units=job?.cars??this.career.patrol.cars
   i.others.length=r.v.guests.length=0
-  i.others.push(...units);r.v.guests.push(...units)
-  this.trace.run(g.screen.hud)
+  for(const u of units){
+   if(Math.abs(u.x-p.x)>735||Math.abs(u.z-p.z)>735)continue
+   if(!u.echo)i.others.push(u)
+   r.v.guests.push(u)
+  }
+  if(this.touch)this.controls.show(p.mode,true,false,p.bike,!!(this.career.patrol.heat||job?.ticket.kind==='heat'))
+  this.trace.run(g.screen.hud,this.log.tape)
   r.render(dt,{rear:!!k.has('KeyZ'),steady:g.reduced||!g.screen.shake})
   r.observe(now)
-  if(g.screen.hud)this.hud.update(now,dt,this.touch,this.career.status(this.touch))
+  if(g.screen.hud&&this.playing)this.hud.update(now,dt,this.touch,this.log.apply(job?.status()??this.career.status(this.touch)))
   if(now>this.saveAt)this.save()
  }
  private draw=(now:number)=>{

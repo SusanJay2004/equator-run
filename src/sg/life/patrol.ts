@@ -20,6 +20,8 @@ export class Patrol{
  hide=0
  lock=0
  sight=0
+ recharge=0
+ private lost=0
  private sampleAt=0
  private path:Sample[]=[]
  private units:Unit[]=[]
@@ -35,6 +37,7 @@ export class Patrol{
  clear(){
   this.heat=this.hide=this.sight=this.lock=this.tick=this.tail=this.sampleAt=0
   this.units.length=this.path.length=0
+  this.recharge=this.lost=0
   this.extend=true;this.lockedRoad=this.visible=false
  }
  get goal(){return 6.7+this.heat*1.25}
@@ -72,6 +75,15 @@ export class Patrol{
   this.hide=0;this.sight=3
   if(!this.path.length)this.seed()
   this.reinforce()
+ }
+ pulse(){
+  if(!this.heat||this.recharge>0)return false
+  this.recharge=18;this.lost=4.62;this.sight=0;this.visible=this.extend=false
+  return true
+ }
+ signal(){
+  if(!this.heat)return
+  this.seed();this.sight=3;this.hide=0;this.lost=0;this.reinforce()
  }
  private reinforce(){
   if(this.units.length>=Math.min(4,this.heat+1)||!this.extend||!this.path.length)return
@@ -146,11 +158,13 @@ export class Patrol{
   if(this.lastRevision!==this.i.revision){
    this.seed();this.visible=true;this.sight=2.3
   }
+  this.recharge=Math.max(0,this.recharge-dt);this.lost=Math.max(0,this.lost-dt)
   this.tick-=dt
   if(this.tick<=0){
    this.tick=.178
    this.reinforce()
-   this.test()
+   if(this.lost>0)this.visible=false
+   else this.test()
    this.lockedRoad=p.mode==='car'&&!p.air&&!currentStreet(this.i.r,p).offroad
    if(this.visible&&this.lockedRoad&&dist(this.path.at(-1)!,p)<8)this.extend=true
   }

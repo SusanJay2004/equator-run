@@ -1,3 +1,4 @@
+import {stationIds} from './busLine'
 import * as T from 'three'
 import {Batch,UV,V} from '../geometry'
 import {F,Fabric} from './fabric'
@@ -20,6 +21,7 @@ export const marques=[
  'PACIFIC','MERIDIAN','N E X T','O V E R T U R E','STRATOS','R I S E','I O N I C','L U M E N'
 ]
 const names=[
+ ...stationIds,'FINISH','FLY','155   KM/H','JUMP','LEAN','LIFT','APEX','S E R V I C E','TYRES','A U T O','PIT   04','E V','DANGER','TO   AIRPORT','Orchard Stn','Bef Cairnhill Rd','Concorde Hotel','Dhoby Ghaut Stn','Bencoolen Stn','Aft Bras Basah Stn','Raffles Hotel','Suntec Convention','BOARD  HERE','36   >   T 1',
  'SWIFT  42','SFR  42','995','MAKO  38','SWIFT  H6','EQUATOR',
  '36   •   CHANGI AIRPORT','36','S I N G A P O R E','SINGAPORE','SINGAPURA','EQUATOR   RUN','SG   2070','MARINA  BAY','MERLION  PARK','GARDENS  BY  THE  BAY',
  'MARINA  BAY  SANDS','ARTSCIENCE MUSEUM','FULLERTON','SINGAPORE  FLYER','SENTOSA','RESORTS WORLD SENTOSA','UNIVERSAL','STUDIOS   SINGAPORE',
@@ -49,7 +51,8 @@ export class Lettering{
   const slot=(x:number,y:number,dx:number,dy:number):UV=>[(x+2)/w,1-(y+dy-2)/h,(x+dx-2)/w,1-(y+2)/h]
   ctx.textBaseline='middle';ctx.textAlign='center'
   const items=[...merchants,...marques,...names]
-  if(items.length>240)throw Error('Sign plate atlas full')
+  const startY=Math.ceil(items.length/8)*65+20
+  if(startY>h-36)throw Error('Sign plate atlas full')
   for(const [i,name] of items.entries()){
    const x=i%8*512,y=Math.floor(i/8)*65
    const serif=i%4===1&&i<merchants.length
@@ -63,13 +66,13 @@ export class Lettering{
   ctx.font='600 26px Arial, sans-serif'
   const roads=[...new Set(a.streets.filter(s=>s.kind<=3&&s.name).map(s=>s.name))]
   for(const [i,name] of roads.entries()){
-   const x=i%16*256,y=1970+Math.floor(i/16)*36
+   const x=i%17*240,y=startY+Math.floor(i/17)*36
    if(y+36>=h)break
    ctx.fillStyle='#126759'
-   ctx.fillRect(x,y,256,36)
+   ctx.fillRect(x,y,240,36)
    ctx.fillStyle='#ffffff'
-   ctx.fillText(roadLabel(name),x+128,y+19,228)
-   this.streets.set(name,slot(x,y,256,36))
+   ctx.fillText(roadLabel(name),x+120,y+19,221)
+   this.streets.set(name,slot(x,y,240,36))
   }
   this.texture=detailTexture(new T.CanvasTexture(ctx.canvas),false,8)
   f.d.u.words={value:this.texture}

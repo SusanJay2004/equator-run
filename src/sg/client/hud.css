@@ -111,3 +111,7 @@ body.hand #shortcut{bottom:2.3%}
  body.hand #shortcut{bottom:29%}
  body.hand #brief{top:calc(var(--edge-y) + 3em)}
 }
+
+#prize{right:var(--edge-x);top:calc(var(--edge-y) + 3.51em);border-right:.24em solid var(--cyan,#61efe5);background:linear-gradient(270deg,#07111bea 73%,transparent);color:var(--cyan,#61efe5);letter-spacing:.02em;max-width:43%;padding:.42em 1em .4em 2.3em;text-align:right;text-shadow:var(--shadow)}
+#wanted:not([hidden])+#prize{top:calc(var(--edge-y) + 6.12em)}
+@media(max-width:705px),(max-height:456px){#prize{font-size:.77em;top:calc(var(--edge-y) + 5em)}body.hand #prize{top:auto;bottom:calc(var(--edge-y) + 1.87em);right:50%;transform:translateX(50%);max-width:70%;width:max-content}}

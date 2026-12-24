@@ -10,6 +10,7 @@ import {actorLayers,castStyles} from './costume'
 import {sportswear} from './fibres'
 import {B,Cut} from './cut'
 import {jacket} from './jacket'
+import {tailoring,type Passenger} from './attire'
 import {trousers} from './trousers'
 export interface Action{
  clock:number;phase:number;speed:number
@@ -25,10 +26,12 @@ export class Performer{
  cut:Cut
  material:T.ShaderMaterial
  readonly scale:number
- constructor(readonly id:number,f:Fabric,words:Lettering,data:Faces,fine=true){
+ constructor(readonly id:number,f:Fabric,words:Lettering,data:Faces,fine=true,guest?:Passenger){
   this.scale=castStyles[id].height
   const c=this.cut=new Cut(id,fine)
-  jacket(c,words,data);trousers(c)
+  if(guest)tailoring(c,data,guest)
+  else jacket(c,words,data)
+  trousers(c)
   const g=c.bind()
   this.material=sportswear(f.d)
   this.body=new T.SkinnedMesh(g,this.material)
@@ -46,7 +49,7 @@ export class Performer{
   }
   this.skeleton=new T.Skeleton(this.flex)
   this.body.bind(this.skeleton)
-  this.face=new Portrait(id,f,data,fine)
+  this.face=new Portrait(id,f,data,fine,guest)
   this.flex[B.crown].add(this.face.group)
   this.group.scale.setScalar(this.scale)
   actorLayers(this.group)

@@ -20,10 +20,11 @@ export async function cityPage(dev=false,offline=false){
   style=style.replaceAll(match[0],'url('+url+')')
  }
  style=style.replace('coverWebP',offline?await data('assets/'+image):'assets/'+image)
+ style=style.replace('passengerArt',offline?await data('assets/fares.webp'):'assets/fares.webp')
  let cargo=''
  if(offline){
   const scenery=(await readdir('assets/sg')).map(f=>'sg/'+f).filter(f=>f!==image)
-  const keys=[...scenery,'singapore.sgmap','relief.sgh','passages.sgp','vegetation.sgv','interiors.webp','posters.webp','plants.webp']
+  const keys=[...scenery,'singapore.sgmap','relief.sgh','passages.sgp','vegetation.sgv','grades.sgg','interiors.webp','posters.webp','plants.webp']
   const scripts=await Promise.all(keys.map(async key=>'<script>window.SGMedia['+JSON.stringify(key)+']='+JSON.stringify(await data('assets/'+key))+';document.currentScript.remove()</script>'))
   cargo='<script>window.SGMedia=Object.create(null)</script>\n'+scripts.join('\n')
  }

@@ -1,0 +1,23 @@
+#panel.jobs .personal{appearance:none;background:#040e19cc;color:white;outline:none;border:1px solid #a7c6f752;padding:.96em 1.08em;border-radius:.43em;width:100%;margin-bottom:.72em}
+#panel.jobs .personal:focus{border-color:var(--signal)}
+#panel.jobs .sheet>p{line-height:1.72;color:#dfebf6}
+#panel.jobs .entry small{white-space:normal;line-height:1.45;opacity:.89}
+#panel.jobs .entry{align-items:center}
+#panel.jobs .sheet .entry + .minor{margin-top:1.48em}
+
+.taxi-person,.cab-story,.taxi-receipt{display:flex;align-items:center;gap:1.1em;text-align:left;margin:0}
+.taxi-person{padding:.96em .75em;border-bottom:1px solid #c4e3ff30;width:100%}
+.taxi-person div{display:flex;flex-direction:column;gap:.24em}
+.taxi-person b{font-weight:700;margin:.2em 0 .26em;font-size:1.13em}
+.taxi-person div>span{font-size:.79em;color:#b2c0cb}
+.taxi-person small,.taxi-person div>span.collected{color:var(--signal)}
+.taxi-person:hover{background:#cadff119}
+.taxi-face{display:block;width:6.8em;flex:none;aspect-ratio:1;background-image:url(passengerArt);background-size:300% 200%;border-radius:.66em}
+.cab-story{padding:1em 0 1.35em;line-height:1.73;color:#ecf6ff}
+.taxi-receipt{border-block:1px dashed #e7f4ff62;padding:1em 0}
+.taxi-receipt div{flex:auto}
+.taxi-receipt .line-key{font-size:.9em;padding:.36em 0}
+@media(max-width:490px){
+ .taxi-face{width:5.4em}
+ .cab-story{align-items:flex-start}
+}

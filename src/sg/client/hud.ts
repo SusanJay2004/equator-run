@@ -12,7 +12,7 @@ import {icon} from './icons'
 import {Radar} from './chart'
 
 const tap=(key:string,title:string,svg:string,shortcut='')=>'<button aria-label="'+title+'" data-cmd="'+key+'" title="'+title+(shortcut?' · '+shortcut:'')+'">'+icon(svg)+'</button>'
-export type Moment={prompt?:string;action?:string;label?:string;detail?:string;header?:string;body?:string;meter?:number;markers?:Marker[];heat?:number}
+export type Moment={award?:string;prompt?:string;action?:string;label?:string;detail?:string;header?:string;body?:string;meter?:number;markers?:Marker[];heat?:number}
 export function kind(r:Runtime){
  const i=r.i,p=i.p
  return p.mode==='foot'?castStyles[i.active].name:p.mode==='car'?cars[p.model].cn:modeLabel[p.mode]
@@ -38,7 +38,7 @@ export class HUD{
    '<em id="weather"></em></button><span id="data-source"></span></div>'+
    '<div class="wheel-menu row">'+tap('map','全岛地图','map','M')+tap('camera','拍照','camera','P')+tap('more','菜单','tab','Tab')+'</div>'+
    '<div id="brief" hidden><small id="brief-title"></small><b id="brief-label"></b><span id="brief-text"></span><div id="brief-track"><i></i></div></div>'+
-   '<div id="wanted" hidden></div><div id="transmission"></div>'+
+   '<div id="wanted" hidden></div><b id="prize" role="status" hidden></b><div id="transmission"></div>'+
    '<div id="radar"><button data-cmd="map" aria-label="打开地图"><span class="dial"><canvas width="368" height="308" id="plot"></canvas></span>'+
    '<span class="street"><em id="bearing"></em><b id="road"></b></span></button><button class="survey" data-cmd="credits">© OpenStreetMap contributors</button></div>'+
    '<button class="nav-mini" id="nav" hidden data-cmd="map"><i id="cue"></i><span><b id="remaining"></b><small id="destination"></small></span></button>'+
@@ -137,6 +137,8 @@ export class HUD{
    this.speech=speech
    fill('transmission',division>0?'<b>'+escape(speech.slice(0,division))+'</b>'+escape(speech.slice(division+3)):escape(speech))
   }
+  visible('prize',!!m.award)
+  if(m.award)ink('prize',m.award)
   visible('wanted',!!m.heat)
   if(m.heat)ink('wanted','★'.repeat(Math.floor(m.heat)))
   visible('counters',book.visual.counter)

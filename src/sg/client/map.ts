@@ -10,7 +10,7 @@ import {icon} from './icons'
 import {el,fill,escape,ink,toast} from './dom'
 
 interface Pointer{x:number;y:number}
-const tint=(group:string)=>group==='校园'?'#feae82':group==='空中'?'#c5b0ff':group==='水上'?cyan:group==='自然'?'#89f3b2':group==='地标'?signal:'#e9f5ff'
+const tint=(group:string)=>group==='检修'?'#77ecaf':group==='测速'?'#ffa858':group==='磁带'?'#ff97df':group==='校园'?'#feae82':group==='空中'?'#c5b0ff':group==='水上'?cyan:group==='自然'?'#89f3b2':group==='地标'?signal:'#e9f5ff'
 const area=(p:P)=>coordinates(p).replace('° N',' N').replace('° E',' E')
 const all='全部'
 const button=(key:string,sign:string,label:string)=>'<button aria-label="'+label+'" data-cmd="geo|'+key+'" title="'+label+'">'+icon(sign)+'</button>'
@@ -187,7 +187,7 @@ export class IslandMap{
   const node=el('mx-editor')
   node.classList.toggle('picked',!!t)
   if(!t){
-   fill('mx-editor',nav?'<div class="opposite"><b>'+escape(nav.title)+'</b>'+(nav.id.startsWith('story-')?'<small>主线</small>':stop())+'</div>':headline('选择目的地或点按地图标记位置'));return
+   fill('mx-editor',nav?'<div class="opposite"><b>'+escape(nav.title)+'</b>'+(nav.id.startsWith('story-')?'<small>主线</small>':nav.id.startsWith('task-')?'<small>活动</small>':stop())+'</div>':headline('选择目的地或点按地图标记位置'));return
   }
   const walk=r&&r.walkOut>32?'  ·  步行 '+metres(r.walkOut):''
   const mode=r?'沿路 '+metres(r.length)+walk:'直线 '+metres(dist(this.player,t))
@@ -196,7 +196,7 @@ export class IslandMap{
    '<div class="opposite mx-meta"><span>'+mode+'</span><em>'+area(t)+'</em></div>'+
    '<div class="row mx-actions">'+(nav?.id===t.id&&dist2(t,nav)<.01?stop():'<button class="weak" data-cmd="geo|route">'+icon('compass')+'导航</button>')+
    (t.id==='pin'||t.id==='coords'?'<button class="weak" data-cmd="geo|air" title="乘直升机从上空查看" aria-label="从上空查看">'+icon('heli')+'</button>':'')+
-   '<button class="action-btn" data-cmd="geo|start">'+icon(modeIcon(t.mode))+'前往'+icon('chevrons')+'</button></div>')
+   '<button class="action-btn" data-cmd="geo|start">'+icon(modeIcon(t.mode))+(t.group==='测速'||t.group==='磁带'||t.group==='检修'?'前往附近':'前往')+icon('chevrons')+'</button></div>')
  }
  private select(t:Waypoint,frame=true){
   this.dest=t
@@ -336,6 +336,11 @@ export class IslandMap{
  command(id:string,arg=''){
   const t=this.dest
   switch(id){
+   case 'find':{
+    const pin=this.pins.find(t=>t.id===arg)
+    if(pin){this.command('type',pin.group);this.select(pin)}
+    break
+   }
    case 'select':if(this.rows[+arg])this.select(this.rows[+arg]);break
    case 'clear':this.dest=undefined;this.route=undefined;this.showList();this.detail();this.redraw();break
    case 'type':

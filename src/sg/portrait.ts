@@ -6,6 +6,7 @@ import {complexion} from './skin'
 import {Fabric,F} from './fabric'
 import {pipe,sculpt,smoothChain,arc,up,bezier,lathe,pi,changeY} from './loft'
 import {actorLayers,castStyles,M} from './costume'
+import type {Passenger} from './attire'
 import {groom} from './groom'
 
 function eyes(b:Batch,id:number,points:V[],rims:number[][],shell:(x:number,y:number)=>number){
@@ -59,18 +60,18 @@ export class Portrait{
  brows=new Batch()
  details=new Batch()
  meshes:T.Mesh[]=[]
- constructor(readonly id:number,readonly f:Fabric,readonly data:Faces,fine=true){
+ constructor(readonly id:number,readonly f:Fabric,readonly data:Faces,fine=true,guest?:Passenger){
   const sty=castStyles[id]
-  this.skin=complexion(f.d,id)
+  this.skin=complexion(f.d,id,guest?.age)
   const {points:base,quads,rims}=data.heads
   const {points,faces}=fine?refine(base[id],quads):{points:base[id],faces:quads}
-  const geometry=surfaceMesh(points,faces,sty.skin,M.face)
+  const geometry=surfaceMesh(points,faces,guest?.skin??sty.skin,M.face)
   const skin=new T.Mesh(geometry,this.skin.material)
   this.meshes.push(skin)
   const project=conform(points,faces)
   eyes(this.brows,id,points,rims,project)
   this.details.oval(0,[.048,.045,.048,.046][id],-.078,.027,.011,.012,0x25101a,F.rubber,12,6)
-  const tangent=groom(id,this.brows,this.details,project,fine)
+  const tangent=groom(id,this.brows,this.details,project,fine,guest)
   geometry.setAttribute('flow',new T.BufferAttribute(new Float32Array(3*points.length),3))
   const iris=this.brows.mesh(this.skin.material)
   iris.geometry.setAttribute('flow',tangent)

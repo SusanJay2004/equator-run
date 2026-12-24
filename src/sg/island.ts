@@ -52,6 +52,9 @@ export class Island{
  step=0
  revision=0
  active=0
+ door=0
+ boarding=0
+ busIndex=-1
  stage?: (visit:P)=>void
  quality=2
  population=1

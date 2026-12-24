@@ -8,7 +8,7 @@ import {G,label,plate,Envelope} from './bodies'
 
 const trim=0x121a24,graphite=0x222b33,rubber=0x0c1016,wax=0xd3d8df
 const orange=0xfe8436,green=0x9dffbe,teal=0x00665d,glass=0x193543
-const sideDoors=[[-5.45,-4.302],[-1.594,-.32],[4.237,5.404]]
+export const sideDoors=[[-5.45,-4.302],[-1.594,-.32],[4.237,5.404]]
 const rim=5.54,w=1.263
 
 // Low-floor electric double decker with a wraparound glasshouse. The
@@ -158,10 +158,10 @@ export function vista(b:Batch,words:Lettering,d:Envelope,lod:number,pilot=false)
    const centre=(a+z)*.5
    edgeBox(a,z,2.357,.38,.004,.067,graphite,G.dark)
    edgeBox(a,z,.173,.092,-.161,.318,trim,G.dark)
-   for(const t of [a,centre,z]){
+   for(const t of pilot?[a,z]:[a,centre,z]){
     b.box(...edge(k,1.273,t,.008),.094,2.103,.069,trim,G.dark)
    }
-   for(const t of [(a+centre)*.5,(z+centre)*.5]){
+   if(!pilot)for(const t of [(a+centre)*.5,(z+centre)*.5]){
     const sz=(z-a)*.244
     const panel=(u:number,v:number)=>edge(k,.246+1.926*v,t+sz*(u*2-1),.008)
     sculpt(b,panel,1,1,glass,pane,true)

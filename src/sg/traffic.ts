@@ -205,6 +205,7 @@ export const streetTones=[0xff710c,0xff5721,0x0d315b,0x2d3039,0x171a22,0x415478,
 export const taxiTones=[0x168bdc,0x0456ae,0xeda81a,0xf1b322,0x1eafd6]
 export const transitTones=[0x92bb10,0x72cb19,0x69bc27,0xe92716,0x3ea58f]
 export interface TrafficPose extends Body{
+ echo?:boolean
  model:number;color:number;id:number;wheel:number;steering:number;pitch:number;roll:number;brake:number;indicate:number;lights:number;siren:boolean
 }
 export const footprint=(model:number)=>model===8?[5.94,1.272]:model===7?[2.78,.998]:model===2?[2.056,.866]:model===1?[2.37,.986]:[2.316,.938]

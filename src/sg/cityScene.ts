@@ -2,8 +2,11 @@ import {P,dist2} from '../math'
 import {Island} from './island'
 import {Cast} from './cast'
 import {jetties} from './docks'
+import {Downwash} from './downwash'
 import {Wake} from './wake'
 import {Monsoon} from './monsoon'
+import {waitingLine} from './boarding'
+import type {Walker} from './parade'
 import {Crowd} from './crowd'
 import {TrafficPose} from './traffic'
 import {FleetView} from './fleet'
@@ -41,11 +44,13 @@ export class CityScene{
  readonly highway:Motorways
  readonly monsoon:Monsoon
  readonly wake:Wake
+ readonly wash:Downwash
  readonly cars:FleetView
  readonly pedestrian:Crowd
  readonly cast:Cast
  readonly spots:GroundContacts
  readonly forest:ReturnType<typeof flora>
+ private queue:Walker[]=[]
  readonly guests:TrafficPose[]=[]
  private cursor=-1
  private readonly green
@@ -54,6 +59,7 @@ export class CityScene{
  private level:Fidelity=2
  private cold=true
  private stageRevision=0
+ props?:import('./life/props').Props
  extra?:(dt:number,gameTime:number)=>void
  constructor(readonly d:Optics,readonly sim:Island,faces:Faces){
   d.pavement=sim.mesh
@@ -72,10 +78,12 @@ export class CityScene{
   skywalks(stream,a,r,f,words,green)
   this.landmarks=new Monuments(r,f,words,w,green)
   signatureSites(this.landmarks)
+  this.landmarks.hosts.add(this.queue)
   this.flights=new Flyers(a,f,words)
   this.highway=new Motorways(d,sim.n)
   this.monsoon=new Monsoon(d)
   this.wake=new Wake(d)
+  this.wash=new Downwash(d)
   this.cars=new FleetView(d,words)
   this.spots=new GroundContacts(d,967)
   this.pedestrian=new Crowd(d,faces)
@@ -154,6 +162,8 @@ export class CityScene{
    cars.add(c,p,spots,lights)
   }
   for(const c of this.guests)cars.add(c,p,spots,lights)
+  this.props?.update()
+  waitingLine(this.queue,d.camera.position,sim)
   this.pedestrian.show(this.landmarks.residents(d.camera.position,sim.crowd.people),spots,sim.clock)
   cars.finish();spots.finish()
   lights.update(p,fresh)
@@ -163,6 +173,7 @@ export class CityScene{
   camera.x=p.x;camera.z=p.z;camera.y=p.y;camera.yaw=p.yaw
   camera.altitude=p.mode==='heli'?Math.max(0,p.y-sim.atlas.height.y(p.x,p.z)):0
   camera.headlamps=p.mode==='car'?(daylight&&p.y>sim.atlas.height.y(p.x,p.z)-1.63?.134:1):0
+  this.wash.show(p,sim.clock)
   this.wake.step(p,sim.clock,fresh||!!options.hide)
   this.monsoon.step(sky,p.mode==='car'?[p.body(),...samples]:samples,step,!!d.rearView)
   return mirrorY
@@ -172,11 +183,12 @@ export class CityScene{
   this.sim.sky.feed.stop()
   this.cast.dispose()
   this.cars.dispose()
+  this.props?.dispose()
   this.pedestrian.dispose()
   this.spots.dispose()
   this.highway.dispose()
   this.monsoon.dispose()
-  this.wake.dispose()
+  this.wake.dispose();this.wash.dispose()
   this.landmarks.dispose()
   this.flights.dispose()
   this.stream.dispose()

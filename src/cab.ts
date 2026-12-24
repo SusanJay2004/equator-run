@@ -1,6 +1,7 @@
 import {abs,clamp,cos,dist,heading,lerp,max,min,mix,offset,polyLength,Pose,round,sin,smooth,wrap} from './math'
 import {fares,CabStop} from './fares'
-import type {Driver} from './vehicles'
+import type {Motor as Driver} from './motion'
+import type {Fare} from './fares'
 import type {World} from './world'
 
 type Phase='hail'|'parking'|'board'|'choice'|'ride'|'errand'|'leave'|'bye'|'done'
@@ -39,8 +40,8 @@ export class CabTrip{
  private length=0
  private parkingSign=1
  private bank=0
- constructor(public n:number,private world:World){
-  this.fare=fares[n]
+ constructor(public n:number,private world:World|{fare:Fare;distance:(a:Driver,b:CabStop)=>number}){
+  this.fare='fare' in world?world.fare:fares[n]
  }
  get choosing(){return this.phase==='choice'}
  get locked(){return this.phase!=='hail'&&this.phase!=='ride'}
@@ -73,7 +74,7 @@ export class CabTrip{
  }
  private set(phase:Phase){this.phase=phase;this.t=0}
  private leg(p:Driver,q:CabStop){
-  const d=polyLength(this.world.road.route(p,q))
+  const d='distance' in this.world?this.world.distance(p,q):polyLength(this.world.road.route(p,q))
   this.budget+=d/12.2+16
   this.length+=d
  }
@@ -103,7 +104,7 @@ export class CabTrip{
  }
  private readyText(p:Driver){
   const d=dist(p,this.target)
-  if(d>cabRadius||p.air||p.y>1.4)return '靠近黄色停车格'
+  if(d>cabRadius||p.air||abs(p.y-this.target.y)>1.4)return '靠近黄色停车格'
   if(p.kmh>21)return '减速到 21 km/h 以下'
   if(abs(wrap(p.yaw-this.target.yaw))>1.21||side(p,this.target)<-2.15)return '按 R 调整方向'
   return ''

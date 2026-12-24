@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Batch} from '../geometry'
+import {hinge} from './hinge'
 import {coachwork} from '../coachwork'
 import type {Spec} from '../steel'
 import {pilotSeat} from '../saloon'
@@ -37,6 +38,8 @@ export class Touring implements PilotRig{
  readonly m:Spec
  readonly helm:T.Mesh
  readonly glass:T.Mesh
+ private shell:T.Mesh
+ private swing?:(amount:number)=>void
  private centre=vec()
  private yaw=new T.Quaternion()
  private eye=vec()
@@ -54,7 +57,7 @@ export class Touring implements PilotRig{
   const base=this.paintwork=new Lacquer(d)
   const ink=base.enamel
   const plate=id===6?'SP 7070':id===7?'SGB 510':id===12?'EQR 6':id===5?'SJR 214':'SLX 8723'
-  const shell=polished(b.shell,ink,words,plate)
+  const shell=this.shell=polished(b.shell,ink,words,plate)
   const glass=this.glass=polished(b.glass,base.screen)
   const seat=polished(b.cabin,ink,words)
   const helm=this.helm=polished(wheel,ink)
@@ -84,6 +87,11 @@ export class Touring implements PilotRig{
   actorLayers(this.group)
   this.paint(colour,finish)
   this.pose({steering:0,wheel:0,speed:0})
+ }
+ doorsOpen(amount:number){
+  if(this.id!==5)return
+  if(!this.swing&&(this.active||amount>.001))this.swing=hinge(this.shell,this.glass)
+  this.swing?.(amount)
  }
  private dropWheels(){
   for(const w of this.wheels){
@@ -149,6 +157,7 @@ export class Touring implements PilotRig{
  inside(active:boolean){
   this.active=active
   this.glass.visible=!active
+  if(active&&this.id===5&&!this.swing)this.doorsOpen(0)
   if(active&&!this.display&&typeof document!=='undefined'){
    const m=this.m,z=m.front+(m.van?.319:.389),open=this.id===12
    const wing=open?vec(1.073,1.028,-.477):vec(m.waist+.314,m.skin(m.waist,z)+.031+(m.van?.305:.137),z+.103)
@@ -160,7 +169,10 @@ export class Touring implements PilotRig{
  }
  cockpit(camera:T.PerspectiveCamera,pan=0,elevation=-.066){
   this.shape.updateWorldMatrix(true,false)
-  camera.position.copy(this.eye).applyMatrix4(this.shape.matrixWorld)
+  camera.position.copy(this.eye)
+  camera.position.z-=(this.id===8||this.id===13?.057:.204)*Math.min(1,Math.abs(pan)*.816)
+  camera.position.x+=.067*Math.sin(pan)
+  camera.position.applyMatrix4(this.shape.matrixWorld)
   this.shape.getWorldQuaternion(camera.quaternion)
   this.yaw.setFromEuler(this.aim.set(elevation,-pan,0,'YXZ'))
   camera.quaternion.multiply(this.yaw)

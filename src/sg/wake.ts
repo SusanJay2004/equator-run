@@ -116,7 +116,7 @@ export class Wake{
    mesh.frustumCulled=false;mesh.layers.set(L.halo);mesh.visible=false;d.scene.add(mesh)
   }
  }
- step(p:Traveller,t:number,cut:boolean){
+ step(p:Pick<Traveller,'x'|'z'|'yaw'|'mode'|'speed'|'vx'|'vz'>,t:number,cut:boolean){
   const w=this.wake
   if(cut)w.length=0
   while(w.length&&t-w[w.length-1].t>4.123)w.pop()

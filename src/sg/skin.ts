@@ -4,6 +4,7 @@ import {streetVertex,streetFunctions} from './helios'
 const local=`
 varying vec3 localP,fibre;
 uniform vec4 expression,headShape;
+uniform float years;
 `
 const vertex='attribute vec3 flow;'+local+streetVertex.replace('vec3 p=position,n=normal;',`
  vec3 p=position,n=normal;
@@ -91,6 +92,17 @@ void main(){
    float freckles=smoothstep(.86,.953,marks)*blush*(.36+small*.46);
    c*=1.-.43*freckles;
   }
+  if(years>.01){
+   float arc=12.+sqrt(max(0.,65.-y))*2.14+.17*(65.-y);
+   float crease=bump((a-arc)/1.561)*bump((y-55.)/17.5);
+   float eyelid=eye.y+10.2-.028*eye.x*eye.x;
+   crease+=bump(eyelid/1.471)*bump(eye.x/13.3);
+   crease+=bump((eyelid+3.1)/1.032)*bump(eye.x/14.)*.42;
+   crease+=.406*bump((y-148.+.005*a*a)/1.081)*bump(a*.032);
+   crease+=.349*bump((y-156.+.005*a*a)/1.076)*bump(a*.027);
+   c*=(1.-years*.314*crease*near)*(1.+years*(variation*.103+small*pore*.062));
+   ao*=1.-years*.19*bump((y-84.)/11.)*bump((a-29.)/18.);
+  }
   r=mix(.481,.284,lips);
   ks=.024+.033*lips+.013*cheeks;
   g+=vec3(.078,.041,.056)*lips*bump((taste+4.)/1.46)*bump(a*.067);
@@ -151,9 +163,9 @@ void main(){
  lit+=em;
  gl_FragColor=vec4(fog(lit,-v,h,p.y),1.);
 }`
-export function complexion(d:Optics,i:number){
+export function complexion(d:Optics,i:number,age=0){
  const expression=new T.Vector4(0,0,0,0)
  const headShape=new T.Vector4(i%2?31.64:30.85,i%2,[48.22,44.94,48.32,45.72][i],i)
- const material=new T.ShaderMaterial({uniforms:{...d.u,expression:value(expression),headShape:value(headShape)},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide})
+ const material=new T.ShaderMaterial({uniforms:{...d.u,years:value(age),expression:value(expression),headShape:value(headShape)},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide})
  return {material,expression}
 }

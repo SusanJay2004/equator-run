@@ -72,7 +72,7 @@ function viaduct(o:Batch,r:Roadbed,s:Street,a:V,b:V,c:V,d:V,high:number,len:numb
   const x=(a[0]+b[0])*.5,z=(a[2]+b[2])*.5,y=(a[1]+b[1])*.5
   // Marina's crossings share site-specific supports in marina.ts.
   if(x>908&&x<1111&&z> -295&&z<33)return
-  if(onLane(r,x,z,1.2,s))return
+  if(onLane(r,x,z,1.61,s)||onLane(r,x,z,1.81,s,high-5.32))return
   const h=y-r.a.height.y(x,z)+2
   o.cyl(x,y-h*.5-.45,z,rail?.58:.88,h,0xa8a5a2,F.stone,8,rail?.96:1.28,false)
   const yaw=Math.atan2(b[2]-a[2],b[0]-a[0])
@@ -82,11 +82,11 @@ function viaduct(o:Batch,r:Roadbed,s:Street,a:V,b:V,c:V,d:V,high:number,len:numb
 function stretch(r:Roadbed,s:Street,b:Batch,o:Batch,tile:Sector){
  const p=s.points,{path}=r.grade(s),a=r.a
  const width=s.width,half=width*.5,rail=s.kind===9
- const crossing=!!(s.flags&16),walk=s.kind>=6&&s.kind<=8
+ const crossing=r.raised(s),walk=s.kind>=6&&s.kind<=8
  const colour=info(width,s.flags)
  const ground=r.level(s)
  const kind=rail?12:s.kind
- const step=walk&&crossing?2.95:walk?13.91:rail?12.5:s.kind>=10?24:8.62
+ const step=crossing?(walk?1.89:4.87):walk?13.91:rail?12.5:s.kind>=10?24:8.62
  const coord=(x:number,z:number,h:number,xr:number,zr:number,u:number,dy=0):V=>{
   x+=xr*u;z+=zr*u
   return [x,ground+a.height.y(x,z)+h+dy,z]
@@ -124,7 +124,7 @@ function stretch(r:Roadbed,s:Street,b:Batch,o:Batch,tile:Sector){
     plane(b,mid,right,right1,mid1,colour,c,0,s0,half,s1)
    }else plane(b,left,right,right1,left1,colour,c,-half,s0,half,s1)
    if(s.flags&32)galleries(o,r,s,A,B,s0,s1,-h0,-h1)
-   else if((crossing||rail)&&!palawanBridge(s)){
+   else if((crossing&&(s.flags&16||h0+h1>.226)||rail)&&!palawanBridge(s)){
     const cut=Math.floor(s0/29.48)!==Math.floor(s1/29.48)
     viaduct(o,r,s,left,right,right1,left1,(h0+h1)*.5,s1-s0,cut,rail)
    }
@@ -140,7 +140,7 @@ function walkways(r:Roadbed,s:Street,b:Batch,o:Batch,tile:Sector){
   if(len<.58)continue
   const count=Math.ceil(len/4.97)
   const x=p[i],z=p[i+1],dx=(p[i+2]-x)/len,dz=(p[i+3]-z)/len
-  const localHeight=r.level(s)
+  const grade=r.raised(s),base=r.level(s)
   const [nx,nz]=miter(p,i,i-2,-dz,dx),[fx,fz]=miter(p,i+2,i+4,-dz,dx)
   for(let j=0;j<count;j++){
    const u=j/count,v=(j+1)/count,t=(u+v)*.5
@@ -148,11 +148,11 @@ function walkways(r:Roadbed,s:Street,b:Batch,o:Batch,tile:Sector){
    if(!inSector(tile,mx,mz))continue
    for(const side of [-1,1]){
     const cx=mx-dz*side*(edge+1.14),cz=mz+dx*side*(edge+1.14)
-    if(onLane(r,cx,cz,.9,s)||r.inCut(cx,cz,1.5))continue
+    if(onLane(r,cx,cz,.9,s)||r.inCut(cx,cz,1.5)||grade&&r.value(s,i,t)>.418)continue
     const pt=(k:number,d:number,h:number):V=>{
      const a=x+dx*len*k+lerp(nx,fx,k)*side*(edge+d)
      const b=z+dz*len*k+lerp(nz,fz,k)*side*(edge+d)
-     return [a,r.a.height.y(a,b)+localHeight+h,b]
+     return [a,r.a.height.y(a,b)+base+h+(grade?r.value(s,i,k):0),b]
     }
     const A=pt(u,0,.132),B=pt(u,dep,.106),C=pt(v,dep,.106),D=pt(v,0,.132)
     plane(b,A,B,C,D,info(3,1),s.kind<4?15:14,0,a+len*u,dep,a+len*v)
@@ -259,7 +259,7 @@ export function avenues(streams:Streams,f:Fabric,r:Roadbed){
     const k=s.kind
     if(s.kind===7&&s.flags&16&&s.left>1245&&s.right<1415&&s.top>362&&s.bottom<525)return
     if(k===7&&s.left>15218&&s.right<15430&&s.top> -8286&&s.bottom< -8126)return
-    const area=k<=3||k===9||k>=10||s.flags&16?0:k<=5?1:2
+    const area=k<=3||k===9||k>=10||r.raised(s)?0:k<=5?1:2
     if(band===area)stretch(r,s,b,viaducts,tile)
     if(band===2)walkways(r,s,b,o,tile)
    })

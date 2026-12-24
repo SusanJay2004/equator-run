@@ -1,6 +1,8 @@
 import type {Waypoint} from '../../src/sg/places'
 import type {Island} from '../../src/sg/island'
 import {RoadLine,Entry} from '../../src/sg/life/roadLine'
+import {readFileSync} from 'node:fs'
+import {inShape} from '../../src/sg/atlas'
 import {loadCity} from './read'
 import {Network} from '../../src/sg/network'
 import {Roadbed} from '../../src/sg/roadbed'
@@ -19,6 +21,17 @@ const rows=(s:any)=>{
 function survey(request:any){
  const {type,data}=request
  switch(type){
+ case 'tower':{
+  const names=JSON.parse(readFileSync('output/sg2070/buildings.json','utf8'))
+  const rows=a.towers.filter(t=>typeof data==='string'?new RegExp(data,'i').test(names[t.id]||''):data.includes(t.id))
+  return rows.slice(0,request.top||32).map(t=>[names[t.id],t.id,Math.round(t.x),Math.round(t.z),Math.round(t.left),Math.round(t.top),Math.round(t.right),Math.round(t.bottom),fix(t.h)])
+ }
+ case 'ground':
+  return data.map(([x,z]:number[])=>{
+   const c=a.cell(x,z),v=c.towers.find(t=>inShape(x,z,t))
+   const s=a.distanceToStreet(x,z,100)
+   return [x,z,fix(a.height.y(x,z)),fix(f.at(x,z)),v?.id??'',v?.h??'',s.road?.name||'',fix(s.d),a.water(x,z)]
+  })
  case 'roads':
   return (data as string[]).map(name=>{
    const segments=a.streets.filter(s=>s.name===name&&s.kind<6)

@@ -1,3 +1,4 @@
+import {profileAt} from './profiles'
 import {vault,depthOffset} from './vault'
 import {Atlas,cellId,Feature,Street} from './atlas'
 import {P,clamp,lerp,smooth} from '../math'
@@ -118,7 +119,7 @@ export class Roadbed{
  private merge=new Map<Street,Set<Street>>()
  private interchanges(){
   const linked=new Map<number,Street[]>()
-  for(const s of this.a.streets)if((s.flags&48)===16&&s.kind<=5){
+  for(const s of this.a.streets)if(this.raised(s)&&!(s.flags&32)&&s.kind<=5){
    for(let i=0;i<s.points.length;i+=2){
     const k=positionKey(s.points,i)
     if((this.degrees.get(k)||0)<3)continue
@@ -134,7 +135,7 @@ export class Roadbed{
    overlaps.add(q)
   }
  }
- raw(s:Street,i:number,t:number){
+ private original(s:Street,i:number,t:number){
   if(s.kind===9)return 10.4
   if(s.flags&32){
    const h=this.depths.get(s)!,path=this.grade(s).path,j=i>>1
@@ -149,9 +150,17 @@ export class Roadbed{
   if(len<26)return dy
   return Math.max(dy,Math.min(s.flags&128?12.4:s.kind>=6?5.53:6.29,h[j]+len*t*.08,h[j+1]+len*(1-t)*.08))
  }
+ raw(s:Street,i:number,t:number){
+  const h=this.original(s,i,t)
+  const curve=this.a.profiles.get(s.index)
+  if(!curve)return h
+  const {path}=this.grade(s),j=i>>1
+  return Math.max(h,profileAt(curve,lerp(path[j],path[j+1],t)))
+ }
+ raised(s:Street){return !!(s.flags&16)||this.a.profiles.has(s.index)}
  value(s:Street,i:number,t:number){
   const own=this.raw(s,i,t)
-  if(!(s.flags&16)||s.kind>5||s.flags&32)return own
+  if(!this.raised(s)||s.kind>5||s.flags&32)return own
   const neighbors=this.merge.get(s)
   if(!neighbors)return own
   const x=lerp(s.points[i],s.points[i+2],t),z=lerp(s.points[i+1],s.points[i+3],t)

@@ -90,7 +90,7 @@ export class Footing{
     continue
    }
    if(d>initial+step)continue
-   if(gap<=(s.flags&16?.17:.009)){
+   if(gap<=(r.raised(s)?.17:.009)){
     h=Math.max(h,d)
     if(s.kind<=5)motor=true
    }else if(!mesh&&hasWalkway(s)&&gap<=verge(s)){

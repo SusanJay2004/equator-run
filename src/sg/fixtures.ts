@@ -1,7 +1,9 @@
 import * as T from 'three'
 import {V,Batch,tone} from '../geometry'
 import {P,cos,sin,RNG,TAU,hypot,clamp,offset} from '../math'
-import {Atlas,Street,cellSide,unitHash,entropy} from './atlas'
+import {underRoof} from './servicePads'
+import {atPlatform,platforms} from './busLine'
+import {Atlas,Street,cellId,cellSide,unitHash,entropy} from './atlas'
 import {L} from './optics'
 import {F,Fabric} from './fabric'
 import {Roadbed,avenue,arterial,motorway} from './roadbed'
@@ -153,12 +155,96 @@ function shelter(b:Batch,txt:Batch,word:Lettering,x:number,y:number,z:number,yaw
   word.road(txt,name,1.015,3.038,-1.46,3.816,.237)
  }))
 }
+// Cantilever, rain screen, priority seats and green roof follow LTA's
+// upgraded shelter concept. The light rails and stop pylons are our 2070 layer.
+function canopy(b:Batch,text:Batch,plants:Batch,w:Lettering,s:typeof platforms[number]){
+ const {centre:p,yaw:y,code,number:n}=s
+ const label=['Orchard Stn','Bef Cairnhill Rd','Concorde Hotel','Dhoby Ghaut Stn','Bencoolen Stn','Aft Bras Basah Stn','Raffles Hotel','Suntec Convention'][n]
+ const rng=new RNG(3772+n)
+ const station=()=>{
+  b.box(0,-.042,.216,14.83,.386,3.588,0xa3a59b,F.tiles)
+  b.box(0,.125,-1.57,14.84,.095,.083,0xe0e0c6,F.stone)
+  if(s.setback){
+   b.box(0,-.021,-5.573,14.83,.307,3.173,0xa3a59b,F.tiles)
+   for(let j=-6;j<=6;j++)b.box(j,.139,-2.896,.58,.008,3.016,0xb4bcc0,F.paint)
+   b.cyl(-6.37,1.438,-5.278,.061,2.847,gun,F.steel,9)
+   b.box(-6.37,2.507,-5.278,.103,1.157,.875,0x182528,F.silver)
+   b.box(-6.37,3.108,-5.278,.111,.053,.855,0xabfd51,F.led)
+   w.name(text,'BUS',-6.309,2.786,-5.278,.65,.235,PI*.5,0x99ed5b)
+   w.name(text,code,-6.309,2.401,-5.278,.736,.272,PI*.5)
+  }
+  // Tactile yellow tiles return to the boarding point and run along the kerb.
+  b.box(0,.158,-1.174-s.setback+.136,14.52,.018,.365,0xe69a16,F.paint)
+  for(const i of [0,1,2])b.box(0,.169,-1.194-s.setback+i*.141,14.52,.017,.038,0xffc542,F.grate)
+  for(const x of [-4.89,-.94,4.81]){
+   b.box(x,.156,-.546-s.setback,.631,.021,.69,0xf6a417,F.grate)
+   for(const u of [-1,1])b.box(x+u*.435,.164,-.547-s.setback,.042,.022,.997,0xe4dfb9,F.paint)
+  }
+  // Tapered offset ribs give the front edge of the roof a clear sight line.
+  for(const i of [-5.55,-2.899,0,2.899,5.55]){
+   b.box(i,1.53,.886,.132,3.12,.226,0x76888a,F.silver)
+   b.beam([i,.25,1.012],[i,2.796,1.43],.106,alloy,F.steel)
+   b.beam([i,2.538,.89],[i,3.166,-1.379],.127,alloy,F.silver)
+   b.box(i,1.394,.739,.061,1.849,.041,0x95fff8,F.led)
+   b.box(i,.26,.894,.227,.182,.36,gun,F.silver)
+  }
+  for(const i of [-1,1]){
+   b.box(i*2.751,1.62,1.043,5.43,2.244,.08,0x244047,F.darkGlass)
+   b.box(i*2.751,1.414,.999,5.432,.181,.032,0x79d651,F.paint)
+   b.box(i*2.751,.625,.994,5.424,.045,.029,alloy,F.steel)
+   bench(b,i*2.82,.165,.388,3.564,0)
+   for(let j=-2;j<=2;j++)b.box(i*2.82+j*.711,.788,.406,.06,.071,.51,alloy,F.silver)
+   b.box(i*2.82,.66,.093,3.52,.045,.056,i===1?0xe57a20:0x94d930,F.paint)
+   b.box(i*5.63,1.614,.341,.096,2.71,1.314,0x18212e,F.darkGlass)
+   w.billboard(text,(n+(i>0?0:3))%8,i*5.7,1.645,.342,1.244,2.325,i*PI*.5,false)
+   w.billboard(text,(n+(i>0?1:2))%8,i*5.566,1.645,.342,1.23,2.3,-i*PI*.5,false)
+   b.box(i*5.632,1.646,-.352,.121,2.78,.087,0x657278,F.silver)
+  }
+  b.box(0,3.245,-.008,12.452,.183,3.481,0x343d47,F.silver)
+  b.box(0,3.363,.009,12.221,.074,3.324,0x627459,F.lawn)
+  b.box(0,3.161,-1.729,12.52,.397,.127,0x112126,F.dark)
+  b.box(0,3.381,-1.768,12.52,.085,.082,0xb5fd51,F.led)
+  b.box(0,3.174,1.711,12.52,.245,.087,0x17212c,F.silver)
+  b.box(0,3.078,-.758,10.311,.034,.127,0xfdfbeb,F.bulb)
+  for(const i of [-1,1]){
+   b.box(i*6.23,3.246,0,.144,.234,3.533,0x202a31,F.silver)
+   b.box(i*6.25,3.38,0,.103,.061,3.526,0xaafa41,F.led)
+  }
+  w.name(text,label,-.47,3.162,-1.797,4.863,.323)
+  w.name(text,'36   •   CHANGI AIRPORT',4.216,3.162,-1.797,3.337,.235,0,0xffc443)
+  w.name(text,code,-4.596,3.162,-1.797,1.217,.301,0,0xbafa50)
+  // Readable from the driver's side as well as the footway.
+  const x=-6.37
+  b.cyl(x,1.759,-.549,.073,3.371,0x34434d,F.steel,9)
+  b.box(x,2.556,-.549,.143,1.697,.911,0x12202f,F.silver)
+  for(const u of [-1,1]){
+   const face=PI*.5*u
+   b.panel(x+.079*u,2.958,-.55,.804,.429,face,0xa9df4f,F.paint)
+   w.name(text,'BUS',x+.084*u,2.953,-.55,.624,.315,face,0x122127)
+   w.name(text,code,x+.081*u,2.509,-.55,.732,.266,face)
+   w.name(text,'36',x+.081*u,2.063,-.55,.435,.328,face,0xbee363)
+  }
+  b.box(x,2.987,-1.013,.155,.944,.049,0xa9e44b,F.led)
+  b.box(x,1.447,-.551,.119,.581,.817,0x516168,F.grate)
+  b.box(1.164,2.616,.273,2.315,.601,.191,0x0e181a,F.silver)
+  w.name(text,'36   >   T 1',1.168,2.624,.166,1.828,.391,0,0xfda734)
+ }
+ b.place(p.x,s.y,p.z,y+PI/2,()=>text.place(p.x,s.y,p.z,y+PI/2,station))
+ for(let j=0;j<123;j++){
+  const k=offset(p,y,rng.range(-6,6),rng.range(-1.512,1.512))
+  garden(plants,k.x,s.y+3.382,k.z,rng.range(.177,.491),rng,11)
+ }
+}
 function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:StreetLights,greens:T.ShaderMaterial){
  const b=new Batch(),t=new Batch(),plants=new Batch(),used:P[]=[],placed:P[]=[]
  const a=r.a
+ for(const p of platforms)if(p.tile===cellId(s.x,s.z)){
+  canopy(b,t,plants,w,p)
+  l.put(chunk,p.centre.x,p.y+3,p.centre.z,10,0xbaffe4,1.13)
+ }
  const features=[...a.cell(s.x,s.z).furniture].sort((a,b)=>b.kind-a.kind)
  for(const f of features){
-  if(f.kind>2&&f.kind!==5)continue
+  if(f.kind===2&&(atPlatform(f.x,f.z,5.826)||underRoof(f.x,f.z,2.87))||f.kind>2&&f.kind!==5)continue
   const j=postStreet(r,f.x,f.z,f.kind)
   if(!j||motorway(j.road)||f.kind===1&&j.road.kind>2)continue
   const {x,y,z,road,yaw:q}=j
@@ -188,7 +274,7 @@ function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:St
    const across=f.kind===0
    for(const step of (across?[-9.67,-13.77,-5.17,-1.22,5.93]:[-2.14,-3.13,2.37,-6.42])){
     const a=offset(flip,step,side)
-    if(onLane(r,a.x,a.z,.312,road))continue
+    if(underRoof(a.x,a.z,.11)||atPlatform(a.x,a.z,.323)||onLane(r,a.x,a.z,.312,road))continue
     if(placed.some(p=>hypot(p.x-a.x,p.z-a.z)<5.26))break
     placed.push(a)
     const floor=r.a.height.y(a.x,a.z)+r.level(road)+.108

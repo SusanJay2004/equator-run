@@ -175,7 +175,7 @@ export class Network{
      const forward=this.edge(s,chain)
      if(forward<0)continue
      const gap=Math.max(0,q.dist-s.width*.5)
-     const bend=s.flags&16?this.r.value(s,q.offset,q.t):0
+     const bend=this.r.raised(s)?this.r.value(s,q.offset,q.t):0
      const floor=this.r.a.height.y(q.x,q.z)
      let cost=gap*.85+q.dist*.13+(s.kind===5?1.38:0)
      if('y' in p&&typeof p.y==='number'){

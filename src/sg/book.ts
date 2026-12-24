@@ -1,3 +1,4 @@
+import {isEcho} from './life/echo'
 import {Storage,Profile,Preferences,cleanProfile,readProfile,defaultOptions} from '../save'
 import {cars,Mode} from '../motion'
 import {Pose,clamp,mod,wrap} from '../math'
@@ -52,6 +53,8 @@ export function restoreJourney(str:string):Journey{
  if(raw?.version===1)return inherit(readProfile(str))
  if(raw?.format!=='SG-4'||!raw.profile)throw Error('请打开赤道 2070 或赤道夜航的存档 JSON。')
  const profile=readProfile(JSON.stringify(raw.profile))
+ profile.reels=profile.reels.map((_,j)=>isEcho(raw.profile.reels?.[j])?raw.profile.reels[j]:'')
+ profile.inbox=Array.isArray(raw.profile.inbox)?raw.profile.inbox.filter(isEcho).slice(0,6):[]
  return {format:'SG-4',profile,actor:Math.floor(limited(raw.actor,0,0,3)),
   vintage:Math.trunc(limited(raw.vintage,0,0,65535)),last:readPlace(raw.last,profile),updated:limited(raw.updated,0,0,864e13)}
 }

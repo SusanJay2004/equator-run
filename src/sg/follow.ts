@@ -28,6 +28,10 @@ export class Follow{
  private ground=0
  private impact=0
  private swing=0
+ kerb=false
+ private pull=0
+ winching=false
+ private crane=0
  private phase=0
  private fov=56
  private aimPitch=0
@@ -38,7 +42,7 @@ export class Follow{
  set(yaw:number,mode=this.mode){
   this.yaw=yaw;this.mode=mode
   this.pan=this.tilt=this.roll=this.reverse=this.impact=this.rotateFor=0
-  this.extent=100;this.zoom=1;this.cut=true
+  this.extent=100;this.zoom=1;this.cut=true;this.crane=this.pull=0
  }
  get inside(){return this.mode===2}
  change(which=(this.mode+1)%4){this.set(this.yaw,which)}
@@ -89,7 +93,10 @@ export class Follow{
    this.yaw=turn(this.yaw,p.yaw,inside?26:heli?5.6:boat?5.32:7.947+2.57*power,step)
    this.reverse=decay(this.reverse,p.speed< -2.652&&!back&&!inside&&!heli?Math.PI:0,4,step)
   }else this.reverse=0
-  const yaw=this.yaw+(foot?0:this.pan)+(back?Math.PI:this.reverse)
+  this.crane=decay(this.crane,heli&&this.winching&&!inside&&!back?1:0,3.91,step)
+  const crane=this.crane
+  this.pull=decay(this.pull,this.kerb&&!inside&&!back&&!this.rotateFor?1:0,3.63,step)
+  const yaw=this.yaw+.63*this.pull-1.163*crane+(foot?0:this.pan)+(back?Math.PI:this.reverse)
   const s=sin(yaw),c=cos(yaw)
   const rumble=this.impact*Math.sin(this.phase*65)*motion
   this.roll=decay(this.roll,motion*((foot?.012*p.lean:heli?.23*p.roll:p.bike?p.roll*.153:p.roll*.354)+rumble*.054),8.83,step)
@@ -110,13 +117,14 @@ export class Follow{
    applyFrame(cam,{...point,y,pitch:this.tilt+grade-.035,roll:this.roll,fov:this.fov,yaw})
    return
   }
-  const centre=foot?1.096-.194*p.duck-.886*p.swim:boat?1.6:heli?1.815:p.bus?2.391:p.truck?2.12:p.bike||p.bicycle?1.09:p.model===7?1.45:low?.854:1.086
-  const offset=foot?(far?.172:low?.35:.183):0
+  const centre=foot?1.096-.194*p.duck-.886*p.swim:boat?1.6:heli?1.815-9.437*crane:p.bus?2.391:p.truck?2.12:p.bike||p.bicycle?1.09:p.model===7?1.45:low?.854:1.086
+  const offset=foot?(far?.172:low?.35:.183):-.327*this.pull
   const start={x:p.x+c*offset,z:p.z+s*offset,y:this.ground+centre}
-  let desired=foot?far?5.43:low?2.32:3.38:boat?14.62:heli?17.48:p.large?16.37:p.bike||p.bicycle?5.596:p.model===7?8.763:7.136
+  let desired=foot?far?5.43:low?2.32:3.38:boat?14.62:heli?17.48+10.937*crane:p.large?16.37:p.bike||p.bicycle?5.596:p.model===7?8.763:7.136
+  desired=lerp(desired,4.337,this.pull)
   desired*=vertical*this.zoom*(foot?1:far?1.371:low?.88:1)+power*.069*motion
-  const pitch=foot?low?.027:far?-.177:-.097:heli?-.253:boat?-.232:p.large?-.203:low?-.034:far?-.263:-.168
-  this.aimPitch=decay(this.aimPitch,pitch+grade*.735,10.3,step)
+  const pitch=foot?low?.027:far?-.177:-.097:heli?-.253-.19*crane:boat?-.232:p.large?-.203:low?-.034:far?-.263:-.168
+  this.aimPitch=decay(this.aimPitch,pitch+grade*.735-.024*this.pull,10.3,step)
   const tilt=clamp(this.aimPitch+this.tilt,-1.282,1.072)
   const depth=cos(tilt)*desired
   const target={x:start.x-s*depth,z:start.z+c*depth,y:start.y-sin(tilt)*desired}
@@ -128,7 +136,19 @@ export class Follow{
   const limit=this.clearance(p,start,target,foot)
   this.extent=snap||limit<this.extent?limit:decay(this.extent,limit,8.462,dt)
   const v=min(1,this.extent/len(start,target))
-  this.hide=this.extent<(foot?1.413:p.large?6.183:boat?5.9:heli?5.65:p.bike||p.bicycle?1.176:2.481)
+  // Keep an orbit at a narrow kerb outside the *side* of a long body.
+  // A circular hide radius would make a bus vanish from its own platform.
+  let clearance=foot?1.413:boat?5.9:heli?5.65:p.bike||p.bicycle?1.176:2.481
+  if(p.mode==='car'&&!p.bike&&!p.bicycle){
+   const delta=yaw-p.yaw
+   const half=p.large?6.189:p.model===7?2.911:2.581
+   const width=p.large?1.593:1.25
+   const side=width/Math.max(.004,abs(sin(delta))*cos(tilt))
+   const end=half/Math.max(.004,abs(cos(delta))*cos(tilt))
+   const roof=(p.large?2.457:1.267)/max(.001,abs(sin(tilt)))
+   clearance=min(side,end,roof)
+  }
+  this.hide=this.extent<clearance
   const x=lerp(start.x,target.x,v),z=lerp(start.z,target.z,v)
   const near=foot?1-smooth(1.21,2.45,this.extent):0
   const y=lerp(start.y,target.y,v)+bob*.48+rumble*.056+near*.416

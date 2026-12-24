@@ -18,6 +18,7 @@ varying vec3 pigment,worldPoint,worldNormal;
 varying vec2 coord;
 varying float finishCode;
 varying vec4 motion;
+varying float spectre;
 mat2 rotation(float a){
  float c=cos(a),s=sin(a);return mat2(c,s,-s,c);
 }
@@ -40,6 +41,7 @@ void main(){
  worldPoint=w.xyz;
  worldNormal=normalize(mat3(instanceMatrix)*n);
  pigment=k==1.?instanceColor:tint;
+ spectre=status.z;
  motion=vec4(dynamics.z,dynamics.w*sign(p.x),status.x,status.y);
  finishCode=k;
  coord=uv;
@@ -50,6 +52,7 @@ const fragmentShader=streetFunctions+`
 uniform sampler2D words;
 uniform vec4 focusAt;
 varying vec4 motion;
+varying float spectre;
 void main(){
  clipMirror();
  vec3 w=worldPoint,V=cameraPosition-w;
@@ -64,6 +67,13 @@ void main(){
  vec3 n=normalize(worldNormal);
  if(dot(V,n)<.0)n=-n;
  float nv=abs(dot(n,V)),edge=power5(1.-nv);
+ if(spectre>.5){
+  float f=fract(dot(floor(gl_FragCoord.xy),vec2(.491,.261)));
+  if(f>.248+.701*edge)discard;
+  vec3 band=mix(vec3(.736,.354,1.59),vec3(.264,1.17,1.743),edge);
+  gl_FragColor=vec4(band*(.348+1.65*edge+.197*sin(w.y*28.+clockTime*3.31)),1.);
+  return;
+ }
  vec3 ref=reflect(-V,n);
  int k=int(finishCode+.5);
  vec3 base=linearInk(pigment),emit=vec3(.0);
@@ -157,7 +167,7 @@ class Rack{
   this.tint.setRGB(...color(c.color))
   m.setColorAt(i,this.tint)
   this.dynamics.setXYZW(i,c.wheel,c.steering,c.brake,c.indicate)
-  this.status.setXYZW(i,c.lights,+c.siren,0,0)
+  this.status.setXYZW(i,c.lights,+c.siren,c.echo?1:0,0)
   m.count++
  }
  commit(){
@@ -194,7 +204,7 @@ export class FleetView{
   const distance=Math.sqrt(dist2(car,eye)+(car.y-(eye.y??car.y))**2)
   const l=distance<[12,19,33,48][q]?0:distance<[38,61,108,155][q]?1:2
   this.group(car.model,l).add(car)
-  if(distance<108){
+  if(distance<108&&!car.echo){
    const h=car.half,w=car.width
    spots.put(car.x,car.y+.002,car.z,car.yaw,w+.296,h+.41,.731,.644,true,car.pitch,0)
    if(l<1||distance<24){

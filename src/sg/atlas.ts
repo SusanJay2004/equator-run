@@ -1,3 +1,4 @@
+import {readProfiles} from './profiles'
 import {CoverField} from './coverField'
 import {clamp,P} from '../math'
 
@@ -132,6 +133,7 @@ export function massing(id:number,x:number,z:number,area:number,k:number,h:numbe
 }
 export class Atlas{
  vegetation?:CoverField
+ profiles=new Map<number,Float32Array>()
  cells=new Map<number,Parcel>()
  areas:Area[]=[]
  towers:Tower[]=[]
@@ -277,9 +279,10 @@ export async function decompress(input:Uint8Array<ArrayBuffer>){
  const stream=new Blob([input]).stream().pipeThrough(new DecompressionStream('gzip'))
  return new Response(stream).arrayBuffer()
 }
-export async function parseIsland(vectors:Uint8Array<ArrayBuffer>,elevations:Uint8Array<ArrayBuffer>,cuts?:Uint8Array<ArrayBuffer>,canopy?:Uint8Array<ArrayBuffer>){
- const [raw,dem,r,veg]=await Promise.all([decompress(vectors),decompress(elevations),cuts?decompress(cuts):undefined,canopy?decompress(canopy):undefined])
+export async function parseIsland(vectors:Uint8Array<ArrayBuffer>,elevations:Uint8Array<ArrayBuffer>,cuts?:Uint8Array<ArrayBuffer>,canopy?:Uint8Array<ArrayBuffer>,levels?:Uint8Array<ArrayBuffer>){
+ const [raw,dem,r,veg,raise]=await Promise.all([decompress(vectors),decompress(elevations),cuts?decompress(cuts):undefined,canopy?decompress(canopy):undefined,levels?decompress(levels):undefined])
  const a=new Atlas(raw,new Elevation(dem))
+ if(raise)a.profiles=readProfiles(raise,a.streets.length)
  if(veg)a.vegetation=new CoverField(veg)
  return r?a.passages(r):a
 }

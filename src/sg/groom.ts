@@ -3,9 +3,10 @@ import {Batch,V,add,scale,between,sub,unit,cross,tone} from '../geometry'
 import {RNG,sin,cos,smooth,TAU,lerp,clamp} from '../math'
 import {pipe,pi,lathe,sculpt,bezier,smoothChain,plus,xyz,up,dot,changeY} from './loft'
 import {M,castStyles} from './costume'
+import type {Passenger} from './attire'
 import {F} from './fabric'
 
-export function groom(id:number,b:Batch,metal:Batch,shell:(x:number,y:number)=>number,fine:boolean){
+export function groom(id:number,b:Batch,metal:Batch,shell:(x:number,y:number)=>number,fine:boolean,guest?:Passenger){
  const st=castStyles[id],n=id%2
  // Close-cropped base below the swept locks.
  function cap(u:number,v:number):V{
@@ -17,11 +18,13 @@ export function groom(id:number,b:Batch,metal:Batch,shell:(x:number,y:number)=>n
   const z=-.002+.002*n-(.113+.008*n)*cos(a)*sin(t)
   return [x,y,z]
  }
- sculpt(b,cap,48,17,st.hair,M.roots)
+ sculpt(b,cap,48,17,guest?.hair??st.hair,M.roots)
  const s=new Salon(id,b,fine)
  const offset=b.vertices
- ;[manta,forge,orchid,monsoon][id](s)
- ornaments(id,metal)
+ if(guest&&(guest.n===0||guest.n===4))overTime(s,guest.n,guest.hair)
+ else [manta,forge,orchid,monsoon][id](s)
+ if(!guest)ornaments(id,metal)
+ else earThings(metal,guest.n)
  const tangent=new Float32Array(3*b.vertices)
  tangent.set(s.strands,3*offset)
  return new T.BufferAttribute(tangent,3)
@@ -254,6 +257,55 @@ function forge(s:Salon){
  }
 }
 
+function overTime(s:Salon,n:number,hair:number){
+ const {b,rng}=s
+ // Pinned up with loose strands at the temple.
+ for(let k=0;k<37;k++){
+  const a=TAU*k/37,u=sin(a),v=-cos(a)
+  const taper=.96+.23*v,high=n===0,tail=high?199:116
+  const path:V[]=[[u*61,129-58*v,69*v],[u*86,147-61*v,112*v],
+   [u*84,194-38*v,v*77+36],[u*43,high?226:172,92],[u*14,tail,113]]
+  if(!high){
+   path[2]=[u*92,135-19*v,55+v*69]
+   path[3]=[u*57,103,91]
+  }
+  s.lock(path,9.61*taper,9.6,hair,2.1)
+  s.wisps(path,hair,.92,1)
+ }
+ const bun=n===0?225:86,Z=n===0?83:128
+ const count=b.vertices
+ b.oval(0,bun/1000,Z/1000,.068,.054,.053,hair,M.roots,21,11)
+ for(let i=count;i<b.vertices;i++)s.strands.push(0,0,0)
+ for(let i=0;i<18;i++){
+  const temp=TAU*(i/18)
+  const p:V[]=[]
+  for(let j=0;j<=9;j++){
+   const a=temp+j*.43,y=bun+7*(j-4)
+   p.push([69*cos(a),y+9*sin(2*a),Z+54*sin(a)])
+  }
+  s.lock(p,rng.range(10,16),8.49,tone(hair,i%4===1?1.44:1.),.973)
+ }
+ for(const dir of [-1,1]){
+  for(let j=0;j<7;j++){
+   const x=dir*(77+j*.9)
+   s.lock([[x-3*dir,154+j*2,-43],[x,129,-39],[x-dir*7,79,-29],[x+6*dir,48,-34-j*2]],4.68,2.55,hair)
+  }
+ }
+}
+function earThings(b:Batch,n:number){
+ for(const dir of [-1,1]){
+  if(n===3){
+   const frame=(a:number):V=>[dir*(.034+.031*cos(a)),.112+.019*sin(a),-.119+.0139*cos(a)]
+   pipe(b,t=>frame(t*TAU),22,.0021,0x372629,F.rubber,6)
+   b.tube(frame(0),[dir*.093,.12,-.016],.00248,0x363130,F.steel,7)
+   b.tube(frame(pi),[0,.117,-.129],.00179,0x91816b,F.brass,6)
+  }else if(n!==5&&n!==1){
+   b.oval(dir*.081,.065,-.015,.005,.005,.005,0xffc68a,F.brass,8,5)
+   if(n===0)pipe(b,t=>[dir*.082,.053+.012*sin(TAU*t),-.016+.009*cos(TAU*t)],13,.0015,0xfdb462,F.brass,5)
+   if(n===2&&dir>0)b.beam([.083,.172,-.072],[.094,.147,-.042],.00684,0xff5e38,F.paint)
+  }
+ }
+}
 function ornaments(id:number,b:Batch){
  const st=castStyles[id],silver=0x979eac,onyx=0x141525,bronze=0xc28a55
  for(const s of [-1,1]){

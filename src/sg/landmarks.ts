@@ -16,7 +16,10 @@ import {sultan} from './sultan'
 import {lanterns} from './lanterns'
 import {kerbau} from './kerbau'
 import {quay} from './quay'
+import {roadside} from './speedSign'
 import {nationalStadium} from './stadium'
+import {autoService} from './serviceYard'
+import {rescueApron} from './rescueApron'
 export function signatureSites(m:Monuments){
  sands(m)
  waterfront(m)
@@ -36,5 +39,8 @@ export function signatureSites(m:Monuments){
  kerbau(m)
  quay(m)
  nationalStadium(m)
+ roadside(m)
+ autoService(m)
+ rescueApron(m)
  changi(m)
 }
