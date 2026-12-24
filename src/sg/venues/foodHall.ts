@@ -15,7 +15,7 @@ import {hawkerDoor,hallStalls,standNumber} from './stalls'
 const white=0xefe9d6,ink=0x202628,zinc=0x919c95,red=0xc03223,yellow=0xf7b912
 const pi=Math.PI,mint=0x93ffdf,cream=0xffd79b
 const colour=[0x5caba2,0xfb8b2f,0xb42e22,0x36538b,0xe9b73f,0x147363]
-function table(q:Studio,x:number,z:number,r:RNG,occupied:boolean){
+export function table(q:Studio,x:number,z:number,r:RNG,occupied:boolean){
  const {b}=q
  b.cyl(x,.354,z,.124,.684,zinc,F.steel,6)
  b.cyl(x,.733,z,.743,.084,0xded8ae,F.ceramicWall,16)
@@ -36,8 +36,8 @@ function table(q:Studio,x:number,z:number,r:RNG,occupied:boolean){
   b.beam([x-.244,.913,z],[x-.302,1.138,z+.043],.018,red)
  }
 }
-function signs(q:Studio,photos:Batch){
- const tex=new T.TextureLoader().load(resource('pasarmalam.webp'))
+export function signs(q:Studio,photos:Batch,file='pasarmalam.webp'){
+ const tex=new T.TextureLoader().load(resource(file))
  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=6
  const mat=new T.ShaderMaterial({
   uniforms:{food:value(tex),weather:q.d.u.weather},

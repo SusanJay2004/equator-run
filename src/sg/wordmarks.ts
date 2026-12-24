@@ -1,3 +1,4 @@
+import {bazaarMenus,postcards} from './islandGuide'
 import {plates} from '../nightMenu'
 import {standNumber} from './venues/stalls'
 import {stationIds} from './busLine'
@@ -23,6 +24,8 @@ export const marques=[
  'PACIFIC','MERIDIAN','N E X T','O V E R T U R E','STRATOS','R I S E','I O N I C','L U M E N'
 ]
 const names=[
+ 'SENTOSA POST','海 星 街 市','CENTRAL BEACH BAZAAR','ISLAND GUIDE','AIR MAIL',
+ ...bazaarMenus.flatMap(t=>[t.name,t.english,'S$ '+t.price]),...postcards.map(v=>v.name),
  'IMBIAH RIDGE','VILLAGE SKY COURT','SOUTHERN LOOKOUT',
  '圣淘沙站','港湾站','花柏山站','圣淘沙心之音站','英比奥观景台站','西乐索角站','SENTOSA','HARBOURFRONT','MOUNT FABER','SENSORYSCAPE','IMBIAH LOOKOUT','SILOSO POINT',
  ...plates.flatMap(p=>[p[0],p[1]]),...Array.from({length:16},(_,i)=>standNumber(i)),
@@ -58,7 +61,7 @@ export class Lettering{
   const ctx=canvas(w,h)
   const slot=(x:number,y:number,dx:number,dy:number):UV=>[(x+2)/w,1-(y+dy-2)/h,(x+dx-2)/w,1-(y+2)/h]
   ctx.textBaseline='middle';ctx.textAlign='center'
-  const items=[...merchants,...marques,...names]
+  const items=Array.from(new Set([...merchants,...marques,...names]))
   const startY=Math.ceil(items.length/8)*65+20
   if(startY>h-36)throw Error('Sign plate atlas full')
   for(const [i,name] of items.entries()){

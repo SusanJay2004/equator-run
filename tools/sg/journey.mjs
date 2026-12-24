@@ -1553,6 +1553,76 @@ await inspection(name,async(p,shot,base)=>{
    await visit('monsoon=1');await key('f');await snap('launch1')
    await visit('imbiah');await key('f');await snap('steps')
   }
+ }else if(script==='beaches'){
+  for(const [j,id] of ['island',...Array.from({length:8},(_,i)=>'taste='+(i+1)),...Array.from({length:9},(_,i)=>'post='+(i+1))].entries()){
+   if(j===0||j===5||j===10||j===15)await p.evaluate(j=>{er.g.weather='after';er.g.clock='hold';er.g.hour=[18.868,13.32,19.621,17.6][j/5];er.changed(true)},j)
+   await visit(id)
+   if(await p.evaluate(()=>!!er.rooms.active))await key('f')
+   await snap(id.replace('=',''),14)
+   console.log(id,await p.evaluate(()=>[er.point.x,er.point.z,er.point.y,er.rooms.near?.id,er.r.metrics].join(' / ')))
+  }
+ }else if(script==='passport'){
+  await visit('island')
+  const details=()=>p.evaluate(()=>[er.rooms.active?.id||'-',er.rooms.near?.id||'-',er.db.passport,er.db.flavors,er.db.money,er.rooms.nourished>0])
+  const initial=await details()
+  await snap('open')
+  await cmd('is-tab|1')
+  await cmd('is-see|3')
+  await snap('selected')
+  await cmd('is-tab|2')
+  await snap('journeys')
+  await cmd('is-tab|0')
+  await cmd('is-see|1')
+  await cmd('is-map|post=2')
+  await frames()
+  await snap('route')
+  await visit('island')
+  let paid=0,start=initial[4]
+  const use=async id=>{
+   await cmd('is-go|'+id)
+   await p.waitForFunction(()=>!er.busy&&!er.rooms.active)
+   await frames(4)
+   const near=await details()
+   if(near[1]!==id)throw Error('Landing '+id+' '+near)
+   if(id==='post=1'||id==='taste=7')await snap('near'+id.split('=')[0])
+   await key('e')
+   await frames(6)
+   const next=await details()
+   console.log(id,next.join(' '))
+   if(next[0]!=='island')throw Error('Guide '+id+' '+next)
+   return next
+  }
+  for(let j=1;j<=9;j++){
+   if(j===8)await p.setViewportSize({width:390,height:844})
+   const s=await use('post='+j)
+   if(s[2]!==2**j-1||s[4]!==start+Math.min(8,j)*90+(j===9?1280:0))throw Error('Wrong stamp')
+   if([1,7,9].includes(j))await snap('marks'+j,35)
+  }
+  await cmd('is-see|4')
+  const dup=await use('post=5')
+  if(dup[4]!==start+2000)throw Error('Duplicate stamp')
+  await cmd('is-tab|1')
+  await snap('cuisine')
+  for(let j=1;j<=8;j++){
+   if(j===3)await p.setViewportSize({width:w,height:748})
+   const s=await use('taste='+j)
+   if(s[3]!==2**j-1||!s[5])throw Error('Wrong meal')
+   if([1,7,8].includes(j))await snap('supper'+j,26)
+   paid=s[4]
+  }
+  await key('f')
+  await frames()
+  const saved=await p.evaluate(()=>{er.save();return JSON.parse(localStorage.getItem('equator.run.sg.4')).profile})
+  if(saved.money!==paid||saved.passport!==511||saved.flavors!==255)throw Error('Save')
+  console.log('All 17 saved. Net S$ '+(paid-start))
+  await p.setViewportSize({width:844,height:390})
+  await visit('island')
+  await snap('wide')
+  await cmd('is-tab|2')
+  await cmd('is-go|monsoon=1')
+  await frames()
+  await snap('jump')
+  console.log('Transfer',await details())
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

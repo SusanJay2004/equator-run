@@ -22,6 +22,8 @@ import type {Interior} from '../venues/stage'
 import {byId,places,type Waypoint} from '../places'
 import {drawer,entry,fold,primary,sub} from './ui'
 import {MonsoonVisit} from '../venues/monsoonVisit'
+import {Booklet} from '../venues/booklet'
+import {nearMarket,mailStop} from '../islandGuide'
 import {monsoon} from '../airspace'
 import {CableVisit} from '../venues/cableVisit'
 import {liftDoors} from '../lineRide'
@@ -29,7 +31,7 @@ import {NatureVisit} from '../venues/nature'
 import {refuges} from '../refuges'
 import type {Moment} from './hud'
 import type {Session} from './main'
-const sites=places.filter(p=>p.group==='生活'||p.group==='动物'||p.group==='缆车')
+const sites=places.filter(p=>p.id==='island'||p.group==='生活'||p.group==='动物'||p.group==='缆车')
 export class Rooms{
  private rolls=new Map<number,RiverFilm>()
  readonly reels=new Map<number,Print>()
@@ -49,6 +51,10 @@ export class Rooms{
  get near(){
   const p=this.a.point
   if(this.enabled&&!p.air){
+   const market=nearMarket(p)?.spot
+   if(market)return market
+   const box=mailStop(p,(x,z)=>this.a.i.atlas.height.y(x,z))
+   if(box)return box.spot
    const ix=mileAt(p)
    if(ix>=0)return mileLink(aliases[ix])
   }
@@ -59,6 +65,13 @@ export class Rooms{
   const v=this.near
   if(v&&!m.prompt){
    m.prompt=v.group==='动物'?'观察'+v.title:'进入'+v.title
+   if(v.group==='海岛'){
+    const q=nearMarket(this.a.point),j=Number(v.id.slice(5))-1
+    m.prompt=v.id==='island'?'翻开圣淘沙旅行手册':q?'点一份'+q.dish+'　S$ '+q.price:
+     (this.a.db.passport&(1<<j)?'已盖章 · 打开手册':'盖邮戳 · '+v.title.split(' ·')[0])
+    if(this.a.touch)m.action=q?'点餐':v.id==='island'?'翻开':'邮戳'
+    return m
+   }
    if(aliases.includes(v.id)){
     const p=this.a.point
     if(liftSide(toMile(p.x,p.z,p.y)))m.prompt='升降机 · 选择楼层'
@@ -72,15 +85,17 @@ export class Rooms{
   const near=this.near
   if(!near)return false
   this.a.nav.set()
-  this.open(near)
+  this.open(near,true)
   return true
  }
- open(t:Waypoint){
-  if(!this.enabled||t.group!=='生活'&&t.group!=='动物'&&t.group!=='缆车')return
+ open(t:Waypoint,here=false){
+  const island=(here||t.id==='island')&&t.group==='海岛'
+  if(!this.enabled||!island&&t.group!=='生活'&&t.group!=='动物'&&t.group!=='缆车')return
   const a=this.a
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
-  if(monsoon.some(v=>v.id===t.id))this.active=new MonsoonVisit(a,t.id)
+  if(island)this.active=new Booklet(a,t)
+  else if(monsoon.some(v=>v.id===t.id))this.active=new MonsoonVisit(a,t.id)
   else if(t.group==='缆车')this.active=new CableVisit(a,t.id)
   else if(t.group==='动物')this.active=new NatureVisit(a,Number(t.id.slice(-1))-1)
   else if(aliases.includes(t.id))this.active=new MileVisit(a,this.pins??=new PinHUD())
@@ -138,6 +153,7 @@ export class Rooms{
    sub('空中缆车  /  SKY NETWORK')+
    liftDoors.map((v,i)=>entry('door|'+v.id,'cable',v.title,(i<3?'花柏山线':'圣淘沙线')+' · '+v.en)).join('')+
    sub('圣淘沙  /  MONSOON')+
+   entry('door|island','book','圣淘沙旅行手册','九枚邮戳 · 海星街市 · 空中观景')+
    monsoon.map(v=>entry('door|'+v.id,'wing',v.name,v.en+' · 领航 / 自主 / 自由飞行')).join('')+
    sub('动物手记  /  WILD AT 1° N')+
    refuges.map(h=>entry('door|wild='+(h.id+1),'camera',h.name,h.place+' · '+h.call.join(' / '))).join('')+

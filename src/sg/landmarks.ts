@@ -17,6 +17,7 @@ import {merlion} from './merlion'
 import {sentosa} from './sentosa'
 import {transit} from './transit'
 import {nanyang,university} from './campus'
+import {islandShops} from './bazaar'
 import {islandAir} from './beachLifts'
 import {palawan} from './palawan'
 import {changi} from './changi'
@@ -44,6 +45,7 @@ export function signatureSites(m:Monuments){
  university(m)
  palawan(m)
  islandAir(m)
+ islandShops(m)
  siloso(m)
  laupasat(m)
  chinatown(m)

@@ -1,3 +1,4 @@
+import {postcards,islandStart,travelLink} from './islandGuide'
 import {monsoon} from './airspace'
 import {liftDoors,doorHeading} from './lineRide'
 import {refuges} from './refuges'
@@ -6,7 +7,7 @@ import type {Mode} from '../motion'
 import type {P} from '../math'
 import {goldenShoe,Visit} from './island'
 import {gps} from './atlas'
-export const shelves=['地标','海湾','街区','自然','校园','空中','水上','生活','动物','缆车'] as const
+export const shelves=['地标','海湾','街区','自然','校园','空中','水上','生活','动物','缆车','海岛'] as const
 export type Shelf=typeof shelves[number]
 export interface Waypoint extends P{
  id:string
@@ -71,7 +72,7 @@ export const places:Waypoint[]=[
  site('adm','南大 · 艺术设计与媒体学院','NTU · School of Art, Design & Media',-18687,-6960,-33,15,'校园'),
  drive('kent','肯特岗','NUS · Kent Ridge',-8451,-1091,146,'校园'),
  site('flight','俯瞰滨海湾','Marina Bay',259,122,80,2,'空中','heli',92),
- site('island','圣淘沙上空','Sentosa Island',-2992,4113,-4,-15,'空中','heli',152),
+ site('sentosa-air','圣淘沙上空','Sentosa Island',-2992,4113,-4,-15,'空中','heli',152),
  site('aircampus','大学城上空','Kent Ridge',-8910,-1969,91,-16,'空中','heli',151),
  site('strait','新加坡海峡','Singapore Strait',-563,5278,-5,-10,'空中','heli',296),
  site('reservoir','中央集水区','Central Catchment',-4245,-7691,-46,-16,'空中','heli',285),
@@ -91,12 +92,14 @@ export const places:Waypoint[]=[
  site('peony','南屏花砖工坊','Koon Seng Road',5622.7,-2693.6,-36,11,'生活'),
  site('rivoli','丽华戏院','Rivoli · East Coast Road',5578.74,-2021.93,-32.27,18,'生活'),
  site('pearl','珍珠戏台','Angsana Green · East Coast Park',9478.7,-2401.117,0,17,'生活'),
+ islandStart,
+ ...postcards.map(t=>t.spot),
  ...monsoon.map(v=>site(v.id,'季风 · '+v.name,v.en,v.x,v.z,v.heading,11,'生活')),
  ...liftDoors.map((v,id)=>site(v.id,v.title+' · 缆车',v.en+' · Cable Car',v.x,v.z,doorHeading(id)*180/Math.PI,15,'缆车')),
  ...refuges.map(({visitor:v,id,name,en})=>site('wild='+(id+1),name,en,v.x,v.z,v.yaw*180/Math.PI,-6,'动物','foot',v.y)),
  site('ubin','乌敏岛南岸','Pulau Ubin',12401,-12360,77,0,'水上','boat')
 ]
-export const byId=(id:string)=>places.find(p=>p.id===(id==='wild'?'wild=1':id))??mileLink(id)
+export const byId=(id:string)=>places.find(p=>p.id===(id==='wild'?'wild=1':id))??mileLink(id)??travelLink(id)
 export function landing(t:Waypoint):Visit{
  return {point:t,yaw:t.yaw,mode:t.mode,y:t.y,model:t.model,onLane:t.onLane}
 }

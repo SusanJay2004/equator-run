@@ -1,0 +1,80 @@
+#booklet{position:absolute;inset:0;background:linear-gradient(90deg,#051e28bb,transparent 78%);pointer-events:auto;display:flex;align-items:center;padding:clamp(9px,3vh,42px) 3.4vw;--deep:#113d40;--stamp:#b83e22;--paper:#fff6e1;color:var(--deep);font-size:14px}
+#booklet article{width:min(419px,100%);height:min(793px,100%);display:flex;flex-direction:column;background:var(--paper);border-radius:7px;overflow:hidden;box-shadow:0 22px 90px #0d111277,0 0 0 1px #fff7}
+#booklet button{border:0;padding:0;color:inherit;background:transparent;cursor:pointer;font:inherit;line-height:1.17;touch-action:manipulation}
+#booklet button:hover{color:var(--stamp)}
+#booklet button:focus-visible{outline:3px solid #e2693a;outline-offset:-3px}
+#booklet svg{width:21px;height:21px}
+#booklet header{isolation:isolate;position:relative;background:linear-gradient(89deg,#002e35e8,#04353e29 62%),var(--bay) center 56% /cover;flex:none;padding:20px 24px 21px;color:var(--paper);box-shadow:inset 0 -2px #fff3}
+#booklet header span{font-size:11px;letter-spacing:2px;font-weight:800}
+#booklet header h2{letter-spacing:.093em;font-weight:900;margin:11px 0 7px;font-size:clamp(27px,4.6vh,44px);line-height:1}
+#booklet header p{font:800 20px/.98 Display;letter-spacing:.206em;color:#ffd08c;margin:0}
+#booklet header button{position:absolute;top:12px;right:12px;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#052729de;color:white}
+#booklet nav{display:flex;align-items:stretch;flex:none;background:var(--deep);padding:0 12px}
+#booklet nav button{flex:1;padding:14px 0 12px;font-size:14px;font-weight:700;color:#cfebe5;border-bottom:4px solid transparent}
+#booklet nav button.on{border-color:#ff7847;color:#ffce7a}
+#booklet section{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#104d504c transparent;display:flex;flex-direction:column;touch-action:pan-y}
+#booklet .seal-grid{display:grid;padding:10px 15px;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,1fr);margin:auto 0;min-height:292px;height:100%}
+#booklet .round-stamp{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:800;border-right:1px dashed #2b706643;border-bottom:1px dashed #2b706643}
+#booklet .round-stamp:nth-child(3n){border-right:none}
+#booklet .round-stamp:nth-child(n+7){border-bottom:none}
+#booklet .round-stamp svg{width:100%;height:61%;max-height:82px;opacity:.39}
+#booklet .round-stamp sup{position:absolute;left:7px;top:7px;font-size:10px;font-weight:600;color:#5f7a76}
+#booklet .round-stamp b{font-size:13px;line-height:1.39}
+#booklet .stamped svg{opacity:1}
+#booklet .round-stamp:hover,#booklet .round-stamp.picked{background:#f2cf953f}
+#booklet .fresh svg{animation:postmark .49s cubic-bezier(.34,.73,.08,.93)}
+@keyframes postmark{0%{opacity:0;scale:2.8}60%{scale:.86}75%{opacity:.8;scale:1.04}100%{opacity:1;scale:1}}
+#booklet aside{background:#f7eacf;flex:none;padding:13px 17px;border-top:1px dashed #203f443f}
+#booklet aside div,#booklet footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#booklet aside strong{color:#ac3926;font-size:15px}
+#booklet aside p{font-size:12px;margin:4px 0 0;line-height:1.65}
+#booklet footer{padding:13px 17px;flex:none;background:var(--deep);color:#f5f1d8;gap:6px}
+#booklet footer div{margin-right:auto}
+#booklet footer small{display:block;color:#ffc078;font-size:11px;line-height:1.47}
+#booklet footer button{font-size:13px;font-weight:bold;padding:0 12px;min-height:43px;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:4px;background:#ffffff19}
+#booklet footer button[data-cmd^="is-go"]{background:#ffa066;color:#142e30}
+#booklet footer button:hover{background:white;color:var(--deep)}
+#booklet footer svg{width:16px;height:16px}
+#booklet .taste-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,1fr);padding:8px 10px;min-height:285px;height:100%;gap:3px}
+#booklet .taste-row button{display:flex;gap:7px;align-items:center;position:relative;text-align:left;justify-content:start;padding:6px 4px;border-radius:4px}
+#booklet .taste-row .bought,#booklet .taste-row button:hover{background:#f6dfb7}
+#booklet .taste-row i{position:relative;display:block;flex:none;aspect-ratio:1;width:clamp(42px,8.9vh,79px);background-image:var(--cuisine);background-size:400% 200%;border-radius:5px;box-shadow:inset 0 0 0 1px #431e0920}
+#booklet .taste-row svg{position:absolute;bottom:-2px;right:-3px;padding:2px;background:#0e6963;border-radius:50%;color:white;box-shadow:0 0 0 2px var(--paper)}
+#booklet .taste-row span{display:flex;flex-direction:column;gap:3px}
+#booklet .taste-row em{font:700 12px/1 Display;color:#9d351d}
+#booklet .taste-row small{font-size:11px;color:#586954}
+#booklet .taste-row b{font-size:13px;white-space:nowrap}
+#booklet .coast-list{padding:6px 17px 12px;display:flex;flex-direction:column}
+#booklet .coast-list button{display:flex;align-items:center;gap:15px;padding:12px 5px;text-align:left;border-bottom:1px dashed #294d462b}
+#booklet .coast-list button:hover{background:#f6dfb7}
+#booklet .coast-list small{display:block;margin-top:5px;font-size:11px;color:#42655f}
+#booklet .coast-list button svg:last-child{margin-left:auto;width:16px}
+#booklet .coast-list button svg:first-child{color:var(--stamp);flex:none}
+@media(max-height:755px){
+ #booklet header{padding:13px 20px}
+ #booklet header h2{margin:5px 0}
+ #booklet header p{font-size:15px}
+ #booklet nav button{padding:10px 0}
+ #booklet footer,#booklet aside{padding:8px 13px}
+}
+@media(max-height:590px){
+ #booklet header{padding:10px 14px;display:flex;gap:10px;align-items:center}
+ #booklet header span{display:none}
+ #booklet header h2{font-size:23px;margin:0}
+ #booklet header button{width:29px;height:29px;top:7px;right:10px}
+ #booklet .taste-row,#booklet .seal-grid{min-height:275px}
+ #booklet nav button{font-size:13px;padding:7px 0 6px}
+}
+@media(max-width:438px){
+ #booklet{padding:max(9px,env(safe-area-inset-top)) 8px max(9px,env(safe-area-inset-bottom));align-items:end}
+ #booklet .taste-row i{width:16vw}
+ #booklet footer{padding:11px 9px;gap:4px}
+ #booklet footer button{padding:0 8px}
+ #booklet .seal-grid{padding:7px}
+}
+@media(max-width:361px){
+ #booklet .taste-row i{width:14vw}
+ #booklet .taste-row b{font-size:12px}
+ #booklet footer button{padding:0 6px;font-size:12px}
+ #booklet footer svg{display:none}
+}
