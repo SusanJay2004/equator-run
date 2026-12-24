@@ -51,6 +51,7 @@ export class Studio{
 }
 export class Monuments{
  interior=''
+ lift?:import('./lineRide').LineRide
  album?:import('../riverFilm').Album
  machine?:import('../pinMachine').PinMachine
  concentrating=false

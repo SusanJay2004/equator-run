@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {clearRopeway} from './lineRide'
 import {V,UV,Batch,unit,cross,add,scale,tone,sub,between} from '../geometry'
 import {RNG,TAU,cos,sin,lerp,clamp,P} from '../math'
 import {Atlas,inShape,cellId,cellSide,unitHash,entropy,Street} from './atlas'
@@ -243,7 +244,9 @@ function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
    if(z>4150&&x< -3350&&x> -3460)return
   }
   for(const t of places)if((t.x-x)**2+(t.z-z)**2<distance**2)return
-  places.push({x,z,yaw:TAU*unitHash(seed*3),kind,y:a.height.y(x,z),height})
+  const y=a.height.y(x,z)
+  if(!clearRopeway(x,z,y))return
+  places.push({x,z,yaw:TAU*unitHash(seed*3),kind,y,height})
  }
  const area=a.cell(tile.x,tile.z)
  for(const p of area.furniture)if(p.kind===4&&vacant(r,p.x,p.z,.36)){

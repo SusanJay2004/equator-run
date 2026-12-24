@@ -5,7 +5,8 @@ import {TAU,cos,sin,smooth,clamp,lerp,RNG} from '../math'
 import {Studio,Monuments} from './atelier'
 import {F} from './fabric'
 import {L} from './optics'
-import {spines,cables,trainPaths} from './sentosaLines'
+import {aerial} from './skyStations'
+import {spines,trainPaths} from './sentosaLines'
 import {bezier,pipe,lathe,len,up,pi,arc,xyz,stroke,sculpt,plus,changeY} from './loft'
 const pearl=0xece9db,neutral=0xa6a9a0,glass=0x264558,black=0x182130,yellow=0xfcbd49,mint=0x7bedf8
 const world=new T.Object3D()
@@ -203,81 +204,6 @@ function monorail(q:Studio){
  }
 }
 
-function gondolas(q:Studio,line:number){
- const {b}=q
- const span=line===0
- const levels=span?[47.91,93.87,75.72,93.24,78.32]:[46.81,48.77,55.1,57.8,52.5,60.33,59.86,59.36,43.3,40.3,38.5,19.88]
- const stops=span?[0,2,4]:[0,4,11]
- const nodes=cables[line].map(([x,z],i)=>[x,levels[i],z] as V)
- const paths:V[][]=[[],[]]
- for(let i=0;i<nodes.length;i++){
-  const p=nodes[i],origin=q.a.height.y(p[0],p[2])
-  const a=nodes[Math.max(i-1,0)],d=nodes[Math.min(i+1,nodes.length-1)]
-  const angle=Math.atan2(d[0]-a[0],a[2]-d[2])
-  q.place(p[0],0,p[2],angle,()=>{
-   const h=p[1]-origin
-   if(stops.includes(i)){
-    b.box(0,.5*h+origin-2.273,0,13.995,h-1.615,18.548,0x394c58,F.steel)
-    b.box(0,p[1]-5.6,0,16.682,1.081,23.83,0x9c9890,F.stone)
-    b.box(0,p[1]+1.49,0,18.24,1.444,26.239,pearl,F.silver)
-    b.box(0,p[1]+.685,0,17.892,.17,26.338,mint,F.led)
-    for(const s of [-1,1]){
-     b.box(s*7.975,p[1]-1.944,0,.511,6.193,24.624,glass,F.glass)
-     q.w.name(q.sign,span?'AIR   LINK':'SENTOSA',s*8.35,p[1]-1.721,0,12.93,2.21,s*pi/2,pearl)
-    }
-   }else{
-    b.cyl(0,origin+h*.5-1.523,0,span?3.64:.939,h+2.519,0x674540,F.silver,11,span?1.248:.365)
-    b.box(0,p[1]+.292,0,10.172,.691,2.638,0x925147,F.silver)
-    b.box(0,p[1]+.871,0,10.379,.282,2.798,pearl,F.silver)
-    for(const s of [-1,1]){
-     b.tube([0,p[1]-5.119,0],[4.215*s,p[1]+.157,0],.163,neutral,F.silver,6)
-     b.cyl(4.77*s,p[1]+1.183,0,.188,.528,0xff2c17,F.led,7)
-    }
-   }
-   for(let j=0;j<2;j++){
-    const pt=b.pos([j===0?3.88:-3.88,p[1],0])
-    const points=paths[j]
-    if(points.length){
-     const start=points[points.length-1],l=len(sub(pt,start))
-     const sag=Math.min(18.383,l**1.4187*.003029)
-     for(let i=1,n=Math.ceil(l/13.53);i<=n;i++){
-      const v=i/n
-      const next=changeY(between(start,pt,v),-sag*4*v*(1-v))
-      points.push(next)
-     }
-    }else points.push(pt)
-   }
-  })
- }
- for(let j=0;j<2;j++){
-  const points=paths[j]
-  for(let i=1;i<points.length;i++)b.tube(points[i-1],points[i],.058,0x29292d,F.steel,5,.058,false)
-  const route=new Spine(points,false)
-  const unit=new Batch()
-  const tint=span?(j?0xe24526:0xe68f37):(j?0x673dcf:0x28afab)
-  unit.tube([0,0,0],[0,-1.412,0],.068,0x362a29,F.silver,6)
-  unit.cyl(0,-1.468,0,1.291,.316,tint,F.paint,10)
-  unit.cyl(0,-2.291,0,1.292,1.568,0x285175,F.darkGlass,10,1.157)
-  unit.cyl(0,-3.168,0,1.061,.541,tint,F.paint,10,1.294)
-  unit.cyl(0,-2.91,0,1.312,.096,0xffeb96,F.led,10)
-  for(let i=0;i<5;i++){
-   const a=i*TAU/5
-   unit.tube(arc([0,-1.562,0],1.122,a),arc([0,-3.186,0],1.265,a),.049,0x68695f,F.silver,5)
-  }
-  const n=span?28:17,obj=fleet(q,unit,n)
-  q.tick.push(time=>{
-   for(let k=0;k<n;k++){
-    const dist=(time*4.33+route.L*k/n+j*9.478)%route.L
-    const a=j===0?dist:route.L-dist
-    const p=route.at(a),tangent=sub(route.at(a+1),route.at(a-1))
-    tangent[1]=0
-    const roll=.041*sin(time*2.68+k)
-    face(obj,k,p,tangent,[sin(roll),cos(roll),0])
-   }
-   obj.instanceMatrix.needsUpdate=true
-  })
- }
-}
 export function transit(m:Monuments){
  m.omit(interiors.transit)
  m.site(-3337,3579,1253,q=>{
@@ -295,6 +221,5 @@ export function transit(m:Monuments){
   })
  })
  m.site(-3427,3019,2180,monorail)
- m.site(-3749,2446,2733,q=>gondolas(q,0))
- m.site(-4064,3348,1531,q=>gondolas(q,1))
+ aerial(m)
 }

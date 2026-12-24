@@ -1442,6 +1442,62 @@ await inspection(name,async(p,shot,base)=>{
    await snap('test'+j,9)
    console.log('block',j,JSON.stringify([t,await p.evaluate(()=>sight(er.r.d,19))]))
   }
+ }else if(script==='aerial'||script==='fly-line'){
+  const full=script==='fly-line'
+  const keys=['cable-sentosa','cable','faber','sensory','imbiah','siloso']
+  const port=async(sec,tag,view=0)=>{
+   const loc=await p.evaluate(([sec,view])=>{
+    const r=er.rooms.active,t=r.ride
+    t.elapsed=sec<0?t.wait+.5:sec===0?t.wait*.36:t.wait+2.785+t.link.duration*sec
+    t.view=view
+    const q=t.car
+    return [t.from,t.to,t.phase,Math.round(q.x),Math.round(q.z),+q.y.toFixed(2),Math.round(t.progress*100),er.r.metrics]
+   },[sec,view])
+   await snap(tag,7)
+   console.log('Car',loc.join('/'))
+  }
+  await p.evaluate(()=>{er.g.clock='hold';er.g.hour=17.88;er.g.weather='after';er.changed(true)})
+  for(const [id,from,to] of [[0,1,0],[1,0,1],[2,1,2],[3,2,1],[4,3,4],[5,4,5],[6,5,4],[7,4,3]]){
+   if(id===4)await p.evaluate(()=>{er.g.hour=19.44;er.g.weather='clear';er.changed(true)})
+   if(id===6)await p.setViewportSize({width:390,height:844})
+   await visit(keys[from])
+   const pick=await p.evaluate(to=>er.rooms.active.next.indexOf(to),to)
+   if(pick<0)throw Error('No option at stop '+keys[from])
+   if(!id||id===4||id===6)await snap('line'+id,8)
+   await cmd('desk-go|'+pick)
+   await p.evaluate(()=>{er.rooms.active.tick=()=>{}})
+   if(!id||id===4||id===6){
+    await port(0,'que'+id);await port(-1,'doors'+id)
+    await port(.052,'out'+id)
+    if(!id){
+     await key('Escape');await snap('paused');await key('Escape')
+     await key('v');await snap('leaving',6)
+    }
+   }
+   await port(.34,'glass'+id,1)
+   await port(.49,'vista'+id)
+   if(full)for(let k=1;k<14;k++)await port(k/14,'track'+id+'-'+k,k%3)
+   await port(.689,'pano'+id,2)
+   if(!id||id===4||id===6)await port(.981,'station'+id)
+   if(id===3||!id){
+    await p.evaluate(()=>{
+     const v=er.rooms.active
+     v.ride.elapsed=v.ride.duration+.364
+     v.advance({gas:0},.028)
+    })
+   }else await key('e')
+   await frames(10)
+   const spot=await p.evaluate(()=>[er.rooms.active?.id,er.rooms.near?.id,er.point.pose()])
+   console.log('Station',JSON.stringify(spot))
+   if(spot[0]||spot[1]!==keys[to])throw Error('Invalid cable door '+keys[to])
+   await snap('exit'+id,6)
+   if(!id){
+    await key('e');await frames(6)
+    await cmd('desk-go|0');await snap('trip',7)
+    await key('r');await frames(8)
+    if(!await p.evaluate(()=>er.rooms.near?.id==='cable-sentosa'&&!er.rooms.active))throw Error('No return station')
+   }
+  }
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)
