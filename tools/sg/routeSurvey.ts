@@ -1,3 +1,6 @@
+import type {Waypoint} from '../../src/sg/places'
+import type {Island} from '../../src/sg/island'
+import {RoadLine,Entry} from '../../src/sg/life/roadLine'
 import {loadCity} from './read'
 import {Network} from '../../src/sg/network'
 import {Roadbed} from '../../src/sg/roadbed'
@@ -63,6 +66,70 @@ function survey(request:any){
   }
   return result
  }
+ case 'survey':
+  return data.map(([x,z,w,h,step=2,by=15]:any)=>{
+   const result=[]
+   for(let v=z;v<=z+h;v+=by){
+    const row=[v]
+    let last=false
+    for(let u=x;u<=x+w;u+=step){
+     const wet=f.wet(u,v,-1.35,true)
+     if(wet!==last)row.push(wet?u:u-step)
+     last=wet
+    }
+    if(last)row.push(x+w)
+    result.push(row)
+   }
+   return result
+  })
+ case 'plaza':
+  return data.map(([x,z,h=0,y]:any)=>{
+   const p=access.plaza({x,z},h*Math.PI/180,y,24)
+   return p?[...pos(p),fix(dist(p,{x,z}))]:[]
+  })
+ case 'route':
+  return data.map(([[x,z,h],[u,v],step=220]:any)=>{
+   const q=n.route({x,z},{x:u,z:v},{heading:h==null?undefined:h*Math.PI/180,tunnel:request.tunnel})
+   if(!q)return []
+   let chain=0,next=0,last=''
+   const result:any[]=[]
+   for(const l of q.legs){
+    const name=n.street(l.e).name||'-',len=Math.abs(l.end-l.start)
+    if(len<.001)continue
+    if(name!==last&&!request.flat)next=chain
+    while(next<=chain+len){
+     const p=n.position(l.e,Math.abs(l.start-n.start[l.e])+next-chain,0)
+     result.push([Math.round(next),name,...pos(p)])
+     next+=step
+    }
+    last=name;chain+=len
+   }
+   return result
+  })
+ case 'league':{
+  const pins:Waypoint[]=data.map(([x,z,h,y]:number[],k:number)=>({x,z,y,yaw:h==null?undefined:h*Math.PI/180,mode:'car',group:'',id:String(k),title:'',en:''}))
+  const line=RoadLine.join({n,atlas:a} as Island,pins,request.lane??.5)
+  if(!line)return [['no route']]
+  const run=new Entry(line,-1,.84,1,2,0xffffff)
+  while(!run.done&&run.time<3600)run.tick(1/30)
+  const result:any[][]=[['length',fix(line.length),fix(run.time)]]
+  let prev=0
+  for(let j=0;j<line.stations.length;j++){
+   const station=line.stations[j],route=line.routes[j],a=line.sample(station)
+   const streets:string[]=[]
+   for(const m of route.legs){
+    const name=n.street(m.e).name||'*'
+    if(name!==streets.at(-1)&&Math.abs(m.end-m.start)>2)streets.push(name)
+   }
+   result.push([j,Math.round(station-prev),fix(route.walkIn),fix(route.walkOut),fix(dist(a,pins[j+1])),fix(a.y-(pins[j+1].y??a.y)),streets.join(' → ')])
+   prev=station
+  }
+  if(request.spacing)for(let j=0;j<=line.length;j+=request.spacing){
+   const q=line.sample(j)
+   result.push([j,...pos(q)])
+  }
+  return result
+ }
  case 'wet':{
   const result=[]
   for(let i=0;i<data.length-1;i++){
@@ -97,4 +164,5 @@ if(process.argv[2]==='--console'){
   }catch(e){console.log(String(e))}
   console.log('Atlas ready')
  }
+ reader.close();process.stdin.unref()
 }else if(process.argv[2])console.log(JSON.stringify(survey(JSON.parse(process.argv[2]))))

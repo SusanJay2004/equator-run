@@ -1,0 +1,25 @@
+.episode{padding:.734em .1em;gap:1em;border-bottom:1px solid #e1ebff18}
+.episode small{opacity:.66}
+.episode b{font:inherit;opacity:.66}
+.episode span{flex:1}
+.episode.now,.next-episode{color:var(--signal)}
+.episode.now b,.episode.now small{opacity:1}
+#panel.story .synopsis,#panel.story .quote{font-size:1.09em;line-height:1.76;margin:1em 0}
+#panel.story .quote{padding-left:1em;border-left:2px solid var(--signal)}
+#panel.story .next-episode{font-size:1.214em;font-weight:bold;line-height:1.44;margin:.47em 0 1em}
+#transmission{bottom:calc(var(--edge-y) + 3.45em);left:50%;width:max-content;max-width:min(49vw,32em);font-weight:500;line-height:1.6;color:white;transform:translateX(-50%);background:#000917c9;padding:.5em 1em .6em;border-radius:.35em;white-space:pre-wrap;text-align:center;text-shadow:0 1px 3px #0e151c}
+#transmission:empty{display:none}
+#transmission b{color:var(--signal);margin-right:.71em;font-weight:800}
+#play:has(#talk:not([hidden])) #transmission{bottom:calc(13% + 3.91em)}
+#play:has(#brief:not([hidden])) #way{margin-top:1.17em}
+#play:has(#wanted:not([hidden])) #brief{margin-top:1.9em}
+@media(max-width:880px){
+ #transmission{font-size:.92em;max-width:47vw;bottom:2.35em}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #transmission{max-width:41vw;line-height:1.446;font-size:.87em;bottom:4%;padding:.35em .64em}
+}
+@media(orientation:portrait){
+ #transmission{bottom:32%;font-size:.98em;max-width:91vw}
+ body.hand #transmission{bottom:29%}
+}

@@ -70,6 +70,8 @@ function viaduct(o:Batch,r:Roadbed,s:Street,a:V,b:V,c:V,d:V,high:number,len:numb
  }
  if(cut&&high>2.64&&!readBridge(s)){
   const x=(a[0]+b[0])*.5,z=(a[2]+b[2])*.5,y=(a[1]+b[1])*.5
+  // Marina's crossings share site-specific supports in marina.ts.
+  if(x>908&&x<1111&&z> -295&&z<33)return
   if(onLane(r,x,z,1.2,s))return
   const h=y-r.a.height.y(x,z)+2
   o.cyl(x,y-h*.5-.45,z,rail?.58:.88,h,0xa8a5a2,F.stone,8,rail?.96:1.28,false)

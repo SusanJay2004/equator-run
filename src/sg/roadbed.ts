@@ -19,6 +19,15 @@ export const deck=(s:Street)=>s.kind===9||!!(s.flags&16)
 
 // At a surface/viaduct boundary the first vertex must be on the ground.
 // Propagate maximum safe ramp heights across multiple short OSM ways.
+// Benjamin Sheares Bridge crests at about 29 m. OSM layer indicates
+// vertical ordering only. Blend the approach into the shared ramp graph.
+function sheares(s:Street,x:number,z:number,base:number){
+ if(x<1033||x>1187||z< -767||z>95||!(s.flags&16)||s.flags&32)return base
+ if(s.kind<6&&s.kind>1)return base
+ if(s.name&&s.name!=='Sheares Avenue'&&s.name!=='East Coast Parkway')return base
+ const u=Math.abs(z+323)
+ return Math.max(base,27.5-((Math.sqrt(u*u+8100)-90)*.066))
+}
 function grading(a:Atlas){
  const elevated=new Map<number,number>()
  const roads:Street[]=[]
@@ -27,7 +36,7 @@ function grading(a:Atlas){
   const x=r.points
   roads.push(r)
   for(let i=0;i<x.length;i+=2){
-   const k=positionKey(x,i),h=r.flags&128?12.4:r.kind>=6?5.53:6.29
+   const k=positionKey(x,i),h=sheares(r,x[i],x[i+1],r.flags&128?12.4:r.kind>=6?5.53:6.29)
    elevated.set(k,Math.max(elevated.get(k)??0,h))
   }
  }

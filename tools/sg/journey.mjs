@@ -217,6 +217,142 @@ await inspection(name,async(p,shot,base)=>{
   await rain('clear');await tick();await awaitMotion()
   const again=await log('blue')
   if(!(open>.32&&closed<.01&&again>.32))throw Error('Retractable roof did not reach both endpoints.')
+ }else if(script==='story'||script==='baycheck'){
+  const restart=(j,h)=>p.evaluate(async([chapter,stage])=>{
+   er.db.chapter=chapter;er.db.stage=stage
+   await er.go(er.career.prepare().at,false,undefined,'story')
+   if(!er.playing||!er.career.playing)throw Error('Failed restoration '+[chapter,stage])
+  },[j,h])
+  const state=async tag=>{
+   const q=await p.evaluate(()=>{
+    const c=er.career
+    return [c.db.chapter,c.db.stage,c.page,c.stage?.title,c.nearby,er.point.mode,er.point.pose(),c.nav.left,er.r.metrics]
+   })
+   console.log(tag,JSON.stringify(q))
+  }
+  await p.evaluate(()=>{
+   er.g.clock='hold';er.g.hour=18.779;er.g.weather='after';er.g.level=2;er.changed()
+  })
+  if(script==='story'){
+   await cmd('story');await snap('menu')
+   await cmd('drive-story');await city();await snap('begin');await state('start')
+   await p.keyboard.down('w');await frames(84);await p.keyboard.up('w')
+   await snap('startline',8);await state('motion')
+   await key('m');await snap('map');await key('m')
+   await restart(1,3);await snap('temple');await state('temple')
+   await key('f');await snap('foot',16);await state('foot')
+   await restart(2,1);await snap('clock');await state('clock')
+  }
+  await restart(3,0);await snap('quay');await state('shore')
+  await key('e');await snap('boarding',20);await state('boarding')
+  const ride=async(stage,limit=3910)=>{
+   const path=await p.evaluate(([stage,limit])=>{
+    const c=er.career,i=er.i,d=i.p,s=c.stage
+    if(!s||c.db.stage!==stage||d.mode!=='boat')throw Error('wrong stage '+JSON.stringify(s))
+    let log=[],prev=d.pose(),max=0
+    for(let j=0;j<limit&&c.stage===s;j++){
+     if(s.trigger==='dock'&&c.nearby)break
+     const a=Math.atan2(s.x-d.x,d.z-s.z)-d.yaw
+     const steer=Math.min(1,Math.max(-1,2.36*Math.atan2(Math.sin(a),Math.cos(a))))
+     d.travel({...i.input,gas:.84,steer},0,1/60,[])
+     max=Math.max(max,d.impact)
+     if(Math.hypot(d.x-prev.x,d.z-prev.z)>77){
+      i.stage(d);i.mesh.update(d)
+      prev=d.pose()
+     }
+     if(j%300===0)log.push([d.x,d.z,d.speed].map(v=>+v.toFixed(2)))
+     c.update(1/60)
+    }
+    i.sync();i.populate();er.r.d.invalidate()
+    return {log,max,next:c.db.stage,near:c.nearby,pose:d.pose()}
+   },[stage,limit])
+   console.log('cross',stage,JSON.stringify(path))
+   if(path.max>.001||stage<4&&path.next!==stage+1||stage===4&&!path.near)throw Error('Collision in the bay')
+  }
+  for(let k=1;k<=4;k++){
+   await ride(k)
+   await snap('wet'+k,17)
+  }
+  await key('e');await snap('flyer');await state('landed')
+  if(script==='story'){
+   await restart(4,1)
+   await key('z')
+   await p.keyboard.down('z');await snap('patrol',45);await p.keyboard.up('z');await state('heat')
+   await restart(5,0);await key('e');await snap('lifted');await state('lifted')
+   await restart(6,1);await snap('sheares');await state('express')
+   await restart(7,3);await snap('choiceRoad')
+   await p.evaluate(()=>{
+    const s=er.career.stage
+    er.i.visit({point:s,yaw:s.yaw,y:s.y,mode:'car'})
+   })
+   await snap('choice')
+   await cmd('ending|0');await snap('final')
+   await cmd('leave-story');await snap('free');await state('end')
+   if(!await p.evaluate(()=>er.playing&&er.db.ending===0&&!er.career.playing&&!er.nav.goal))throw Error('Story left active')
+  }
+ }else if(script==='sweep'){
+  await keyStart()
+  await key('Escape')
+  const rows=await p.evaluate(()=>{
+   const i=er.i,d=i.p
+   er.g.level=1;er.changed()
+   const hits=[],safe=[]
+   const min=-260,max=-92,span=2
+   const cols=[]
+   for(let x=728;x<=1176;x+=span){
+    if(x===728||x%42===0){const pos={x,z:-171};i.stage(pos);i.mesh.update(pos)}
+    let open=0,prev=false,ranges=[]
+    for(let z=min;z<=max;z+=span){
+     const danger=!i.pavement.wet(x,z,-1.35,true)||i.mesh.bump(x,-1.35,z,2.5,-.41,3.22,false).push>.0001
+     if(danger&&!prev)open=z
+     if(!danger&&prev||danger&&z===max)ranges.push([open,danger?z:z-span])
+     prev=danger
+    }
+    if(ranges.length)hits.push([x,...ranges])
+    cols.push(ranges)
+   }
+   for(let v=-224;v<=-91;v++){
+    for(let u=-161;u<=-67;u++){
+     let clearance=100,hit
+     for(let x=728,j=0;x<=1176;x+=span,j++){
+      const z=x<1027?u+(v-u)*(x-537)/490:v+(-228-v)*(x-1027)/278
+      for(const [lo,hi] of cols[j]){
+       const d=Math.max(z-hi,lo-z)
+       if(d<clearance){clearance=d;hit=[x,z,lo,hi]}
+      }
+     }
+     if(clearance>3)safe.push([+clearance.toFixed(1),v,u,hit])
+    }
+   }
+   safe.sort((a,b)=>b[0]-a[0])
+   return {hits,best:safe.slice(0,15)}
+  })
+  console.log('bank',JSON.stringify(rows.hits.filter(r=>r[0]>915)));console.log('passes',JSON.stringify(rows.best))
+ }else if(script==='helix'){
+  await p.evaluate(()=>{er.g.clock='hold';er.g.hour=18.667;er.g.weather='after';er.g.level=2;er.changed()})
+  await cmd('story')
+  await cmd('drive-story');await city();await snap('drive',22)
+  const target=async(chapter,stage)=>p.evaluate(async([chapter,stage])=>{
+   er.db.chapter=chapter;er.db.stage=stage
+   await er.go(er.career.prepare().at,false,undefined,'story')
+  },[chapter,stage])
+  await target(1,3);await key('f');await snap('temple',16)
+  await target(6,3);await snap('sheares',21)
+  await p.evaluate(()=>{er.g.screen.hud=false;er.changed()})
+  for(const [x,z,yaw,tilt,id,name,hour] of [
+    [757,-136,89,7,'bay','bow',19.63],
+    [895,-91,26,12,'bay','pods',18.72],
+    [958,-187,174,7,'blue','deck',18.98],
+    [980,-48,-134,13,'bay','side',19.54],
+    [830,-100,62,-21,'flight','aerial',17.36]
+  ]){
+   const q=await p.evaluate(async([x,z,yaw,tilt,id,hour])=>{
+    er.g.hour=hour;er.changed()
+    await er.go({...er.map.pins.find(p=>p.id===id),x,z,yaw:yaw*Math.PI/180,tilt:tilt*Math.PI/180})
+    return er.point.pose()
+   },[x,z,yaw,tilt,id,hour])
+   console.log(name,JSON.stringify(q));await snap(name,21)
+  }
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

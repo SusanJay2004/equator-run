@@ -17,6 +17,10 @@ import {Guidance} from '../guidance'
 import {cameraLabels} from '../follow'
 import type {Route} from '../network'
 import {menu} from './pages'
+import {Trace} from '../life/trace'
+import {Career} from '../life/career'
+import {storyScreen} from './screenplay'
+import {fold} from './ui'
 
 const automatic=()=>matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<960
 const frequency=1/60
@@ -32,6 +36,9 @@ export class Session implements Handler{
  nav!:Guidance
  map!:IslandMap
  hud!:HUD
+ career!:Career
+ trace!:Trace
+ private leave?:()=>void
  ready=false
  busy=false
  panel:Panel=''
@@ -83,9 +90,22 @@ export class Session implements Handler{
   this.r=await Runtime.create(this.book)
   const r=this.r,i=r.i
   this.nav=new Guidance(i)
-  this.map=new IslandMap(this.nav,(cmd,t,path)=>{if(t)void this.go(t,cmd==='route',path)},()=>!this.title?this.point:
+  this.trace=new Trace(r.d,this.nav)
+  this.map=new IslandMap(this.nav,(cmd,t,path)=>{
+   if(!t)return
+   const enter=()=>void this.go(t,cmd==='route',path)
+   if(this.career.live){
+    this.leave=enter
+    fold('返回自由漫游？','会结束当前路段并保留主线进度。','继续前往','transfer')
+   }else enter()
+  },()=>!this.title?this.point:
    this.book.run.last??{...goldenShoe,y:i.r.floor(goldenShoe.x,goldenShoe.z),mode:'car'})
   this.hud=new HUD(r,this.nav)
+  this.career=new Career(i,()=>this.db,this.nav,{
+   save:()=>this.save(),note:(s,t)=>this.hud.note(s,t),
+   open:()=>this.show('story',false),
+   refresh:()=>{this.r.d.invalidate();this.visibility()}
+  })
   this.calibrate()
   i.onReset=msg=>toast(msg)
   this.ready=true
@@ -138,6 +158,7 @@ export class Session implements Handler{
   visible('intro',this.title&&!this.panel)
   visible('panel',!!this.panel)
   visible('play',play&&this.g.screen.hud)
+  if(!play||!this.g.screen.hud)this.trace.run(false)
   this.controls.show(this.point.mode,play&&touch)
  }
  private release(){
@@ -161,7 +182,8 @@ export class Session implements Handler{
   panel.className=k
   panel.scrollTop=0
   if(!k){panel.replaceChildren();this.r.restartRate();return}
-  if(k==='album')this.album.open()
+  if(k==='story')storyScreen(this)
+  else if(k==='album')this.album.open()
   else if(this.photo.active)this.photo.open()
   else if(this.gallery.showing)this.gallery.open(k==='garage')
   else if(k==='sky')this.options.sky()
@@ -171,10 +193,14 @@ export class Session implements Handler{
  }
  close(all=false){
   if(!all&&this.panel==='album'&&this.album.back())return
+  if(this.panel==='story'&&this.career.page){
+   if(this.career.page==='end'){this.career.page='';all=true}
+   else if(!all){toast('请先选择一个选项');return}
+  }
   if(all)this.stack.length=0
   this.show(this.stack.pop()||'',false)
  }
- async go(t?:Waypoint,route=false,path?:Route){
+ async go(t?:Waypoint,route=false,path?:Route,mode:'free'|'story'='free'){
   if(this.busy||!this.ready)return
   this.controls.clear()
   const r=this.r,n=this.nav
@@ -202,13 +228,15 @@ export class Session implements Handler{
     await painted()
     if(initial)this.alerts()
    }
+   this.career.stop()
    if(t&&route)n.set(t,initial?undefined:path)
    else if(jump)n.set()
    this.busy=false
    this.close(true);busy('')
    this.last=performance.now()
    this.hud.welcome(this.last)
-   if(t)this.hud.note((route?'导航至  ':'')+t.title+'   /   '+t.en,3.55)
+   if(t&&mode==='free')this.hud.note((route?'导航至  ':'')+t.title+'   /   '+t.en,3.55)
+   if(mode==='story')this.career.begin()
    if(jump)this.save()
    if(this.link()&&location.protocol!=='file:')history.replaceState(null,'',location.pathname+location.search)
   }catch(e){
@@ -220,6 +248,7 @@ export class Session implements Handler{
  private home(){
   if(this.title){this.close(true);return}
   this.save()
+  this.career.stop()
   this.nav.set()
   this.r.returnTitle()
   this.close(true)
@@ -239,12 +268,16 @@ export class Session implements Handler{
   if(!this.ready){this.queued=cmd;busy('准备进入城市',el('phase').textContent||'正在载入');return}
   const [op,v,b]=cmd.split('|')
   if(!el('dialog').hidden){visible('dialog',false);fill('dialog','')}
-  if(cmd==='dismiss')return
+  if(cmd==='dismiss'){this.leave=undefined;return}
+  if(cmd==='transfer'){const task=this.leave;this.leave=undefined;task?.();return}
+  if(cmd==='drive-story'){void this.go(this.career.prepare().at,false,undefined,'story');return}
+  if(cmd==='leave-story'){this.career.stop();this.close(true);this.save();return}
+  if(op==='ending'){this.career.choose(+v);return}
   if((this.panel==='settings'||this.panel==='sky')&&this.options.command(op,v))return
   if(this.photo.active&&(op==='lens'||op==='flag')){this.photo.command(v,b);return}
   if(this.gallery.showing&&(op==='shop'||op==='flag')){this.gallery.command(v,b);return}
   if(op==='print'){this.album.command(v,b);return}
-  if(op==='geo'){this.map.command(v,b);return}
+  if(op==='geo'){if(v==='end'&&this.career.playing)return;this.map.command(v,b);return}
   if(cmd==='close'){this.close();return}
   if(cmd==='resume'){this.close(true);return}
   if(cmd==='home'){this.home();return}
@@ -254,8 +287,16 @@ export class Session implements Handler{
   if(this.title)return
   if(op==='face'){this.actor(+v);return}
   const p=i.p
+  if(cmd==='use'&&this.career.use())return
   if(cmd==='toggle'||cmd==='recall'){
+   if(cmd==='recall'&&this.career.recall())return
+   const s=this.career.stage
+   if(cmd==='toggle'&&s){
+    if((s.trigger==='land'||s.trigger==='dock')&&this.career.use())return
+    if(p.mode==='boat'||p.mode==='heli'){toast('前往接驳点，或在主线菜单重新就位');return}
+   }
    const q=cmd==='recall'?i.recall():i.toggle()
+   if(q.hot)this.career.patrol.start(1)
    if(q.effect){
     this.hud.note(q.vehicle||castStyles[i.active].name+' · 步行',2.18)
     this.save()
@@ -274,6 +315,7 @@ export class Session implements Handler{
   }
   if(cmd==='counter'){this.g.counter=!this.g.counter;this.book.config();return}
   if(cmd==='mouse'){void k.pointer();return}
+  if(cmd==='garage'&&this.career.live&&(this.career.patrol.heat||this.career.timer||p.mode==='boat'||p.mode==='heli')){toast('完成当前路段后即可换车');return}
   if(cmd==='pause'||cmd==='garage'||cmd==='actor'||cmd==='camera'){this.show(cmd);return}
   if(cmd==='use')this.show('more')
  }
@@ -289,6 +331,7 @@ export class Session implements Handler{
   }
   if(code==='F9'){void fullscreen();return}
   if(this.panel){
+   if(this.panel==='story'&&this.career.page==='choice'&&/^Digit[12]$/.test(code)){this.career.choose(+code.slice(-1)-1);return}
    if(code==='Escape'||code==='Backspace'){this.close();return}
    if(this.panel==='album'&&this.album.current&&(code==='ArrowLeft'||code==='ArrowRight')){
     this.album.command(code==='ArrowLeft'?'prev':'next');return
@@ -346,12 +389,17 @@ export class Session implements Handler{
   this.run=Math.min(frequency*9,this.run+dt)
   const a=k.sample(p.mode,i.follow.yaw)
   while(this.run>=frequency&&this.playing){
-   i.advance(a,frequency)
    this.run-=frequency
+   i.advance(a,frequency)
+   this.career.update(frequency)
   }
+  const units=this.career.patrol.cars
+  i.others.length=r.v.guests.length=0
+  i.others.push(...units);r.v.guests.push(...units)
+  this.trace.run(g.screen.hud)
   r.render(dt,{rear:!!k.has('KeyZ'),steady:g.reduced||!g.screen.shake})
   r.observe(now)
-  if(g.screen.hud)this.hud.update(now,dt,this.touch)
+  if(g.screen.hud)this.hud.update(now,dt,this.touch,this.career.status(this.touch))
   if(now>this.saveAt)this.save()
  }
  private draw=(now:number)=>{

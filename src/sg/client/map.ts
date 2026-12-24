@@ -187,7 +187,7 @@ export class IslandMap{
   const node=el('mx-editor')
   node.classList.toggle('picked',!!t)
   if(!t){
-   fill('mx-editor',nav?'<div class="opposite"><b>'+escape(nav.title)+'</b>'+stop()+'</div>':headline('选择目的地或点按地图标记位置'));return
+   fill('mx-editor',nav?'<div class="opposite"><b>'+escape(nav.title)+'</b>'+(nav.id.startsWith('story-')?'<small>主线</small>':stop())+'</div>':headline('选择目的地或点按地图标记位置'));return
   }
   const walk=r&&r.walkOut>32?'  ·  步行 '+metres(r.walkOut):''
   const mode=r?'沿路 '+metres(r.length)+walk:'直线 '+metres(dist(this.player,t))

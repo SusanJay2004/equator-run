@@ -31,13 +31,14 @@ export class HUD{
  private haveTip=''
  private skyIcon=''
  private notice=''
+ private speech=''
  constructor(private r:Runtime,private n:Guidance){
   this.radar=new Radar(r.i,n)
   fill('play','<div class="skyline row"><button data-cmd="sky" class="timed" aria-label="时间与天气"><span id="weather-icon"></span><strong id="clock"></strong><small id="tz"></small>'+
    '<em id="weather"></em></button><span id="data-source"></span></div>'+
    '<div class="wheel-menu row">'+tap('map','全岛地图','map','M')+tap('camera','拍照','camera','P')+tap('more','菜单','tab','Tab')+'</div>'+
    '<div id="brief" hidden><small id="brief-title"></small><b id="brief-label"></b><span id="brief-text"></span><div id="brief-track"><i></i></div></div>'+
-   '<div id="wanted" hidden></div>'+
+   '<div id="wanted" hidden></div><div id="transmission"></div>'+
    '<div id="radar"><button data-cmd="map" aria-label="打开地图"><span class="dial"><canvas width="368" height="308" id="plot"></canvas></span>'+
    '<span class="street"><em id="bearing"></em><b id="road"></b></span></button><button class="survey" data-cmd="credits">© OpenStreetMap contributors</button></div>'+
    '<button class="nav-mini" id="nav" hidden data-cmd="map"><i id="cue"></i><span><b id="remaining"></b><small id="destination"></small></span></button>'+
@@ -129,6 +130,12 @@ export class HUD{
    ink('brief-text',m.detail||'')
    visible('brief-track',m.meter!==undefined)
    if(m.meter!==undefined)el('brief-track').style.setProperty('--done',String(clamp(m.meter)))
+  }
+  const speech=m.body||''
+  const division=speech.indexOf('   ')
+  if(speech!==this.speech){
+   this.speech=speech
+   fill('transmission',division>0?'<b>'+escape(speech.slice(0,division))+'</b>'+escape(speech.slice(division+3)):escape(speech))
   }
   visible('wanted',!!m.heat)
   if(m.heat)ink('wanted','★'.repeat(Math.floor(m.heat)))

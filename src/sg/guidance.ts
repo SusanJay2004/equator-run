@@ -3,7 +3,7 @@ import {Island} from './island'
 import {Waypoint,metres} from './places'
 import type {Route} from './network'
 
-export type Marker=P&{title:string,id:string,icon?:string,color?:string}
+export type Marker=P&{title:string,id:string,icon?:string,color?:string,direct?:boolean}
 export const bearing=(from:P,to:P)=>Math.atan2(to.x-from.x,from.z-to.z)
 export function visualDistance(i:Island,at:P){
  const d=dist(i.p,at)
@@ -21,6 +21,7 @@ export class Guidance{
  next=''
  final=false
  index=0
+ progress=0
  foot=false
  snap:P={x:0,z:0}
  private stage=0
@@ -31,7 +32,7 @@ export class Guidance{
  private lengths:number[]=[]
  constructor(readonly i:Island){}
  plan(goal:Marker,p:Pick<Island['p'],'x'|'z'|'mode'|'yaw'|'y'>=this.i.p){
-  if(p.mode==='boat'||p.mode==='heli')return
+  if(goal.direct||p.mode==='boat'||p.mode==='heli')return
   return this.i.n.route(p,goal,{heading:p.mode==='car'?p.yaw:undefined,tunnel:p.y<this.i.atlas.height.y(p.x,p.z)-1.2,radius:670})
  }
  set(goal?:Marker,route?:Route){
@@ -44,7 +45,7 @@ export class Guidance{
   this.revision=i.revision
   this.last=i.p.mode
   this.route=route
-  this.index=this.leg=this.stage=0
+  this.index=this.leg=this.stage=this.progress=0
   this.foot=this.final=false
   this.lengths.length=0
   this.timeout=4
@@ -83,6 +84,7 @@ export class Guidance{
    closest=d;cur=this.lengths[j]+t*(this.lengths[j+1]-this.lengths[j])
    this.index=j;this.snap.x=u;this.snap.z=v
   }
+  this.progress=cur
   if(direct<12||p.mode==='foot'&&direct<Math.max(111,r.walkOut+12)||r.length-cur<17&&closest<28**2){
    this.final=true;this.foot=direct>=12&&r.walkOut>25
    return

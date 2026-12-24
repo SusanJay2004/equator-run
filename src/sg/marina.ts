@@ -135,33 +135,103 @@ function theatre(q:Studio){
   })
  }
 }
+// The river mouth is crossed by multiple parallel OSM ways for the same
+// structures (sidewalks, ramps and carriageways). Share the bents. Never
+// generate an independent row of columns under every pedestrian way.
+function bayBents(q:Studio){
+ const {a,r,b}=q
+ const roads=a.streets.filter(s=>s.left<1125&&s.right>959&&s.top<91&&s.bottom>-300&&(s.flags&16)&&s.kind<4)
+ const sample=(x:number,z:number)=>{
+  let best=15,at
+  for(const s of roads){
+   const f=r.section(s,x,z)
+   if(f.dist<best){at=f;best=f.dist}
+  }
+  return at
+ }
+ for(const bay of [true,false]){
+  const rows=bay?[-270,-208,-124,-57,3]:[-269,-214,-119,-46,15]
+  for(const z of rows)for(const x of bay?[984,995]:[1054,1070]){
+   const u=sample(x,z)
+   if(!u)continue
+   const top=u.height-1.178,h=top+3.9
+   if(h<3.98)continue
+   const span=bay?10.76:16.216
+   q.place(u.x,0,u.z,u.yaw,()=>{
+    b.box(0,-1.53,0,5.64,2.31,4.84,0x514d49,F.stone)
+    b.box(0,top-1.21-h*.5,0,3.12,h,2.66,0x928d86,F.stone)
+    b.box(0,top-.48,0,span,.974,2.69,0xb5b5af,F.stone)
+    for(const s of [-1,1]){
+     b.beam([s*.47,top-Math.min(4.1,h*.56),0],[s*span*.371,top-.743,0],1.445,0xb8b2a9,F.stone,2.5)
+     b.box(0,top-.722,1.352*s,span-.165,.095,.039,0x90effe,F.led)
+     b.box(s*1.569,(top-3.72)*.5,0,.041,Math.max(.04,top-3.7),.71,0xafa7a0,F.stone)
+    }
+    b.box(0,-.374,0,5.71,.163,4.96,0x3f4b56,F.paint)
+    b.box(0,-.29,0,4.79,.056,4.12,0xffb358,F.led)
+   })
+  }
+ }
+}
 function helix(q:Studio){
  const {b}=q
- const roads=q.a.streets.filter(s=>s.kind===6&&s.name==='The Helix'&&s.flags&16&&q.r.length(s)>12)
- for(const street of roads){
-  const length=q.r.length(street)
-  const part=Math.max(2,Math.ceil(length/2.16))
-  const a=(t:number,k:number,radius:number):V=>{
-   const at=q.r.at(street,length*t)
-   const d=radius*cos(k)
-   return [at.x-d*at.dz,at.y+2.778+radius*sin(k),at.z+d*at.dx]
+ bayBents(q)
+ const rows=q.a.streets.filter(s=>s.kind===6&&s.name==='The Helix'&&s.flags&16&&s.points.at(-1)!-s.points[1]>7)
+ rows.sort((a,b)=>a.points[1]-b.points[1])
+ let chain=0
+ for(const s of rows){
+  const length=q.r.length(s),parts=Math.max(4,Math.ceil(length/1.672))
+  const point=(t:number,angle:number,radius:number):V=>{
+   const u=q.r.at(s,length*t),d=radius*cos(angle)
+   return [u.x-d*u.dz,u.y+2.725+radius*sin(angle),u.z+d*u.dx]
   }
   for(let n=0;n<6;n++){
-   const start=n*TAU/6,sign=n%2===1?1:-1
-   const path=(t:number)=>a(t,start+sign*length*t*.1376,sign>0?3.918:3.477)
-   pipe(b,path,part,sign>0?.174:.109,sign>0?shell:0x79bdf4,sign>0?F.silver:F.led,5)
+   const start=n*TAU/6,sign=n%2?1:-1
+   const path=(t:number)=>point(t,start+sign*(chain+length*t)*.1376,sign>0?3.918:3.477)
+   pipe(b,path,parts,sign>0?.166:.119,sign>0?shell:0x79bdf4,sign>0?F.silver:F.led,5)
   }
-  for(let j=0;j<=length;j+=8){
-   const f=j/length
-   pipe(b,t=>a(f,t*TAU,3.674),16,.103,alum,F.silver,4)
-  }
-  if(length>46){
-   for(const t of [.166,.555,.892]){
-    const side=q.r.at(street,length*t,-6.18)
-    b.cyl(side.x,side.y-.175,side.z,4.746,.362,0x88847f,F.steel,15)
-    pipe(b,u=>arc([side.x,side.y+1.061,side.z],4.733,u*TAU),17,.084,azure,F.led,5)
+  for(let j=Math.ceil(chain/6.38)*6.38;j<chain+length;j+=6.38){
+   const f=(j-chain)/length
+   pipe(b,t=>point(f,t*TAU,3.674),21,.091,alum,F.silver,4)
+   for(let k=0;k<4;k++){
+    const u=point(f,k*TAU/4+.13,3.52),v=point(f,k*TAU/4+.13,3.944)
+    b.beam(u,v,.129,steel,F.steel)
    }
   }
+  // Tinted overhead baffles occupy only the upper chord, leaving the
+  // full height of the open-air walk clear.
+  for(let j=0;j<parts;j++){
+   if((chain+length*j/parts)%9.6>6.08)continue
+   const a=j/parts,d=(j+.902)/parts
+   for(let k=0;k<4;k++){
+    const f=.844+k*.361,h=f+.345
+    const p=point(a,f,3.308),e=point(d,f,3.308)
+    b.quad(p,e,point(d,h,3.308),point(a,h,3.308),0xacccd9,F.perforated)
+    b.beam(p,e,.035,alum,F.silver)
+   }
+  }
+  chain+=length
+ }
+ // Coordinates follow the four surveyed short branches to the lookouts.
+ const pods=[[941.8,-255.4],[951.8,-192],[948,-128],[930,-68]] as const
+ for(const [k,[x,z]] of pods.entries()){
+  const seg=rows.filter(s=>s.top<z&&s.bottom>=z)[0]
+  if(!seg)continue
+  const u=q.r.section(seg,x,z),y=q.r.floor(x,z)
+  b.cyl(u.x,(u.height-4.1)*.5,u.z,1.217,u.height+2.66,alum,F.steel,13,1.529)
+  for(const side of [-1,1]){
+   b.beam([u.x,u.height-4.59,u.z],[u.x+side*2.26,u.height-.5,u.z],.653,steel,F.steel)
+  }
+  b.beam([u.x,u.height-4,u.z],[x,y-.35,z],.421,alum,F.silver)
+  b.cyl(x,y-.195,z,4.624,.413,0x878584,F.steel,24)
+  b.cyl(x,y-.431,z,4.589,.079,0x65c2ff,F.led,24)
+  const yaw=Math.atan2(u.z-z,u.x-x)
+  const rim=(t:number,h:number):V=>[x+4.539*cos(yaw+.493+t*(TAU-.986)),y+h,z+4.539*sin(yaw+.493+t*(TAU-.986))]
+  pipe(b,t=>rim(t,1.118),23,.063,azure,F.led,4)
+  pipe(b,t=>rim(t,.51),23,.04,alum,F.silver,4)
+  for(let j=0;j<=14;j++)b.beam(rim(j/14,.041),rim(j/14,1.11),.057,shell,F.silver)
+  const a=rim(.51,.36)
+  q.guest(lerp(x,a[0],.72),y+.04,lerp(z,a[2],.72),-1.51,35943+k)
+  q.light(x,y+.73,z,7.43,azure,1.055)
  }
 }
 export function marina(m:Monuments){

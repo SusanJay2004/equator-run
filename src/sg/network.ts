@@ -205,10 +205,14 @@ export class Network{
  route(start:P,goal:P,options:DockOptions={}){
   this.solver??=new Directions(this)
   const out=this.near(start,options)
-  const into=this.near(goal,{radius:840,avoidService:options.avoidService})
+  // Driving checkpoints carry an exact height and road heading. An adjacent
+  // carriageway can have a lower estimated arrival time but no crossing.
+  const lane='mode' in goal&&goal.mode==='car'&&'yaw' in goal&&typeof goal.yaw==='number'&&
+   'y' in goal&&typeof goal.y==='number'?{heading:goal.yaw,tunnel:goal.y<this.r.a.height.y(goal.x,goal.z)-.97}:undefined
+  const into=this.near(goal,{radius:840,avoidService:options.avoidService,...lane})
   if(!out.length||!into.length)return
   const close=(a:Dock[],extra:number)=>a.filter(v=>v.cost<=a[0].cost+extra)
-  return this.solver.plan(close(out,4.42),close(into,12.19),goal)??this.solver.plan(out,into,goal)
+  return this.solver.plan(close(out,4.42),close(into,lane?2.16:12.19),goal)??this.solver.plan(out,into,goal)
  }
 }
 /** Indexed binary min-heap. Each point can be present at most once. */
