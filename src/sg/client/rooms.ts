@@ -1,3 +1,5 @@
+import {Cruise} from '../venues/cruise'
+import type {RiverFilm} from '../../riverFilm'
 import {aliases,liftSide} from '../../amberVisit'
 import {PinHUD} from '../../pinHud'
 import {MileVisit} from '../venues/mile'
@@ -23,6 +25,7 @@ import type {Moment} from './hud'
 import type {Session} from './main'
 const sites=places.filter(p=>p.group==='生活')
 export class Rooms{
+ private rolls=new Map<number,RiverFilm>()
  readonly reels=new Map<number,Print>()
  private pins?:PinHUD
  private film?:FilmHUD
@@ -73,6 +76,7 @@ export class Rooms{
   a.r.v.guests.length=a.i.others.length=0
   if(aliases.includes(t.id))this.active=new MileVisit(a,this.pins??=new PinHUD())
   else switch(t.id){
+   case 'boat':case 'prints':this.active=new Cruise(a,t.id,this.rolls);break
    case 'peony':this.active=new PeonyVisit(a);break
    case 'hawker':this.active=new MarketVisit(a);break
    case 'rivoli':this.active=new CinemaVisit(a,this.film??=new FilmHUD(),this.reels);break
@@ -126,6 +130,9 @@ export class Rooms{
    entry('door|shuttle','gamepad','义顺环路','羽毛球 · 阿华 / 同屏双人')+
    entry('door|delta','gamepad','立达路下段','羽毛球 · 心瑜 / 同屏双人')+
    entry('door|marine','gamepad','马林通道','羽毛球 · 贾米尔 / 同屏双人')+
+   sub('克拉码头  /  CLARKE QUAY')+
+   entry('door|boat','waves','南风号','沿河醒来 / 桥上有星 · 六张照片')+
+   entry('door|prints','camera','星海照相','冲印底片、制作明信片')+
    sub('美芝路  /  BEACH ROAD')+
    entry('door|amber','book',mileGate.title,'800 Beach Road · 美食、钟表和街机厅')+
    sub('东部  /  EAST')+

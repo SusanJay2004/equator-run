@@ -122,6 +122,13 @@ export function lineError(lens:Lens){
  return {u:xs/height/photoRatio,v:-up/height,fore}
 }
 
+export type RiverRoute={
+ scenes:Scene[]
+ launches:typeof onRiver
+ aim:typeof riverAim
+ eye:typeof eyeOnRiver
+ outboard:number[]
+}
 export class RiverFilm{
  clock=0
  shot=0
@@ -139,18 +146,19 @@ export class RiverFilm{
  readonly large:string[]=Array(6).fill('')
  readonly proofs:string[]=Array(6).fill('')
  pending?:Capture
- launches=onRiver(0,0)
+ launches:Launch[]
  private pan=0
  private tilt=0
  private zoom=0
  private timer=0
- constructor(public readonly reel:number,public readonly free=false){
+ constructor(public readonly reel:number,public readonly free=false,private route?:RiverRoute){
+  this.launches=(route?.launches??onRiver)(0,0)
   if(!Number.isInteger(reel)||!reels[reel])throw Error('航次不存在')
  }
  get plan(){return reels[this.reel]}
  get hour(){return this.plan.hour+this.clock*(this.reel?.01191:.021)}
  get sceneIndex(){return this.reel*6+this.shot}
- get scene(){return moments[this.sceneIndex]}
+ get scene(){return (this.route?.scenes??moments)[this.sceneIndex]}
  get eta(){return this.scene.at-this.clock}
  get close(){return abs(this.eta)<=halfWindow}
  get key(){return this.view===0?this.scene.eye:this.view===1?'bow':this.view===2?'stern':this.view===3?'high':'cabin'}
@@ -174,7 +182,8 @@ export class RiverFilm{
  }
  get lens():Lens{
   const boat=this.boat,key=this.key
-  const q=riverAim(this.scene,this.launches,this.clock)
+  const sight=this.route?.eye??eyeOnRiver
+  const q=(this.route?.aim??riverAim)(this.scene,this.launches,this.clock)
   let eye:RiverEye,yaw=boat.yaw,pitch=.027,angle=61
   if(key==='cabin'){
    eye={...offset(boat,boat.yaw,-2.971,-.171),y:boat.y+2.284}
@@ -184,18 +193,18 @@ export class RiverFilm{
    eye={...xy,y:18.531}
    yaw=heading(xy,boat);pitch=-.928;angle=57
   }else if(this.view){
-   eye=eyeOnRiver(boat,key)
+   eye=sight(boat,key)
    if(key==='stern')yaw=boat.yaw+Math.PI
   }else{
    const blend=1-smooth(2.46,5.043,abs(this.eta))
    // Away from a subject use a wider view down the river. For the
    // three fixed cameras, hold the sightline and only ease the lens.
    const water=key==='stern'||key==='bow'
-   eye=eyeOnRiver(boat,key)
+   eye=sight(boat,key)
    // Carry the camera over the outboard rail on side-on shots. In the
    // tail of the exposure, the launch is already turning away from the
    // subject. An inboard camera would be looking through the cabin sign.
-   const port=[0,4,7].includes(this.sceneIndex)?-1:[2,3].includes(this.sceneIndex)?1:0
+   const port=this.route?.outboard[this.sceneIndex]??([0,4,7].includes(this.sceneIndex)?-1:[2,3].includes(this.sceneIndex)?1:0)
    if(port){
     const reach=2.184*port*blend
     eye={...offset(eye,boat.yaw,0,reach),y:eye.y+boat.roll*reach}
@@ -272,7 +281,7 @@ export class RiverFilm{
   this.clock=clamp(t,0,voyageDuration)
   const next=ends[this.reel].reduce((i,end)=>i+Number(this.clock>=end),0)
   if(next!==this.shot){this.shot=next;this.preset()}
-  this.launches=onRiver(this.clock,time)
+  this.launches=(this.route?.launches??onRiver)(this.clock,time)
  }
  advance(dt:number,time:number){
   if(!Number.isFinite(dt)||dt<0||this.over)return

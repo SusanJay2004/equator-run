@@ -16,6 +16,43 @@ export const motorway=(s:Street)=>s.kind===0&&s.name.includes('Expressway')
 export const laneWidth=(s:Street)=>s.width/Math.max(1,s.flags&7)
 export const readBridge=(s:Street)=>s.kind===6&&!!(s.flags&16)&&s.left>=-772&&s.right<=-761&&s.top>=-390&&s.bottom<=-319
 export const palawanBridge=(s:Street)=>s.kind===7&&!!(s.flags&16)&&s.left>=-3401&&s.right<=-3332&&s.top>4126&&s.bottom<4194
+// Several OSM ways cross the river side by side. Apply a common profile to
+// both footways and roadways, without adding a default pier in the fairway.
+export function riverSpan(s:Street){
+ if(!(s.flags&16)||s.flags&32||s.left< -493||s.right>146||s.top< -452||s.bottom> -34||s.kind>=9)return
+ if(s.left>21&&s.right<56&&s.top> -93&&s.bottom> -41)return 'cavenagh'
+ if(s.left>76&&s.right>127&&s.top< -153&&s.top> -175&&s.bottom> -130)return 'anderson'
+ if(s.left>=-328&&s.right<=-267&&s.top< -359&&s.bottom>=-319)return 'elgin'
+ if(s.left< -436&&s.right< -404&&s.top< -427&&s.bottom>=-406)return 'coleman'
+}
+export const riverCrown={cavenagh:3.55,anderson:3.67,elgin:4.213,coleman:4.37}
+export function channelProfile(h:number,t:number){
+ const u=Math.abs(clamp(t)*2-1)
+ return h*(1-u*u*(1.34-.34*u))
+}
+type Span=keyof typeof riverCrown
+// Bearings and widths fitted to the OSM crossing polygons/centre lines.
+// Trusses, coloured glass, cast lamps and luminous trim are original
+// interpretations of the conserved monuments for the 2070 setting.
+export const spans:{
+ name:Span;x:number;z:number;length:number;angle:number;width:number;kind:number
+}[]=[
+ {name:'cavenagh',x:38.89,z:-63.24,length:61.99,angle:Math.atan2(-30.59,53.94),width:5.29,kind:0},
+ {name:'anderson',x:111.84,z:-143.39,length:68.65,angle:Math.atan2(-54.62,43.81),width:22.14,kind:1},
+ {name:'elgin',x:-300.103,z:-339.06,length:66.1,angle:Math.atan2(35.5,55.69),width:20.66,kind:2}
+]
+export function riverFloor(x:number,z:number,level:number){
+ if(x< -338||x>159||z> -23||z< -392||level<-.453)return
+ for(const g of spans){
+  const dx=x-g.x,dz=z-g.z,c=Math.cos(g.angle),s=Math.sin(g.angle)
+  const v=dz*c-dx*s
+  if(Math.abs(v)<=g.length/2+3.82&&Math.abs(dx*c+dz*s)<g.width/2+.138){
+   const h=channelProfile(riverCrown[g.name],v/g.length+.5)
+   if(level>=h-.679&&level<=h+3.18)return h+(g.kind===2?.075:.017)
+  }
+ }
+}
+export const riverWalk=(x:number,z:number,level:number)=>riverFloor(x,z,level)!==undefined
 export const deck=(s:Street)=>s.kind===9||!!(s.flags&16)
 
 // At a surface/viaduct boundary the first vertex must be on the ground.
@@ -145,6 +182,12 @@ export class Roadbed{
   if(palawanBridge(s))return 1.22*Math.sin(Math.PI*clamp((lerp(s.points[i],s.points[i+2],t)+3399.4)/64.4))
   const {path,height}=this.grade(s),j=i>>1
   if(readBridge(s))return 3.482*Math.sin(Math.PI*clamp(lerp(path[j],path[j+1],t)/path[path.length-1]))
+  const span=riverSpan(s)
+  if(span){
+   const v=lerp(path[j],path[j+1],t)/path[path.length-1]
+   const high=channelProfile(riverCrown[span],v)
+   return Math.max(high,lerp(height![j],height![j+1],t))
+  }
   const h=height!,len=path[j+1]-path[j]
   const dy=lerp(h[j],h[j+1],t)
   if(len<26)return dy

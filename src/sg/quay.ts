@@ -1,9 +1,11 @@
+import {PhotoWindow} from '../photoWindow'
 import {interiors} from './interiors'
 import {V} from '../geometry'
 import {sin,cos,RNG,TAU,clamp} from '../math'
 import {inShape,Tower} from './atlas'
 import {Monuments,Studio} from './atelier'
 import {ceiling,edges} from './buildings'
+import {L} from './optics'
 import {F} from './fabric'
 import {garden} from './trees'
 import {readBridge} from './roadbed'
@@ -31,11 +33,45 @@ export function quay(m:Monuments){
  })
  m.site(-713,-395,711,q=>{
   waterline(q)
+  proofWindow(q)
   promenade(q)
-  for(const [x,z,yaw] of [[-781,-363,-.4],[-724,-375,1.142],[-643,-421,-2.02]]){
+  for(const [x,z,yaw] of [[-793,-389,-.46],[-724,-375,1.142],[-643,-421,-2.02]]){
    craft(q,x,z,yaw)
   }
  })
+}
+
+function ticketWindow(q:Studio){
+ const {b,w,sign}=q
+ b.box(0,1.13,-1.079,4.641,2.254,.242,0x112c34,F.darkGlass)
+ b.box(0,.553,-1.453,4.841,1.013,.832,0x036065,F.flute)
+ b.box(0,1.097,-1.59,4.879,.104,1.096,brass,F.brass)
+ for(const s of [-1,1]){
+  b.box(2.31*s,1.591,-1.41,.169,3.169,.211,brass,F.brass)
+  b.box(1.393*s,1.396,-1.661,.631,.449,.082,coal,F.steel)
+  b.panel(1.393*s,1.39,-1.705,.563,.371,0,bone,F.screen,[s===1?.338:.682,.112,s===1?.637:.96,.497])
+  b.cyl(2.211*s,.56,-3.314,.044,1.13,brass,F.brass,7)
+  b.cyl(2.211*s,.067,-3.314,.205,.106,steel,F.steel,8)
+  b.oval(2.211*s,1.165,-3.314,.085,.096,.085,0xffc886,F.bulb,8,4)
+ }
+ b.box(0,2.94,-1.047,4.759,.748,1.193,coal,F.wood)
+ b.box(0,2.54,-1.365,4.652,.066,.384,white,F.strip)
+ b.box(0,.572,-1.899,2.396,.437,.065,0x111c24,F.steel)
+ w.name(sign,'SOUTH WIND',0,.565,-1.942,2.21,.266,0,white)
+ w.name(sign,'南  风  号',0,2.935,-1.659,3.371,.546,0,white)
+ q.light(0,2.432,-2.079,5.121,0xffcf89,.96)
+ q.guest(.371,0,-1.371,0,115902,undefined,'clerk')
+ q.guest(.684,0,-2.689,Math.PI+.05,133278)
+}
+
+function proofWindow(q:Studio){
+ const {x,z,angle}={x:-706.7,z:-419.15,angle:2.62045451}
+ const k=.685
+ const pos={x:x+k*sin(angle),z:z-k*cos(angle),y:1.964}
+ const holder=new PhotoWindow({model:(b,g)=>b.mesh(q.f.standard,g)},pos,Math.PI-angle)
+ q.chunk.add(holder.group,L.solid)
+ q.chunk.cleanup(()=>holder.dispose(q.f.standard))
+ q.tick.push((time,p)=>holder.update(p,q.city.album))
 }
 
 function warehouse(q:Studio,t:Tower){
@@ -99,7 +135,10 @@ function warehouse(q:Studio,t:Tower){
     b.box(u,3.815,-1.974,size,.31,.223,brick,F.wood)
     b.box(u,3.669,-2.081,size,.057,.079,ac,F.led)
     b.box(u,4.287,-.304,size-.21,.723,.255,coal,F.wood)
-    const label=merchants[(Math.floor(t.seed*.631)+j)%merchants.length]
+    const studio=t.id===172597222&&Math.abs(midX+c*u+706.7)<.41&&Math.abs(midZ+s*u+419.15)<.418
+    const tickets=t.id===172597226&&Math.abs(midX+c*u+779.15)<.41&&Math.abs(midZ+s*u+394.8)<.48
+    if(tickets)q.place(u,0,0,0,()=>ticketWindow(q))
+    const label=studio?'星海照相':tickets?'RIVER CRUISE':merchants[(Math.floor(t.seed*.631)+j)%merchants.length]
     w.name(sign,label,u,4.282,-.455,Math.min(size-.664,4.124),.587,0,white)
     if(rng.chance(.269)){
      b.cyl(u+size*.416,.486,-.812,.304,.91,deep,F.ceramic,8,.403)

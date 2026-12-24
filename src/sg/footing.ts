@@ -1,6 +1,6 @@
 import {clamp,cos,sin,P} from '../math'
 import {Atlas,Street,inShape,containsXY} from './atlas'
-import {Roadbed,motorway,closest} from './roadbed'
+import {Roadbed,motorway,closest,riverWalk,riverFloor} from './roadbed'
 import {pierRims} from './merlion'
 import {pods} from './campus'
 import {diningDeck} from './riverbank'
@@ -81,6 +81,8 @@ export class Footing{
    const deck=r.floor(x,z,y,true)
    if(deck<=y+step)return deck
   }
+  const bridge=riverFloor(x,z,initial)
+  if(bridge!==undefined&&bridge<=initial+step&&bridge>=initial-drop)return Math.max(actual,bridge)
   let h=onPier(x,z)?.119:airport(x,z)?.189:diningDeck(x,z)?.193:base
   const streets=a.cell(x,z).streets
   let edge=0,motor=false
@@ -133,6 +135,7 @@ export class Footing{
   if(!a.water(x,z)||stoneDeck(a,x,z))return false
   if(coast(a).sandShelf(x,z)>seaSurface-(marine?.044:.004))return false
   const level=y??a.height.y(x,z)
+  if(!marine&&riverWalk(x,z,level))return false
   if((this.mesh?.surface(x,z,level,.7,1.25,true)??-Infinity)>-Infinity)return false
   for(const s of a.cell(x,z).streets){
    if(s.kind>8||marine&&s.flags&32||!containsXY(s,x,z,s.width*.5+.35))continue

@@ -99,7 +99,10 @@ export class CityScene{
    this.sim.quality=this.level
    this.stream.dispose()
    this.landmarks.dispose()
+   // A switch of detail level evicts the old meshes. Complete this
+   // replacement before showing or exporting even the first frame.
    force=true
+   budget=Infinity
   }
   this.terrain.update(p)
   this.landmarks.hour=this.sim.sky.hour
@@ -110,7 +113,7 @@ export class CityScene{
   this.prepared={x:p.x,z:p.z}
  }
  prepare(p:P=this.sim.p){
-  if(!this.cold&&dist2(p,this.prepared)<14**2&&!this.stream.pending)return
+  if(!this.cold&&this.level===this.d.quality&&dist2(p,this.prepared)<14**2&&!this.stream.pending)return
   this.residency(p,Infinity,this.cold)
   this.cold=false
   this.d.invalidate()

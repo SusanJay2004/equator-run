@@ -1267,6 +1267,107 @@ await inspection(name,async(p,shot,base)=>{
    await snap('result',6);await click('pin-KeyR');await snap('replay',5)
    await key('f');await key('e');await snap('round2',8)
   }
+ }else if(script==='bridge'){
+  await p.evaluate(()=>{er.g.clock='hold';er.g.hour=17.27;er.g.weather='after';er.changed(true)})
+  await visit('merlion')
+  for(const [id,x,z,dx,dz,r,lateral] of [['cable',38.89,-63.24,30.59,53.94,30.995,0],['steel',111.84,-143.39,54.62,43.81,34.325,4],['esplanade',-300.103,-339.06,-35.5,55.69,33.05,-4.2]]){
+   const result=await p.evaluate(([x,z,dx,dz,r,u])=>{
+    const i=er.i,b=i.p,walk=[]
+    i.stage({x,z})
+    const n=Math.hypot(dx,dz)
+    dx/=n;dz/=n
+    for(const sign of [-1,1]){
+     const yaw=Math.atan2(dx*sign,-dz*sign)
+     const q={x:x-dx*sign*(r+3)+dz*u,z:z-dz*sign*(r+3)-dx*u,yaw}
+     const spot=i.access.stand(q)||{...q,y:0}
+     b.place({...spot,yaw})
+     let y=0,air=0
+     const k={gas:1,steer:0,strafe:0,lift:0,brake:false,boost:true,jump:false,view:yaw}
+     for(let j=0;j<3000;j++){
+      b.travel(k,0,1/60)
+      y=Math.max(y,b.y)
+      if(b.air)air++
+      if(((b.x-x)*dx+(b.z-z)*dz)*sign>r+2)break
+     }
+     walk.push([sign,(((b.x-x)*dx+(b.z-z)*dz)*sign).toFixed(1),y.toFixed(1),air,b.x.toFixed(2),b.z.toFixed(2)])
+    }
+    return walk
+   },[x,z,dx,dz,r,lateral])
+   console.log(id,result)
+   await p.evaluate(([x,z,dx,dz,r,u])=>{
+    const i=er.i,b=i.p,n=Math.hypot(dx,dz)
+    const yaw=Math.atan2(dx,-dz)
+    const q={x:x-dx*(r+2.8)/n+dz*u/n,z:z-dz*(r+2.8)/n-dx*u/n,yaw}
+    b.place({...q,y:i.pavement.at(q.x,q.z)})
+    i.sync()
+   },[x,z,dx,dz,r,lateral])
+   await snap(id,20)
+  }
+  await visit('express');await key('Escape');await snap('booth',18)
+  await visit('twinclocks');await key('Escape');await snap('dials',15)
+ }else if(script==='cruise'||script==='sunset'||script==='sample-cruise'){
+  await visit('boat')
+  await snap('pier',11)
+  const raw=script==='sample-cruise'
+  for(const reel of script==='sunset'?[1]:[0,1]){
+   if(reel===1&&!raw)await p.setViewportSize({width:390,height:844})
+   await cmd('desk-go|'+reel)
+   await p.evaluate(()=>{const c=er.rooms.active;c.tick=()=>{}})
+   const jump=async t=>p.evaluate(t=>{
+    const c=er.rooms.active,v=c.film
+    v.moveTo(t,t)
+    v.flash=0;v.guide()
+    return [v.shot,Math.round(v.boat.x),Math.round(v.boat.z),v.estimate]
+   },t)
+   if(reel===0&&!raw){
+    for(const [i,t] of [9,20.1,34.1,60.1,65.4,67.7,69.8,71.6,74.6,77.2].entries()){
+     console.log('span',await jump(t))
+     await snap('under'+i,9)
+    }
+    await key('u');await key('v');await key('c');await snap('another',7)
+    await key('Escape');await snap('pause',8);await key('Escape')
+   }
+   const times=reel?[5.736,18.441,28.687,44.144,58.415,73.561]:[5.18,15.956,27.571,42.618,57.668,71.713]
+   for(const j of times.keys()){
+    const result=await jump(times[j])
+    const tag='roll'+reel+j
+    if(result[3]!==100)throw Error('Cant aim '+result)
+    await snap(tag,11)
+    await key('Space')
+    const pic=await p.evaluate(j=>er.rooms.active.film.large[j],j)
+    if(pic.length<3000)throw Error('Still not saved')
+    const fs=await import('node:fs/promises')
+    await fs.writeFile('output/sg2070/'+name+'/'+tag+'.jpg',Buffer.from(pic.split(',')[1],'base64'))
+    console.log('Photo',result,pic.length)
+   }
+   const points=await p.evaluate(()=>{
+    const c=er.rooms.active,v=c.film
+    v.moveTo(79.31,80)
+    c.advance({},.05)
+    return [c.lobby,v.score,er.db.river.sheets,er.db.river.photos.filter(Boolean).length,er.db.money]
+   })
+   console.log('Album',points)
+   if(points[1]!==600||points[0]!=='result')throw Error('Album points')
+   await snap('menu'+reel,6)
+   await cmd('album-roll');await snap('lab'+reel,8)
+   if(!raw){
+    await cmd('proof|pick'+(6*reel+4));await cmd('proof|grade1')
+    await cmd('proof|hang')
+    await p.waitForFunction(()=>er.db.river.window.length>1024)
+    const ready=p.waitForEvent('download',{timeout:40000})
+    await cmd('proof|card')
+    const photo=await ready
+    await photo.saveAs('output/sg2070/'+name+'/card'+reel+'.png')
+    console.log('Save',photo.suggestedFilename())
+   }
+   await key('Escape');await frames(7)
+  }
+  await cmd('desk-go|2')
+  await snap('tour',15)
+  await key('f');await frames(5)
+  console.log('Back on land',await p.evaluate(()=>[er.i.sky.mode,er.g.clock,er.i.sky.weather,er.g.weather,er.db.river.pick,er.point.mode]))
+  await visit('prints');await snap('best',13)
+  await cmd('desk-leave');await snap('window',15)
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

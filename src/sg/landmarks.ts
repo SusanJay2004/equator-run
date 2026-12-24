@@ -1,3 +1,4 @@
+import {riverBridges} from './riverSpans'
 import {goldenMile} from './amber'
 import {koonSeng} from './koonSeng'
 import {airportMarket} from './venues/foodHall'
@@ -48,6 +49,7 @@ export function signatureSites(m:Monuments){
  lanterns(m)
  kerbau(m)
  quay(m)
+ riverBridges(m)
  nationalStadium(m)
  roadside(m)
  autoService(m)

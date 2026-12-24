@@ -43,6 +43,8 @@ export const places:Waypoint[]=[
  site('market','老巴刹','Lau Pa Sat',-202,634,33,9,'街区'),
  site('chinatown','牛车水','Chinatown',-818,503,-84,18,'街区'),
  site('pagoda','宝塔街','Pagoda Street',-794,321,-58,9,'街区'),
+ site('boat','南风号 · 河畔摄影','Singapore River Cruise',-783.16,-390.54,43.26,8,'生活'),
+ site('prints','星海照相','South Wind · Studio',-703.79,-414.08,-29.86,6,'生活'),
  site('clarke','克拉码头','Clarke Quay',-712,-338,-24,6,'街区'),
  site('read','李德桥','Read Bridge',-766,-353,39,7,'街区'),
  drive('orchard','乌节路','Orchard Road',-2221,-2084,119),

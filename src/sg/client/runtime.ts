@@ -47,6 +47,7 @@ export class Runtime{
   d.resize(book.visual.level===4?q.q:book.visual.level as Fidelity,book.visual.resolution*(q.mobile?.85:1))
   i.quality=d.quality
   const v=new CityScene(d,i,faces)
+  v.landmarks.album=book.profile.river
   const r=new Runtime(book,i,d,v)
   r.apply(false)
   progress(71,'铺设罗敏申路')

@@ -1,6 +1,5 @@
 import * as T from 'three'
 import {Batch,S} from './geometry'
-import {type Display} from './render'
 import {type Album} from './riverFilm'
 import {photoWindow} from './riverPlan'
 import {dist2,type P} from './math'
@@ -12,7 +11,7 @@ export class PhotoWindow{
  private image=document.createElement('canvas')
  private paper:T.CanvasTexture
  readonly group=new T.Group()
- constructor(d:Display){
+ constructor(d:{model:(b:Batch,compact:boolean)=>T.Mesh},private at:P&{y:number}=photoWindow,angle=-Math.PI/2){
   this.image.width=720;this.image.height=480
   this.paper=new T.CanvasTexture(this.image);this.paper.anisotropy=4
   const holder=new Batch()
@@ -28,13 +27,22 @@ export class PhotoWindow{
   holder.box(0,1.317,.064,3.826,.023,.058,0xffcd8f,S.strip)
   const surface=new T.Mesh(new T.PlaneGeometry(3.505,2.337),new T.MeshBasicMaterial({map:this.paper}))
   surface.position.set(0,0,.038)
-  const {x,y,z}=photoWindow
-  this.group.position.set(x,y,z);this.group.rotation.y=-Math.PI/2
+  const {x,y,z}=this.at
+  this.group.position.set(x,y,z);this.group.rotation.y=angle
   this.group.add(d.model(holder,true),surface);this.group.visible=false
+ }
+ dispose(shared:T.Material){
+  this.source=''
+  this.paper.dispose()
+  this.group.traverse(o=>{
+   if(!(o instanceof T.Mesh))return
+   o.geometry.dispose()
+   if(o.material!==shared)o.material.dispose()
+  })
  }
  update(eye:P,a?:Album){
   const src=a?.window||a?.photos[a.pick]||''
-  const near=dist2(eye,photoWindow)<106**2
+  const near=dist2(eye,this.at)<106**2
   if(!src||!near){
    this.group.visible=false
    if(!src)this.source=''

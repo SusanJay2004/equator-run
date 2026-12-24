@@ -51,6 +51,7 @@ export class Studio{
 }
 export class Monuments{
  interior=''
+ album?:import('../riverFilm').Album
  machine?:import('../pinMachine').PinMachine
  concentrating=false
  badminton?:import('./venues/judge').Score

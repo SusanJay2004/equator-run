@@ -2,7 +2,7 @@ import {galleries} from './galleries'
 import {Batch,V,unit,cross,sub} from '../geometry'
 import {P,clamp,lerp,hypot,cos,sin} from '../math'
 import {Atlas,Street,cellId,cellRange,cellSide,containsXY} from './atlas'
-import {readBridge,palawanBridge,Roadbed,motor,deck,laneWidth,arterial,motorway,closest} from './roadbed'
+import {riverSpan,readBridge,palawanBridge,Roadbed,motor,deck,laneWidth,arterial,motorway,closest} from './roadbed'
 import {Fabric,F} from './fabric'
 import {Streams,Sector} from './stream'
 import {L} from './optics'
@@ -68,9 +68,11 @@ function viaduct(o:Batch,r:Roadbed,s:Street,a:V,b:V,c:V,d:V,high:number,len:numb
    o.beam(lowered(u,.18),lowered(u,1.033),.087,0x405152,F.silver)
   }
  }
- if(cut&&high>2.64&&!readBridge(s)){
+ if(cut&&high>2.64&&!readBridge(s)&&!riverSpan(s)){
   const x=(a[0]+b[0])*.5,z=(a[2]+b[2])*.5,y=(a[1]+b[1])*.5
   // Marina's crossings share site-specific supports in marina.ts.
+  // Preserve the navigable opening through the Esplanade bridges.
+  if(x>171&&x<268&&z> -252&&z< -184)return
   if(x>908&&x<1111&&z> -295&&z<33)return
   if(onLane(r,x,z,1.61,s)||onLane(r,x,z,1.81,s,high-5.32))return
   const h=y-r.a.height.y(x,z)+2
@@ -82,6 +84,8 @@ function viaduct(o:Batch,r:Roadbed,s:Street,a:V,b:V,c:V,d:V,high:number,len:numb
 function stretch(r:Roadbed,s:Street,b:Batch,o:Batch,tile:Sector){
  const p=s.points,{path}=r.grade(s),a=r.a
  const width=s.width,half=width*.5,rail=s.kind===9
+ const site=riverSpan(s)
+ if(site==='anderson'||site==='cavenagh')return
  const crossing=r.raised(s),walk=s.kind>=6&&s.kind<=8
  const colour=info(width,s.flags)
  const ground=r.level(s)

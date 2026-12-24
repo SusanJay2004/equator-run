@@ -9,7 +9,7 @@ export const emulsions=[
  {name:'月光',effect:'saturate(.796) hue-rotate(14deg) contrast(1.156)'},
  {name:'银盐',effect:'grayscale(1) contrast(1.16) brightness(1.086)'}
 ]
-const develop=(width:number,height:number)=>{
+export const develop=(width:number,height:number)=>{
  const c=document.createElement('canvas')
  c.width=width;c.height=height
  const p=c.getContext('2d',{alpha:false})!
@@ -20,12 +20,12 @@ const save=(url:string,file:string)=>{
  const a=document.createElement('a')
  a.href=url;a.download='Equator-Run-'+file+'.png';a.click()
 }
-const png=(img:HTMLCanvasElement,file:string)=>img.toBlob(blob=>{
+export const png=(img:HTMLCanvasElement,file:string)=>img.toBlob(blob=>{
  if(!blob)return
  const url=URL.createObjectURL(blob)
  save(url,file);setTimeout(()=>URL.revokeObjectURL(url),30000)
 },'image/png')
-function proof(c:HTMLCanvasElement){
+export function proof(c:HTMLCanvasElement){
  for(const [width,height,quality] of [[540,360,.81],[510,340,.743],[420,280,.694],[360,240,.587],[300,200,.52]]){
   const ctx=develop(width,height)
   ctx.drawImage(c,0,0,width,height)
@@ -72,19 +72,20 @@ export function takePicture(city:City,g:Game){
   d.resize(quality,scale)
  }
 }
+type Lab=Pick<Game,'profile'|'riverRoll'|'showArchive'|'filmReel'|'galleryCover'|'grade'|'save'>&{scenes?:typeof moments}
 type Negative={key:number;src:string;score:number;name:string;minute:string;en:string}
-function latest(g:Game,k:number){
+function latest(g:Lab,k:number){
  const a=g.riverRoll,j=k%6
  return !g.showArchive&&a?.reel===Math.floor(k/6)&&a?.proofs[j]?a:undefined
 }
-export function negative(g:Game,k:number,full=false):Negative{
- const a=latest(g,k),i=k%6,s=moments[k],roll=g.profile.river
+export function negative(g:Lab,k:number,full=false):Negative{
+ const a=latest(g,k),i=k%6,s=(g.scenes??moments)[k],roll=g.profile.river
  const src=a?(full?a.large:a.proofs)[i]:roll.photos[k]
  return {key:k,src,score:a?a.frames[i]!.points:roll.best[k],
   name:s.name,en:s.title,minute:clock(reels[Math.floor(k/6)].hour+s.at*(k>=6?.01191:.021))}
 }
-export function stripOf(g:Game,full=false){return shutters.map(i=>negative(g,g.filmReel*6+i,full))}
-export function coverKey(g:Game){
+export function stripOf(g:Lab,full=false){return shutters.map(i=>negative(g,g.filmReel*6+i,full))}
+export function coverKey(g:Lab){
  const a=stripOf(g),book=g.profile.river
  return (a.find(f=>f.key===g.galleryCover&&f.src)||a.find(f=>f.key===book.pick&&f.src)||a.find(f=>f.src)||a[0]).key
 }
@@ -101,7 +102,7 @@ function colour(c:Ink,img:HTMLImageElement,x:number,y:number,w:number,h:number,g
  c.drawImage(img,x,y,w,h)
  c.restore()
 }
-export async function printOne(g:Game){
+export async function printOne(g:Lab){
  const f=negative(g,coverKey(g),true)
  const img=await printImage(f.src)
  if(!img)return
@@ -109,7 +110,7 @@ export async function printOne(g:Game){
  colour(p,img,0,0,1440,960,g.grade)
  png(p.canvas,'Quay-'+pad(f.key+1)+'-'+emulsions[g.grade].name)
 }
-export async function keepWindow(g:Game){
+export async function keepWindow(g:Lab){
  const k=coverKey(g),f=negative(g,k)
  if(!f.src)return
  const book=g.profile.river
@@ -162,7 +163,7 @@ function fillSlot(c:Ink,n:Negative,img:HTMLImageElement|undefined,x:number,y:num
  label(c,n.minute,x+w-27,y+h-24,shade,'600 28px Space')
  c.restore()
 }
-export async function printCard(g:Game){
+export async function printCard(g:Lab){
  const items=stripOf(g,true),key=coverKey(g),r=g.filmReel,grade=g.grade
  const ordered=[items[key%6],...items.filter(n=>n.key!==key)]
  const photos=await Promise.all(ordered.map(n=>printImage(n.src)))
