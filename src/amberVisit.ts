@@ -53,7 +53,7 @@ export function directions(p:Pose){
  if(inAmber(p,14)||i>=0)return '金阶里 · 楼层指南'
  return ''
 }
-export function mallInk(ctx:CanvasRenderingContext2D,l=0){
+export function mallInk(ctx:CanvasRenderingContext2D,l=0,coaches=true){
  const area=(u:number,v:number,w:number,d:number,c:string)=>{
   ctx.fillStyle=c;ctx.fillRect(u-w*.5,v-d*.5,w,d)
  }
@@ -84,7 +84,7 @@ export function mallInk(ctx:CanvasRenderingContext2D,l=0){
  }else{
   for(const t of tables)area(t.u,t.v,t.w,t.d,'#9b8274')
   for(const t of boxes)area(t.u,t.v,t.w,t.d,'#98735b')
-  for(const t of buses)area(t.u,t.v,t.w,t.d,'#e68e42')
+  if(coaches)for(const t of buses)area(t.u,t.v,t.w,t.d,'#e68e42')
  }
  for(const b of belts){
   if(l!==b.base&&l!==b.base+1)continue

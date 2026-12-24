@@ -1,4 +1,6 @@
 import {clamp,dist2,wrap} from '../../math'
+import {buildingZone} from '../../amberVisit'
+import {nearMile,toMile} from '../goldenMile'
 import {cars} from '../../motion'
 import {hhmm} from '../climate'
 import {currentStreet} from '../access'
@@ -58,6 +60,10 @@ export class HUD{
  }
  private area(){
   const {i}=this.r,p=i.p
+  if(p.mode==='foot'&&nearMile(p.x,p.z)){
+   const area=buildingZone(toMile(p.x,p.z,p.y))
+   if(area){ink('road',area[0]);return}
+  }
   let road=p.mode==='car'||p.mode==='foot'?currentStreet(i.r,p).road?.name:undefined
   if(!road&&p.mode!=='boat'){
    const found=i.atlas.distanceToStreet(p.x,p.z,p.mode==='heli'?164:32,s=>s.kind<5&&!(s.flags&32)&&!!s.name)

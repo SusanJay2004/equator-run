@@ -4,7 +4,11 @@ import {TAU,cos,sin,dist2} from './math'
 import {amPose,shopU} from './amberPlan'
 import {pinPrint} from './pinPrint'
 import {bumpers,rollover,sides,radius,hinge,hingeY,centre,blade,atRest,scoop,shooter,tuners,rails,type PinTable} from './pins'
-import type {Display} from './render'
+type Display={
+ scene:T.Object3D
+ camera:T.PerspectiveCamera
+ model(b:Batch,compact:boolean):T.Mesh
+}
 import {board} from './amberInk'
 
 const steel=0xbac7d0,ink=0x171828,red=0xd53723,orange=0xff7b28
@@ -136,6 +140,8 @@ function soft(){
 type Bulb=T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>
 export class PinMachine{
  private node=new T.Group()
+ private maps:T.Texture[]=[]
+ dispose(){for(const t of this.maps)t.dispose();this.maps.length=0}
  private bats:T.Mesh[]=[]
  private spinners:T.Mesh[]=[]
  private orbs:ReturnType<typeof chromeBall>[]=[]
@@ -148,11 +154,12 @@ export class PinMachine{
  private lever:T.Mesh
  private target=new T.Vector3()
  private eye=new T.Vector3()
- constructor(d:Display){
+ constructor(d:Display,spot=machineSpot){
   const art=pinPrint(),glare=soft()
+  this.maps.push(art,glare)
   const root=this.node
-  root.position.set(machineSpot.x,machineSpot.y+1.176,machineSpot.z)
-  root.rotation.set(.101,Math.PI,0,'YXZ');root.scale.setScalar(unit)
+  root.position.set(spot.x,spot.y+1.176,spot.z)
+  root.rotation.set(.101,Math.PI,0,'YXZ');root.scale.setScalar(unit*(spot===machineSpot?1:.906))
   const felt=new T.Mesh(new T.PlaneGeometry(600,1000),new T.MeshBasicMaterial({map:art,side:T.DoubleSide}))
   felt.rotation.x=-Math.PI/2
   root.add(felt,d.model(housing(),true),d.model(mechanism(),true))
@@ -229,6 +236,7 @@ export class PinMachine{
   const center=wide?-44:41
   this.node.localToWorld(this.eye.set(-31+7*q*sin(t.clock*67),h+5*q,z))
   this.node.localToWorld(this.target.set(-28+(phone?16:0),0,center))
+  d.scene.worldToLocal(this.eye);d.scene.worldToLocal(this.target)
   cam.position.copy(this.eye)
   cam.fov=2*Math.atan(Math.max(wide?.382:phone?.451:.301,(wide?.283:.236)/aspect))*180/Math.PI
   cam.lookAt(this.target);cam.updateProjectionMatrix();cam.updateMatrixWorld()

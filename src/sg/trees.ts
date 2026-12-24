@@ -2,6 +2,7 @@ import * as T from 'three'
 import {V,UV,Batch,unit,cross,add,scale,tone,sub,between} from '../geometry'
 import {RNG,TAU,cos,sin,lerp,clamp,P} from '../math'
 import {Atlas,inShape,cellId,cellSide,unitHash,entropy,Street} from './atlas'
+import {underPorch} from './goldenMile'
 import {underRoof} from './servicePads'
 import {atPlatform} from './busLine'
 import {inSector,nearby,onLane} from './avenues'
@@ -205,7 +206,7 @@ export function streetPosts(r:Roadbed,tile:Sector,each:(street:Street,x:number,y
    const k=(i+.5+.36*(unitHash(seed+3)-.5))/count
    const d=side*(s.width*.5+(type==='tree'?highway?4.72:1.37+unitHash(seed)*1.862:type==='lamp'?.438:1.83))
    const q=r.at(s,k*length,d)
-   if(!inSector(tile,q.x,q.z)||atPlatform(q.x,q.z,.7)||underRoof(q.x,q.z,.65)||!vacant(r,q.x,q.z,type==='lamp'?.293:.822))continue
+   if(!inSector(tile,q.x,q.z)||underPorch(q.x,q.z)||atPlatform(q.x,q.z,.7)||underRoof(q.x,q.z,.65)||!vacant(r,q.x,q.z,type==='lamp'?.293:.822))continue
    const y=r.a.height.y(q.x,q.z)
    each(s,q.x,y,q.z,q.yaw,side,seed)
   }
@@ -215,7 +216,7 @@ function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
  const a=r.a
  const addTree=(x:number,z:number,kind:number,height:number,seed:number,distance=6.68)=>{
   if(x>2905&&x<2960&&Math.hypot(x-2933,z+877)<26)return
-  if(atPlatform(x,z,1.09)||underRoof(x,z,1.034))return
+  if(underPorch(x,z)||atPlatform(x,z,1.09)||underRoof(x,z,1.034))return
   if(x< -18100&&Math.hypot(x+18829,z+6308)<19.63||x< -18450&&Math.hypot(x+18698,z+6366)<31.6||x< -8680&&x> -8851&&z> -2146&&z< -2059&&Math.hypot((x+8795)*.862,z+2104)<45.81)return
   if(x>802&&x<869&&z< -1708&&z> -1786&&Math.abs((x-814)*.809-(z+1772)*.589)<8.732)return
   if(x>313&&x<508&&z< -249&&z> -365&&Math.abs((x-395)*.651-(z+350)*.759)<31)return

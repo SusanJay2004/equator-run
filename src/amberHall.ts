@@ -4,7 +4,7 @@ import {amY,amber,levels,ends,apron,doorway,runners,liftZ,doorGap,frontEdge,
 import {board} from './amberInk'
 import {amberStores} from './amberStores'
 import {RNG,TAU,max,cos,sin} from './math'
-import {DETAIL,FINE} from './render'
+import {DETAIL,FINE} from './layers'
 import type {StreetBuilder} from './roads'
 
 const porcelain=0xffe9c1,brass=0xe1ad53,cream=0xffecd1,white=0xfff9eb,stone=0xd5bda4
@@ -245,7 +245,7 @@ function hourglass(b:Batch,f:Batch){
    const z=.289*sign
    b.tube([u,y,z],[u,y,z+.044*sign],3.729,0xffdea3,S.strip,64)
    b.tube([u,y,z+.046*sign],[u,y,z+.065*sign],2.733,0x653628,S.enamel,56)
-   b.tube([u,y,z+.066*sign],[u,y,z+.074*sign],2.668,porcelain,S.enamel,56)
+   b.tube([u,y,z+.066*sign],[u,y,z+.074*sign],2.668,porcelain,S.porcelain,56)
    f.ring([u,y,z+.09*sign],3.806,.102,brass,S.bronze,64,true)
    for(let i=0;i<60;i++){
     const a=TAU*i/60,primary=i%5===0
@@ -272,7 +272,7 @@ function hourglass(b:Batch,f:Batch){
   }
  }
 }
-export function buildHall(sc:StreetBuilder){
+export function buildHall(sc:Pick<StreetBuilder,'attach'>){
  const b=new Batch(),f=new Batch()
  b.place(amber.x,0,amber.z,0,()=>f.place(amber.x,0,amber.z,0,()=>{
   interior(b,f);kiosks(b,f);hourglass(b,f)

@@ -51,6 +51,8 @@ export class Studio{
 }
 export class Monuments{
  interior=''
+ machine?:import('../pinMachine').PinMachine
+ concentrating=false
  badminton?:import('./venues/judge').Score
  hour=12
  rain=0

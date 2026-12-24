@@ -1,6 +1,7 @@
 import {Pose,P,abs,atan2,clamp,cos,decay,dist,hypot,max,min,offset,sin,smooth,wrap} from '../math'
 import {Motor,Input} from '../motion'
 import {limits,inShape,containsXY,Street} from './atlas'
+import {ride} from './goldenMile'
 import {Footing} from './footing'
 import {AccessPoint,boundsOf,envelope,currentStreet} from './access'
 import {Body} from './traffic'
@@ -196,6 +197,7 @@ export class Traveller extends Motor{
    const prev={x:this.x,z:this.z}
    this.x=clamp(this.x+this.vx*period,limits.west+5,limits.east-5)
    this.z=clamp(this.z+this.vz*period,limits.north+5,limits.south-5)
+   if(ped)ride(this,period)
    this.walls(f,half,width,top)
    this.traffic(obstacles,half,width,top)
    this.odometer+=dist(this,prev)

@@ -3,9 +3,9 @@ import {amber,amY,terraceY,roofNorth,roofSouth,terraceZ,roofBeds,gardens,ends,
 import {amSign,amBay,board} from './amberInk'
 import {vitrine} from './amberStores'
 import {Batch,S,type V} from './geometry'
-import {DETAIL,FINE} from './render'
+import {DETAIL,FINE} from './layers'
 import {RNG,cos,sin} from './math'
-import {shrub} from './greenery'
+import {shrub} from './plantKit'
 import type {StreetBuilder} from './roads'
 
 const concrete=0xd7bea0,sand=0xe5cba1,bleach=0xf3e3c9,deep=0x5d3d34,wire=0x435053,teal=0x386666
@@ -302,7 +302,7 @@ function crossStreet(b:Batch,m:Batch,s:number){
  b.box(65.61*s,17.146,0,.661,4.181,13.838,ink,S.pebble)
  b.label(65.962*s,17.158,0,13.18,3.45,a,board)
 }
-export function buildTerraces(sc:StreetBuilder){
+export function buildTerraces(sc:Pick<StreetBuilder,'attach'>){
  const b=new Batch(),m=new Batch(),f=new Batch(),g=new Batch()
  const local=(a:Batch,draw:()=>void)=>a.place(amber.x,0,amber.z,0,draw)
  local(b,()=>local(m,()=>local(f,()=>local(g,()=>{

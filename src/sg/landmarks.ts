@@ -1,3 +1,4 @@
+import {goldenMile} from './amber'
 import {koonSeng} from './koonSeng'
 import {airportMarket} from './venues/foodHall'
 import {odeon} from './venues/odeon'
@@ -60,5 +61,6 @@ export function signatureSites(m:Monuments){
  odeon(m)
  airportMarket(m)
  koonSeng(m)
+ goldenMile(m)
  changi(m)
 }

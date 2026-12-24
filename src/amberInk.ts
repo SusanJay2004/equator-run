@@ -42,7 +42,7 @@ const guide=[
  '泰式船面|BOAT NOODLES','冰奶茶|THAI MILK TEA','辣椒酱|CHILLI  •  $2.50','鱼丸汤|FISH BALL SOUP',
  '立等可取|FILM   •   1 HOUR','修表|WATCH REPAIR','代币兑换|GAME TOKENS','街机擂台|HIGH   SCORE',
  '一楼|01   •   FOOD','二楼|02   •   TIME','三楼|03   •   PLAY','职员专用|STAFF ONLY',
- '走廊|GALLERY','空中连廊|SKY BRIDGE','金阶里|AMBER MILE','建于一九七六|EST   •   1976'
+ '走廊|GALLERY','空中连廊|SKY BRIDGE','金阶里|AMBER MILE','黄金坊|GOLDEN MILE'
 ]
 const hues=[
  ['#122d42','#ffb64f'],['#ffe3b7','#863226'],['#ff7f37','#16364e'],['#431747','#ff92d9'],

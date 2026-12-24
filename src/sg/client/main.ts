@@ -444,6 +444,7 @@ export class Session implements Handler{
    this.run-=frequency
    const before=p.odometer
    i.advance(job?job.control(a):a,frequency,!job?.locked)
+   if(this.rooms.nourished>0&&!job&&!this.career.live&&p.mode==='car'&&!a.boost)p.boost=Math.min(100,p.boost+5.6*frequency)
    this.log.step(frequency,p.odometer-before,job?.locked,!job&&!this.career.live)
    if(job)this.agenda.step(frequency,a)
    else this.career.update(frequency)

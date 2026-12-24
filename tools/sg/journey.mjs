@@ -1193,6 +1193,80 @@ await inspection(name,async(p,shot,base)=>{
   await snap('courtyard',9)
   await visit('hawker');await key('Escape');await p.evaluate(()=>er.i.follow.yaw-=.96)
   await snap('wings',17)
+ }else if(script==='mall'){
+  await p.evaluate(()=>{er.g.clock='hold';er.g.hour=13.47;er.g.weather='after';er.changed(true)})
+  for(const s of ['amber','atrium','seconds','skygarden','twinclocks','flipper','express']){
+   await visit(s)
+   await p.evaluate(()=>{if(er.rooms.active)er.rooms.exit()})
+   await snap(s,17)
+   console.log(s,await p.evaluate(()=>[er.point.pose(),er.r.d.stats.tris,er.r.d.stats.calls,er.r.d.stats.fps]))
+   if(s==='atrium'){await key('v');await snap('watch',11);await key('v');await key('v')}
+   if(s==='skygarden')await p.evaluate(()=>{er.g.hour=21.31;er.changed(true)})
+  }
+ }else if(script==='mile'||script==='flippers'){
+  const click=op=>p.locator('[data-action="'+op+'"]:visible').first().click({timeout:3000})
+  const next=async()=>{await p.waitForFunction(()=>!er.busy);await frames(3)}
+  await p.evaluate(()=>{er.g.clock='hold';er.g.hour=17.637;er.g.weather='clear';er.changed(true)})
+  if(script==='mile'){
+   await visit('amber');await snap('floor',12)
+   await click('am-go2');await next();await snap('menu',7)
+   const cash=()=>p.evaluate(()=>[er.db.money,er.rooms.nourished,er.rooms.active?.directory])
+   const before=await cash();await key('Enter');await frames(8)
+   const after=await cash()
+   console.log('Dinner',before,after)
+   if(after[0]!==before[0]-6||after[1]<230)throw Error('Dinner')
+   await snap('lime',12)
+   await key('e');await click('am-guide');await click('am-go4');await next();await click('am-night')
+   await snap('time',14)
+   console.log('Time',await p.evaluate(()=>[er.i.sky.hour,er.i.sky.mode]))
+   await visit('iris');await click('am-lens8');await next();await snap('lens',15);await key('Escape')
+   await visit('express');await key('Escape');await snap('bus',10)
+   const data=await p.evaluate(()=>{
+    const i=er.i,p=i.p,r=er.r,res=[]
+    const a=Math.atan2(-71.2,94.2),c=Math.cos(a)*.908,s=Math.sin(a)*.908
+    for(const b of [-34,-24,24,34])for(const up of [1,-1]){
+     const l=Math.abs(b)===34?0:1
+     const dir=(l===0?-1:1)*up,u=b+dir*1.18,v=-8.48*dir
+     const y=(.215+6.4*(up===1?l:l+1))*.847
+     const q={x:1455.7+u*c-v*s,z:-1849.3+v*c+u*s,y,yaw:a+(dir<0?0:Math.PI)}
+     p.place(q)
+     const k={gas:0,steer:0,strafe:0,lift:0,brake:false,boost:false,jump:false,view:q.yaw}
+     let air=0
+     for(let j=0;j<810;j++){
+      p.travel(k,1,1/60,[],[])
+      if(p.air)air++
+     }
+     res.push([b,up,Math.abs(p.y-y-up*6.4*.847).toFixed(3),Math.hypot(p.x-q.x,p.z-q.z).toFixed(2),air])
+    }
+    return res
+   })
+   console.log('Belts',JSON.stringify(data))
+   await snap('belts',14)
+   await visit('robinson');await p.evaluate(()=>{er.point.boost=10})
+   await frames(20)
+   console.log('Boost',await p.evaluate(()=>[er.point.boost,er.rooms.nourished,er.db.money,er.book.run.last?.mode]))
+   if(data.some(q=>+q[2]>.16||+q[3]<15||+q[4]>2))throw Error('Belt failed')
+  }else{
+   await visit('flipper');await snap('play',13);await click('am-game');await snap('serve',11)
+   await p.keyboard.down('Space');await frames(40);await snap('pull',3);await p.keyboard.up('Space')
+   await frames(10);await p.keyboard.down('d');await snap('flip',6);await p.keyboard.up('d')
+   await key('v');await snap('view',8);await key('Escape');await snap('pause',5)
+   await p.setViewportSize({width:390,height:844});await click('pin-Escape');await snap('phone',8)
+   const score=await p.evaluate(()=>{
+    const r=er.rooms.active,t=r.pins,k=er.controls.keys,b=r.profile.money
+    for(let i=0;i<18000&&!t.over;i++){
+     if(i%88<69)k.add('Space');else k.delete('Space')
+     r.tick({},1/60)
+    }
+    const cost=r.profile.money-b
+    for(let i=0;i<9;i++)r.tick({},1/60)
+    return [t.over,t.score,cost,r.profile.money-b,er.db.pins]
+   })
+   console.log('Pin',score)
+   if(!score[0]||score[2]!==score[3])throw Error('Pinball')
+   await snap('result',6);await click('pin-KeyR');await snap('replay',5)
+   await key('f');await key('e');await snap('round2',8)
+  }
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

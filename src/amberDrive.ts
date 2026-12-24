@@ -16,7 +16,7 @@ export class AmberDrive {
  private hands:T.InstancedMesh[]=[]
  private weights:T.InstancedMesh
  private m=new T.Matrix4()
- constructor(d:Display){
+ constructor(d:{scene:T.Object3D,copies:Display['copies']}){
   const b=new Batch(),w=beltWidth-.245
   b.box(0,-.128,0,w,.256,pitch-.005,0x555859,S.railSteel)
   b.box(0,-.009,.007,w-.031,.029,pitch-.048,0x2e3134,S.enamel)

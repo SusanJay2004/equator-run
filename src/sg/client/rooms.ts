@@ -1,3 +1,7 @@
+import {aliases,liftSide} from '../../amberVisit'
+import {PinHUD} from '../../pinHud'
+import {MileVisit} from '../venues/mile'
+import {mileAt,mileGate,mileLink,toMile} from '../goldenMile'
 import {dist2} from '../../math'
 import {MarketVisit,PeonyVisit} from '../venues/counter'
 import {atCounter} from '../venues/stalls'
@@ -20,6 +24,7 @@ import type {Session} from './main'
 const sites=places.filter(p=>p.group==='生活')
 export class Rooms{
  readonly reels=new Map<number,Print>()
+ private pins?:PinHUD
  private film?:FilmHUD
  private studio?:HomeUI
  private tea?:TeaUI
@@ -34,6 +39,10 @@ export class Rooms{
  }
  get near(){
   const p=this.a.point
+  if(this.enabled&&!p.air){
+   const ix=mileAt(p)
+   if(ix>=0)return mileLink(aliases[ix])
+  }
   if(this.enabled&&p.y<2&&p.y> -1&&Math.abs(p.x-3758)<72&&atCounter(p))return byId('hawker')
   if(this.enabled)return sites.find(t=>dist2(t,p)<4.83**2&&Math.abs(this.a.i.r.floor(t.x,t.z)-p.y)<2.19)
  }
@@ -41,6 +50,11 @@ export class Rooms{
   const v=this.near
   if(v&&!m.prompt){
    m.prompt='进入'+v.title
+   if(aliases.includes(v.id)){
+    const p=this.a.point
+    if(liftSide(toMile(p.x,p.z,p.y)))m.prompt='升降机 · 选择楼层'
+    else if(['amber','atrium','skygarden','twinclocks'].includes(v.id))m.prompt='金阶里 · 楼层指南'
+   }
    if(this.a.touch)m.action='进入'
   }
   return m
@@ -57,7 +71,8 @@ export class Rooms{
   const a=this.a
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
-  switch(t.id){
+  if(aliases.includes(t.id))this.active=new MileVisit(a,this.pins??=new PinHUD())
+  else switch(t.id){
    case 'peony':this.active=new PeonyVisit(a);break
    case 'hawker':this.active=new MarketVisit(a);break
    case 'rivoli':this.active=new CinemaVisit(a,this.film??=new FilmHUD(),this.reels);break
@@ -111,6 +126,8 @@ export class Rooms{
    entry('door|shuttle','gamepad','义顺环路','羽毛球 · 阿华 / 同屏双人')+
    entry('door|delta','gamepad','立达路下段','羽毛球 · 心瑜 / 同屏双人')+
    entry('door|marine','gamepad','马林通道','羽毛球 · 贾米尔 / 同屏双人')+
+   sub('美芝路  /  BEACH ROAD')+
+   entry('door|amber','book',mileGate.title,'800 Beach Road · 美食、钟表和街机厅')+
    sub('东部  /  EAST')+
    entry('door|jade','gamepad','翡翠亭','如切民众俱乐部 · 传统播棋')+
    entry('door|tides','gamepad','潮汐亭','芽笼士乃 · 传统播棋')+

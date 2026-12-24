@@ -1,3 +1,4 @@
+import {mileGate,mileLink} from './goldenMile'
 import type {Mode} from '../motion'
 import type {P} from '../math'
 import {goldenShoe,Visit} from './island'
@@ -81,12 +82,13 @@ export const places:Waypoint[]=[
  site('marine','马林通道球场','Marine Drive',6295.399,-1843.142,43.23,3,'生活'),
  site('pool','珊瑚短池','Katong Swimming Complex',3849.703,-1711.161,0,14,'生活'),
  site('hawker','狮城夜市','51 Old Airport Road',3745.062,-2426.41,-24.8,7,'生活'),
+ mileGate,
  site('peony','南屏花砖工坊','Koon Seng Road',5622.7,-2693.6,-36,11,'生活'),
  site('rivoli','丽华戏院','Rivoli · East Coast Road',5578.74,-2021.93,-32.27,18,'生活'),
  site('pearl','珍珠戏台','Angsana Green · East Coast Park',9478.7,-2401.117,0,17,'生活'),
  site('ubin','乌敏岛南岸','Pulau Ubin',12401,-12360,77,0,'水上','boat')
 ]
-export const byId=(id:string)=>places.find(p=>p.id===id)
+export const byId=(id:string)=>places.find(p=>p.id===id)??mileLink(id)
 export function landing(t:Waypoint):Visit{
  return {point:t,yaw:t.yaw,mode:t.mode,y:t.y,model:t.model,onLane:t.onLane}
 }

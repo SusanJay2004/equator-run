@@ -8,6 +8,7 @@ import {houseKind} from './district'
 import {openSites} from './interiors'
 import {coast,seaSurface} from './coastline'
 import {inBaths} from './venues/basin'
+import {escalator} from './goldenMile'
 import {Pavement} from './pavement'
 
 export const hasWalkway=(s:Street)=>s.kind<=4&&!(s.flags&112)&&!motorway(s)
@@ -68,6 +69,8 @@ export class Footing{
  at(x:number,z:number,y?:number,step=.392,drop=3.1){
   const {r,mesh}=this,a=r.a
   const base=a.height.y(x,z),initial=y??base
+  const tread=escalator(x,z,initial,step,drop)
+  if(tread!==undefined)return tread
   const actual=mesh?.surface(x,z,initial,step,drop)??-Infinity
   if(actual>initial-.021||actual>=base+.011||actual> -Infinity&&(initial<base-.482||r.inCut(x,z)))return actual
   if(initial<.93&&base<.749){

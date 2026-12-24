@@ -31,7 +31,7 @@ export class PinHUD{
   if(e.textContent!==t)e.textContent=t
  }
  hide(){this.root.hidden=true}
- show(g:Game){
+ show(g:Pick<Game,'pins'|'profile'|'paidAtPins'>){
   const a=g.pins!,b=g.profile.pins
   const r=this.root
   r.hidden=false

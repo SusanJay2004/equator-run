@@ -50,6 +50,43 @@ void main(){
  vec2 m=coord;
  float rough=.615,metal=.0,glass=.0,specular=.04,trans=.0;
  float ao=1.;
+ #ifdef AMBER_MILE
+ // Terrazzo and vaults follow the angled footprint, in local metres.
+ if(k==65){k=0;rough=.39;em=tint*vec3(.49,.389,.283);}
+ if(k==116||k==117||k==1||k==2)k=7;
+ if(k==70&&abs(n.y)<.38&&w.y<16.86&&abs(w.z+1849.3)<67.){k=0;rough=.384;em=tint*.089;}
+ if(k==20||k==30){
+  vec2 uv=vec2(m.x,m.y*36./14.);
+  tint=linearInk(texture2D(words,uv).rgb);
+  rough=.208;em=tint*(k==20?.839+.693*night:.127);
+ }else if(k==40||k==101){
+  float pane=floor(pigment.r*255.+.5);
+  vec2 slope=vec2(dot(V,vec3(-n.z,0.,n.x)),V.y);
+  vec2 inner=clamp(m+.057*slope*min(1.,4.*min(min(m.x,m.y),min(1.-m.x,1.-m.y))),.009,.991);
+  if(k==40){
+   pane=clamp(pane-48.,0.,11.);
+   vec2 uv=(vec2(mod(pane,3.),3.-floor(pane/3.))+inner)/vec2(3.,4.);
+   tint=linearInk(texture2D(windows,uv).rgb);
+  }else{
+   vec2 uv=(vec2(mod(pane,2.),3.-floor(pane/2.))+inner)/vec2(2.,4.);
+   tint=linearInk(texture2D(murals,uv).rgb)*vec3(.858,.85,.749);
+  }
+  em=tint*(k==40?.725+.46*night:.131+night*smoothstep(.18,.36,pigment.g));
+  rough=.126;glass=.092;specular=.028;
+ }else if(k==114){
+  vec2 local=mat2(.79776,.60297,-.60297,.79776)*(w.xz-vec2(1455.7,-1849.3));
+  vec2 p=local*1.838;
+  vec2 seam=abs(fract(p)-.5);
+  float tile=max(seam.x,seam.y);
+  float f=min(.253,.5*length(fwidth(p)));
+  float line=smoothstep(.484-f,.496+f,tile);
+  float grain=texture2D(concrete,.43*p).r;
+  float onyx=1.-smoothstep(.043-f,.089+f,abs(abs(local.y)-10.73));
+  tint=mix(tint,vec3(.139,.052,.034),onyx)*(.775+.394*grain-.352*line);
+  em=tint*vec3(.129,.089,.055);
+  rough=.212+.093*grain;metal=.089;
+ }
+ #endif
  if(k==3||k==11||k==58||k==78||k==132){rough=k==132?.165:.102;glass=1.;metal=.176;specular=.118;}
  else if(k==7||k==24||k==50||k==52||k==105||k==42||k==66||k==69||k==91||k==76){
   vec2 p=(abs(n.y)>.74?w.xz:vec2(dot(w.xz,vec2(-n.z,n.x)),w.y))*.153;
