@@ -12,9 +12,9 @@ export type Negative={id:number;frames:NegativeFrame[];sounds:CueTime[];duration
 // the camera. Never consume or rewind the screening the player is watching.
 export function scanNegative(f:Matinee):Negative{
  if(!f.replay||!f.source)throw Error('A recording needs a completed film')
- const film=new Matinee(f.id,f.assisted,f.version,f.source)
+ const film=new Matinee(f.id,f.assisted,f.version,f.source,f.location)
  const sounds:CueTime[]=[],frames:NegativeFrame[]=[]
- for(let n=0;n<movieFps*90&&!film.end;n++){
+ for(let n=0;n<movieFps*160&&!film.end;n++){
   for(let i=0;i<substeps&&!film.end;i++){
    film.tick(input,frameInterval/substeps)
    for(const effect of film.signals)sounds.push({at:frames.length*frameInterval,effect})

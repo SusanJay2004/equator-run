@@ -4,7 +4,7 @@ import { extname } from 'node:path'
 const base='src/sg/client/'
 const read=path=>readFile(path,'utf8')
 const version='4.0.0'
-const venueStyles=['home','neighbours','seeds','pearl','pool','rally']
+const venueStyles=['home','neighbours','seeds','pearl','pool','rally','rivoli']
 const image='sg/first-light.webp'
 const mime={'.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2'}
 const data=async path=>'data:'+(mime[extname(path)]||'application/octet-stream')+';base64,'+(await readFile(path)).toString('base64')
@@ -26,7 +26,7 @@ export async function cityPage(dev=false,offline=false){
  let cargo=''
  if(offline){
   const scenery=(await readdir('assets/sg')).map(f=>'sg/'+f).filter(f=>f!==image)
-  const keys=[...scenery,'singapore.sgmap','relief.sgh','passages.sgp','vegetation.sgv','grades.sgg','interiors.webp','posters.webp','plants.webp','pearl-tide.webp']
+  const keys=[...scenery,'singapore.sgmap','relief.sgh','passages.sgp','vegetation.sgv','grades.sgg','interiors.webp','posters.webp','plants.webp','pearl-tide.webp','rivoli.webp']
   const scripts=await Promise.all(keys.map(async key=>'<script>window.SGMedia['+JSON.stringify(key)+']='+JSON.stringify(await data('assets/'+key))+';document.currentScript.remove()</script>'))
   cargo='<script>window.SGMedia=Object.create(null)</script>\n'+scripts.join('\n')
  }

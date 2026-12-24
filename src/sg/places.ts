@@ -80,6 +80,7 @@ export const places:Waypoint[]=[
  site('delta','立达路下段球场','Lower Delta Road',-2878.341,118.79,96.05,3,'生活'),
  site('marine','马林通道球场','Marine Drive',6295.399,-1843.142,43.23,3,'生活'),
  site('pool','珊瑚短池','Katong Swimming Complex',3849.703,-1711.161,0,14,'生活'),
+ site('rivoli','丽华戏院','Rivoli · East Coast Road',5578.74,-2021.93,-32.27,18,'生活'),
  site('pearl','珍珠戏台','Angsana Green · East Coast Park',9478.7,-2401.117,0,17,'生活'),
  site('ubin','乌敏岛南岸','Pulau Ubin',12401,-12360,77,0,'水上','boat')
 ]

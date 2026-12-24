@@ -21,6 +21,18 @@ const rows=(s:any)=>{
 function survey(request:any){
  const {type,data}=request
  switch(type){
+ case 'shape':
+  return data.map((id:number)=>{
+   const t=a.towers.find(b=>b.id===id)
+   return t?[id,fix(t.h),fix(t.x),fix(t.z),t.form,fix(a.height.y(t.x,t.z)),...Array.from(t.points).map(fix)]:[id]
+  })
+ case 'parcels':{
+  const [x,z,radius=32]=data
+  const names=JSON.parse(readFileSync('output/sg2070/buildings.json','utf8'))
+  return a.towers.filter(t=>t.left<x+radius&&t.right>x-radius&&t.top<z+radius&&t.bottom>z-radius)
+   .sort((t,v)=>dist(t,{x,z})-dist(v,{x,z})).slice(0,request.top||28)
+   .map(t=>[t.id,names[t.id]||'-',t.form,fix(t.h),fix(t.x),fix(t.z),fix(t.right-t.left),fix(t.bottom-t.top)])
+ }
  case 'tower':{
   const names=JSON.parse(readFileSync('output/sg2070/buildings.json','utf8'))
   const rows=a.towers.filter(t=>typeof data==='string'?new RegExp(data,'i').test(names[t.id]||''):data.includes(t.id))

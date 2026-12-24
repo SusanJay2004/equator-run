@@ -21,7 +21,7 @@ export const marques=[
  'PACIFIC','MERIDIAN','N E X T','O V E R T U R E','STRATOS','R I S E','I O N I C','L U M E N'
 ]
 const names=[
- '105','南窗工作室','楼下见','CONGKAK','加东游泳中心','KATONG SWIMMING COMPLEX','YISHUN','DELTA','MARINE','珍珠戏台','PEARL THEATRE','DRAGON','大巴窑',
+ '105','南窗工作室','楼下见','CONGKAK','加东游泳中心','KATONG SWIMMING COMPLEX','YISHUN','DELTA','MARINE','珍珠戏台','PEARL THEATRE','丽华戏院','R I V O L I','TICKETS','JADE TIDE','RED LINE','MALAM','DRAGON','大巴窑',
  ...stationIds,'FINISH','FLY','155   KM/H','JUMP','LEAN','LIFT','APEX','S E R V I C E','TYRES','A U T O','PIT   04','E V','DANGER','TO   AIRPORT','Orchard Stn','Bef Cairnhill Rd','Concorde Hotel','Dhoby Ghaut Stn','Bencoolen Stn','Aft Bras Basah Stn','Raffles Hotel','Suntec Convention','BOARD  HERE','36   >   T 1',
  'SWIFT  42','SFR  42','995','MAKO  38','SWIFT  H6','EQUATOR',
  '36   •   CHANGI AIRPORT','36','S I N G A P O R E','SINGAPORE','SINGAPURA','EQUATOR   RUN','SG   2070','MARINA  BAY','MERLION  PARK','GARDENS  BY  THE  BAY',

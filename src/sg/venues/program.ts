@@ -70,6 +70,7 @@ export abstract class Programme implements Interior{
    '<p>'+escape(r.detail)+'</p>'+(r.reward?'<b>+ S$ '+Math.round(r.reward)+'</b>':'')+'</div>'
   return '<div class="lobby-score"><h3>'+escape(t.name)+'</h3><p>'+escape(t.detail||'')+'</p></div>'
  }
+ protected actions(){return ''}
  protected display(){
   const m=this.lobby
   if(m==='play'){visible('lobby',false);return}
@@ -78,12 +79,12 @@ export abstract class Programme implements Interior{
   const detail=m==='list'?this.options.map((q,j)=>entry('desk-go|'+j,q.sign||'gamepad',q.name,q.detail||'',q.tag||'',j===this.selection)).join(''):
    this.preview(row)+(m==='pause'?entry('desk-resume','play','继续'):'')+entry('desk-restart','rewind','重新开始')+entry('desk-back','book','选择项目')
   fill('lobby','<article class="drawer"><header class="opposite"><div><small class="overline">'+escape(t.en)+'</small><h2>'+escape(n)+'</h2></div></header>'+
-   '<div class="sheet" data-wheel>'+detail+'</div><footer class="opposite">'+slim('desk-leave','返回街面','back')+
+   '<div class="sheet" data-wheel>'+detail+this.actions()+'</div><footer class="opposite">'+slim('desk-leave','返回街面','back')+
    primary(m==='list'?'desk-go|'+this.selection:m==='pause'?'desk-resume':'desk-back',m==='list'?'开始':m==='pause'?'继续':'选项目','play')+'</footer></article>')
   visible('lobby',true)
   el('lobby').querySelector('.entry.current')?.scrollIntoView({block:'nearest'})
  }
- private start(i:number){
+ protected start(i:number){
   if(!this.options[i])return
   this.reset()
   this.selection=i

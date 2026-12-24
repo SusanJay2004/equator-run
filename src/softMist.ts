@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {FX} from './render'
+import {L} from './sg/optics'
 
 // World-space particles rendered as soft lens-facing splashes. Locations
 // come from picture time rather than a random generator or the frame rate.
@@ -22,6 +22,6 @@ export function softMist(count:number,warm=false){
    }`,
   transparent:true,depthWrite:false
  }),count)
- o.frustumCulled=false;o.layers.set(FX);o.renderOrder=5
+ o.frustumCulled=false;o.layers.set(L.ghost);o.renderOrder=5
  return o
 }

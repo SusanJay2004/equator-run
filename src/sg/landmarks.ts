@@ -1,3 +1,4 @@
+import {odeon} from './venues/odeon'
 import {courtside} from './venues/courtside'
 import {aquatic} from './venues/aquatic'
 import {angsana} from './venues/angsana'
@@ -54,5 +55,6 @@ export function signatureSites(m:Monuments){
  angsana(m)
  aquatic(m)
  courtside(m)
+ odeon(m)
  changi(m)
 }

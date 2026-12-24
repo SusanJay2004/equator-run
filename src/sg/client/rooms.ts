@@ -1,4 +1,7 @@
 import {dist2} from '../../math'
+import {FilmHUD} from '../../filmHUD'
+import type {Print} from '../../matinee'
+import {CinemaVisit} from '../venues/cinema'
 import {ShuttleVisit} from '../venues/shuttle'
 import {PoolVisit} from '../venues/pool'
 import {TheatreVisit} from '../venues/pearl'
@@ -14,6 +17,8 @@ import type {Moment} from './hud'
 import type {Session} from './main'
 const sites=places.filter(p=>p.group==='生活')
 export class Rooms{
+ readonly reels=new Map<number,Print>()
+ private film?:FilmHUD
  private studio?:HomeUI
  private tea?:TeaUI
  active?:Interior
@@ -50,6 +55,7 @@ export class Rooms{
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
   switch(t.id){
+   case 'rivoli':this.active=new CinemaVisit(a,this.film??=new FilmHUD(),this.reels);break
    case 'shuttle':case 'delta':case 'marine':this.active=new ShuttleVisit(a,t.id);break
    case 'pool':this.active=new PoolVisit(a);break
    case 'pearl':this.active=new TheatreVisit(a);break
@@ -104,6 +110,7 @@ export class Rooms{
    entry('door|jade','gamepad','翡翠亭','如切民众俱乐部 · 传统播棋')+
    entry('door|tides','gamepad','潮汐亭','芽笼士乃 · 传统播棋')+
    entry('door|pool','waves','珊瑚短池','加东游泳中心 · 六道自由泳')+
+   entry('door|rivoli','camera','丽华戏院','加东 · 翡翠潮 / 红线 / 夜兰')+
    entry('door|pearl','star','珍珠戏台','东海岸公园 · 操龙逐珠'),
    primary('close','返回'))
  }

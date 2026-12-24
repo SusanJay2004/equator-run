@@ -4,11 +4,11 @@ import {studioTrack} from './studioRoad'
 
 export const marquee=[
  {title:films[0],name:'翡翠潮',ink:'#56f5d8',hour:15.63,wet:.228,bpm:128,
-  role:'白浪号舵手',star:'林翡',trip:'东海岸 → 樟宜船坞',
+  role:'白浪号舵手',star:'林翡',trip:'东海岸 · 外海',
   story:'红帆船翻了箱子。首映前一小时，林翡驾艇追着漂走的拷贝，一头扎进海峡。',
   tip:'左右瞄准，按空格抛钩捞片、腾空越浪。掠过帆桁时按住空格俯身。'},
  {title:films[1],name:'红线',ink:'#ffad51',hour:18.262,wet:.535,bpm:144,
-  role:'星辰 68 车手',star:'阿迪',trip:'芽笼桥 → 丽华戏院',
+  role:'星辰 68 车手',star:'阿迪',trip:'如切 → 丽华戏院',
   story:'浪里抢回的胶片交到了阿迪手上。裤袋里只有一张戏票，放映机可不等人。',
   tip:'左右贴近金线。弯道按住空格甩尾，直道点按接片、飞跃纸幕。'},
  {title:films[2],name:'夜兰',ink:'#f5b0fa',hour:19.878,wet:.262,bpm:108,
@@ -42,7 +42,7 @@ const red:([number,number,Cue])[]=[
 const orchestra=[1,0,1,2,1,1,0,0,1,2,2,1,0,1,2,1,0,2,1,1,2,0,1,1]
 export const singerLine=(t:number)=>.23*sin(t*1.042)+.047*sin(t*2.388)
 export const castLine=(slot:number,t:number)=>slot===1?singerLine(t):(slot-1)*.687
-export function cueSheet(id:number):Beat[]{
+export function cueSheet(id:number,useBends=true):Beat[]{
  const marks:Beat[]=[]
  function add(t:number,lane:number,cue:Cue,slot=-1){
   marks.push({n:0,t,lane,cue,slot,hold:cue==='drift'?.85:cue==='duck'?.57:0})
@@ -54,7 +54,7 @@ export function cueSheet(id:number):Beat[]{
   })
  }else{
   for(const c of id===0?sea:red)add(...c)
-  if(id===1)for(const b of studioTrack(1).bends)add(b.t,b.sign*.559,'drift')
+  if(id===1&&useBends)for(const b of studioTrack(1).bends)add(b.t,b.sign*.559,'drift')
  }
  return marks.sort((a,b)=>a.t-b.t).map((p,n)=>({...p,n}))
 }

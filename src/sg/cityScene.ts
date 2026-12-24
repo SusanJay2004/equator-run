@@ -32,7 +32,7 @@ import {Motorways} from './motorway'
 import {Exposure,applyFrame} from './follow'
 
 export interface ViewOptions{
- stage?:{focus:import('three').Vector3;frame:import('three').Matrix4;act?:(body:import('./performer').Performer)=>void}
+ stage?:{moving?:{yaw:number;mirror:number;drive?:boolean};focus:import('three').Vector3;frame:import('three').Matrix4;act?:(body:import('./performer').Performer)=>void}
  pose?:Exposure;rear?:boolean;hide?:boolean;steady?:boolean;freeze?:boolean;distance?:number
 }
 export class CityScene{
@@ -140,8 +140,14 @@ export class CityScene{
    this.cursor=sim.revision
    d.invalidate()
   }
-  this.residency(p,fresh?Infinity:3.26)
-  this.flights.update(p)
+  // A closed film route moves a separate camera through the island.
+  // The driver's save, parked vehicle and exit remain at the cinema.
+  const take=options.stage?.moving
+  const point=take?options.stage!.focus:p
+  const jumped=dist2(this.prepared,point)>84**2
+  if(jumped)d.invalidate()
+  this.residency(point,fresh||jumped?Infinity:3.26)
+  this.flights.update(point)
   this.extra?.(step,sim.clock)
   spots.reset()
   lights.moving.length=0
@@ -161,6 +167,7 @@ export class CityScene{
   this.highway.update(p,sim.clock,sim.trafficScale)
   const samples=sim.traffic.cars
   for(const c of samples){
+   if(take?.drive)continue
    c.lights=daylight&&c.y>sim.atlas.height.y(c.x,c.z)-2.47?.062:1
    cars.add(c,p,spots,lights)
   }
@@ -169,7 +176,7 @@ export class CityScene{
   waitingLine(this.queue,d.camera.position,sim)
   this.pedestrian.show(this.landmarks.residents(d.camera.position,sim.crowd.people),spots,sim.clock)
   cars.finish();spots.finish()
-  lights.update(p,fresh)
+  lights.update(point,fresh||jumped)
   const wet=p.mode==='boat'||p.swim>.1
   const mirrorY=onDeck(p.x,p.z)?waterLine:wet||p.mode==='heli'?seaLevel:p.y+Math.max(-1.217,p.heave)
   const camera=this.cameraPoint
@@ -182,6 +189,11 @@ export class CityScene{
   if(options.stage){
    const {x,y,z}=options.stage.focus
    camera.x=x;camera.y=y;camera.z=z
+   if(take){
+    camera.yaw=take.yaw
+    camera.headlamps=take.drive?daylight?.127:1:0
+    return take.mirror
+   }
    return onDeck(x,z)?waterLine:Number.POSITIVE_INFINITY
   }
   return mirrorY

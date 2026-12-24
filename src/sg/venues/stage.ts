@@ -35,6 +35,7 @@ export class Stage{
  readonly uniforms:Uniforms
  readonly offset=new T.Vector3()
  readonly focus=new T.Vector3()
+ moving?:{yaw:number;mirror:number;drive?:boolean}
  readonly lens={display:this}
  private angles=new T.Euler(0,0,0,'YXZ')
  private location=new T.Vector3()
@@ -66,7 +67,7 @@ export class Stage{
   const r=this.angles.setFromQuaternion(this.orientation.multiplyQuaternions(this.scene.quaternion,cam.quaternion),'YXZ')
   this.a.r.render(dt,{steady:true,hide:true,
    pose:{x:p.x,y:p.y,z:p.z,yaw:-r.y,pitch:r.x,roll:r.z,fov:cam.fov},
-   stage:{focus:this.focus,frame:cam.projectionMatrix,act}})
+   stage:{focus:this.focus,frame:cam.projectionMatrix,act,moving:this.moving}})
  }
  dispose(){
   this.scene.removeFromParent()

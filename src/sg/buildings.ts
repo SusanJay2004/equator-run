@@ -159,6 +159,8 @@ function closeUp(a:Atlas,b:Batch,t:Tower,detailed:boolean){
   if(w<2.51||inner)return
   const ang=Math.atan2(s,c),localW=w+.04
   const corner=(ox+c*w*.5),side=(oz+s*w*.5)
+  // The Odeon frontage and roof have their own marquee and stage.
+  if(t.id===44348658&&(corner-5574.4)*.534+(side+2028.8)*.845> -2.2)return
   const top=base+v
   b.place(corner,0,side,ang,()=>{
    if(!detailed){
@@ -260,7 +262,7 @@ export function buildings(stream:Streams,f:Fabric,a:Atlas){
  shell(1,[499,746,1040,1310],0,24)
  stream.layer(cellSide,[298,517,783,1143],(set,tile)=>{
   const b=new Batch()
-  forBuildings(a,tile,t=>t.id!==103626737&&furnishRoof(b,t,a.height.y(t.x,t.z)+t.h,rims[t.seed%rims.length]))
+  forBuildings(a,tile,t=>t.id!==103626737&&t.id!==44348658&&furnishRoof(b,t,a.height.y(t.x,t.z)+t.h,rims[t.seed%rims.length]))
   set.static(b,f.standard,L.solid)
  },1.31)
  for(const close of [false,true]){

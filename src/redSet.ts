@@ -8,9 +8,9 @@ import {cueSheet} from './marquee'
 import {studioTrack} from './studioRoad'
 import {letters} from './rivoliHall'
 import type {Beat} from './marquee'
-import type {Display} from './render'
-import {readFrame,type Matinee} from './matinee'
-import type {Driver} from './vehicles'
+import type {RoomDisplay as Display} from './sg/venues/build'
+import {readFrame,type Matinee,type LocationShoot} from './matinee'
+import type {Chassis as Driver} from './matinee'
 import {softMist} from './softMist'
 
 const cream=0xffedcc,gold=0xffae29,verm=0xd81815,ink=0x242033,green=0x185758
@@ -77,8 +77,8 @@ function assistant(d:Display,id:number){
 }
 // A pair of mint racing lines sinks into the pavement on either side
 // of the mark. Both ribbons use the same camber and turn as the driver.
-function raceTape(cue:Beat){
- const b=new Batch(),s=street()
+function raceTape(cue:Beat,s=street()){
+ const b=new Batch()
  const p=(dt:number,dx:number,h=.058):V=>{
   const m=s.at(cue.t+dt,cue.lane),q=offset(m,m.yaw,0,dx)
   return [q.x,m.y+h,q.z]
@@ -100,8 +100,8 @@ function raceTape(cue:Beat){
  }
  return b
 }
-function turnMarkers(cue:Beat){
- const b=new Batch(),s=street(),dir=Math.sign(cue.lane)
+function turnMarkers(cue:Beat,s=street()){
+ const b=new Batch(),dir=Math.sign(cue.lane)
  for(let k=-2;k<=2;k++){
   const m=s.at(cue.t+k*.468),h=offset(m,m.yaw,0,-(m.width+1.89)*dir)
   b.place(h.x,m.y,h.z,m.yaw-dir*.527+Math.PI,()=>{
@@ -126,22 +126,23 @@ export class RedSet{
  corners:{q:Beat;mesh:T.Mesh}[]=[]
  track:T.Mesh[]=[]
  dust=softMist(121,true)
- constructor(d:Display){
+ constructor(d:Display,location?:LocationShoot,prints?:T.ShaderMaterial){
+  const path=location?.strip??street()
   const border=frame().mesh(d.mat,true)
   const box=reelTin(1.283).mesh(d.mat,true)
-  for(const q of cueSheet(1)){
-   const m=street().at(q.t)
-   const paint=raceTape(q).mesh(d.mat,true)
+  for(const q of location?.shots??cueSheet(1)){
+   const m=path.at(q.t)
+   const paint=raceTape(q,path).mesh(d.mat,true)
    this.track.push(paint)
    this.root.add(paint)
    if(q.cue==='drift'){
-    const mesh=turnMarkers(q).mesh(d.mat,true)
+    const mesh=turnMarkers(q,path).mesh(d.mat,true)
     this.corners.push({mesh,q})
     this.root.add(mesh)
    }else if(q.cue==='paper'){
     const gate=new T.Group()
-    const page=newsprint([1,0,2,1][this.pages.length]).mesh(d.mat)
-    const mark=street().at(q.t+passTime,q.lane)
+    const page=newsprint([1,0,2,1][this.pages.length]).mesh(prints??d.mat)
+    const mark=path.at(q.t+passTime,q.lane)
     gate.position.set(mark.x,mark.y,mark.z)
     gate.rotation.set(0,-mark.yaw,0)
     page.frustumCulled=false
@@ -150,7 +151,7 @@ export class RedSet{
    }else{
     const i=this.players.length
     const model=assistant(d,i),tin=box.clone()
-    const pos=offset(m,m.yaw,0,posts[i])
+    const pos=offset(m,m.yaw,0,location?-3.102:posts[i])
     model.v.position.set(pos.x,m.y+(i===2?.12:0),pos.z)
     model.v.rotation.y=-m.yaw
     this.root.add(model.v,tin);this.players.push(model);this.reels.push(tin)
@@ -167,7 +168,7 @@ export class RedSet{
     const u=(t*.871+j*.61803398875)%1
     const time=t-u*1.372
     if(time<event.t-1.07||time>event.t+.289)continue
-    const m=street().at(time,f.bias)
+    const m=f.strip!.at(time,f.bias)
     const p=offset(m,m.yaw,-1.609,(j%2?1:-1)*(.817+.322*sin(j*54.95)))
     axis.position.set(p.x,m.y+.111+u*(1.071+.681*sin(j*12.379)),p.z)
     axis.scale.setScalar((.358+u*2.362)*(1-u)*1.939)
@@ -190,7 +191,7 @@ export class RedSet{
    const event=f.results[o.id]
    const frames=f.source?.frames||f.rushes
    const sample=age>0&&frames.length>1?readFrame(q.t+at,frames):undefined
-   const impact=(sample?sample.bias-q.lane:0)*street().at(q.t+passTime).width
+   const impact=(sample?sample.bias-q.lane:0)*f.strip!.at(q.t+passTime).width
    const strike=abs(impact)<width*.5+1.058||!!event?.grade
    // The safety screen shreds even on an incomplete take if struck.
    o.page.visible=!strike||age<2.74

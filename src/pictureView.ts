@@ -1,6 +1,6 @@
-import type {Display} from './render'
+import type {RoomDisplay as Display} from './sg/venues/build'
 import {abs,clamp,cos,floor,lerp,max,min,offset,P,sin,smooth,wrap} from './math'
-import type {Driver} from './vehicles'
+import type {Chassis as Driver} from './matinee'
 import type {Matinee} from './matinee'
 import {Malam} from './malam'
 import {RedSet} from './redSet'
@@ -11,7 +11,7 @@ export class PictureView{
  private jade?:JadeSet
  private red?:RedSet
  private roof?:Malam
- constructor(private d:Display){}
+ constructor(private d:Display,private prints?:import('three').ShaderMaterial){}
  show(f:Matinee|undefined,p:Driver,photo:boolean,shake:boolean){
   if(!f&&!this.jade&&!this.red&&!this.roof)return
   if(f?.id===0){
@@ -19,7 +19,7 @@ export class PictureView{
    this.jade.show(f,p)
   }
   if(f?.id===1){
-   this.red??=new RedSet(this.d)
+   this.red??=new RedSet(this.d,f.location,this.prints)
    this.red.show(f,p)
   }
   if(f?.onStage){
@@ -44,7 +44,7 @@ export class PictureView{
   const t=f.elapsed,s=f.strip!,sea=f.id===0,q=s.at(t),cue=f.span(t),track=q.yaw
   const h=sea?1.171:1.012,v=s.at(t+.51),portrait=this.d.camera.aspect<1.112
   const tight=sea?1-smooth(5,32,min(abs(q.z-275),abs(q.z+110))):1-smooth(2,6.42,q.width)
-  const narrow=sea?0:max(tight,Number(terrace(q)))
+  const narrow=sea?0:f.location?1:max(tight,Number(terrace(q)))
   const bank=shake?(sea?.121*p.roll:clamp(q.turn*.06,-.029,.029))+.004*sin(t*4.317):0
   const lead=clamp(wrap(v.yaw-track),-.82,.82)
   // Replay edits are defined on footage time. Pausing or seeking the print
@@ -54,6 +54,9 @@ export class PictureView{
   let cam=f.replay?f.director||([2,1,3,4,1,3,2,4,1,2][cut%10]):1
   if(f.replay&&f.director===0&&high)cam=2
   const yaw=track+.145*lead
+  // In narrow conservation streets keep tracking dollies on the
+  // carriageway instead of taking the camera through a shop house.
+  if(!sea&&f.location&&cam===3&&abs(q.turn)<.131)cam=2
   if(cam===1){
    const mode=f.replay?0:f.camera
    const side=mode===1

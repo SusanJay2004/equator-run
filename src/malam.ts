@@ -6,7 +6,7 @@ import {letters} from './rivoliHall'
 import {Pianist,Soloist,Songbird} from './lanternBand'
 import {castLine,moonBar} from './marquee'
 import {roofPoint} from './studioRoad'
-import type {Display} from './render'
+import type {RoomDisplay as Display} from './sg/venues/build'
 import type {Matinee} from './matinee'
 
 const brass=0xec9642,lemon=0xffd46a,orchid=0xe23c8f,jade=0x24f6d9,pearl=0xffefbc,ink=0x0f0c1c,plum=0x361139,rose=0x8d1751
@@ -24,7 +24,7 @@ export function footlights(){
    void main(){
     vec4 world=modelMatrix*vec4(position,1.);
     p=world.xyz;n=normalize(mat3(modelMatrix)*normal);
-    c=tint;m=surface;
+    c=pow(tint,vec3(2.2));m=surface;
     gl_Position=projectionMatrix*viewMatrix*world;
    }`,
   fragmentShader:`
@@ -37,7 +37,7 @@ export function footlights(){
     vec3 L=vec3(dot(dl,vec2(cos(turn),sin(turn))),p.y-place.y,dot(dl,vec2(-sin(turn),cos(turn))));
     vec3 V=normalize(cameraPosition-p),N=normalize(n);
     if(dot(N,V)<0.)N=-N;
-    float rim=pow(1.-max(0.,dot(V,N)),2.41);
+    float rim=pow(clamp(1.-dot(V,N),0.,1.),2.41);
     float d=length(vec2(L.x-pick,L.z*.54));
     float spot=1.-smoothstep(.73,1.46,d);
     float led=1.-step(.2,abs(m-13.));
@@ -52,10 +52,10 @@ export function footlights(){
     vec3 base=c*(.388+.425*k+.093*skin)*vec3(1.029,.948,1.046);
     base+=c*warm*(spot*(.195+.151*k)+hit*.056);
     vec3 cool=vec3(.176,.871,1.)*max(0.,dot(N,B));
-    base+=cool*c*.316+rim*(vec3(.228,.052,.183)+cool*.341);
+    base+=cool*c*.316+rim*(vec3(.092,.019,.073)+cool*.164);
     float h=pow(max(0.,dot(N,normalize(V+A))),42.);
     float s=pow(max(0.,dot(N,normalize(V+B))),22.);
-    float shine=.035+.671*chrome+.231*lacquer+.109*satin;
+    float shine=.013+.484*chrome+.172*lacquer+.109*satin;
     base+=shine*(warm*h+vec3(.643,.677,1.)*s);
     float z=sin(7.91*L.x+2.8*time)*sin(4.34*L.z+2.21*time);
     base+=chrome*c*(.179+.233*z)+satin*vec3(.109,.054,.079)*pow(abs(sin(L.x*81.+L.y*72.+z)),32.);
@@ -64,8 +64,13 @@ export function footlights(){
      base+=.42*amber*vec3(1.,.751,.426)+spot*vec3(.193,.113,.078);
      base+=.031*(1.+z)*vec3(.381,.93,1.);
     }
-    base=base*.907/(1.+max(base-.673,vec3(0.))*.724);
-    if(led>.5)base=c*(.984+.172*hit+.051*z)+.031;
+    vec3 R=reflect(-V,N);
+    float edge=smoothstep(.017,.301,R.y+.103*sin(14.*R.x));
+    vec3 sheen=mix(vec3(.029,.006,.028),vec3(.192,.074,.302),edge);
+    sheen+=vec3(.94,.677,.313)*pow(max(0.,dot(R,A)),21.);
+    base+=sheen*(chrome+.48*lacquer)*(.331+.67*rim);
+    base*=.453+.396*spot+.052*hit;
+    if(led>.5)base=c*(.761+.122*hit+.082*z)+.007;
     gl_FragColor=vec4(base,1.);
    }`
  })
@@ -172,6 +177,7 @@ export class Malam{
   this.root.position.set(core.x,core.y,core.z)
   this.root.rotation.y=-core.yaw
   d.scene.add(this.root)
+  this.root.getWorldPosition(this.lamps.glow.place.value)
  }
  private beam(f:Matinee){
   const t=f.elapsed,pulse=smooth(.276,0,f.since)*f.mood*.01

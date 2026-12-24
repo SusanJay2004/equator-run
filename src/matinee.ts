@@ -41,6 +41,7 @@ function highlights(events:Punch[],beats:Beat[]){
  })
 }
 
+export type LocationShoot={strip:Strip;shots:Beat[]}
 export class Matinee{
  readonly strip?:Strip
  readonly script:Beat[]
@@ -72,11 +73,11 @@ export class Matinee{
  clean=false
  recording=false
  director=0
- constructor(public id:number,public assisted=true,public version:Take='live',public source?:Print){
+ constructor(public id:number,public assisted=true,public version:Take='live',public source?:Print,readonly location?:LocationShoot){
   this.film=marquee[id]
   if(!this.film||!Number.isInteger(id))throw new RangeError('Unknown film')
-  this.script=cueSheet(id)
-  this.strip=id===2?undefined:studioTrack(id)
+  this.script=location?.shots??cueSheet(id)
+  this.strip=location?.strip??(id===2?undefined:studioTrack(id))
   this.limit=this.strip?.duration??moonTime
   if(this.replay){
    if(!source||source.id!==id||source.events.length!==this.script.length||!source.frames.length)throw Error('No developed negative')

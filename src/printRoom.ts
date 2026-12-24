@@ -38,9 +38,9 @@ export function hasPicture(url:string){
 export class PrintRoom{
  private current?:Session
  get busy(){return !!this.current}
- begin(f:Matinee,audio:Soundscape,done:(s:string)=>void){
+ begin(f:Matinee,audio:Soundscape|undefined,done:(s:string)=>void){
   if(!canPrint()||!f.replay||this.current)return false
-  const el=document.querySelector<HTMLCanvasElement>('#city')
+  const el=document.querySelector<HTMLCanvasElement>('#view, #city')
   if(!el||!el.width||!el.height)return false
   const plate=document.createElement('canvas')
   const k=Math.min(1,1600/Math.max(el.width,el.height))
@@ -53,7 +53,7 @@ export class PrintRoom{
   void this.open(s,audio)
   return true
  }
- private async open(s:Session,audio:Soundscape){
+ private async open(s:Session,audio:Soundscape|undefined){
   try{
    const writer=await startFilm(s.ctx.canvas,s.f,audio,()=>this.fail(s))
    if(s.ended){writer?.cancel();return}
@@ -63,9 +63,9 @@ export class PrintRoom{
   try{
    if(!recorderSupported())throw Error('No video recorder')
    const stream=s.stream=s.ctx.canvas.captureStream()
-   s.mix=audio.printMix()
+   s.mix=audio?.printMix()
    if(s.mix)for(const a of s.mix.stream.getAudioTracks())stream.addTrack(a)
-   for(const type of formats){
+   for(const type of s.mix?formats:formats.filter(t=>!t.includes(','))){
     if(!MediaRecorder.isTypeSupported(type))continue
     try{s.rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:8_810_000,audioBitsPerSecond:153600});break}catch{}
    }
@@ -116,7 +116,8 @@ export class PrintRoom{
  }
  finish(complete:boolean){
   const s=this.current
-  if(!s||s.finished)return
+  if(!s||s.ended)return
+  if(s.finished){if(!complete)this.close(s,'已取消保存。');return}
   s.finished=true;s.good=complete
   if(!complete){this.close(s,'已取消保存。');return}
   if(s.writer){
@@ -140,7 +141,7 @@ export class PrintRoom{
    a.download='Rivoli-'+f.film.title.replace(/ +/g,'-')+'-'+(f.version==='trail'?'short':'feature')+'.'+(blob.type.includes('mp4')?'mp4':'webm')
    document.body.append(a);a.click();a.remove()
    setTimeout(()=>URL.revokeObjectURL(url),64000)
-   this.close(s,'已请求下载 '+a.download+'　'+(blob.size/1048576).toFixed(1)+' MB'+(s.mix||s.writer?'':'　·　无声版'),true)
+   this.close(s,'已请求下载 '+a.download+'　'+(blob.size/1048576).toFixed(1)+' MB'+(s.mix||s.writer?.mixed?'':'　·　无声版'),true)
   }catch{
    if(url)URL.revokeObjectURL(url)
    this.close(s,'无法下载视频，请检查浏览器下载设置。')

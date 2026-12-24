@@ -71,7 +71,7 @@ export class RoadLine{
    for(const l of r.legs){
     const e=l.e,s=n.street(e),start=Math.abs(l.start-n.start[e]),length=Math.abs(l.end-l.start)
     if(length<.05)continue
-    const lanes=laneCount(s),idx=(lanes-1)*lane
+    const lanes=laneCount(s),idx=lane<0?-1:(lanes-1)*lane
     const speed=s.flags&64?25.6:[59,49,43,34,28,20][s.kind]||18
     const room=clamp((s.width>4?lanes*1.642:1.4)-1.317,0,4.2)
     const count=Math.ceil(length/2.386)

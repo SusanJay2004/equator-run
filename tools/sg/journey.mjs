@@ -1019,6 +1019,64 @@ await inspection(name,async(p,shot,base)=>{
    await cmd('desk-leave')
    await snap('court'+i,13);i++
   }
+ }else if(script==='movie'||script==='printing'){
+  const hour=h=>p.evaluate(h=>{er.g.hour=h;er.g.clock='hold';er.g.weather=h<18?'clear':'after';er.changed(true)},h)
+  const skip=async (t=200)=>p.evaluate(t=>{
+   const r=er.rooms.active,v=r.play,k=er.controls.sample('foot',0)
+   r.tick=Object.getPrototypeOf(Object.getPrototypeOf(r)).tick.bind(r)
+   for(let j=0;j<17200&&v.clock<t&&r.lobby==='play';j++){
+    const q=v.current
+    k.brake=false;k.gas=k.steer=0
+    if(q){
+     v.aim=q.lane
+     if(q.hold&&v.clock>q.t-q.hold-.11)k.brake=true
+     if(!q.hold&&v.clock>=q.t)v.tap(q.slot)
+    }
+    r.tick(k,1/90)
+   }
+   r.tick=()=>{}
+   return [r.lobby,v.id,v.clock,v.cursor,v.earned,er.db.marquee.best,v.results.length,er.rooms.reels.size]
+  },t)
+  await hour(18.81);await visit('rivoli')
+  if(script==='printing'){
+   await cmd('desk-go|2');console.log('Print perf',await skip())
+   const download=p.waitForEvent('download',{timeout:620000})
+   await cmd('rv-save|2|trail')
+   await snap('waiting',24)
+   const d=await download
+   await d.saveAs('output/sg2070/'+name+'/'+d.suggestedFilename())
+   console.log('Local print',d.suggestedFilename(),await d.failure())
+   await snap('exported',6)
+   await cmd('rv-save|2|film');await frames(18);await key('f');await snap('cancel',9)
+  }else{
+   await snap('theatre',12)
+   for(const i of [0,1,2]){
+    await hour([16.025,18.787,20.758][i]);await cmd('desk-go|'+i);await snap('live'+i,13)
+    const j=[9.868,13.286,26.863][i]
+    console.log('Take',await skip(j));await snap('action'+i,15)
+    await key('v');await snap('view'+i,8)
+    if(i===1){
+     for(const t of [23.726,41.381,63.658,74.53,95.83]){
+      console.log('Stunt',await skip(t));await snap('road'+Math.floor(t),7)
+     }
+    }
+    const mark=await skip()
+    console.log('Film',mark)
+    if(mark[0]!=='result'||!mark[5][i]||mark[7]!==i+1)throw Error('No film result')
+    await snap('print'+i,6)
+    await cmd('rv-view|'+i+'|trail')
+    await p.evaluate(()=>{const r=er.rooms.active;r.tick=Object.getPrototypeOf(Object.getPrototypeOf(r)).tick.bind(r);r.play.stepClip(2);r.play.paused=true})
+    await key('h');await snap('replay'+i,16);await key('v');await snap('director'+i,9);await key('Escape')
+    await cmd('rv-view|'+i+'|film');await frames(3);await key('ArrowRight');await key('v');await snap('rerun'+i,9);await key('f')
+   }
+   await cmd('rv-car');await city()
+   await p.waitForFunction(()=>!er.busy&&!er.rooms.active)
+   await snap('vintage',28)
+   const check=await p.evaluate(()=>[er.point.mode,er.point.model,er.db.marquee.best])
+   console.log('Vintage car',check)
+   if(check[0]!=='car'||check[1]!==12)throw Error('Car not at exit')
+   await visit('rivoli');await cmd('desk-leave');await snap('marquee',15)
+  }
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

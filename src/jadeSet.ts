@@ -5,9 +5,10 @@ import {alloy,black,grid,line3,panel,ribbon,sample,sides} from './steel'
 import {atWheel,likeness} from './featureCast'
 import {softMist} from './softMist'
 import {cueSheet,flick} from './marquee'
-import {Display,PLAYER,REFLECT} from './render'
+import type {RoomDisplay as Display} from './sg/venues/build'
+import {L} from './sg/optics'
 import type {Matinee} from './matinee'
-import type {Driver} from './vehicles'
+import type {Chassis as Driver} from './matinee'
 
 const white=0xfff0d1,green=0x036459,jade=0x0b9a88,gold=0xe5a749,teak=0xad5026,timber=0x672d19,red=0xca2113,rope=0xecbd7a
 const sea=-1.632
@@ -256,7 +257,7 @@ export class JadeSet{
     this.root.add(box);this.cans.push(box)
    }
   }
-  this.boat.traverse(q=>{q.layers.set(PLAYER);q.layers.enable(REFLECT)})
+  this.boat.traverse(q=>{q.layers.set(L.people)})
   d.scene.add(this.root)
  }
  private scarf(t:number,duck:number,lean:number){

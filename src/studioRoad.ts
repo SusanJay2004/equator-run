@@ -25,7 +25,12 @@ export class Strip{
  bends:Bend[]=[]
  length=0
  duration=0
- constructor(public sea:boolean){
+ constructor(public sea:boolean,readonly location?:{points:StripPoint[];bends:Bend[]}){
+  if(location){
+   this.points=location.points;this.bends=location.bends
+   this.duration=this.points.at(-1)!.t;this.length=this.points.at(-1)!.s
+   return
+  }
   if(sea)this.launch()
   else this.street()
   const p=this.points
@@ -109,7 +114,7 @@ export class Strip{
  at(t:number,bias=0):ShotPoint{
   const p=this.sample(t,'t'),a=this.sample(p.s-5,'s'),b=this.sample(p.s+5,'s')
   const turn=wrap(b.yaw-a.yaw),q=offset(p,p.yaw,0,p.width*bias)
-  return {...p,...q,y:this.sea?p.y:dock(q)+(terrace(q)?.023:0),tangent:p.yaw,turn}
+  return {...p,...q,y:this.location||this.sea?p.y:dock(q)+(terrace(q)?.023:0),tangent:p.yaw,turn}
  }
 }
 // Keep pedestrians on the five-foot ways during a closed road take.
