@@ -51,7 +51,8 @@ void main(){
  float foliage=smoothstep(.22,.54,code)*(1.-smoothstep(.83,.92,code));
  float beach=smoothstep(.842,.964,code);
  vec3 n=normalize(nw);
- vec2 uv=p*.206;
+ mat2 stoneFrame=mat2(.842,-.539,.539,.842);
+ vec2 uv=stoneFrame*p*(.877/3.);
  vec4 stone=texture2D(granite,uv);
  vec3 concreteMap=texture2D(concrete,uv*.581).rgb;
  float dirt=fb(p*.038)+fb(p*.3)*.31;
@@ -59,8 +60,26 @@ void main(){
  vec3 colour=mix(grey,stone.rgb,.72);
  float spread=clamp(smoothstep(370.,830.,dist),0.,1.);
  float stain=fb(p*.077)+fb(p*.47)*.29;
- float water=smoothstep(.58,.879,wet*.78+stain*.37)*.86;
+ // Sawn granite on dry land. At a grazing angle an uninterrupted
+ // specular sheet can make the entire plaza read as part of the bay.
+ // Give each piece its own variance and let the joints drain first.
+ vec2 grid=uv*vec2(3.,6.);
+ vec2 aa=clamp(fwidth(grid),.001,.23);
+ grid.x+=mod(floor(grid.y),2.)*.5;
+ vec2 edge=.5-abs(fract(grid)-.5);
+ vec2 cuts=smoothstep(vec2(.005,.008)-aa,vec2(.005,.008)+aa,edge);
+ float seams=(1.-min(cuts.x,cuts.y))*(1.-smoothstep(11.,53.,dist));
+ float tilt=hash21(floor(grid))-.5;
+ float slab=1.-smoothstep(.196,.36,code);
+ float sharp=1.-smoothstep(14.,43.,dist);
+ float tile=tilt*sharp;
+ float basin=stain*.68+.22*dirt-.146*tile-.38*seams;
+ float damp=smoothstep(1.212,1.487,wet*.884+basin);
+ float water=wet*(.072+.761*damp);
+ colour*=mix(1.,.981+.208*tile-.273*seams,slab);
+ colour+=vec3(.043,.022,-.006)*tile*slab;
  vec3 norm=texture2D(tileNormal,uv).rgb*2.-1.;
+ norm.xy=norm.xy*stoneFrame+vec2(tile,-tile)*.061*slab;
  if(code>.22){
   vec2 blades=p*.267+vec2(.19,-.12)*dirt;
   vec3 field=texture2D(grass,blades).rgb;
@@ -93,8 +112,9 @@ void main(){
  float fres=power5(1.-abs(dot(n,v)));
  vec3 refl=reflectSky(reflect(-v,n),.34);
  if(water>.01&&dist<230.){
-  refl=reflection(wp,n.xz*.065,.48,refl);
-  lit+=refl*(.097+.479*fres)*water;
+  float fade=1.-smoothstep(23.,112.,dist);
+  refl=reflection(wp,n.xz*mix(.009,.045,fade),.674-.4*damp,refl);
+  lit+=refl*(.052+.352*fres)*water*(.328+.672*fade);
  }
  lit+=spec(n,v,mix(.63,.146,water),vec3(.035))*sunlight*shade*(1.-foliage)*.76;
  gl_FragColor=vec4(fog(lit,-v,dist,wp.y),1.);

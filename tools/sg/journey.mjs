@@ -1,6 +1,6 @@
 import {inspection} from './inspect.mjs'
 const [,,name='drive',script='intro',width='1366']=process.argv
-const w=+width,hand=script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
+const w=+width,hand=script==='dash-hand'||script==='mobile'||script==='fs-mobile'||script==='spiral-hand'
 await inspection(name,async(p,shot,base)=>{
  const key=k=>p.keyboard.press(k)
  const cmd=s=>p.locator('[data-cmd="'+s+'"]:visible').first().click()
@@ -2033,6 +2033,93 @@ await inspection(name,async(p,shot,base)=>{
   }
   console.log('Last',await data(),await p.evaluate(()=>[er.crashed,!!er.rooms.active,!!er.r.v.landmarks.practice]))
   if(await p.evaluate(()=>er.crashed||!!er.rooms.active||!!er.r.v.landmarks.practice))throw Error('leave')
+ }else if(script==='dash'||script==='dash-hand'){
+  const touch=script==='dash-hand'
+  const describe=()=>p.evaluate(()=>{const {rooms:{active:v},point:u}=er,q=v.race
+   return [q.phase,q.view,q.track,q.gold,u.model,u.finish,u.color,+u.y.toFixed(3),+q.a.distance.toFixed(2),q.a.time,+q.a.error.toFixed(2),q.invite]
+  })
+  const sweep=async (to,n=5)=>{const result=await p.evaluate(to=>{
+   const v=er.rooms.active,q=v.race
+   q.paused=false
+   if(q.phase==='stage')q.click(.381)
+   for(let j=0;j<5100&&!q.completed;j++){
+    if(q.a.distance>=to)break
+    if(q.phase==='launch'||q.phase==='pull'&&q.a.optimum&&q.a.ratio>.897||q.phase==='stop'&&q.a.error>-.6)q.click()
+    q.update(1/120)
+   }
+   return q.phase
+  },to);await frames(n);return result}
+  const back=()=>p.evaluate(()=>{const {point:v,i,db}=er
+   return [v.model,v.color,v.finish,v.power,v.durability,v.mode,...[v.x,v.y,v.z,v.yaw].map(t=>+t.toFixed(3)),i.parked.length,db.money,db.tune[v.model],db.unlocked.length,i.sky.mode,i.sky.weather]})
+  if(touch){
+   await visit('dash');await snap('start')
+   await p.locator('#qs-action').tap();await snap('ready',9)
+   await p.setViewportSize({width:844,height:390})
+   await sweep(201);await snap('wide',6)
+   await sweep(800);await snap('race',17)
+   await p.setViewportSize({width:390,height:844});await snap('receipt')
+   await cmd('dash|Escape')
+  }else{
+   await keyStart();await frames(8)
+   await p.evaluate(()=>{er.point.durability=74})
+   const before=await back()
+   await key('g');await snap('dealer')
+   await cmd('shop|tab|1');await cmd('shop|power|3');await snap('trim')
+   await key('j');await snap('sunset',29)
+   console.log('Before',before,'order',await describe())
+   await key('v');await snap('flyby')
+   await key('v');await snap('wheel')
+   await p.evaluate(()=>er.r.markResize())
+   await key('v');await key('Space');await snap('lamp',9)
+   if(!await p.evaluate(()=>er.i.sky.mode==='hold'&&er.i.sky.weather==='after'))throw Error('lights changed')
+   await sweep(103);await snap('pull',5)
+   await sweep(302);await snap('end',6)
+   await sweep(518);await snap('braking',4)
+   await sweep(800);await snap('result',17)
+   const state=await describe();console.log('Marina',state)
+   const download=p.waitForEvent('download',{timeout:38000})
+   await key('p')
+   const d=await download;await d.saveAs('output/sg2070/'+name+'/poster.png')
+   await key('Escape');await frames(8)
+   const after=await back();console.log('After',after)
+   if(before.some((v,j)=>j===11?v>after[j]:v!==after[j]))throw Error('loan lost')
+   if(!state[11])throw Error('missing duel')
+   await visit(state[11].slice(1));await snap('duel',21)
+   console.log('Challenge',await p.evaluate(()=>er.rooms.active.race.tape?.time))
+   if(!await p.evaluate(t=>Math.abs(er.rooms.active.race.tape?.time-t)<1e-5,state[9]))throw Error('share')
+   for(const n of [2,3]){
+    await key(''+n);await snap('venue'+n,25)
+    await sweep(6);await snap('track'+n,7)
+    await sweep(283);await snap('flash'+n,7)
+    await sweep(800);await snap('finish'+n,16)
+    console.log('Venue',await describe())
+   }
+   await key('Escape');await snap('return')
+  }
+  if(await p.evaluate(()=>er.crashed||!!er.rooms.active||!!er.r.v.props||!!er.i.traffic.closure||!!er.i.crowd.closure))throw Error('exit')
+ }else if(script==='quay-diagnosis'){
+  await visit('dash')
+  const move=async d=>p.evaluate(d=>{
+   const a=er.rooms.active,b=a.race
+   b.phase='pull';b.t=5;b.a.distance=d;b.b.distance=0;b.a.speed=47
+   b.paused=true
+   document.getElementById('qs-pause').style.opacity=0
+  },d)
+  const analyse=()=>p.evaluate(()=>{
+   const v=er.r.v,t=v.terrain,m=t.centre,c=m.c
+   const at=(x,z)=>Array.from(c.getImageData((x-t.maskX)*2+1024,(z-t.maskZ)*2+1024,1,1).data)
+   const near=er.rooms.active.scene.lane
+   if(t.ocean.mesh.position.y!==-1.37)throw Error('ocean is not below street level')
+   return {p:er.point.pose(),y:t.ocean.mesh.position.y,origin:[t.maskX,t.maskZ],sample:[-36,-24,-17,16,24,35].map(o=>{const {x,z}=near.sample(185,o);return [x,z,er.i.atlas.water(x,z),at(x,z).join('/')]}),q:v.d.quality,dim:v.d.stats}
+  })
+  await move(155)
+  await snap('one',31);console.log('one',await analyse())
+  await p.evaluate(()=>{const v=er.r.v;v.terrain.ocean.mesh.visible=false;v.d.invalidate()})
+  await snap('seaOff');console.log('two',await analyse())
+  await p.evaluate(()=>{const v=er.r.v;v.terrain.ocean.mesh.visible=true;v.terrain.maskX=-9999;v.d.invalidate()})
+  await snap('move');console.log('three',await analyse())
+  await p.evaluate(()=>{const v=er.r.v;v.terrain.maskX=-9999;v.d.invalidate();er.g.level=3;er.r.apply(true,false,true)})
+  await snap('level');console.log('four',await analyse())
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

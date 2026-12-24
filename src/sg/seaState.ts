@@ -46,8 +46,10 @@ function patch(low:boolean){
 export class SeaState{
  private plane=new T.PlaneGeometry(18240,18240).rotateX(-Math.PI/2)
  private high?:ReturnType<typeof patch>
- private strength=new T.Vector4()
- private power=new T.Vector4()
+ // THREE.Vector4() defaults to a homogeneous point (w = 1), which
+ // would enable the wave pass and suppress the very first tile move.
+ private strength=new T.Vector4(0,0,0,0)
+ private power=new T.Vector4(0,0,0,0)
  private wakes=Array.from({length:4},()=>new T.Vector4())
  readonly mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>
  constructor(scene:T.Scene,shared:Uniforms,fragment:string,private reduced:boolean){
@@ -55,6 +57,7 @@ export class SeaState{
   const mat=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide})
   this.mesh=new T.Mesh<T.BufferGeometry,T.ShaderMaterial>(this.plane,mat)
   this.mesh.frustumCulled=false;this.mesh.layers.set(L.sea);this.mesh.renderOrder=54
+  this.mesh.position.y=seaSurface
   scene.add(this.mesh)
  }
  move(x:number,z:number){
