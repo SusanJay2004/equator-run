@@ -55,11 +55,11 @@ void main(){
  int id=int(layer+.5);
  vec3 ref=reflect(-v,n);
  float soft=clamp(1.-facing,0.,1.);
- float spec=max(0.,dot(ref,uSun));
+ float sparkle=max(0.,dot(ref,uSun));
  float hot=max(0.,dot(ref,vec3(-.415,.718,.561)));
- float glint=.95*pow(spec,97.)+.537*pow(hot,46.);
+ float glint=.95*pow(sparkle,97.)+.537*pow(hot,46.);
  float rim=pow(soft,2.61);
- float wet=max(.79*uRain,1.-smoothstep(-1.71,-1.298,world.y));
+ float damp=max(.79*uRain,1.-smoothstep(-1.71,-1.298,world.y));
  vec3 coat=base;
  vec2 tex=vec2(rest.x+.652*rest.y,rest.z+.167*rest.x);
  float mottled=noise2(tex*.376+vec2(.33,.17));
@@ -79,7 +79,18 @@ void main(){
   float dotting=1.-smoothstep(.089,.235,length(fract(cell)-.5));
   coat=mix(coat,vec3(.853,.782,.483),dotting*.83);
  }
+ #ifdef HABITAT_LIT
+ float shadow=shadeAt(world,n);
+ vec3 dye=coat*coat*mix(vec3(.693),vec3(1.),coat);
+ vec3 illum=hemi(n)+(.94*direct+.064)*shadow*sunlight+headlights(world,n);
+ illum+=lamp(world,n,v,.642,1.);
+ illum+=vec3(.091,.064,.048)*key+.042*fill;
+ damp=max(.69*uRain,1.-smoothstep(-1.37,-1.082,world.y));
+ glint*=.26+.41*shadow;
+ vec3 c=dye*illum;
+ #else
  vec3 c=coat*light;
+ #endif
  if(id==1||id==8||id==10){
   vec2 q=vec2(tex.x,tex.y+rest.y*.362);
   float grain=noise2(q*vec2(1.625,.389)+mottled*.003);
@@ -87,8 +98,8 @@ void main(){
   float mask=1.-smoothstep(.001,.007,length(fwidth(q)));
   float gleam=pow(max(0.,1.-abs(dot(ref,vec3(-.1,.747,.657)))),6.);
   c*=1.+.134*(mottled-.5)+(.49*(grain-.5)+.26*(hairs-.5))*mask;
-  c+=vec3(.131,.114,.094)*gleam*(.29+wet*.625)*normalLight;
-  c+=glint*(.053+.279*wet)*(.48+hairs);
+  c+=vec3(.131,.114,.094)*gleam*(.29+damp*.625)*normalLight;
+  c+=glint*(.053+.279*damp)*(.48+hairs);
   c+=vec3(.129,.125,.099)*(.45+.61*grain)*rim*val;
  }else if(id==2){
   float striation=sin((tex.x+.466*tex.y)*1424.);
@@ -106,7 +117,22 @@ void main(){
   c=coat*(.841+.149*facing+.5*fill)+vec3(.073,.094,.123)*smoothstep(.187,.92,ref.y);
   c+=vec3(.27,.31,.35)*rim+vec3(.96,.94,.89)*glint;
  }else if(id==6)c=coat*1.46;
+ #ifdef HABITAT_LIT
+ // Break up the silhouette with short flecks aligned to the direction of the coat.
+ if(id==1||id==8||id==10||id==2){
+  vec2 p=vec2(rest.x+.356*rest.y+.063*mottled,rest.z+.526*rest.y);
+  float band=dot(fwidth(p),vec2(.637,.481));
+  float hair=sin(1662.*p.x+423.*p.y+13.*sin(p.y*49.));
+  float flecks=sin(1847.*p.x-391.*p.y);
+  c*=.896+.205*mottled+(.111*hair+.096*flecks)*(1.-smoothstep(.0007,.0038,band));
+ }
+ c+=hemi(n)*rim*.206;
+ if(id==5||id==13)c=coat*coat*(illum*.76+.085)+.078*rim+vec3(.614,.78,.932)*glint;
+ c+=sunlight*spec(n,v,id==5||id==13?.164:.467,vec3(.025+damp*.028))*shadow;
+ c*=mix(.83,1.,uDay);
+ #else
  c+=vec3(.144,.158,.187)*rim*(.56+.44*normalLight);
+ #endif
  c/=1.+.28*max(vec3(0.),c-.44);
  c*=.626+.374*smoothstep(0.,.159,sole);
  vec3 delta=world-uCar;

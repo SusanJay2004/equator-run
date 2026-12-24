@@ -4,8 +4,7 @@ import {period,sites} from './habitats'
 import {el,show,html} from './hud'
 import {icon,type Icon} from './icons'
 import {abs,clock,mod,pad,round} from './math'
-import type {Game} from './game'
-import type {City} from './scene'
+import type {PhotoHost as Game,FieldCamera as City} from './wildPrint'
 
 const button=(a:string,label:string,s?:Icon,hint='',cls='')=>'<button type="button" data-action="lens-'+a+'"'+(cls?' class="'+cls+'"':'')+' aria-label="'+label+'">'+(s?icon(s,19):'')+'<span>'+label+'</span>'+(hint?'<kbd>'+hint+'</kbd>':'')+'</button>'
 const displayKeys:Record<string,string>={KeyR:'next',KeyJ:'book',Escape:'back',KeyT:'track',KeyX:'lock',KeyV:'view',KeyF:'iris',KeyG:'grid',KeyP:'save',KeyC:'skip',KeyZ:'slow',Space:'click',Enter:'pause',KeyL:'sheet',KeyH:'hide',KeyN:'film',ArrowLeft:'prev',ArrowRight:'next'}

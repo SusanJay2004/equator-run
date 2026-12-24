@@ -1,3 +1,4 @@
+import {Habitats} from './habitats'
 import {onDeck,waterLine} from './venues/basin'
 import {P,dist2} from '../math'
 import {Island} from './island'
@@ -43,6 +44,7 @@ export class CityScene{
  readonly lights:StreetLights
  readonly landmarks:Monuments
  readonly flights:Flyers
+ readonly habitats:Habitats
  readonly highway:Motorways
  readonly monsoon:Monsoon
  readonly wake:Wake
@@ -82,6 +84,7 @@ export class CityScene{
   signatureSites(this.landmarks)
   this.landmarks.hosts.add(this.queue)
   this.flights=new Flyers(a,f,words)
+  this.habitats=new Habitats(d,f.standard,sim)
   this.highway=new Motorways(d,sim.n)
   this.monsoon=new Monsoon(d)
   this.wake=new Wake(d)
@@ -176,6 +179,7 @@ export class CityScene{
   }
   for(const c of this.guests)cars.add(c,p,spots,lights)
   this.props?.update()
+  this.habitats.show()
   waitingLine(this.queue,d.camera.position,sim)
   this.pedestrian.show(this.landmarks.residents(d.camera.position,sim.crowd.people),spots,sim.clock)
   cars.finish();spots.finish()
@@ -209,6 +213,7 @@ export class CityScene{
   this.props?.dispose()
   this.pedestrian.dispose()
   this.spots.dispose()
+  this.habitats.dispose()
   this.highway.dispose()
   this.monsoon.dispose()
   this.wake.dispose();this.wash.dispose()

@@ -5,13 +5,15 @@ import {mammal} from '../mammals'
 import {monitor} from '../lizard'
 import {bird} from '../birds'
 import {animalVS,animalFS} from '../wildShader'
+import {sunlightFunctions} from './helios'
 import {Optics,L,value,vec} from './optics'
 
 const columns=maxJoints*3+2
-type Rig={pose:AnimalRig;mesh:T.Mesh<T.InstancedBufferGeometry>;row:T.InstancedBufferAttribute}
+type Rig={shade:T.Mesh;pose:AnimalRig;mesh:T.Mesh<T.InstancedBufferGeometry>;row:T.InstancedBufferAttribute}
 
 export class Wildlife{
  private rigs=new Map<Species,Rig>()
+ private depth:T.ShaderMaterial
  private material:T.ShaderMaterial
  private joints:T.DataTexture
  private data:Float32Array
@@ -21,12 +23,14 @@ export class Wildlife{
   this.joints=new T.DataTexture(rows,columns,count,T.RGBAFormat,T.FloatType)
   const u=d.u,part=(b:T.IUniform,k:string)=>({get value(){return b.value[k]}})
   this.material=new T.ShaderMaterial({
-   vertexShader:animalVS,fragmentShader:animalFS,side:T.DoubleSide,
-   uniforms:{skinning:value(this.joints),uNoise:u.concrete,uLight:u.sunlight,uSun:u.keyDir,
+   defines:{HABITAT_LIT:1},vertexShader:animalVS,fragmentShader:sunlightFunctions+animalFS,side:T.DoubleSide,
+   uniforms:{...u,skinning:value(this.joints),uNoise:u.concrete,uLight:u.sunlight,uSun:u.keyDir,
     uHorizon:u.aerial,uDay:part(u.weather,'x'),uDusk:part(u.weather,'y'),uFlash:part(u.conditions,'z'),
     uRain:part(u.weather,'w'),uTime:u.clockTime,uStreet:value(null),uCar:u.headPos,uHeading:value(vec())}
   })
-  this.material.allowOverride=false
+  this.depth=new T.ShaderMaterial({vertexShader:animalVS,fragmentShader:'void main(){gl_FragColor=vec4(1.);}',
+   uniforms:{skinning:value(this.joints)},side:T.DoubleSide,colorWrite:false})
+  this.depth.allowOverride=false
  }
  private family(s:Species):Rig{
   let rig=this.rigs.get(s)
@@ -35,9 +39,12 @@ export class Wildlife{
   const row=new T.InstancedBufferAttribute(new Float32Array(this.count),1).setUsage(T.DynamicDrawUsage)
   const mesh=new T.Mesh(pose.plan.geometry(),this.material)
   mesh.geometry.setAttribute('row',row)
-  mesh.frustumCulled=false;mesh.layers.set(L.crowd)
-  this.d.scene.add(mesh)
-  this.rigs.set(s,rig={pose,mesh,row})
+  const shade=new T.Mesh(mesh.geometry,this.depth)
+  mesh.frustumCulled=shade.frustumCulled=false
+  mesh.layers.set(L.glass)
+  shade.layers.set(L.onlyShadow)
+  this.d.scene.add(mesh,shade)
+  this.rigs.set(s,rig={pose,mesh,row,shade})
   return rig
  }
  show(beasts:readonly Beast[]){
@@ -54,13 +61,14 @@ export class Wildlife{
    row.setX(mesh.geometry.instanceCount++,n++)
   }
   if(n)this.joints.needsUpdate=true
-  for(const {mesh,row} of this.rigs.values()){
-   mesh.visible=mesh.geometry.instanceCount>0
+  for(const {mesh,row,shade} of this.rigs.values()){
+   mesh.visible=shade.visible=mesh.geometry.instanceCount>0
    if(mesh.visible)row.needsUpdate=true
   }
  }
  dispose(){
-  for(const {mesh} of this.rigs.values()){mesh.removeFromParent();mesh.geometry.dispose()}
+  for(const {mesh,shade} of this.rigs.values()){shade.removeFromParent();mesh.removeFromParent();mesh.geometry.dispose()}
+  this.depth.dispose()
   this.rigs.clear();this.joints.dispose();this.material.dispose()
  }
 }

@@ -78,11 +78,11 @@ export class Fieldwork{
  get group(){return this._frame??=observe(this.site,this.time)}
  get action(){return this.group.pose}
  get beat(){return this.group.beat}
- constructor(id:number,readonly book:Journal){
-  this.site=sites[id]||sites[0]
+ constructor(id:number,readonly book:Journal,private locations=sites){
+  this.site=locations[id]||locations[0]
  }
  choose(id:number,task=-1){
-  this.site=sites[mod(id,sites.length)]
+  this.site=this.locations[mod(id,this.locations.length)]
   this.time=task>=0?seek[this.site.id][task]:0;this._frame=undefined
   this.view=0;this.cooldown=this.reveal=0
   this.logbook=this.slow=this.frozen=false;this.card=-1
@@ -129,7 +129,8 @@ export class Fieldwork{
    [2.58-1.53*approach,0,-.91-.152*approach],[.14,.107,.953],[2.44,-.052,1.644],
    [1.668,.13,.449],[3.006,0,-.739],[2.59,.35,.424]
   ][h.id]
-  const eye=this.view?{x:v.x,y:v.y+h.eye,z:v.z}:{...offset(v,v.yaw,step,right),y}
+  const high=h.id===0&&h!==sites[0]?offset(v,v.yaw,3.109):v
+  const eye=this.view?{...high,y:v.y+h.eye}:{...offset(h.at,h.at.yaw,step-dist(sites[h.id].at,sites[h.id].visitor),right),y:y+h.at.y-sites[h.id].at.y}
   const delta=hypot(dist(eye,aim),eye.y-aim.y)
   const anchor=this.lock||!this.anchor?aim:this.anchor
   const width=h.span*(h.id===4?1.529:1.748)/this.zoom

@@ -21,9 +21,11 @@ import {StudioVisit} from '../venues/studio'
 import type {Interior} from '../venues/stage'
 import {byId,places,type Waypoint} from '../places'
 import {drawer,entry,fold,primary,sub} from './ui'
+import {NatureVisit} from '../venues/nature'
+import {refuges} from '../refuges'
 import type {Moment} from './hud'
 import type {Session} from './main'
-const sites=places.filter(p=>p.group==='生活')
+const sites=places.filter(p=>p.group==='生活'||p.group==='动物')
 export class Rooms{
  private rolls=new Map<number,RiverFilm>()
  readonly reels=new Map<number,Print>()
@@ -52,7 +54,7 @@ export class Rooms{
  hint(m:Moment){
   const v=this.near
   if(v&&!m.prompt){
-   m.prompt='进入'+v.title
+   m.prompt=v.group==='动物'?'观察'+v.title:'进入'+v.title
    if(aliases.includes(v.id)){
     const p=this.a.point
     if(liftSide(toMile(p.x,p.z,p.y)))m.prompt='升降机 · 选择楼层'
@@ -70,11 +72,12 @@ export class Rooms{
   return true
  }
  open(t:Waypoint){
-  if(t.group!=='生活'||!this.enabled)return
+  if(!this.enabled||t.group!=='生活'&&t.group!=='动物')return
   const a=this.a
   a.controls.clear()
   a.r.v.guests.length=a.i.others.length=0
-  if(aliases.includes(t.id))this.active=new MileVisit(a,this.pins??=new PinHUD())
+  if(t.group==='动物')this.active=new NatureVisit(a,Number(t.id.slice(-1))-1)
+  else if(aliases.includes(t.id))this.active=new MileVisit(a,this.pins??=new PinHUD())
   else switch(t.id){
    case 'boat':case 'prints':this.active=new Cruise(a,t.id,this.rolls);break
    case 'peony':this.active=new PeonyVisit(a);break
@@ -126,6 +129,8 @@ export class Rooms{
    entry('door|chess','gamepad','楼下见','象棋 · 三位街坊、同屏双人和棋局推演')+
    entry('door|dragon','camera','龙形滑梯','大巴窑 6 巷 · 彩虹拱与三连拍')+
    entry('locate|home','map','在地图上查看','105 Lorong 1 · 大巴窑 1 巷')+
+   sub('动物手记  /  WILD AT 1° N')+
+   refuges.map(h=>entry('door|wild='+(h.id+1),'camera',h.name,h.place+' · '+h.call.join(' / '))).join('')+
    sub('社区球场  /  BADMINTON')+
    entry('door|shuttle','gamepad','义顺环路','羽毛球 · 阿华 / 同屏双人')+
    entry('door|delta','gamepad','立达路下段','羽毛球 · 心瑜 / 同屏双人')+

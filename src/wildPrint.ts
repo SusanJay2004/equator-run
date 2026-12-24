@@ -21,7 +21,11 @@ export function download(pic:Paper,suffix:string){
  a.href=pic.toDataURL('image/png');a.download='Equator-Run-Wild-'+suffix+'.png';a.click()
 }
 
-export function liveView(game:Game,city:City,dt=0,print=false){
+export type PhotoHost=Game|Pick<Game,'wild'|'profile'|'fieldSite'|'photograph'>
+export type FieldCamera=City|{viewWild:(dt:number,print:boolean)=>void;printWild:()=>HTMLCanvasElement}
+export function liveView(game:PhotoHost,city:FieldCamera,dt=0,print=false){
+ if('viewWild' in city)return city.viewWild(dt,print)
+ if(!('state' in game))throw Error('Field camera unavailable')
  const wild=game.wild!,light=game.state,cam=city.display.camera,s=wild.lens()
  const h=print?1:gate(cam.aspect).height
  cam.position.set(s.eye.x,s.eye.y,s.eye.z)
@@ -34,7 +38,8 @@ export function liveView(game:Game,city:City,dt=0,print=false){
 }
 // Read inside the same render callback. The WebGL canvas intentionally has
 // preserveDrawingBuffer off. Restoring the live view also restores all passes.
-export function develop(game:Game,city:City){
+export function develop(game:PhotoHost,city:FieldCamera){
+ if('printWild' in city)return city.printWild()
  const d=city.display,out=canvas(1800,1200)
  const q=d.quality,s=d.scale
  try{

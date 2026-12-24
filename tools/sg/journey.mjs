@@ -1368,6 +1368,80 @@ await inspection(name,async(p,shot,base)=>{
   console.log('Back on land',await p.evaluate(()=>[er.i.sky.mode,er.g.clock,er.i.sky.weather,er.g.weather,er.db.river.pick,er.point.mode]))
   await visit('prints');await snap('best',13)
   await cmd('desk-leave');await snap('window',15)
+ }else if(script==='wild'||script==='hide'){
+  const sample=script==='hide',activity=async k=>p.locator('[data-action="lens-'+k+'"]:visible').first().click()
+  await visit('wild=1')
+  const at=async i=>p.evaluate(([t,index])=>{
+   const n=er.rooms.active,w=n.wild
+   w.frozen=false
+   w.time=t;w.cooldown=0;w.reveal=0
+   w.update(0);w.frozen=true
+   const v=w.evaluate()
+   if(v.index!==index)throw Error('wrong assignment '+JSON.stringify([w.time,w.site.id,v]))
+   return [index,v.score,...[er.point.x,er.point.y,er.point.z].map(x=>+x.toFixed(2))]
+  },[[3.43,11.141,3.26,9.39,3.316,9.519,3.171,12.01,4.361,9.36,3.13,11.457][i],i])
+  for(let id=0;id<6;id++){
+   if(id)await key(String(id+1))
+   await frames(6)
+   for(const j of [0,1]){
+    const n=id*2+j
+    const label='proof'+n
+    console.log('Wild',await at(n))
+    await snap(label,6)
+    if(sample||id===0){
+     await key('v');await snap('high'+n,7)
+     if(!id&&await p.evaluate(()=>sight(er.r.d,6.8).some(h=>h[1]===4)))throw Error('Footbridge obscures the otter frame')
+     await key('v')
+     if(sample)continue
+    }
+    await key('Space')
+    const img=await p.evaluate(()=>er.rooms.active.finder.recent?.toDataURL('image/jpeg',.97))
+    if(!img)throw Error('no still')
+    const fs=await import('node:fs/promises')
+    await fs.writeFile('output/sg2070/'+name+'/'+label+'.jpg',Buffer.from(img.split(',')[1],'base64'))
+    await frames(6)
+   }
+  }
+  if(!sample){
+   await snap('published',5)
+   await key('j');await snap('book',7)
+   const ready=p.waitForEvent('download',{timeout:27000})
+   await key('l')
+   const dl=await ready
+   await dl.saveAs('output/sg2070/'+name+'/book-export.png')
+   console.log('Wild journal',dl.suggestedFilename(),await p.evaluate(()=>[er.db.money,er.db.fieldbook.map(p=>p?.score)]))
+   await p.setViewportSize({width:390,height:844})
+   await activity('slot6')
+   await snap('page',5)
+   await activity('back')
+   await snap('small-book',6)
+   await activity('back')
+   await snap('small',8)
+   await activity('view')
+   await activity('iris')
+   await activity('film')
+   await snap('alt',8)
+   await activity('back')
+  }else await key('Escape')
+  await snap('walk',18)
+  await key('e')
+  await frames(12)
+  console.log('Back to',await p.evaluate(()=>[er.rooms.active?.id,er.db.fieldbook.filter(Boolean).length,er.r.metrics]))
+  await key('Escape');await frames(4)
+ }else if(script==='lens-probe'){
+  await visit('wild=1')
+  await frames(10)
+  for(const [j,q] of [[0,[0,0]],[1,[0,-3]],[2,[0,-6]],[3,[3,-4]],[4,[0,-9]],[5,[-3,-4]],[6,[-5,0]],[7,[5,0]]]){
+   const t=await p.evaluate(([dx,dz])=>{
+    const w=er.rooms.active.wild
+    window.last??=w.lens.bind(w)
+    w.view=1;w.frozen=false;w.time=3.43;w.update(0);w.frozen=true
+    w.lens=()=>{const lens=last();lens.eye.x+=dx;lens.eye.z+=dz;return lens}
+    return [w.lens().eye,w.lens().target]
+   },q)
+   await snap('test'+j,9)
+   console.log('block',j,JSON.stringify([t,await p.evaluate(()=>sight(er.r.d,19))]))
+  }
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

@@ -10,6 +10,10 @@ import {readAlbum} from '../src/riverFilm'
 import {neutral} from '../src/motion'
 import {channelLength,filmDistance,riverBoat,tripPlan,voyage} from '../src/sg/venues/waterway'
 
+import {Fieldwork,readJournal,counts} from '../src/fieldwork'
+import {refuges} from '../src/sg/refuges'
+import {landing,byId} from '../src/sg/places'
+
 const a=loadCity(),i=new Island(a)
 test('2070 / both launches fit between the embankments and pass below the five heritage crossings',()=>{
  const crossings=new Set<string>()
@@ -84,4 +88,35 @@ test('2070 / truss portals meet both banks without a jump or a swim',()=>{
    assert.ok(y>3.39&&progress()>r+2,name+' '+sign)
   }
  }
+})
+
+test('2070 / the six hides have dry, reachable tripods and both lenses frame all twelve poses',()=>{
+ const journal=readJournal()
+ const w=new Fieldwork(0,journal,refuges)
+ const times=[3.43,11.141,3.26,9.39,3.316,9.519,3.171,12.01,4.361,9.36,3.13,11.457]
+ let cash=0,prints=0
+ for(const [k,t] of times.entries()){
+  const h=refuges[k>>1]
+  const tag=byId('wild='+(h.id+1))!
+  assert.ok(i.visit(landing(tag)),h.kind)
+  assert.ok(dist(i.p,h.visitor)<.49,h.kind)
+  assert.equal(i.pavement.wet(i.p.x,i.p.z,i.p.y),false,h.kind)
+  for(const mode of [0,1]){
+   w.choose(h.id)
+   w.time=t;w.view=mode;w.update(0)
+   const l=w.lens(),q=w.framing()
+   assert.ok(l.eye.y> -1.373)
+   assert.ok(q.depth>.64)
+   assert.ok(Math.abs(q.x)<.001&&Math.abs(q.y)<.001)
+   if(!mode&&(h.id===0||h.id===4))assert.ok(i.pavement.wet(l.eye.x,l.eye.z,-1.37,true),h.kind)
+   const s=w.expose('data:image/jpeg;base64,QUJD')!
+   assert.equal(s.index,k)
+   assert.ok(s.score>=90)
+   if(s.verdict.published)prints++
+   cash+=s.verdict.pay
+  }
+ }
+ assert.equal(prints,1)
+ assert.equal(cash,5294)
+ assert.equal(counts(journal),12)
 })

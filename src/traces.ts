@@ -1,6 +1,11 @@
 import * as T from 'three'
 import {Batch,S,V} from './geometry'
-import {type Display,FX,SMALL} from './render'
+import {FX,SMALL} from './layers'
+interface TraceSupport{
+ mat:T.Material
+ scene:T.Scene
+ copies(g:T.BufferGeometry,n:number):T.InstancedMesh
+}
 import {type AnimalGroup,type Beast,type Habitat,shore} from './habitats'
 import {cos,mod,sin,TAU} from './math'
 
@@ -69,14 +74,14 @@ export class TraceLayer{
  private drops?:T.InstancedMesh
  private tr=new T.Object3D()
  private count=0
- constructor(private display:Display){
+ constructor(private display:TraceSupport,private sea=shore,private fx=FX,private small=SMALL){
   const plane=new T.PlaneGeometry(1,1),g=new T.InstancedBufferGeometry()
   g.setAttribute('position',plane.attributes.position);g.setIndex(plane.index)
   g.setAttribute('trace',this.stamps);g.setAttribute('pattern',this.flags);g.setAttribute('baseZ',this.baseZ)
   const mat=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,transparent:true,side:T.DoubleSide,depthWrite:false})
   mat.forceSinglePass=true
   this.marks=new T.Mesh(g,mat)
-  this.marks.frustumCulled=false;this.marks.layers.set(FX);this.marks.visible=false
+  this.marks.frustumCulled=false;this.marks.layers.set(this.fx);this.marks.visible=false
   display.scene.add(this.marks)
  }
  start(){
@@ -101,7 +106,7 @@ export class TraceLayer{
   this.mark(q.x,ground+.005,q.z,q.yaw,.471*scale,1.026*scale,.64)
  }
  activity(h:Habitat,a:AnimalGroup){
-  const t=a.beat
+  const t=a.beat,shore=this.sea
   for(const [i,v] of a.creatures.entries()){
    if(h.id===0){
     if(v.swim>.21&&v.y>shore-.389)this.mark(v.x,shore+.012,v.z,v.yaw,1.237,2.104,.57,t)
@@ -115,7 +120,7 @@ export class TraceLayer{
     const b=new Batch()
     b.oval(0,0,0,.013,.026,.013,0xbceef9,S.porcelain,6,3)
     const m=this.drops=this.display.copies(b.geometry(),48)
-    m.layers.set(FX);m.frustumCulled=false;this.display.scene.add(m)
+    m.layers.set(this.fx);m.frustumCulled=false;this.display.scene.add(m)
    }
    const v=a.creatures[0],q=this.tr,m=this.drops
    m.visible=true
@@ -133,7 +138,7 @@ export class TraceLayer{
   if(p){
    if(!this.butterfly){
     const g=this.butterfly=new T.Group(),wing=flutter().mesh(this.display.mat)
-    wing.layers.set(SMALL)
+    wing.layers.set(this.small)
     const other=wing.clone();other.scale.x=-1
     g.add(wing,other);this.display.scene.add(g)
    }
@@ -143,5 +148,16 @@ export class TraceLayer{
    g.children[0].rotation.z=.581+.972*a.wingBeat
    g.children[1].rotation.z=-g.children[0].rotation.z
   }
+ }
+ dispose(){
+  this.marks.removeFromParent()
+  this.marks.geometry.dispose()
+  if(this.marks.material instanceof T.Material)this.marks.material.dispose()
+  this.drops?.removeFromParent()
+  this.drops?.geometry.dispose()
+  this.drops?.dispose()
+  this.butterfly?.removeFromParent()
+  const wing=this.butterfly?.children[0]
+  if(wing instanceof T.Mesh)wing.geometry.dispose()
  }
 }
