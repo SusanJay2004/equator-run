@@ -217,10 +217,14 @@ export class Optics{
  }
  private reflect(p:ViewState,mirrorY:number){
   const r=this.r,cam=this.camera,m=this.mirror,u=this.u
-  const slow=this.quality===1?4:this.quality===2?2:1
-  const moved=this.reflectedEye.distanceToSquared(cam.position)>.84
-  const turned=Math.abs(this.reflectedFacing.dot(cam.quaternion))<.99983
-  if(this.count-this.mirrorFrame<slow&&!moved&&!turned&&Math.abs(u.mirrorState.value.y-mirrorY)<.063)return
+  // Projective lookup uses the matrix of the last *rendered* mirror.
+  // Reuse a frame during small camera movements. Keep fast turns,
+  // changing lens or a rising waterline in sync with the main view.
+  const full=this.quality>=3
+  const slow=this.quality===1?4:2
+  const moved=this.reflectedEye.distanceToSquared(cam.position)>(full?.071:.84)
+  const turned=Math.abs(this.reflectedFacing.dot(cam.quaternion))<(full?.999971:.99983)
+  if(this.count-this.mirrorFrame<slow&&!moved&&!turned&&Math.abs(m.fov-cam.fov)<.079&&Math.abs(u.mirrorState.value.y-mirrorY)<(full?.031:.063))return
   this.mirrorFrame=this.count
   this.reflectedEye.copy(cam.position);this.reflectedFacing.copy(cam.quaternion)
   m.copy(cam)

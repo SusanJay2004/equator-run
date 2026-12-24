@@ -9,6 +9,7 @@ await run('tools/sg/clapper.ts',async(p,shot)=>{
   const [name,...cfg]=s
   console.log(name,await p.evaluate(c=>window.view(...c),cfg))
   await shot(name)
+  if(Number(process.env.COMPARE_MIRROR)>0)console.log(name,'full mirror',await p.evaluate(n=>window.bench(n,true),+process.env.COMPARE_MIRROR))
   if(Number(process.env.FRAMES_ALL)>0)console.log(name,'frames',await p.evaluate(n=>window.bench(n),+process.env.FRAMES_ALL))
  }
  if(Number(process.env.FPS)>0)console.log(await p.evaluate(n=>window.bench(n),+process.env.FPS))

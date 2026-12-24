@@ -247,16 +247,22 @@ async function main(){
   for(let i=0;i<(quality>1?10:4);i++){update();await next()}
   return JSON.stringify(d.stats)+' '+Math.round(weather.sun.alt)+'°'
  }
- const bench=async(n=120)=>{
+ const bench=async(n=120,continuous=false)=>{
   const values:number[]=[]
+  let tris=0,calls=0,wall=0
+  const initial=d.camera.rotation.y
   let last=await next()
   for(let i=0;i<n;i++){
+   if(continuous)Object.assign(d,{mirrorFrame:-101})
+   const start=performance.now()
    d.time+=.016;d.camera.rotation.y+=.00042;update()
+   wall+=performance.now()-start;tris+=d.stats.tris;calls+=d.stats.calls
    const now=await next();values.push(now-last);last=now
   }
+  d.camera.rotation.y=initial
   const sum=values.reduce((x,y)=>x+y)
   values.sort((x,y)=>x-y)
-  return JSON.stringify({fps:n*1000/sum,p50:values[n>>1],p95:values[Math.floor(n*.95)],stats:d.stats})
+  return JSON.stringify({fps:n*1000/sum,cpu:Math.round(100*wall/n)/100,avgTris:Math.round(tris/n),avgCalls:Math.round(calls/n),p50:values[n>>1],p95:values[Math.floor(n*.95)],stats:d.stats})
  }
  Object.assign(window,{view,bench})
 }
