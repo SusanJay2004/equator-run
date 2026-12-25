@@ -28,6 +28,7 @@ export function quay(m:Monuments){
    const t=q.tower(id)
    if(t)warehouse(q,t)
   }
+  warehouseGate(q)
   arcade(q,-762,-395,-689,-565,8,15.522)
   arcade(q,-799,-501,-664,-444,6,12.742)
  })
@@ -131,6 +132,8 @@ function warehouse(q:Studio,t:Tower){
      b.box(u+k*(size*.5-.172),2.18,-.311,.214,4.428,.352,deep,F.wood)
      b.box(u+k*(size*.5-.171),.371,-.316,.374,.78,.493,bone,F.stone)
     }
+    const gate=t.id===45098752&&Math.hypot(midX+c*u+711.516,midZ+s*u+533.729)<5.693
+    if(gate)continue
     b.box(u,3.869,-.904,size,.207,2.141,deep,F.steel)
     b.box(u,3.815,-1.974,size,.31,.223,brick,F.wood)
     b.box(u,3.669,-2.081,size,.057,.079,ac,F.led)
@@ -331,4 +334,32 @@ function promenade(q:Studio){
    })
   }
  }
+}
+
+// The portal follows the 66.73 m long wall of godown 45098752. The room
+// sits fifteen metres back from that edge and shares its structural axis.
+function warehouseGate(q:Studio){
+ const b=q.b,c=0x0c1222,iris=0x9b90ff,melon=0xff597e
+ q.place(-711.516,0,-533.729,2.02372,()=>{
+  b.box(0,2.388,-.367,8.46,5.072,.806,c,F.flute)
+  b.box(0,4.69,-.94,8.858,.14,1.357,brass,F.silver)
+  b.box(0,3.57,-.95,8.897,.187,1.381,coal,F.steel)
+  q.w.name(q.sign,'QUAY   96.2',0,4.124,-1.409,5.32,.713,0,0xffd0a4)
+  b.box(0,3.476,-1.511,8.586,.042,.116,melon,F.led)
+  for(const s of [-1,1]){
+   b.box(s*1.066,1.739,-.783,2.081,3.49,.063,0x213448,F.darkGlass)
+   b.box(s*2.145,1.731,-.957,.179,3.49,.433,brass,F.brass)
+   b.box(s*.222,1.471,-.902,.058,1.517,.062,0xf2d5af,F.brass)
+   b.box(s*.143,2.525,-.858,.024,1.811,.029,s<0?melon:iris,F.strip)
+   for(let i=0;i<7;i++){
+    const x=s*(2.38+i*.245),k=1.062+2.164*(1+cos(i*1.563+.52*s))*.5
+    b.box(x,1.74,-.837,.138,k,.158,s===1?melon:iris,F.illumine)
+    b.box(x,1.74,-.989,.031,3.401,.019,brass,F.brass)
+   }
+   q.light(s*2.744,2.519,-1.464,6.763,s<0?iris:melon,1.76)
+   q.w.name(q.sign,s<0?'LIVE':'A/V',s*3.523,4.128,-1.409,.896,.364,0,s===1?melon:iris)
+  }
+  q.w.name(q.sign,'不 眠 仓 库',-.013,2.648,-1.157,2.917,.444,0,0xffbc8c)
+  q.guest(3.684,0,-1.491,-.682,566101,undefined,'security')
+ })
 }

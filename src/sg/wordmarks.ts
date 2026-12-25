@@ -27,6 +27,7 @@ export const marques=[
  'PACIFIC','MERIDIAN','N E X T','O V E R T U R E','STRATOS','R I S E','I O N I C','L U M E N'
 ]
 const names=[
+ 'QUAY   96.2','不 眠 仓 库','LIVE','A/V',
  ...railSigns,...kungLetters,'TOA PAYOH','ANG MO KIO','MARINE PARADE',
  ...booths.flatMap(q=>[q.title,q.item,q.english,'S$ '+q.price]),
  'CENTRAL FIRE STATION','CIVIL DEFENCE HERITAGE GALLERY','中央消防局','1909','01','02','03','04','05','SWIFT   /   42',
@@ -55,6 +56,7 @@ const names=[
  'F I N I S H','402.336 M','EQ  •  402',
  'MARINA  BAY  CRUISE  CENTRE','滨海湾邮轮中心','DEPARTURES','ARRIVALS','DROP  OFF','COACHES','TIDELINE','CHECK  IN','GATE   A','GATE   B'
 ]
+export const signText=Array.from(new Set([...merchants,...marques,...names]))
 export const deckLabel='EQUATOR   RUN'
 export function billboardUV(id:number):UV{
  const x=id%4*.25,z=Math.floor(id/4)*.5
@@ -69,7 +71,7 @@ export class Lettering{
   const ctx=canvas(w,h)
   const slot=(x:number,y:number,dx:number,dy:number):UV=>[(x+2)/w,1-(y+dy-2)/h,(x+dx-2)/w,1-(y+2)/h]
   ctx.textBaseline='middle';ctx.textAlign='center'
-  const items=Array.from(new Set([...merchants,...marques,...names]))
+  const items=signText
   // Fit by measured advance, keeping full text resolution for long signs.
   // Packing short names together leaves room for many more local streets.
   const plates=items.map((name,i)=>{

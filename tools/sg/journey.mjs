@@ -2919,6 +2919,101 @@ await inspection(name,async(p,shot,base)=>{
   }
   await cmd('desk-leave');await snap('outside',8)
   if(!await p.evaluate(()=>er.rooms.near?.id==='concert'&&!er.r.v.landmarks.concert))throw Error('stale projections')
+ }else if(script==='quay-show'||script==='quay-hand'){
+  const clock=hour=>p.evaluate(hour=>{er.g.clock='hold';er.g.hour=hour;er.g.weather='after';er.r.apply(false,true)},hour)
+  await clock(22.066)
+  await visit('mix')
+  await snap('desk',12)
+  await cmd('desk-leave');await snap('door',18)
+  const check=await p.evaluate(()=>[er.point.pose(),er.rooms.near?.id,er.db.money])
+  console.log('front',check)
+  if(check[1]!=='mix')throw Error('bad music venue landing')
+  await key('e');await cmd('desk-go|0')
+  await snap('initial',23)
+  const q=await p.evaluate(()=>{
+   const r=er.rooms.active;r.tick=()=>{}
+   r.start(0)
+   return [r.game.requested,r.game.quiet]
+  })
+  console.log('deck',q)
+  if(hand){
+   await p.locator('#mxRec'+q[0]).tap()
+   await p.locator(q[1]?'#mxRight':'#mxLeft').tap()
+  }else{
+   await key(String(q[0]+1));await key(q[1]?'d':'a')
+  }
+  await p.evaluate(()=>{const v=er.rooms.active
+   if(!v.game.loaded||!v.game.auto)throw Error('controls not sent')
+   for(let j=0;j<270;j++)v.advance({},1/60)
+  })
+  await snap('cross',8)
+  if(hand)await p.locator('#mxFX1').tap()
+  else await key('Space')
+  await snap('pulse',6)
+  if(!await p.evaluate(()=>er.rooms.active.game.synched))throw Error('no bonus')
+  if(hand)await p.locator('#mxPause').tap()
+  else await key('Escape')
+  await snap('pause',5)
+  await cmd('desk-resume')
+  await key('h')
+  for(let n=0;n<6;n++){
+   if(hand&&n===3)await p.setViewportSize({width:844,height:390})
+   await key('v')
+   await p.evaluate(()=>{const r=er.rooms.active;for(let j=0;j<27;j++)r.advance({},1/60)})
+   await snap('lens'+n,10)
+  }
+  await key('h');await snap('resume',5)
+  const tally=await p.evaluate(()=>{
+   const v=er.rooms.active,g=v.game
+   let last=0
+   for(let i=0;i<4000&&!g.finished;i++){
+    v.advance({},1/60)
+    if(g.round!==last){last=g.round;v.press('Digit'+(g.requested+1));v.press(g.quiet?'KeyD':'KeyA')}
+    if(g.beat%16>=9&&g.beat%16<=9.03)v.press('Space')
+   }
+   return [g.score,er.db.money,er.db.booth.top,er.db.booth.take.length,er.db.booth.nights,g.points]
+  })
+  console.log('requests',tally)
+  await snap('paid',5)
+  if(tally[0]!==10000||tally[1]!==check[2]+1040||tally[2]!==10000||tally[4]!==1)throw Error('bad mix score')
+  await cmd('play-cut')
+  await p.evaluate(()=>{const v=er.rooms.active
+   for(let j=0;j<3900&&!v.game.finished;j++)v.advance({},1/60)
+   if(!v.game.finished||v.game.cut!==er.db.booth.take||er.db.booth.nights!==1)throw Error('bad replay')
+  })
+  await cmd('desk-back')
+  await clock(14.42)
+  await cmd('desk-go|1')
+  await snap('day',7)
+  await p.locator('#mxFader').fill('7')
+  await p.locator('#mxStem0').click()
+  await p.evaluate(()=>{const r=er.rooms.active
+   if(r.game.control.slider!==7||r.game.control.stems!==14)throw Error('deck settings')
+   for(let n=0;n<168;n++)r.advance({},1/60)
+  })
+  await snap('studio',8)
+  await p.locator('#mxEnd').click()
+  const raw=await p.evaluate(()=>{const r=er.rooms.active
+   for(let n=0;n<119&&!r.game.finished;n++)r.advance({},1/60)
+   if(!r.game.finished||r.game.seconds!==4)throw Error('too long')
+   return r.game.cut
+  })
+  await cmd('store-cut')
+  await cmd('desk-leave')
+  await snap('returned',9)
+  await visit('mix='+raw)
+  await snap('invited',6)
+  await key('Enter')
+  await snap('reprise',11)
+  const stats=await p.evaluate(raw=>{const r=er.rooms.active;if(r.game.mode!=='replay')throw Error('no replay')
+   for(let i=0;i<264&&!r.game.finished;i++)r.advance({},1/60)
+   if(r.game.cut!==raw||r.game.cut!==er.db.booth.take||er.db.booth.nights!==1)throw Error('replay mismatch')
+   return [er.db.money,er.db.booth.nights,r.game.seconds]
+  },raw)
+  await cmd('desk-leave')
+  console.log('replay',stats,await p.evaluate(()=>[er.rooms.near?.id,er.r.d.u.litRoom.value]))
+  if(stats[0]!==tally[1])throw Error('unexpected payment')
+
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

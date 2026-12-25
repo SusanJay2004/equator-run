@@ -227,7 +227,7 @@ function listening(b:Batch,m:Batch,f:Batch){
  }
 }
 const cream=0xf9d69d
-function room(sc:StreetBuilder,b:Batch,m:Batch,f:Batch){
+export function clubRoom(sc:Pick<StreetBuilder,'glow'>,b:Batch,m:Batch,f:Batch){
  m.tile(0,.231,0,26.299,25.425,0x17131f,S.onyx)
  m.tile(0,.24,-.223,13.552,13.115,0xff3388,S.danceFloor,0,[0,0,1,1])
  m.tile(0,.232,-10.807,5.14,6.415,0x59102e,S.cloth)
@@ -255,6 +255,6 @@ export function wakeHouse(sc:StreetBuilder,b:Batch,m:Batch,f:Batch){
  const {x,z}=tavern
  b.place(x,0,z,clubFacing,()=>m.place(x,0,z,clubFacing,()=>f.place(x,0,z,clubFacing,()=>{
   shell(sc,b,m,f)
-  room(sc,b,m,f)
+  clubRoom(sc,b,m,f)
  })))
 }

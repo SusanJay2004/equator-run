@@ -98,7 +98,7 @@ export class Optics{
   this.camera.layers.enableAll();this.camera.layers.disable(L.onlyShadow)
   const u=this.u={
    poolGuest:value(new T.Vector4()),uLaneTrail:value(Array.from({length:6},()=>new T.Vector4(0,0,0,0))),
-   focusAt:value(new T.Vector4(0,0,0,0)),lightTiles:value(null),lightOrigin:value(new T.Vector2()),clockTime:value(0),solarHorizon:value(vec()),keyDir:value(vec()),sunlight:value(vec()),ambient:value(vec()),deckLight:value(vec()),aerial:value(vec()),zenith:value(vec()),
+   focusAt:value(new T.Vector4(0,0,0,0)),litRoom:value(0),lightTiles:value(null),lightOrigin:value(new T.Vector2()),clockTime:value(0),solarHorizon:value(vec()),keyDir:value(vec()),sunlight:value(vec()),ambient:value(vec()),deckLight:value(vec()),aerial:value(vec()),zenith:value(vec()),
    conditions:value(new T.Vector4()),weather:value(new T.Vector4()),domeDay:value(maps.sky),domeDawn:value(maps.dawn),
    nearDepth:value(this.unlit),farDepth:value(this.unlit),streetMirror:value(null),shadows:value(new T.Vector4()),
    nearSun:value(this.near.transform),farSun:value(this.far.transform),mirrorClip:value(new T.Matrix4()),mirrorState:value(new T.Vector4()),

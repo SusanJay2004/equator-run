@@ -1,0 +1,253 @@
+#mxBoard{
+ --q-amber:#ffc16e;--q-gold:#ffdc9a;--q-white:#fffbe9;--q-teal:#85f8ea;--q-pink:#ff8199;
+ --q-edge:#abbacc37;--q-mute:#c5c7d5;--q-base:#101323;--q-ink:#0a0e19;
+ --face:var(--display)
+}
+#mxBoard .qSleeve{display:block;aspect-ratio:1/1;background-image:var(--sleeves);background-size:300% 300%;border-radius:.237em;min-width:0;flex:1;pointer-events:none}
+#mxBoard .icon{width:17px;height:17px}
+#mix-url{width:100%;color:white;background:var(--night);padding:10px}
+
+#mxBoard{
+ position:fixed;z-index:13;inset:0;isolation:isolate;pointer-events:none;color:var(--q-white);
+ font:600 clamp(12px,min(1.194vw,2.06vh),19px)/1.34 var(--font);
+ font-variant-numeric:tabular-nums;touch-action:none;
+ --mx-paper:linear-gradient(151deg,#17203afa,#0d1020fa 76%);--mx-key:linear-gradient(185deg,#343a52,#20283e);
+ --mx-shadow:0 .9em 3.35em #0007,0 .16em .41em #0005
+}
+#mxBoard:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(#090814a6 0,transparent 25% 55%,#0b0e1ab5 95%)}
+#mxBoard header{position:absolute;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:1.55em;top:1.4em;left:2.12em;right:2.12em}
+#mxBoard button,#mxBoard input{pointer-events:auto;touch-action:none}
+#mxBoard button{color:inherit;border:1px solid #e7e3ff30;border-radius:.47em;font-size:.91em;display:inline-flex;align-items:center;justify-content:center;font-weight:700;position:relative;line-height:1.28;white-space:nowrap;background:var(--mx-key);box-shadow:0 .189em .1em #03050c,inset 0 .04em 0 #fff1;padding:.56em .678em}
+#mxBoard button:hover{border-color:#ffbd75;background-color:#464f6b}
+#mxBoard button:active{transform:translateY(.11em);box-shadow:none}
+#mxBoard button:disabled{opacity:.53;pointer-events:none}
+#mxBoard kbd{font:600 1em/1 Space,var(--font);color:#bdc7e4;opacity:.85}
+.mxBug{margin-top:.21em;text-align:center;width:max-content;text-shadow:0 .12em .32em #0006}
+.mxBug b{font:var(--face);font-size:2.747em;letter-spacing:.047em}
+.mxBug small{display:block;color:var(--q-amber);font-weight:900;letter-spacing:.097em;font-size:.72em}
+.mxPrompt{display:flex;align-items:center;width:26.672em;max-width:55vw;gap:.956em;background:var(--mx-paper);padding:.716em 1.223em .716em .816em;border-radius:.938em;border:1px solid #c1d4fa44;box-shadow:var(--mx-shadow);position:relative}
+.mxLead{flex:1;min-width:0}
+.mxLead small{display:block;letter-spacing:.078em;color:var(--q-amber);font-size:.804em;white-space:nowrap;line-height:1.523}
+.mxLead b{display:block;font-size:1.127em;line-height:1.42;margin:.049em 0 .39em;letter-spacing:.011em}
+.mxLead b,.mxLead small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mxRoundLine{height:3px;border-radius:2px;background:var(--q-amber);transform-origin:left}
+.mxPrompt.ok .mxLead small{color:var(--q-teal)}
+.mxPrompt.ok .mxRoundLine{background:var(--q-teal)}
+#mxTarget .qSleeve{width:4.188em}
+#mxPoints{color:var(--q-gold);min-width:2.153em;text-align:right;font:800 1.824em/1 "Barlow Condensed"}
+.mxKeys{display:flex;align-items:center;justify-self:end;gap:.481em}
+#mxBoard .mxSoft{background:#090e20bd;box-shadow:0 .243em .91em #0002;color:var(--q-white);border-radius:2.453em;min-height:2.741em;padding:.52em .931em}
+#mxBoard #mxPause{display:flex;min-width:2.741em;text-align:center;font-weight:850}
+#mxBoard footer{position:absolute;bottom:1.531em;left:50%;transform:translateX(-50%);width:min(95vw,65.18em);display:flex;flex-direction:column;align-items:center}
+#mxBoard .mxEnd{position:absolute;bottom:calc(100% + .72em);right:.723em;background:#0d1229dc;padding:.617em 1em;border-radius:4em}
+.mxMeter{background:var(--mx-paper);display:flex;align-items:center;justify-content:center;gap:1em;padding:.441em 1.521em .316em;border:1px solid #a2add344;border-bottom:none;border-radius:1em 1em 0 0;line-height:1}
+.mxMeter small{font-weight:700;font-size:.772em;color:#ecedf5;min-width:5em;text-align:center;white-space:nowrap}
+#mxPulse{display:flex;gap:.241em;align-items:center;height:.796em}
+#mxPulse i{display:block;width:1.36em;height:.396em;background:#53607e;border-radius:.092em}
+#mxPulse i:nth-child(4n+1){height:.593em}
+#mxPulse i.played{background:#c8815a}
+#mxPulse i.now{background:#fff1b4;transform:scaleY(calc(1 + .5 * var(--tick)));box-shadow:0 0 1em #ff985a}
+.mxUnit{position:relative;width:100%;padding:.751em .916em .721em;border-radius:1.128em;background:var(--mx-paper);box-shadow:var(--mx-shadow);border:1px solid #aebbd244}
+.mxInstruments,.mxPads,.mxCross,.mxSlider,.mxStems,.mxPlatter{display:flex;align-items:center;justify-content:center;min-width:0}
+.mxInstruments{gap:.92em}
+.mxStems{display:grid;grid-template-columns:repeat(2,1fr);gap:.371em;flex:1.12}
+.mxPads{gap:.446em;flex:1.12}
+#mxBoard .mxPads button{flex:1;height:4.712em;flex-direction:column;font-size:.842em;padding:.412em;gap:.53em;background:linear-gradient(183deg,#264357,#172439);color:#b3e5fd}
+#mxBoard .mxPads #mxFX1{flex:1.6;background:linear-gradient(185deg,#6b3850,#433045);color:#ffc3ab}
+#mxBoard .mxStems button{font-size:.806em;padding:.439em .53em;justify-content:flex-start;color:#b3bddc}
+#mxBoard .mxStems button.active{background:linear-gradient(#184252,#132e40);color:var(--q-teal);border-color:#55ffe788}
+.mxStems button:before{content:"";display:block;aspect-ratio:1;width:.383em;background:#738198;border-radius:50%}
+.mxStems button.active:before{background:var(--q-teal);box-shadow:0 0 .48em #85f8ea80}
+.mxStems kbd{margin-left:auto}
+.mxCross{flex:3.946;gap:.756em;justify-content:space-between}
+.mxPlatter{flex:1;gap:.471em;justify-content:flex-start}
+.mxPlatter small,.mxPlatter b{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.mxPlatter>div{min-width:0}
+.mxPlatter small{font-size:.745em;color:#a1adcd;letter-spacing:.064em}
+.mxPlatter b{font-size:.846em;line-height:1.511}
+.mxPlatter.B{flex-direction:row-reverse;text-align:right}
+.mxPlatter .qSleeve{width:3.21em;border-radius:100%;border:4px solid #171829;box-shadow:0 0 0 1px #768096;opacity:.67}
+.mxPlatter.mxOn .qSleeve{opacity:1;box-shadow:0 0 0 1px var(--q-teal),0 0 .91em #7ef8ed40}
+.mxPlatter.mxOn small{color:var(--q-teal)}
+.mxSlider{flex:1.81;min-width:0;gap:.621em}
+#mxBoard .mxCrossKey{min-width:2.483em;height:2.732em;color:#f0f6ff;font-size:1.078em;font-weight:800}
+#mxBoard button.aim,#mxBoard .mxPads #mxFX1.aim,#mxBoard .mxPads button.strike{background:linear-gradient(175deg,#ffeebf,#ffb769);color:var(--q-ink);box-shadow:0 .19em .17em #2c1f1c,0 0 1.331em #ffc1677d}
+#mxBoard button.aim kbd,#mxBoard button.strike kbd{color:#462013}
+#mxBoard #mxFader{min-width:0;width:100%;height:2.622em;background:linear-gradient(#080d16,#080d16) center/100% .494em no-repeat,repeating-linear-gradient(90deg,#b7bee57a 0 1px,transparent 1px 6.24%) 50% 50%/93% 61% no-repeat;appearance:none;cursor:ew-resize;outline:0;margin:0}
+#mxFader::-webkit-slider-thumb{appearance:none;width:1.373em;height:2.132em;border:1px solid #ffc270;background:linear-gradient(90deg,#a24d21,#f89e52 25%,#ffd78a 44%,#111627 45% 53%,#ffd78a 54%,#eba34c 80%,#98512f);border-radius:.24em;box-shadow:0 .18em .28em 1px #000b}
+#mxFader::-moz-range-thumb{width:1.32em;height:2.15em;background:var(--q-amber);border-radius:.24em;border:1px solid #667284}
+.mxCrate{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.554em;margin-top:.8em;padding-top:.724em;border-top:1px solid var(--q-edge)}
+#mxBoard .mxCover{border-radius:.45em;padding:.215em .232em;gap:.251em;border:1px solid transparent;display:grid;background:#0a0c17;justify-content:stretch;text-align:center;color:#d1d7e5;min-width:0}
+.mxCover .qSleeve{aspect-ratio:1/1;width:100%}
+.mxCover small{color:inherit;font-size:.864em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mxCover>span{position:absolute;top:.192em;left:.192em;font-size:.934em;background:#090e1cee;border-radius:.227em 0 .418em 0;color:#f8f4e1;min-width:1.686em;height:1.497em;line-height:1.497em}
+#mxBoard .mxCover.air{color:var(--q-teal);border-color:#71f3df9c;background:#0f2d32}
+#mxBoard .mxCover.cued:not(.air){border-color:#a8c4fac9;background:#172743}
+#mxBoard .mxCover:not(.ask):hover{border-color:var(--q-white);box-shadow:0 0 0 .071em #fff9;transform:translateY(-.082em)}
+#mxBoard .mxCover.ask{border-color:var(--q-amber);color:var(--q-ink);background:var(--q-amber);box-shadow:0 0 0 .092em var(--q-amber),0 0 1.831em #ff754b3d;transform:translateY(-.169em)}
+#mxBoard .mxCover.ask>span{background:var(--q-amber);color:#141421}
+.mxEvent{position:absolute;left:0;right:0;top:8.564em;display:flex;justify-content:center}
+#mxBanner:not(:empty){background:#0d1021e0;border-radius:2em;padding:.53em 1.064em;color:var(--q-gold);font-size:.936em}
+.mxTotal{position:absolute;bottom:0;left:0;right:0;height:.249em;transform-origin:left;background:linear-gradient(90deg,#ff9055,#ffe494)}
+#mxBoard.mxClean footer,#mxBoard.mxClean .mxPrompt,#mxBoard.mxClean .mxBug,#mxBoard.mxClean:before,#mxBoard.mxClean .mxEvent,#mxBoard.mxClean .mxTotal{display:none}
+#mxBoard.mxClean header{display:flex;justify-content:flex-end;opacity:0;transition:opacity .23s}
+#mxBoard.mxClean header:hover,#mxBoard.mxClean header:focus-within{opacity:1}
+.hand #mxBoard.mxClean header{opacity:.6}
+#mxBoard.mxListen .mxUnit{display:none}
+#mxBoard.mxListen .mxMeter{border-radius:2em;padding:.812em 1.358em}
+@media(max-width:700px){
+ .qPoster{background-position:center 13%}
+}
+@media(max-height:380px) and (min-width:701px){
+ .qDialog.dialog{width:min(96vw,68em);grid-template-columns:31% 1fr}
+ .qPoster{min-height:27em}
+ .qBooth{padding:.22em 1.34em .98em}
+ .qHeading{padding:.42em 0 .57em}
+ .qBooth nav{min-height:2.91em}
+ .qBooth nav button{padding-block:.51em}
+ .qSpot>span{width:3.3em}
+ .qSteps{gap:.468em}
+}
+@media(max-width:700px) and (max-height:667px){
+ .qPoster{height:16.42vh;background-position:center 16.4%}
+ .qHeading{padding:.591em 0 .7em}
+ .qHeading h2{font-size:1.586em}
+ .qSteps{gap:.554em;margin:.256em 0}
+ .qBooth nav button{padding-block:.63em}
+}
+@media(max-width:1000px),(max-height:610px){
+ #mxBoard{font-size:clamp(10.5px,min(1.42vw,2.68vh),12.8px)}
+ #mxBoard header{top:.791em;left:1.22em;right:1.22em}
+ .mxEvent{top:7.136em}
+ #mxBoard footer{width:min(97vw,70em);bottom:.762em}
+ .mxCrate{padding-top:.542em;margin-top:.49em}
+ #mxBoard .mxUnit{padding:.531em .638em}
+ #mxBoard .mxPads button{font-size:.929em;height:4.46em}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #mxBoard{font-size:clamp(10px,min(1.46vw,2.78vh),13.5px)}
+ #mxBoard footer{width:min(95vw,70em);bottom:.57em}
+ #mxBoard .mxCrate{padding-top:.42em;margin-top:.442em;gap:.429em}
+ #mxBoard .mxCover{display:flex;gap:.2em;padding:.142em}
+ #mxBoard .mxCover .qSleeve{max-width:4.661em}
+ #mxBoard .mxCover small{display:none}
+ #mxBoard .mxCover>span{position:static;color:inherit;background:none;font-size:1.282em;min-width:1.074em}
+ #mxBoard .mxSoft{min-height:2.93em}
+ .mxPrompt{padding:.498em .89em .498em .478em;gap:.729em;width:29.84em}
+ .mxLead small{font-size:.948em}
+ .mxLead b{font-size:1.24em}
+ .mxEvent{top:6.412em}
+ #mxBoard .mxStems button{font-size:.975em;padding:.322em .461em}
+ #mxBoard .mxPads button{font-size:1em;padding:.376em}
+ .mxPlatter b,.mxPlatter small{font-size:.918em}
+ #mxBoard .mxEnd{bottom:calc(100% + .2em);right:0}
+}
+@media(max-width:720px){
+ #mxBoard header{top:1em;left:1em;right:1em;grid-template-columns:1fr auto;gap:.64em}
+ .mxBug{display:none}
+ .mxPrompt{max-width:100%;width:min(100%,28em)}
+ .mxInstruments{gap:.63em}
+ .mxPlatter .qSleeve{display:none}
+ .mxPlatter{min-width:2.928em}
+ .mxStems button:before,.mxPads kbd,.mxStems kbd{display:none}
+ #mxBoard .mxStems button{justify-content:center}
+ #mxBoard .mxCrossKey{min-width:1.92em}
+ #mxBoard .mxPads button{font-size:1em;padding:.32em}
+ #mxPulse i{width:max(.82em,2.83vw)}
+ #mxBoard .mxStems,#mxBoard .mxPads{flex:1.44}
+ #mxBoard .mxPlatter b{font-size:.9em}
+ .mxCross{gap:.3em}
+ .mxSlider{flex:2.1;gap:.393em}
+}
+@media(orientation:portrait) and (max-width:780px){
+ #mxBoard{font-size:clamp(11px,3.19vw,15px)}
+ #mxBoard header{grid-template-columns:auto auto;row-gap:.92em}
+ .mxBug{display:flex;align-items:center;gap:.853em;margin-top:0}
+ .mxBug b{font-size:2.124em}
+ .mxBug small{font-size:.866em}
+ .mxPrompt{grid-row:2;grid-column:1/-1;justify-self:center;width:100%;max-width:33em;padding:.638em .84em}
+ .mxLead small{font-size:.946em}
+ .mxLead b{font-size:1.17em}
+ .mxEvent{top:11.3em}
+ #mxBoard footer{width:min(96vw,39.295em);bottom:1.15em}
+ .mxInstruments{display:grid;grid-template-columns:1fr 1.19fr;row-gap:.688em}
+ #mxBoard .mxStems button{min-height:2.44em;font-size:1em}
+ .mxPads{height:100%}
+ #mxBoard .mxPads button{height:100%;font-size:1.08em}
+ #mxBoard .mxPads kbd{display:block;font-size:.77em}
+ #mxBoard .mxCross{grid-column:1/-1;grid-row:1;margin-top:.213em}
+ #mxBoard .mxCrossKey{min-width:2.537em;height:2.723em}
+ .mxPlatter small{font-size:.8em}
+ .mxPlatter .qSleeve{display:none}
+ #mxBoard .mxUnit{padding:.741em .721em;border-radius:.85em}
+ #mxBoard .mxCrate{margin-top:.72em;padding-top:.72em;grid-template-columns:repeat(9,minmax(0,1fr));gap:.2em}
+ #mxBoard .mxCover{padding:.23em .103em;gap:.36em}
+ #mxBoard .mxCover small{display:none}
+ #mxBoard .mxCover>span{position:static;line-height:1.07;background:none;height:auto;color:inherit;font-size:1.12em}
+ #mxBoard .mxEnd{right:.1em}
+ .mxMeter{gap:.683em;padding:.684em .813em .48em}
+ .mxMeter small{font-size:.841em}
+ #mxPulse{gap:.177em}
+ #mxPulse i{width:2.46vw;height:.558em}
+ #mxPulse i:nth-child(4n+1){height:.929em}
+}
+@media(max-height:360px){
+ #mxBoard .mxCover .qSleeve{max-width:3.69em}
+ #mxBoard .mxCover small{display:none}
+ #mxBoard .mxKey{font-size:.9em}
+ #mxBoard #mxBanner{padding:.27em 1.131em}
+}
+/* Compact ticket and proof-sheet layouts. Keep the shutter clear of
+   the 3:2 negative for both a narrow portrait screen and a TV. */
+.qBooth:has(.qSail) .qHint{margin:0;line-height:1.65;padding-top:.782em}
+.qBooth:has(.qSail) .qHeading{padding:1.123em 0 .927em}
+.qBooth:has(.qSail) footer{padding-top:.975em}
+.qBooth:has(.qSail) .qSail{height:12.32em}
+.qBooth:has(.qPhotos) .qHint{margin:0;line-height:1.58;padding-top:.725em}
+.qBooth:has(.qPhotos) footer{padding-top:.927em;gap:.368em}
+@media(max-width:700px), (max-height:550px){
+ .qBooth:has(.qSail) .qSail{height:10.56em}
+ .qBooth:has(.qSail) .qHeading{padding:.736em 0}
+ .qBooth:has(.qSail) .qHint{font-size:.902em;padding-top:.668em}
+ .qBooth:has(.qPhotos) .qHint{font-size:.874em}
+ .qBooth:has(.qSail) footer,.qBooth:has(.qPhotos) footer{padding-top:.79em}
+}
+@media(min-width:568px) and (max-height:500px){
+ .qDialog.dialog:has(.qRiver){font-size:clamp(10.1px,2.663vh,13.1px);display:grid;width:min(97vw,68em);grid-template-columns:32.6% minmax(0,1fr);max-height:96svh}
+ .qRiver.qPoster{height:auto;min-height:28.1em;padding:1em 1.28em}
+ .qRiver.qPoster h2{font-size:2.15em}
+ .qRiver.qPoster small{font-size:.718em}
+ .qRiver.qPrint>div{max-width:100%}
+ .qRiver.qPrint .qDevelop{left:50%;right:auto;width:84%;top:44%;transform:translate(-50%,-50%) rotate(-5.8deg);padding:.6em}
+ .qRiver .qDevelop figcaption{display:flex}
+ .qDialog:has(.qRiver) .qBooth{padding:.261em 1.429em .98em}
+ .qDialog:has(.qRiver) .qBooth nav{min-height:2.64em}
+ .qDialog:has(.qRiver) nav button{padding:.73em .061em}
+ .qDialog:has(.qRiver) nav .qClose{padding:.378em .68em}
+ .qBooth:has(.qPhotos) .qPhotos{margin:0 auto;width:85.5%;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .qBooth:has(.qPhotos) .qLab{padding:.485em 0 .564em}
+ .qBooth:has(.qPhotos) .qGrades{margin-top:.57em}
+ .qBooth:has(.qPhotos) .qGrades button{padding:.584em .41em}
+ .qBooth:has(.qPhotos) .qHint{padding-top:.583em}
+ .qBooth:has(.qPhotos) .qFrame span{font-size:.846em}
+ .qBooth:has(.qSail) .qSail{height:10.07em}
+ .qBooth:has(.qSail) .qHeading{padding:.643em 0}
+ .qBooth:has(.qSail) .qHeading h2{font-size:1.82em}
+}
+@media(max-width:375px){
+ .qBooth:has(.qPhotos) .qPhotos{grid-template-columns:repeat(3,minmax(0,1fr));gap:.29em}
+ .qBooth:has(.qPhotos) .qFrame{padding:.18em;border-width:1px}
+ .qBooth:has(.qPhotos) .qFrame span{white-space:nowrap;font-size:clamp(8px,2.2vw,10px)}
+ .qBooth:has(.qPhotos) .qLab{padding:.56em 0}
+ .qBooth:has(.qPhotos) .qLab small{font-size:.635em;letter-spacing:0}
+ .qBooth:has(.qPhotos) .qLab .qBtn{font-size:.833em;padding:.55em .69em}
+ .qBooth:has(.qPhotos) .qGrades{margin-top:.6em}
+ .qBooth:has(.qPhotos) .qGrades button{padding:.62em .4em}
+ .qBooth:has(.qPhotos) footer button{font-size:.857em;padding:.691em .664em}
+ .qRiver.qPoster{min-height:0;height:5.95em}
+ .qBooth:has(.qSail) .qSail{height:9.85em}
+ .qBooth:has(.qSail) .qHeading h2{font-size:1.61em}
+}
+@media(max-width:375px) and (max-height:524px){
+ .qRiver.qPoster{display:none}
+}

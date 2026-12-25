@@ -32,6 +32,7 @@ import {FilmHUD} from '../../filmHUD'
 import type {Print} from '../../matinee'
 import {CinemaVisit} from '../venues/cinema'
 import {hoopDoors,hoopAt} from '../venues/grounds'
+import {QuayVisit} from '../venues/quayVisit'
 import {RainVisit} from '../venues/rainVisit'
 import {BasketVisit} from '../venues/basketVisit'
 import {SparVisit} from '../venues/ringside'
@@ -262,6 +263,7 @@ export class Rooms{
   else if(aliases.includes(t.id))this.active=new MileVisit(a,this.pins??=new PinHUD())
   else switch(t.id){
    case 'relay':this.active=new Midnight(a);break
+   case 'mix':this.active=new QuayVisit(a);break
    case 'letters':this.active=new BayVisit(a);break
    case 'boat':case 'prints':this.active=new Cruise(a,t.id,this.rolls);break
    case 'peony':this.active=new PeonyVisit(a);break
@@ -349,6 +351,7 @@ export class Rooms{
    entry('door|delta','gamepad','立达路下段','羽毛球 · 心瑜 / 同屏双人')+
    entry('door|marine','gamepad','马林通道','羽毛球 · 贾米尔 / 同屏双人')+
    sub('克拉码头  /  CLARKE QUAY')+
+   entry('door|mix','tape','不眠仓库','QUAY 96.2 · 双台灯光接力、自由调光、演出回放')+
    entry('door|boat','waves','南风号','沿河醒来 / 桥上有星 · 六张照片')+
    entry('door|prints','camera','星海照相','冲印底片、制作明信片')+
    sub('甘榜格南  /  KAMPONG GELAM')+

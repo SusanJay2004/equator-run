@@ -11,7 +11,7 @@ export interface Walker extends Pose{
  role?:'clerk'|'security'|'delivery'
  style?:number
  phone?:boolean;umbrella?:boolean;idle?:number
- seat?:number;routine?:number;swim?:number
+ seat?:number;routine?:number;clockBias?:number;swim?:number
 }
 export const wardrobe=(a:Walker)=>a.style??cut(a.seed)
 export function gait(a:Walker,meters:number){
@@ -55,7 +55,7 @@ export class Parade{
   const build=(.881+.259*unitHash(seed+4))
   const clock=t+seed%361,phase=p.phase,s=sin(phase),c=cos(phase),walk=m*(1-run)
   const gait=m*(.264+.094*run)
-  const dance=p.routine?steps(t,p.routine,seed):undefined
+  const dance=p.routine?steps(t+(p.clockBias||0),p.routine,seed):undefined
   const swish=(dance?.sway??0)+(1-m)*sin(clock*.823)*.014+m*.023*s
   const seated=p.seat!==undefined
   const hip=seated?(p.seat!+.098)/height:.862-(dance?.drop??0)-(.023+.029*cos(phase*2))*walk+run*(.016*cos(2*phase)-.052)-.011*(1-m)

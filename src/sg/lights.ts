@@ -7,8 +7,9 @@ export type Emitter={x:number,y:number,z:number,r:number,c:number,power:number}
 export const lampLight=`
 uniform highp sampler2D lightTiles;
 uniform vec2 lightOrigin;
+uniform float litRoom;
 vec3 lamp(vec3 w,vec3 n,vec3 V,float rough,float gain){
- float strength=(1.-day*.949+rain*.23);
+ float strength=max(litRoom,1.-day*.949+rain*.23);
  if(planar>.5||strength<.031||gain<.005)return vec3(.0);
  vec2 uv=(w.xz-lightOrigin)/224.;
  float lim=max(abs(uv.x-.5),abs(uv.y-.5));
