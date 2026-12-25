@@ -229,3 +229,56 @@ test('City reflections present complete cubes, interleave with mirrors and catch
  assert.equal(u.environmentA.value,null)
  probe.dispose()
 })
+
+test('Breaking work into frames keeps the synchronous terrain order on both sides of a map jump',async()=>{
+ const play=async(step:boolean,worker:boolean)=>{
+  const pavement=new Pavement(),scene=new T.Scene(),material=new T.MeshBasicMaterial()
+  const engine={scene,pavement,quality:2} as Optics
+  const streams=new Streams(engine)
+  const events:string[]=[],history:string[]=[],taken=new Set<string>()
+  let drops=0,served=0
+  const layer=(name:string,side:number,base:number)=>streams.layer(side,[53,120,232,329],(c,{x,z})=>{
+   const g=new Batch()
+   g.tile(x+side/2,base,z+side/2,side,side)
+   c.static(g,material)
+   events.push(name+'/'+x+'/'+z);c.cleanup(()=>drops++)
+  },base*.74,name)
+  layer('shell',144,1);layer('road',48,2)
+  if(worker)streams.background={
+   plan:jobs=>{
+    taken.clear()
+    assert.equal(jobs.length,new Set(jobs.map(j=>j.key)).size)
+    assert.ok(jobs.some(j=>j.weight<0))
+   },
+   take:(job,c,force)=>{
+    assert.ok(force&&!taken.has(job.key))
+    taken.add(job.key)
+    if(taken.size%3===0)return 'local'
+    served++
+    streams.list[job.group==='shell'?0:1].build(c,job)
+    return 'ready'
+   },
+   close:()=>{}
+  }
+  for(const p of [{x:39,z:22},{x:-4238,z:3315},{x:113,z:120},{x:-203,z:-1864}]){
+   if(step){
+    const fractions:number[]=[]
+    await streams.buildAround(p,(n,total)=>fractions.push(n/total))
+    assert.equal(fractions.at(-1),1)
+    assert.deepEqual(fractions,fractions.slice().sort((a,b)=>a-b))
+    assert.equal(streams.pending,0)
+   }else streams.update(p,Infinity,true)
+   pavement.update(p)
+   assert.equal(pavement.surface(p.x,p.z,2),2)
+   assert.equal(events.length-drops,scene.children.length)
+   history.push(events.length+'/'+drops)
+  }
+  if(worker)assert.ok(served>45)
+  streams.dispose();material.dispose()
+  assert.equal(drops,events.length)
+  return {events,history}
+ }
+ const reference=await play(false,false)
+ assert.deepEqual(await play(true,false),reference)
+ assert.deepEqual(await play(true,true),reference)
+})

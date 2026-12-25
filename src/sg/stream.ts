@@ -54,6 +54,12 @@ export type Preparation={
  close:()=>void
 }
 type Slot={x:number,z:number,id:number,weight:number;job?:TileJob}
+// Let Chrome process input, paints and completed worker messages, including
+// while a map transition covers the canvas. RAF is paused in a hidden tab.
+export function handOver(){
+ const scheduler=(globalThis as typeof globalThis&{scheduler?:{yield?:()=>Promise<void>}}).scheduler
+ return scheduler?.yield?scheduler.yield():new Promise<void>(done=>setTimeout(done,0))
+}
 export class Streams{
  private waiting:{map:Stream,slot:Slot}[]=[]
  list:Stream[]=[]
@@ -65,19 +71,42 @@ export class Streams{
   this.list.push(stream)
   return stream
  }
+ private plan(p:P,first=false){
+  this.waiting.length=0
+  const ahead=this.background?[] as TileJob[]:undefined
+  for(const map of this.list)map.plan(p,this.d.quality,slot=>this.waiting.push({map,slot}),ahead)
+  if(ahead){
+   this.reserve?.(p,ahead)
+   // Install from the near end, render on the worker from the far end.
+   // Only the preparation order changes. Visibility and contact geometry
+   // still attach in the original, stable order, even without a worker.
+   if(first)for(const job of ahead)if(job.weight<2){
+    job.weight=job.group.startsWith('site/')?-2:-job.weight
+   }
+   this.background!.plan(ahead)
+  }
+  this.waiting.sort((a,b)=>b.slot.weight-a.slot.weight)
+ }
+ async buildAround(p:P,pulse:(loaded:number,total:number)=>void){
+  this.plan(p,true)
+  const total=this.waiting.length
+  let stamp=performance.now()
+  while(this.waiting.length){
+   const {map,slot}=this.waiting.pop()!
+   const chunk=new Chunk(this.d)
+   const state=slot.job&&this.background?.take(slot.job,chunk,true)
+   map.load(slot,chunk,state==='ready')
+   if(this.waiting.length&&performance.now()-stamp>33){
+    pulse(total-this.waiting.length,total)
+    await handOver()
+    stamp=performance.now()
+   }
+  }
+  pulse(total,total)
+ }
  update(p:P,budget=5,force=false){
   const start=performance.now()
-  let moved=force
-  for(const s of this.list){
-   if(s.dirty(p,this.d.quality))moved=true
-  }
-  if(moved){
-   this.waiting.length=0
-   const ahead=this.background?[] as TileJob[]:undefined
-   for(const map of this.list)map.plan(p,this.d.quality,slot=>this.waiting.push({map,slot}),ahead)
-   if(ahead){this.reserve?.(p,ahead);this.background!.plan(ahead)}
-   this.waiting.sort((a,b)=>b.slot.weight-a.slot.weight)
-  }
+  if(force||this.list.some(s=>s.dirty(p,this.d.quality)))this.plan(p)
   // Far meshes may arrive out of order. Never wait for the worker when
   // a teleport, photo export or a nearby collision surface needs the data.
   for(let j=this.waiting.length-1;j>=0;j--){

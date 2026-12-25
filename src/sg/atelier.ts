@@ -139,11 +139,15 @@ export class Monuments{
    }
   }
  }
- update(p:P,allowDelay=false,extend=false){
+ update(p:P,allowDelay=false,extend=false,start=0,milliseconds=Infinity){
+  const end=Number.isFinite(milliseconds)?performance.now()+milliseconds:Infinity
   const staging=allowDelay&&(this.spreading||extend)
   this.spreading=false
   let changed=false,close=false
-  for(const item of this.acts){
+  let at=start
+  for(;at<this.acts.length;at++){
+   if(changed&&end!==Infinity&&performance.now()>end)break
+   const item=this.acts[at]
    const dist=(item.x-p.x)**2+(item.z-p.z)**2
    const r=item.r*(this.d.quality===0?.693:1)
    if(item.chunk&&dist>(r+161)**2){
@@ -193,6 +197,7 @@ export class Monuments{
    // Resetting every face together is only necessary around a new set.
    if(close)this.d.invalidate()
   }
+  return at
  }
  dispose(){
   for(const item of this.acts){item.chunk?.dispose();item.chunk=undefined;item.tick=undefined}

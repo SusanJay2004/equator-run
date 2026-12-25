@@ -104,8 +104,9 @@ export class Session implements Handler{
  private link(){if(location.hash.startsWith('#mix='))return byId('mix');if(location.hash.startsWith('#bay='))return byId('letters');if(location.hash.startsWith('#dash='))return byId('dash');if(location.hash.startsWith('#ride='))return byId('wake');return chessLink()??byId(location.hash.slice(1).toLowerCase())}
  async launch(){
   progress(2,'检查图形设备')
-  this.r=await Runtime.create(this.book)
-  this.r.v.landmarks.prints=()=>({photos:this.db.pictures,archive:this.book.run.vintage||0})
+  const direct=this.link()
+  this.r=await Runtime.create(this.book,direct?landing(direct):undefined)
+  if(this.queued||!this.link())this.r.ensureTitle()
   const r=this.r,i=r.i
   this.nav=r.navigation
   this.log=new DriveLog(i,this.db,this.nav,()=>this.save())
@@ -245,6 +246,10 @@ export class Session implements Handler{
     busy(t&&!route?t.title:this.book.run.last?'返回上次位置':'罗敏申路')
     await painted()
     const to=route||!t?undefined:entryFrame(t,innerWidth/Math.max(1,innerHeight))
+    const origin=to||this.book.run.last||goldenShoe
+    await r.v.arrive(origin,(t,k,n)=>{
+     ink('travel-phase',n?'载入街区  '+k+' / '+n:t<1?'合成地标':'准备出发')
+    })
     if(!r.visit(to?landing(to):undefined)){
      if(initial)r.returnTitle()
      this.busy=false;busy('')

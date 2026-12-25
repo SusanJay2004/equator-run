@@ -4,6 +4,7 @@ import {Habitats} from './habitats'
 import {poolLevel} from './venues/basin'
 import {P,dist2} from '../math'
 import {Island} from './island'
+import {within} from './access'
 import {Cast} from './cast'
 import {jetties} from './docks'
 import {Downwash} from './downwash'
@@ -22,7 +23,7 @@ import {Fabric} from './fabric'
 import {buildings,reliefModel} from './buildings'
 import {districtFiles} from './media'
 import {background} from './tileQueue'
-import {Streams} from './stream'
+import {Streams,handOver} from './stream'
 import {avenues} from './avenues'
 import {flora,plantMaterials} from './trees'
 import {Lettering} from './wordmarks'
@@ -134,6 +135,32 @@ export class CityScene{
   this.stream.update(p,this.d.printing?Infinity:budget,force)
   this.forest.update(p)
   this.prepared={x:p.x,z:p.z}
+ }
+ // Transitional state is covered by the loading card. Collision admission
+ // still occurs in Island.visit, after the final local layer is resident.
+ async arrive(p:P,note:(fraction:number,count:number,total:number)=>void){
+  if(!within(p)||!this.cold&&this.level===this.d.quality&&dist2(p,this.prepared)<154**2)return
+  this.sim.quality=this.level=this.d.quality
+  await this.stream.buildAround(p,(k,n)=>note(.77*k/Math.max(1,n),k,n))
+  this.terrain.update(p)
+  this.landmarks.hour=this.sim.sky.hour
+  this.landmarks.rain=this.sim.sky.rain
+  let next=0
+  const total=this.landmarks.acts.length
+  while(next<total){
+   next=this.landmarks.update(p,false,false,next,36)
+   if(next<total){
+    note(.77+.19*next/total,next,0)
+    await handOver()
+   }
+  }
+  this.forest.update(p)
+  this.d.pavement?.update(p)
+  this.prepared={x:p.x,z:p.z}
+  this.cold=false
+  this.d.invalidate()
+  this.stageRevision++
+  note(1,0,0)
  }
  prepare(p:P=this.sim.p){
   if(!this.cold&&this.level===this.d.quality&&dist2(p,this.prepared)<14**2&&!this.stream.pending)return

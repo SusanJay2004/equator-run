@@ -5,7 +5,7 @@ import {CityScene,ViewOptions} from '../cityScene'
 import {Journal} from '../book'
 import {Guidance} from '../guidance'
 import {Trace} from '../life/trace'
-import {poseTitle,titleLens} from '../titleLens'
+import {poseTitle,titleLens,tableau} from '../titleLens'
 import {islandData,paintSet,report} from '../media'
 import {portraits} from '../facialMesh'
 import {el,progress,soon} from './dom'
@@ -35,7 +35,8 @@ export class Runtime{
   this.navigation=new Guidance(i)
   this.trace=new Trace(d,this.navigation)
  }
- static async create(book:Journal){
+ private landingOnly=false
+ static async create(book:Journal,initial?:Visit){
   const begin=performance.now()
   const view=el<HTMLCanvasElement>('view')
   if(!view.getContext('webgl2',{powerPreference:'high-performance',antialias:false,stencil:false,alpha:false}))throw Error('需要支持 WebGL 2 的浏览器。请启用硬件加速后重新载入。')
@@ -55,19 +56,32 @@ export class Runtime{
   i.quality=d.quality
   const v=new CityScene(d,i,faces)
   v.landmarks.album=book.profile.river
+  v.landmarks.prints=()=>({photos:book.profile.pictures,archive:book.run.vintage||0})
   const r=new Runtime(book,i,d,v)
   r.apply(false)
-  progress(71,'铺设罗敏申路')
+  progress(67,'准备实时光照')
   await soon()
   v.link()
-  poseTitle(i)
-  v.cast.portrait=1
-  progress(82,'预热着色器')
+  await v.arrive(initial?.point??tableau,(t,k,n)=>progress(69+t*16,n?'铺设街区  '+k+' / '+n:'建造地标'))
+  if(initial){
+   i.sky.setTime(book.visual.clock,book.visual.hour)
+   i.sky.weather=book.visual.weather
+  }
+  if(initial&&i.visit(initial)){
+   // A shared view can be 20 km away from Robinson Road. Give its
+   // buildings and its actual lighting the first GPU warm-up instead.
+   r.landingOnly=true
+   i.active=book.run.actor
+  }else{
+   poseTitle(i)
+   v.cast.portrait=1
+  }
+  progress(86,'预热着色器')
   await soon()
   await v.warm()
   progress(93,'合成第一帧')
   await soon()
-  r.title(0)
+  if(!r.landingOnly)r.title(0)
   await soon()
   progress(100,'准备出发')
   r.start=performance.now()-begin
@@ -97,7 +111,13 @@ export class Runtime{
   }
   this.staticFrames=0
  }
+ ensureTitle(){
+  if(!this.landingOnly)return
+  this.landingOnly=false
+  this.returnTitle()
+ }
  title(dt:number){
+  if(this.landingOnly){this.ensureTitle();return}
   const {d,i,v}=this
   if(this.dirty)this.apply(true,false,true)
   const reduced=this.book.visual.reduced
@@ -108,6 +128,7 @@ export class Runtime{
   v.render(dt,{pose:titleLens(i,d.camera.aspect,reduced?0:this.titleTime)})
  }
  returnTitle(){
+  this.landingOnly=false
   this.cover=true
   this.i.active=0
   poseTitle(this.i);this.v.cast.portrait=1
@@ -118,7 +139,7 @@ export class Runtime{
   const {i,book}=this
   const q=book.run.last
   this.v.cast.portrait=0
-  this.cover=false;i.active=book.run.actor
+  this.landingOnly=false;this.cover=false;i.active=book.run.actor
   i.follow.change(0)
   this.apply(this.dirty,true)
   if(visit&&!i.visit(visit)){

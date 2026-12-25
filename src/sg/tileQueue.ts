@@ -49,7 +49,7 @@ export class TileQueue implements Preparation{
   while(this.jobs.length&&tasks.length<4){
    const job=this.jobs[this.jobs.length-1]
    if(!this.wants.has(job.key)||this.packets.has(job.key)){this.jobs.pop();continue}
-   if(job.weight>2&&this.bytes>=budget)break
+   if((job.weight<0||job.weight>2)&&this.bytes>=budget)break
    tasks.push(this.jobs.pop()!)
   }
   if(tasks.length){
