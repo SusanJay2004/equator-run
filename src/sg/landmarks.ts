@@ -54,6 +54,7 @@ import {southTower} from './southTower'
 import {centralFire} from './centralFire'
 import {resort} from './resort'
 import {oceanarium} from './oceanarium'
+import {mcCallum} from './canopy'
 import {weave} from './weave'
 export function signatureSites(m:Monuments){
  overpasses(m)
@@ -86,6 +87,7 @@ export function signatureSites(m:Monuments){
  islandShops(m)
  siloso(m)
  laupasat(m)
+ mcCallum(m)
  chinatown(m)
  sultan(m);gelamTops(m)
  lanterns(m)

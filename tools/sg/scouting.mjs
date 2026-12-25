@@ -4,6 +4,7 @@ import {build} from 'esbuild'
 import {mkdir} from 'node:fs/promises'
 
 const patch=`
+ import {mcCallum} from './src/sg/canopy'
  import {university,nanyang} from './src/sg/campus'
  import {merlion} from './src/sg/merlion'
  import {siloso} from './src/sg/siloso'
@@ -38,7 +39,7 @@ const patch=`
  fixtures(passes,roadbed,f,words,lighting,greens)
  const rebind=new Set(window.lab.reload)
  if(rebind.has('cast'))window.lab.recast(Performer,SuperSport,Portrait)
- for(const [group,fn] of [['campus',university],['campus',nanyang],['park',merlion],['beach',siloso],['beach',palawan],['sentosa',sentosa],['jewel',changi],['gardens',gardens]]){
+ for(const [group,fn] of [['canopy',mcCallum],['campus',university],['campus',nanyang],['park',merlion],['beach',siloso],['beach',palawan],['sentosa',sentosa],['jewel',changi],['gardens',gardens]]){
   if(!rebind.has(group))continue
   const city=window.lab.landmarks
   const at=city.acts.length

@@ -85,7 +85,7 @@ export function readSettings(str:string,defaults=preferences()){
 // Optional lighting on shared location links. Keep the player's clock
 // separate, including when an unrelated graphics preference is saved.
 const lightStudies:Record<string,[number,WeatherKind]>={
- street:[15.87,'after'],dawn:[7.128,'mist'],sunset:[18.84,'after'],
+ street:[14.286,'after'],dawn:[7.128,'mist'],sunset:[18.84,'after'],
  blue:[19.401,'after'],midnight:[23.8,'rain'],lightning:[20.43,'storm'],lagoon:[10.313,'clear']
 }
 type Illumination=Pick<Graphics,'hour'|'clock'|'weather'>

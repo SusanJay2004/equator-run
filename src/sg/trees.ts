@@ -270,6 +270,10 @@ function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
    if(Math.abs(x-foot.x)<12&&((x-foot.x)**2+(z-foot.z)**2<5.56**2||(x-spot.x)**2+(z-spot.z)**2<4.58**2))return
   }
   if(!clearRopeway(x,z,y)||!openApproach(x,z,y))return
+  // Keep the crossing garden clear of the two street crowns bordering
+  // its approach. Retain the real planting positions and canopy cover.
+  if(seed===3881196710){kind=1;height=.738}
+  if(seed===152426182)height=Math.min(height,.833)
   places.push({x,z,yaw:TAU*unitHash(seed*3),kind,y,height})
  }
  if(tile.x>=0&&tile.x<580&&tile.z>=230&&tile.z<710)for(let i=0;i<allees.length;i++){
