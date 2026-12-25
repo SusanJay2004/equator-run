@@ -85,10 +85,98 @@ try{
   }
   await p.locator('#next').click();await wait('street')
   await p.locator('#prev').click();await wait('jewel')
-  await p.locator('#wide').click()
-  await p.waitForFunction(()=>document.fullscreenElement||document.querySelector('#compare.expanded'))
-  await p.locator('#wide').click()
-  await p.waitForFunction(()=>!document.fullscreenElement&&!document.querySelector('#compare.expanded'))
+  const enterWide=async()=>{
+   await p.locator('#wide').click()
+   await p.waitForFunction(()=>document.fullscreenElement||document.querySelector('#compare.expanded'))
+   await p.locator('#view-switch').waitFor({state:'visible'})
+  }
+  const exitWide=async()=>{
+   await p.locator('#wide').click()
+   await p.waitForFunction(()=>!document.fullscreenElement&&!document.querySelector('#compare.expanded'))
+   await p.locator('#view-switch').waitFor({state:'hidden'})
+  }
+  const aperture=async name=>{
+   const rect=await split.boundingBox(),area=await p.locator('#compare').boundingBox()
+   const epsilon=1.5
+   assert.ok(rect.width>=280&&rect.height>150,JSON.stringify(rect))
+   assert.ok(Math.abs(rect.width-rect.height*16/9)<epsilon,'Aspect ratio in '+name+' '+JSON.stringify(rect))
+   const detail=await p.locator('#detail').isVisible()
+   assert.equal(detail,area.width*13<=area.height*10&&area.height>=510)
+   assert.ok(Math.abs(rect.x*2+rect.width-area.width)<epsilon&&(detail||Math.abs(rect.y*2+rect.height-area.height)<epsilon),'Letterbox alignment in '+name+' '+JSON.stringify([rect,area]))
+   if(detail){
+    const lens=p.locator('#loupe')
+    await p.waitForFunction(()=>document.querySelector('#loupe').style.getPropertyValue('--offset'))
+    const lensRect=await lens.boundingBox()
+    const box=()=>p.locator('#crop').boundingBox()
+    const initial=await box()
+    assert.ok(lensRect.height>100&&lensRect.y>rect.y+rect.height,'Portrait detail area')
+    assert.ok(initial.width<=rect.width/2.48&&initial.width>=rect.width/4)
+    const mx=lensRect.x+lensRect.width*.5,my=lensRect.y+lensRect.height*.5
+    await p.mouse.move(mx,my)
+    await p.mouse.down()
+    await p.mouse.move(mx-lensRect.width*.35,my-lensRect.height*.2,{steps:7})
+    await p.mouse.up()
+    const moved=await box()
+    assert.ok(moved.x>initial.x+25&&moved.y>initial.y)
+    await lens.press('ArrowLeft')
+    assert.ok((await box()).x<moved.x)
+    await p.locator('#recenter').tap()
+    assert.ok(Math.abs((await box()).x-initial.x)<1)
+    if(name==='fallback'){
+     const c=await p.context().newCDPSession(p)
+     const point=(type,x,y)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
+     await point('touchStart',mx,my)
+     await point('touchMove',mx+53,my+24)
+     await point('touchMove',mx+105,my+51)
+     await point('touchEnd')
+     assert.ok((await box()).x<initial.x-20)
+     await c.detach()
+     await lens.press('Home')
+     assert.ok(Math.abs((await box()).x-initial.x)<1)
+    }
+   }
+   for(const amount of [.025,.96,.25]){
+    await p.mouse.click(rect.x+rect.width*amount,rect.y+rect.height*.41)
+    const target=+await split.inputValue()/100
+    assert.ok(Math.abs(target-amount)<.015)
+    const grip=await p.locator('#bar b').boundingBox()
+    assert.ok(grip.x>=rect.x-1&&grip.x+grip.width<=rect.x+rect.width+1)
+    if(amount===.25)assert.ok(Math.abs(grip.x+grip.width/2-rect.x-target*rect.width)<1.2)
+   }
+   console.log('Fullscreen geometry',name,Math.round(rect.width),Math.round(rect.height))
+   await p.screenshot({path:directory+'/wide-'+name+'.png'})
+  }
+  await enterWide()
+  await p.locator('#next-view').tap()
+  await wait('street')
+  await p.locator('#prev-view').tap()
+  await wait('jewel')
+  await p.keyboard.press('ArrowRight')
+  await wait('street')
+  assert.equal(await p.locator('#view-name').textContent(),data[0].title)
+  await aperture('monitor')
+  await exitWide()
+  for(const [w,h,id] of [[412,850,'street'],[1920,740,'robinson'],[390,844,'merlion'],[320,568,'nus'],[844,390,'skypark']]){
+   await p.setViewportSize({width:w,height:h})
+   await p.goto(target+'#'+id+'/61')
+   await wait(id)
+   await enterWide()
+   await aperture(id)
+   await exitWide()
+  }
+  if(!live){
+   // Fallback on a touch screen without the Fullscreen API.
+   await p.setViewportSize({width:360,height:760})
+   await p.goto(target+'#ntu')
+   await wait('ntu')
+   await p.evaluate(()=>{document.getElementById('compare').requestFullscreen=undefined})
+   await enterWide()
+   assert.ok(await p.locator('#compare.expanded').count())
+   await aperture('fallback')
+   await p.keyboard.press('Escape')
+   await p.locator('#view-switch').waitFor({state:'hidden'})
+   assert.ok(await p.evaluate(()=>!document.querySelector('nav').inert))
+  }
   for(const [w,h,id] of [[1366,768,'merlion'],[390,844,'sentosa'],[320,568,'nus'],[844,390,'gardens'],[412,850,'street']]){
    await p.setViewportSize({width:w,height:h})
    await p.goto(target+'#'+id+'/41')
