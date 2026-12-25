@@ -10,7 +10,7 @@ export interface Visitor extends Walker,Body{
  trail:Trail;along:number;across:number;way:number
  wait:number;view:number;rate:number
  blocked:number;delay:number;pause:number
- home:number;clock:number
+ home:number;clock:number;onRoad:boolean
 }
 interface Spawn {trail:Trail;seed:number;along:number;distance:number;rank:number}
 const sample={x:0,y:0,z:0,yaw:0}
@@ -137,7 +137,7 @@ export class Pedestrians{
    list.push({
     x,y,z,yaw:aim,seed,half:.246,width:.259,phase:unitHash(seed+7)*TAU,speed:still?0:rate,look:0,trail,along:s,across:side,way,rate,
     wait:still?1.452+unitHash(seed+1137)*9:0,view,blocked:0,delay:0,pause:2.5+unitHash(seed+12)*26,
-    home:side,clock:0,phone:still||seed%8===2
+    home:side,clock:0,onRoad:!!trail.crossing,phone:still||seed%8===2
    })
    this.fills.set(key,(this.fills.get(key)||0)+1)
    this.free.add(seed)
@@ -208,6 +208,7 @@ export class Pedestrians{
   side=crossing?a.home:clamp(side,-trail.width,trail.width)
   const lat=decay(a.across,side,3.867,dt)
   if(!waiting&&!stop&&!recover){
+   let onRoad=false
    const valid=this.position(trail,next,lat,near,sample)
    if(!valid||this.closure?.(sample)||Math.abs(sample.y-a.y)>.292+.32*dt){
     stop=true
@@ -216,6 +217,7 @@ export class Pedestrians{
      const road=carriageway(this.foot.r,sample.x,sample.y,sample.z,.354)
      if(road){
       const width=road.s.width
+      onRoad=road.p.dist<=width*.5+.23||!!carriageway(this.foot.r,sample.x,sample.y,sample.z,.23)
       if(motorway(road.s)||road.s.flags&64||road.s.kind<4||Math.abs(cos(a.view-road.yaw))>.712)recover=true
       else if(road.p.dist<width*.5+.174)recover=true
      }
@@ -235,6 +237,7 @@ export class Pedestrians{
     else{
      a.speed=decay(a.speed,distance/dt,14.81,dt)
      a.phase=mod(a.phase+gait(a,distance),TAU)
+     a.onRoad=onRoad
      a.x=sample.x;a.y=sample.y;a.z=sample.z
      a.along=trail.closed?mod(next,trail.length):next
      a.across=lat
@@ -278,7 +281,7 @@ export class Pedestrians{
   }
   this.obstacles.length=0
   for(const w of this.people){
-   if(w.trail.crossing||!w.trail.indoor&&carriageway(this.foot.r,w.x,w.y,w.z,.23))this.obstacles.push(w)
+   if(w.trail.crossing||w.onRoad)this.obstacles.push(w)
   }
  }
 }

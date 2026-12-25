@@ -55,7 +55,7 @@ export class Motorways{
  private color=new T.Color()
  private add=(p:Pose,size:number,code:number)=>{
   const mesh=this.fleet,i=mesh.count
-  if(i>=mesh.instanceMatrix.count)return
+  if(i>=mesh.instanceMatrix.count||!this.d.visibility.seen(p.x,p.y+1,p.z,3.59,false))return
   const sx=(.91+(code%11)*.018)*size,sz=(.872+(code%19)*.021)*size
   const sy=(.866+(code%7)*.068)*size,c=cos(p.yaw),s=sin(p.yaw)
   this.m.set(c*sx,0,-s*sz,p.x,0,sy,0,p.y,s*sx,0,c*sz,p.z,0,0,0,1)
@@ -80,7 +80,7 @@ export class Motorways{
  update(p:P,t:number,scale=1){
   const batch=this.fleet
   batch.count=0
-  if(scale>.02)this.grid.emit(p,t,this.d.quality,this.add)
+  if(scale>.02)this.grid.emit(p,t,this.d.quality,this.add,this.d.visibility.corridor)
   batch.visible=batch.count>0
   if(!batch.visible)return
   for(const a of [batch.instanceMatrix,batch.instanceColor!]){

@@ -1,3 +1,4 @@
+import {Visibility} from './sight'
 import type {Pavement} from './pavement'
 import {Temporal} from './temporal'
 import {Surround} from './probe'
@@ -8,7 +9,7 @@ import {at,clamp,cos,lerp,P,sin,smooth} from '../math'
 import {celestial,atmosphere} from './helios'
 import {fullVertex,scatter,finalGrade} from './film'
 
-export const L={solid:0,ground:1,road:2,shade:3,halo:4,sky:5,people:6,far:7,small:8,glass:9,ghost:10,sea:11,garden:12,ui:13,onlyShadow:14,crowd:15,cover:16}
+export const L={solid:0,ground:1,road:2,shade:3,halo:4,sky:5,people:6,far:7,small:8,glass:9,ghost:10,sea:11,garden:12,ui:13,onlyShadow:14,crowd:15,cover:16,cabin:17}
 export const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 export const value=<T>(v:T)=>({value:v})
 export type Uniforms=Record<string,T.IUniform>
@@ -34,6 +35,7 @@ function lightPass(span:number,depth:number){
 export class Optics{
  r:T.WebGLRenderer
  scene=new T.Scene()
+ readonly visibility=new Visibility(this.scene)
  camera=new T.PerspectiveCamera(61,1,.115,6500)
  sky:T.Mesh
  private history=new Temporal()
@@ -55,6 +57,9 @@ export class Optics{
   return depth
  })()
  private near=lightPass(75,740)
+ private shadowCache=lightPass(75,740).map
+ private shadowStamp=-100
+ private previousEye=vec()
  private far=lightPass(507,1580)
  private depth=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
  private bloom:T.ShaderMaterial
@@ -88,6 +93,8 @@ export class Optics{
  constructor(public canvas:HTMLCanvasElement,public maps:Materials){
   const r=this.r=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false,stencil:false})
   r.setPixelRatio(1);r.setClearColor(0x162437);r.info.autoReset=false
+  // A single transform snapshot feeds every cascade, reflection and view.
+  this.scene.matrixWorldAutoUpdate=false;this.scene.matrixAutoUpdate=false
   this.hdr=r.extensions.has('EXT_color_buffer_float')
   const type=this.hdr?T.HalfFloatType:T.UnsignedByteType
   const rt=(needDepth=false,mip=false)=>new T.WebGLRenderTarget(4,4,{depthBuffer:needDepth,stencilBuffer:false,type,generateMipmaps:mip,minFilter:mip?T.LinearMipmapLinearFilter:T.LinearFilter})
@@ -132,7 +139,7 @@ export class Optics{
   const sizes=[512,1024,2048,3072],far=[256,1024,2048,3072]
   this.u.nearDepth.value=this.u.farDepth.value=this.unlit;this.u.streetMirror.value=null
   const width=sizes[q],widthFar=far[q]
-  this.near.map.setSize(width,width);this.far.map.setSize(widthFar,widthFar)
+  this.shadowCache.setSize(width,width);this.near.map.setSize(width,width);this.far.map.setSize(widthFar,widthFar)
   this.colour.setSize(W,H)
   this.reflected.setSize(Math.ceil(W/[5,3.5,2,1.45][q]),Math.ceil(H/[5,3.5,2,1.45][q]))
   for(const [i,target] of [this.medium,this.small,this.haze].entries()){
@@ -170,47 +177,67 @@ export class Optics{
   this.lastPhase=f
  }
  private occlusion(pass:ReturnType<typeof lightPass>,p:ViewState,high:boolean){
-  const s=this.u,dir=s.keyDir.value as T.Vector3,cam=pass.camera
+  const dir=this.u.keyDir.value as T.Vector3,cam=pass.camera,r=this.r
   const steps=this.count-pass.last
-  if(high&&steps<15&&pass.p.distanceToSquared(this.target.set(p.x,p.y,p.z))<24**2&&pass.dir.dot(dir)>.99994)return
-  if(!high&&this.quality<3&&steps<(this.quality===2?2:3)&&pass.p.distanceToSquared(this.target.set(p.x,p.y,p.z))<1.12&&pass.dir.dot(dir)>.99995)return
-  pass.last=this.count;pass.p.set(p.x,p.y,p.z);pass.dir.copy(dir)
-  const r=this.r
-  this.target.copy(pass.p)
-  // Stabilise both cascades in light space. Aligning world X and Z
-  // instead would make vertical fins crawl as a car crosses a corner.
-  const aerial=(p.altitude||0)>34
-  if(high){
-   const width=aerial?1181:507
-   if(cam.right!==width){
-    cam.top=cam.right=width;cam.bottom=cam.left=-width
-    cam.far=aerial?3450:1580
-    cam.updateProjectionMatrix()
+  const shift=pass.p.distanceToSquared(this.target.set(p.x,p.y,p.z))
+  const dot=pass.dir.dot(dir)
+  if(high&&steps<24&&shift<24**2&&dot>.99998)return
+  if(!high&&this.quality<3&&steps<(this.quality===2?2:3)&&this.previousEye.distanceToSquared(this.target)<1.12&&dot>.99995)return
+  if(!high)this.previousEye.copy(this.target)
+  // The static light-space image is stable while the driver crosses a
+  // lane. Restore it before drawing moving silhouettes into the same depth
+  // texture. This also avoids another comparison sampler in every shader.
+  const cache=this.shadowCache
+  const refresh=high||pass.last<0||shift>9.3**2||dot<.9999992||this.count-this.shadowStamp>=21
+  pass.last=this.count
+  if(refresh){
+   pass.p.set(p.x,p.y,p.z);pass.dir.copy(dir)
+   this.target.copy(pass.p)
+   // Stabilise both cascades in light space. Aligning world X and Z
+   // instead would make vertical fins crawl as a car crosses a corner.
+   const aerial=(p.altitude||0)>34
+   if(high){
+    const width=aerial?1181:507
+    if(cam.right!==width){
+     cam.top=cam.right=width;cam.bottom=cam.left=-width
+     cam.far=aerial?3450:1580
+     cam.updateProjectionMatrix()
+    }
+    if(aerial)this.target.y-=.62*(p.altitude||0)
    }
-   if(aerial)this.target.y-=.62*(p.altitude||0)
+   const dist=high?aerial?1887:835:411
+   cam.position.copy(this.target).addScaledVector(dir,dist);cam.lookAt(this.target);cam.updateMatrixWorld()
+   const tx=cam.right*2/pass.map.width,v=this.look.copy(this.target).applyQuaternion(cam.quaternion.clone().invert())
+   v.x=tx*Math.round(v.x/tx);v.y=tx*Math.round(v.y/tx)
+   this.target.copy(v).applyQuaternion(cam.quaternion)
+   cam.position.copy(this.target).addScaledVector(dir,dist);cam.updateMatrixWorld()
+   pass.transform.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+   enable(cam,high?[L.solid,L.far,L.shade,L.onlyShadow]:[L.solid,L.shade,L.onlyShadow,L.small])
+   this.scene.overrideMaterial=this.depth
+   r.setRenderTarget(high?pass.map:cache);r.render(this.scene,cam)
+   if(this.canopyDepth){
+    this.scene.overrideMaterial=this.canopyDepth
+    cam.layers.set(L.garden)
+    r.autoClear=false
+    r.render(this.scene,cam)
+    r.autoClear=true
+   }
+   if(!high)this.shadowStamp=this.count
   }
-  const dist=high?aerial?1887:835:411
-  cam.position.copy(this.target).addScaledVector(dir,dist);cam.lookAt(this.target);cam.updateMatrixWorld()
-  const tx=cam.right*2/pass.map.width,v=this.look.copy(this.target).applyQuaternion(cam.quaternion.clone().invert())
-  v.x=tx*Math.round(v.x/tx);v.y=tx*Math.round(v.y/tx)
-  this.target.copy(v).applyQuaternion(cam.quaternion)
-  cam.position.copy(this.target).addScaledVector(dir,dist);cam.updateMatrixWorld()
-  pass.transform.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
-  enable(cam,high?[L.solid,L.far,L.shade,L.onlyShadow]:[L.solid,L.shade,L.onlyShadow,L.small,L.people])
-  this.scene.overrideMaterial=this.depth
-  r.setRenderTarget(pass.map);r.render(this.scene,cam)
-  if(this.canopyDepth){
-   this.scene.overrideMaterial=this.canopyDepth
-   cam.layers.set(L.garden)
+  if(!high){
+   r.initRenderTarget(pass.map)
+   r.setRenderTarget(null)
+   r.copyTextureToTexture(cache.depthTexture!,pass.map.depthTexture!)
+   r.setRenderTarget(pass.map)
    r.autoClear=false
+   cam.layers.set(L.people)
+   this.scene.overrideMaterial=this.depth
    r.render(this.scene,cam)
-   r.autoClear=true
-  }
-  if(!high&&this.crowdDepth){
-   cam.layers.set(L.crowd)
-   this.scene.overrideMaterial=this.crowdDepth
-   r.autoClear=false
-   r.render(this.scene,cam)
+   if(this.crowdDepth){
+    cam.layers.set(L.crowd)
+    this.scene.overrideMaterial=this.crowdDepth
+    r.render(this.scene,cam)
+   }
    r.autoClear=true
   }
   this.scene.overrideMaterial=null
@@ -248,6 +275,7 @@ export class Optics{
  // linear colour space for exactly the variants we draw.
  async compile(){
   const r=this.r
+  this.scene.updateMatrixWorld()
   const filters=new T.Scene()
   for(const m of [this.bloom,this.history.material,this.depth,this.canopyDepth,this.crowdDepth]){
    if(m)filters.add(new T.Mesh(this.fullscreen.geometry,m))
@@ -272,6 +300,8 @@ export class Optics{
    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
   }
   cam.updateMatrixWorld()
+  this.scene.updateMatrixWorld()
+  this.visibility.begin(cam,this.mirror,mirrorY,q)
   this.adjust(sky,p)
   r.info.reset()
   const shadows=this.stats.shadow=q>0&&sky.sun.alt> -2&&u.sunlight.value.x>.084
@@ -337,7 +367,7 @@ export class Optics{
  }
  invalidate(){this.history.reset();this.surround.invalidate();this.near.last=this.far.last=this.mirrorFrame=-100}
  dispose(){
-  for(const target of [this.reflected,this.colour,this.near.map,this.far.map,this.medium,this.small,this.haze])target.dispose()
+  for(const target of [this.reflected,this.colour,this.shadowCache,this.near.map,this.far.map,this.medium,this.small,this.haze])target.dispose()
   this.rangefinder?.dispose();this.distanceBuffer?.dispose()
   this.unlit.dispose();this.canopyDepth?.dispose();this.bloom.dispose();this.tone.dispose();this.depth.dispose();this.fullscreen.geometry.dispose()
   this.sky.geometry.dispose()

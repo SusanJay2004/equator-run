@@ -101,7 +101,7 @@ export class Monuments{
   this.acts.push({x,z,r,draw})
  }
  update(p:P){
-  let changed=false
+  let changed=false,close=false
   for(const item of this.acts){
    const dist=(item.x-p.x)**2+(item.z-p.z)**2
    const r=item.r*(this.d.quality===0?.693:1)
@@ -116,12 +116,15 @@ export class Monuments{
     item.tick=s.tick
     item.chunk=chunk
     changed=true
+    if(dist<144**2)close=true
    }
    if(item.tick)for(const f of item.tick)f(this.d.time,p)
   }
   if(changed){
    this.d.pavement?.update(p)
-   this.d.invalidate()
+   // Streaming a distant landmark will naturally enter the next probe.
+   // Resetting every face together is only necessary around a new set.
+   if(close)this.d.invalidate()
   }
  }
  dispose(){

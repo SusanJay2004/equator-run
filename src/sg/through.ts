@@ -2,7 +2,7 @@ import {Network,laneCount,cruiseRate} from './network'
 import {Street,cellRange,unitHash,entropy,distanceToBox2} from './atlas'
 import {P,Pose,abs,dist2,min,smooth,wrap} from '../math'
 
-interface Series{e:number;offset:number;phase:number;spacing:number;lane:number;rate:number;tail:number;id:number}
+interface Series{e:number;x:number;z:number;radius:number;offset:number;phase:number;spacing:number;lane:number;rate:number;tail:number;id:number}
 export type Fleck=(pose:Pose,amount:number,code:number)=>void
 /** The distant visual layer has no collisions or mission vehicles.
  * Join compatible directed edges first. A car crossing a map tile, slip
@@ -68,22 +68,30 @@ export class ThroughRoads{
      const j=n.from[e],length=this.totals.get(group)!,offset=this.offset[e]
      if(length<51||(p.x-n.x[j])**2+(p.z-n.z[j])**2>(r+n.length[e])**2)continue
      const head=n.street(group-1),lanes=laneCount(s)
+     // All points of a path of length D lie in the ellipse with its
+     // endpoints as foci. Its enclosing circle has radius D / 2.
+     const x=(n.x[j]+n.x[n.to[e]])*.5,z=(n.z[j]+n.z[n.to[e]])*.5
+     const radius=n.length[e]*.5+s.width*.5+4.82
      for(let lane=0;lane<lanes;lane++){
       const id=entropy(group*7+lane),random=unitHash(id+37)
       const spacing=[51,68,85,93][head.kind]*(.867+.36*random)
       const rate=cruiseRate(head)*(.759+.229*random+.042*lane)
-      this.ranges.push({e,lane,offset,spacing,rate,id,phase:unitHash(id+81)*spacing,tail:length})
+      this.ranges.push({e,x,z,radius,lane,offset,spacing,rate,id,phase:unitHash(id+81)*spacing,tail:length})
      }
     }
    }
   })
  }
- emit(p:P,t:number,q:number,draw:Fleck){
+ emit(p:P,t:number,q:number,draw:Fleck,visible?:(x:number,z:number,r:number)=>boolean){
   const low=[181,226,289,363][q],high=[457,718,986,1360][q]
   if(q!==this.quality||dist2(p,this.centre)>68**2)this.collect(p,q,high+76)
   const n=this.n
-  let count=0
+  let count=0,skip=false
   for(const row of this.ranges){
+   if(visible){
+    if(row.lane===0)skip=!visible(row.x,row.z,row.radius)
+    if(skip)continue
+   }
    const {e,offset,rate,spacing,phase,lane,tail,id}=row
    const scroll=t*rate+phase
    const end=n.length[e]+offset

@@ -8,6 +8,6 @@ export const castStyles=[
 type Dyes='base'|'coat'|'accent'|'lit'|'band'
 export type Silhouette=Omit<typeof castStyles[number],Dyes>&Record<Dyes,number>
 export const M={face:200,eye:201,liner:202,brow:203,hair:204,roots:205,lash:206,braid:207}
-export function actorLayers(root:import('three').Object3D){
- root.traverse(o=>{o.layers.set(L.people)})
+export function actorLayers(root:import('three').Object3D,layer=L.people){
+ root.traverse(o=>{o.layers.set(layer)})
 }

@@ -196,6 +196,16 @@ export class FleetView{
   this.groups.set(key,box)
   return box
  }
+ async prime(){
+  // Generate all street silhouettes while the GPU compiles the scene.
+  // The first taxi, sports coupe or double-decker to come around a corner
+  // should cost just one instance, including its high resolution cabin.
+  for(const lod of [0,1,2])for(const id of [14,8,2,5,1,4,15,16,17,7,6]){
+   if(this.groups.has(id*3+lod))continue
+   this.group(id,lod)
+   await new Promise<void>(resolve=>setTimeout(resolve,0))
+  }
+ }
  begin(){
   for(const a of this.groups.values())a.m.count=0
  }
@@ -203,7 +213,9 @@ export class FleetView{
   const q=this.d.quality
   const distance=Math.sqrt(dist2(car,eye)+(car.y-(eye.y??car.y))**2)
   const l=distance<[12,19,33,48][q]?0:distance<[38,61,108,155][q]?1:2
-  this.group(car.model,l).add(car)
+  const visible=distance<9||this.d.rearView||this.d.visibility.seen(car.x,car.y+1,car.z,car.half+1.5)
+  if(visible)this.group(car.model,l).add(car)
+  else if(l!==2&&distance<91)this.group(car.model,1).add(car)
   if(distance<108&&!car.echo){
    const h=car.half,w=car.width
    spots.put(car.x,car.y+.002,car.z,car.yaw,w+.296,h+.41,.731,.644,true,car.pitch,0)

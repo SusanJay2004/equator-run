@@ -8,6 +8,7 @@ import {Atlas,Tower,Shape,cellId,cellSide,inShape} from './atlas'
 import {F,Fabric} from './fabric'
 import {Streams,Sector} from './stream'
 import {L} from './optics'
+import {shell,type Shell} from './sight'
 
 // Replaced with individually modelled structures. Physics and navigation
 // still see the ground-level footprints unless a specific pass-through exists.
@@ -59,7 +60,7 @@ export function edges(t:Shape,each:(x:number,z:number,c:number,s:number,len:numb
 }
 const roofMat=[0x928f83,0x96988c,0x788584,0x8c938e,0x758080,0x827267,0xc3c7c1,0x6d6b69]
 const zinc=[0x829293,0x5a686c,0xc2c6ba,0xccd4cf]
-function tower(a:Atlas,b:Batch,o:Batch,t:Tower){
+function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
  const {x,z,h,base,seed,form}=t
  const r=new RNG(seed),c=r.pick(colour[form])
  const y=a.height.y(x,z),top=y+h
@@ -77,6 +78,9 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower){
   form===3?184+variant+(base>1?12:0):(base>1?130:120)+form
  const ring=high||home&&h>28
  const fin=seed%4,clad=r.pick(zinc)
+ // The same perimeter as the wall triangles below. Skip shifted parts
+ // and buildings with an open ground floor, including all porticoes.
+ if(!t.base&&!t.arcade&&!t.part&&h>5.1)blockers.push(shell(t.points,low,top))
  edges(t,(x,z,cx,sz,w,inner,ofs)=>{
   const x1=x+cx*w,z1=z+sz*w
   const n:V=[sz,0,-cx]
@@ -252,7 +256,13 @@ export function buildings(stream:Streams,f:Fabric,a:Atlas){
  const shell=(n:number,range:number[],bottom:number,top:number)=>{
   stream.layer(n*cellSide,range,(set,tile)=>{
    const b=new Batch(),o=new Batch()
-   forBuildings(a,tile,t=>{if(t.h>=bottom&&t.h<top)tower(a,b,o,t)})
+   const blocks:Shell[]=[]
+   forBuildings(a,tile,t=>{if(t.h>=bottom&&t.h<top)tower(a,b,o,t,blocks)})
+   if(blocks.length&&stream.d.visibility){
+    const districts=stream.d.visibility.horizon.districts
+    districts.add(blocks)
+    set.cleanup(()=>districts.delete(blocks))
+   }
    set.static(b,f.walls,L.solid)
    set.static(o,f.standard,L.solid)
   },1)

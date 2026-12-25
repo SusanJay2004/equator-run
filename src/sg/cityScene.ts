@@ -135,7 +135,7 @@ export class CityScene{
  }
  async warm(){
   this.assemble(1/60,{})
-  await this.d.compile()
+  await Promise.all([this.d.compile(),this.cars.prime()])
  }
  render(dt:number,options:ViewOptions={}){
   const mirror=this.assemble(dt,options)
@@ -176,6 +176,10 @@ export class CityScene{
   const foot=p.mode==='foot',large=p.large||p.mode==='boat'||p.mode==='heli'
   d.u.focusAt.value.set(p.x,p.y+(foot?1.062:large?2.01:1.149),p.z,
    options.pose||follow.inside||follow.hide?0:foot?.82:large?5.351:3.124)
+  const wet=p.mode==='boat'||p.swim>.1
+  const mirrorY=poolLevel(p.x,p.y,p.z)??(wet||p.mode==='heli'?seaLevel:p.y+Math.max(-1.217,p.heave))
+  const water=options.mirror??options.stage?.moving?.mirror??mirrorY
+  d.visibility.prepare(d.camera,d.quality>0&&d.camera.position.y-water<193?water:-Infinity)
   cast.present(spots,lights,cars,!!options.hide||!options.pose&&follow.hide)
   options.stage?.act?.(cast.actor())
   options.act?.(cast.actor())
@@ -197,8 +201,6 @@ export class CityScene{
   this.pedestrian.show(this.landmarks.residents(d.camera.position,sim.crowd.people),spots,sim.clock)
   cars.finish();spots.finish()
   lights.update(point,fresh||jumped)
-  const wet=p.mode==='boat'||p.swim>.1
-  const mirrorY=poolLevel(p.x,p.y,p.z)??(wet||p.mode==='heli'?seaLevel:p.y+Math.max(-1.217,p.heave))
   const camera=this.cameraPoint
   camera.x=p.x;camera.z=p.z;camera.y=p.y;camera.yaw=p.yaw
   camera.altitude=p.mode==='heli'?Math.max(0,p.y-sim.atlas.height.y(p.x,p.z)):0

@@ -18,11 +18,12 @@ export class Chunk{
   return obj
  }
  cleanup(f:()=>void){this.cleanups.push(f)}
- static(batch:Batch,material:T.Material,layer:number=L.solid,order=0,custom=false){
+ static(batch:Batch,material:T.Material,layer:number=L.solid,order=0,custom=false,maxDistance=Infinity){
   if(!batch.count)return
   const obj=this.add(batch.mesh(material,true),layer)
   obj.matrixAutoUpdate=false
   obj.renderOrder=order
+  if(this.d.visibility)this.cleanup(this.d.visibility.register(obj,(layer===L.solid||layer===L.small)&&!material.transparent,maxDistance))
   if(this.d.pavement&&(layer===L.solid||layer===L.small||layer===L.road||layer===L.cover))this.cleanup(this.d.pavement.register(obj.geometry,layer===L.road,custom))
   this.owned.push(obj.geometry)
   return obj

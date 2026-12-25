@@ -185,6 +185,7 @@ export class Crowd{
    const x=p.x-pos.x,z=p.z-pos.z,y=p.y+.94-pos.y
    const dist=Math.sqrt(x*x+y*y+z*z)
    if(dist>reach||dist>27&&x*eye.x+y*eye.y+z*eye.z<-.028*dist)continue
+   if(dist>18&&!this.d.rearView&&!this.d.visibility.seen(p.x,p.y+1,p.z,1.97))continue
    let m=this.buffer[sorted.length]
    if(!m)this.buffer.push(m={p,dist})
    m.p=p;m.dist=dist

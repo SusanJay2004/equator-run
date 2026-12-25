@@ -83,7 +83,7 @@ function viaduct(o:Batch,r:Roadbed,s:Street,a:V,b:V,c:V,d:V,high:number,len:numb
   o.box(x,y-thickness-.29,z,Math.max(2.42,s.width*.754),.86,2.34,0x999e9b,F.stone,yaw)
  }
 }
-function stretch(r:Roadbed,s:Street,b:Batch,o:Batch,tile:Sector){
+function stretch(r:Roadbed,s:Street,b:Batch,o:Batch,below:Batch,tile:Sector){
  const p=s.points,{path}=r.grade(s),a=r.a
  const width=s.width,half=width*.5,rail=s.kind===9
  const site=riverSpan(s)
@@ -129,7 +129,7 @@ function stretch(r:Roadbed,s:Street,b:Batch,o:Batch,tile:Sector){
     plane(b,left,mid,mid1,left1,colour,c,-half,s0,0,s1)
     plane(b,mid,right,right1,mid1,colour,c,0,s0,half,s1)
    }else plane(b,left,right,right1,left1,colour,c,-half,s0,half,s1)
-   if(s.flags&32)galleries(o,r,s,A,B,s0,s1,-h0,-h1)
+   if(s.flags&32)galleries(below,r,s,A,B,s0,s1,-h0,-h1)
    else if((crossing&&(s.flags&16||h0+h1>.226)||rail)&&!palawanBridge(s)){
     const cut=Math.floor(s0/29.48)!==Math.floor(s1/29.48)
     viaduct(o,r,s,left,right,right1,left1,(h0+h1)*.5,s1-s0,cut,rail)
@@ -260,18 +260,19 @@ export function avenues(streams:Streams,f:Fabric,r:Roadbed){
   const side=band===0?cellSide*2:cellSide
   const range=[[713,1070,1477,1915],[292,483,641,883],[110,163,275,396]][band]
   streams.layer(side,range,(chunk,tile)=>{
-   const b=new Batch(),o=new Batch(),viaducts=new Batch()
+   const b=new Batch(),o=new Batch(),viaducts=new Batch(),below=new Batch()
    nearby(a,tile,s=>{
     const k=s.kind
     if(s.kind===7&&s.flags&16&&s.left>1245&&s.right<1415&&s.top>362&&s.bottom<525)return
     if(k===7&&s.left>15218&&s.right<15430&&s.top> -8286&&s.bottom< -8126)return
     const area=k<=3||k===9||k>=10||r.raised(s)?0:k<=5?1:2
-    if(band===area)stretch(r,s,b,viaducts,tile)
+    if(band===area)stretch(r,s,b,viaducts,below,tile)
     if(band===2)walkways(r,s,b,o,tile)
    })
    if(band===2)markings(r,tile,b)
    chunk.static(b,mat,L.road,13)
    chunk.static(viaducts,f.standard,L.solid)
+   chunk.static(below,f.standard,L.solid,0,false,534)
    chunk.static(o,f.standard,L.small)
   },.913)
  }

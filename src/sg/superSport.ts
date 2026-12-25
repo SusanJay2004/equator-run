@@ -53,6 +53,7 @@ export class SuperSport{
   this.paint(colour,finish)
   this.pose({steering:0,wheel:0,speed:0})
   actorLayers(this.group)
+  this.cabin.layers.set(L.cabin);this.control.layers.set(L.cabin)
  }
  paint(colour:number,finish:number){
   const c=this.template
@@ -102,7 +103,7 @@ export class SuperSport{
  seat(driver:Performer,t:number,steer=0,interior=false){
   const {group,flex,face,cut}=driver
   const fast=this.template.fast
-  if(group.parent!==this.shape)this.shape.add(group)
+  if(group.parent!==this.shape){this.shape.add(group);actorLayers(group,L.cabin)}
   const fit=(fast?.816:.869)*(1.-cut.male*.018)
   const y=(fast?.132:.16)-(driver.id===2?.019:0)
   group.scale.setScalar(fit)
@@ -138,7 +139,7 @@ export class SuperSport{
  leave(driver:Performer){
   this.inside(false)
   driver.face.group.visible=true
-  driver.group.removeFromParent();driver.group.scale.setScalar(driver.scale)
+  driver.group.removeFromParent();actorLayers(driver.group);driver.group.scale.setScalar(driver.scale)
  }
  private aim=new T.Quaternion()
  private euler=new T.Euler()
