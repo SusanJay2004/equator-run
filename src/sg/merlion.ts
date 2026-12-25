@@ -15,7 +15,6 @@ const marble=0xece7da,pearl=0xfffbee,ash=0xc7c8bd,shell=0xd9dbd5,gun=0x283135,br
  * follow the curvature of the body as overlapping pieces of white ceramic. */
 function fountain(q:Studio){
  const {b}=q
- const jets=new Fountains()
  q.place(278.61,.124,-86.644,pi/2+.109,()=>{
   const ink=0x455a69
   b.cyl(0,-.965,0,3.147,2.028,0x787369,F.stone,40,3.06)
@@ -127,10 +126,15 @@ function fountain(q:Studio){
    const crest=bezier([k,7.374,-1.31],[k*1.81,8.396,-1.198],[k*1.82,8.742,1.12],[k*1.65,7.742,1.708])
    pipe(b,crest,18,v=>.115+.14*sin(pi*v),j%2?pearl:marble,F.paint,9)
   }
-  jets.jet(b,[0,5.739,-1.661],[0,-1.468,-16.59],.143,9.918,1442)
   q.light(-2.36,3.04,-3.247,9.94,0xffc07c,1.155)
   q.light(2.252,3.63,-2.47,10.1,0xbef6ff,1.271)
   q.light(.475,2.66,3.6,9.62,0x66cbff,1.067)
+ })
+}
+function plumes(q:Studio){
+ const jets=new Fountains()
+ q.place(278.61,.124,-86.644,pi/2+.109,()=>{
+  jets.jet(q.b,[0,5.739,-1.661],[0,-1.468,-16.59],.143,9.918,1442)
  })
  jets.finish(q)
 }
@@ -284,7 +288,9 @@ function fullerton(q:Studio){
 }
 export function merlion(m:Monuments){
  m.omit([1223168029,46595395])
- m.site(279,-87,897,fountain)
- m.site(274,-75,937,deck)
- m.site(119,-23,1670,fullerton)
+ m.site(279,-87,897,fountain,'merlion-fountain')
+ // The translucent stream uses the live scene's clock and material.
+ m.site(279,-87,897,plumes)
+ m.site(274,-75,937,deck,'merlion-deck')
+ m.site(119,-23,1670,fullerton,'merlion-fullerton')
 }

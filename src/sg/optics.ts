@@ -385,8 +385,10 @@ export class Optics{
   }
   u.nearDepth.value=shadows?this.near.map.depthTexture:this.unlit;u.farDepth.value=cascade?this.far.map.depthTexture:this.unlit
   u.shadows.value.set(+shadows,+cascade,1/this.near.map.width,1/this.far.map.width)
-  this.surround.render(r,this.scene,p,q,this.time)
   const mirror=this.stats.mirror=q>0&&cam.position.y>mirrorY+.066&&cam.position.y-mirrorY<193&&(sky.wet>.07||q>1||mirrorY<-.32)
+  // Interleave expensive probe faces with full planar reflection frames.
+  const reserve=mirror&&this.count-this.mirrorFrame>=2&&!this.printing
+  this.surround.render(r,this.scene,p,q,this.time,reserve)
   if(mirror)this.reflect(p,mirrorY)
   u.mirrorState.value.x=+mirror
   this.rearView?.render()

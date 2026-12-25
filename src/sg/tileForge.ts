@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Batch,unpack} from '../geometry'
 import {Atlas} from './atlas'
 import {gardens} from './gardens'
+import {merlion} from './merlion'
 import {marina} from './marina'
 import {skyResort} from './sands'
 import {tropical} from './tropical'
@@ -61,7 +62,7 @@ export function factory(a:Atlas,setup:Omit<DistrictSetup,'files'>){
  skywalks(stream,a,r,f,words,plant)
  for(const id of setup.custom)reliefModel.add(id)
  const city=new Monuments(r,f,words,lights,plant)
- gardens(city);marina(city);quay(city);collyer(city);tropical(city);skyResort(city)
+ gardens(city);marina(city);quay(city);collyer(city);tropical(city);skyResort(city);merlion(city)
  const designs=city.designs()
  const ids=[f.standard,f.walls,plant,asphalt,f.laminate]
  const make=new Map(stream.list.map(l=>[l.group,l.build]))

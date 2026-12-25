@@ -162,8 +162,9 @@ export class Visibility{
  private movingPlane=-Infinity
  private active=false
  private reflected=new Horizon()
+ private probe=new Horizon()
  constructor(scene:T.Scene){
-  this.reflected.districts=this.horizon.districts
+  this.probe.districts=this.reflected.districts=this.horizon.districts
   scene.onBeforeRender=(r,_scene,cam)=>this.before(cam,r.getRenderTarget())
   scene.onAfterRender=()=>this.after()
  }
@@ -212,8 +213,9 @@ export class Visibility{
   const cam=camera as T.PerspectiveCamera
   const shadow=!cam.isPerspectiveCamera,mirror=camera===this.mirror,main=camera===this.primary
   const mask=camera.layers.mask
-  const test=(main||mirror)&&cam.near<=.72
-  const skyline=mirror?this.reflected:this.horizon
+  const cube=cam.userData.surroundCapture===true
+  const test=(main||mirror||cube)&&cam.near<=.72
+  const skyline=mirror?this.reflected:cube?this.probe:this.horizon
   if(test)skyline.build(cam.position,this.frame,mirror?this.plane:-Infinity)
   frustum.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
   for(const collect of this.collectors)collect(mask,frustum,test?skyline:undefined)

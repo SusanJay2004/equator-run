@@ -36,15 +36,17 @@ export class Surround{
  private at=0
  private enabled=false
  private history=false
+ private deferred=false
  constructor(hdr:boolean,private u:Uniforms,include:number[]){
   this.working=cube(hdr);this.ready=cube(hdr)
+  this.camera.userData.surroundCapture=true
   this.camera.layers.disableAll()
   for(const i of include)this.camera.layers.enable(i)
   u.environmentA={value:null};u.environmentB={value:null}
   u.probeA={value:new T.Vector4()};u.probeB={value:new T.Vector4()}
  }
- invalidate(){this.at=0;this.enabled=false;this.history=false}
- render(r:T.WebGLRenderer,scene:T.Scene,p:ViewState,q:number,time:number){
+ invalidate(){this.at=0;this.enabled=false;this.history=false;this.deferred=false}
+ render(r:T.WebGLRenderer,scene:T.Scene,p:ViewState,q:number,time:number,reserve=false){
   const u=this.u
   u.probeA.value.w=u.probeB.value.w=0
   u.environmentA.value=u.environmentB.value=null
@@ -55,7 +57,11 @@ export class Surround{
   const flush=!this.enabled||delta>79
   const pending=this.at||age>.15&&(delta>(q===3?4.8:8.2)||age>2.341)
   const working=this.working
-  if(pending||flush){
+  // Never defer a second time, a teleported camera or a face over
+  // ten metres away from the current probe origin.
+  const postpone=!!pending&&reserve&&!this.deferred&&!flush&&delta<10.25
+  this.deferred=postpone
+  if(pending&&!postpone||flush){
    if(this.at===0||flush){
     this.at=0
     working.p.copy(this.eye)

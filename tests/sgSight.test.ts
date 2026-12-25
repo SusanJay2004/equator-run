@@ -9,6 +9,8 @@ import {RNG} from '../src/math'
 import {reliefGrid} from '../src/sg/reliefMesh'
 import {Horizon,shell,orderSurfaces,surfaceCount} from '../src/sg/sight'
 
+import {Surround} from '../src/sg/probe'
+
 const eye=new T.Vector3(0,1.7,0)
 test('Opaque walls hide entire boxes only behind their farthest corner in every quadrant',()=>{
  for(let i=0;i<24;i++){
@@ -188,4 +190,42 @@ test('Changing draw distance preserves street geometry and standing surfaces ins
  assert.equal(made,cleared)
  assert.equal(pavement.surface(56,56,1),-Infinity)
  material.dispose()
+})
+
+test('City reflections present complete cubes, interleave with mirrors and catch up after teleports',()=>{
+ const u={} as Record<string,T.IUniform>
+ const probe=new Surround(true,u,[0,1,3])
+ const fac:number[]=[]
+ const scene=new T.Scene()
+ let bound=-1
+ const renderer={
+  setRenderTarget(_target:unknown,n:number){bound=n},
+  render(_scene:T.Scene,camera:T.Camera){assert.equal(camera.userData.surroundCapture,true);fac.push(bound)}
+ } as never
+ u.conditions={value:new T.Vector4()}
+ u.mirrorState={value:new T.Vector4(1,-.831,0,0)}
+ const render=(x:number,clock:number,reserve=true,q=3)=>probe.render(renderer,scene,{x,y:.12,z:0,headlamps:0,yaw:0},q,clock,reserve)
+ render(0,0)
+ assert.deepEqual(fac,[0,1,2,3,4,5])
+ const start=u.environmentA.value
+ assert.ok(start)
+ fac.length=0
+ render(6,.3)
+ assert.equal(fac.length,0)
+ for(let j=0;j<11;j++){
+  assert.equal(start,u.environmentA.value)
+  render(6,.34+.032*j)
+ }
+ assert.deepEqual(fac,[0,1,2,3,4,5])
+ assert.notEqual(start,u.environmentA.value)
+ assert.equal(start,u.environmentB.value)
+ assert.equal(u.mirrorState.value.y,-.831)
+ fac.length=0
+ render(206,3)
+ assert.deepEqual(fac,[0,1,2,3,4,5])
+ assert.equal(u.probeA.value.x,206)
+ assert.equal(u.environmentB.value,null)
+ render(206,4,true,1)
+ assert.equal(u.environmentA.value,null)
+ probe.dispose()
 })
