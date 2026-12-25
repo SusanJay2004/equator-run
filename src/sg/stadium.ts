@@ -17,16 +17,19 @@ const fieldY=.127
 export function nationalStadium(m:Monuments){
  m.omit(interiors.stadium)
  m.omitIn(t=>t.part&&Math.hypot(t.x-centreX,t.z-centreZ)<117&&t.base>9,true)
- m.site(centreX,centreZ,6835,q=>q.place(centreX,0,centreZ,axis,()=>{
-  dome(q)
-  retract(q)
-  podium(q)
- }))
+ // The roof mechanism owns its own clock so a distant mesh hand-off
+ // can never change the aperture mid-motion or leave a rain occluder.
+ m.site(centreX,centreZ,6835,retract)
+ const roof=(q:Studio,low:boolean)=>q.place(centreX,0,centreZ,axis,()=>{
+  dome(q,low)
+  podium(q,low)
+ })
+ m.site(centreX,centreZ,6835,q=>roof(q,false),'stadium-canopy',{swapAt:1192,draw:q=>roof(q,true)})
  m.site(centreX,centreZ,1978,q=>q.place(centreX,0,centreZ,axis,()=>{
   surrounds(q)
   bowl(q)
   field(q)
- }))
+ }),'stadium-bowl')
 }
 
 // The two leaves move about the centre of curvature of the dome.
@@ -82,8 +85,8 @@ function retract(q:Studio){
 
 // Straight running rails at the rectangular oculus blend into the
 // circular perimeter. Leave a city-facing opening above the lower bowl.
-function dome({b,sign}:Studio){
- const edge=28,count=edge*4,depth=17
+function dome({b,sign}:Studio,low=false){
+ const edge=low?16:28,count=edge*4,depth=low?9:17
  const border=(i:number)=>{
   const section=Math.floor(i/edge)%4,t=i%edge/edge*2-1
   const x=halfWidth*[1,-t,-1,t][section],z=halfLength*[t,1,-t,-1][section]
@@ -100,14 +103,14 @@ function dome({b,sign}:Studio){
   for(let j=0;j<depth;j++){
    const a=left(j),c=right(j),g=right(j+1),d=left(j+1)
    b.quad(a,c,g,d,pearl,F.crown,[i,j,i+1,j+1],[normal(a),normal(c),normal(g),normal(d)])
-   sign.beam(a,c,j%3===0?.163:.116,chrome,F.silver)
-   if(i%2===0){
+   if(!low)sign.beam(a,c,j%3===0?.163:.116,chrome,F.silver)
+   if(!low&&i%2===0){
     sign.beam(a,d,.114,chrome,F.silver)
     sign.beam(left(j,-2.876),left(j+1,-2.876),.207,steel,F.silver)
     sign.beam(left(j,-.144),left(j+1,-2.87),.147,chrome,F.steel)
     if(j%3===0)sign.beam(left(j,-.126),left(j,-2.876),.117,steel,F.steel)
    }
-   if(j%3===0)sign.beam(left(j,-2.857),right(j,-2.857),.214,chrome,F.steel)
+   if(!low&&j%3===0)sign.beam(left(j,-2.857),right(j,-2.857),.214,chrome,F.steel)
    if(j===depth-1){
     b.quad(d,g,right(j+1,-3.48),left(j+1,-3.48),steel,F.silver)
     b.beam(left(j+1,-.4),right(j+1,-.4),.493,red,F.led)
@@ -125,13 +128,19 @@ function dome({b,sign}:Studio){
  }
 }
 const ring=(i:number,y:number,rx:number,rz=rx):V=>[sin(i*TAU/96)*rx,y,cos(i*TAU/96)*rz]
-function podium(q:Studio){
+function podium(q:Studio,low=false){
  const {b,sign}=q
  for(let i=0;i<96;i++){
   const pt=(y:number,r:number)=>ring(i,y,r)
   const next=(y:number,r:number)=>ring(i+1,y,r)
   const gap=i%12===0||i%12===11
   const edge=pt(0,147),top=pt(10.221,147.419)
+  if(low){
+   if(!gap)b.quad(edge,next(0,147),next(10.221,147.419),top,navy,F.darkGlass)
+   b.quad(top,next(10.221,147.419),next(12.633,151.391),pt(12.633,151.391),steel,F.perforated)
+   b.beam(pt(10.327,148.339),next(10.327,148.339),.457,red,F.led)
+   continue
+  }
   if(!gap){
    b.quad(edge,next(0,147),next(10.221,147.419),top,navy,F.darkGlass)
    const [x,,z]=pt(.5,147)

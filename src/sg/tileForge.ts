@@ -3,6 +3,8 @@ import {Batch,unpack} from '../geometry'
 import {Atlas} from './atlas'
 import {siloso} from './siloso'
 import {palawan} from './palawan'
+import {nationalStadium} from './stadium'
+import {laupasat} from './laupasat'
 import {gardens} from './gardens'
 import {university,nanyang} from './campus'
 import {merlion} from './merlion'
@@ -66,7 +68,7 @@ export function factory(a:Atlas,setup:Omit<DistrictSetup,'files'>){
  for(const id of setup.custom)reliefModel.add(id)
  const city=new Monuments(r,f,words,lights,plant)
  gardens(city);marina(city);quay(city);collyer(city);tropical(city);skyResort(city);merlion(city)
- university(city);nanyang(city);palawan(city);siloso(city)
+ university(city);nanyang(city);palawan(city);siloso(city);nationalStadium(city);laupasat(city)
  const designs=city.designs()
  const ids=[f.standard,f.walls,plant,asphalt,f.laminate]
  const make=new Map(stream.list.map(l=>[l.group,l.build]))

@@ -286,10 +286,9 @@ function rafters(q:Studio){
  }
  q.light(0,3.252,0,13.834,light,1.387)
 }
-function market(q:Studio){
+function market(q:Studio,outer=false){
  const {b,a,leaves}=q,seed=new RNG(819)
  const y=a.height.y(x0,z0)+.063
- q.place(x0,y,z0,0,()=>{lantern(q);rafters(q)})
  const hub:V=[x0,y,z0]
  for(let i=0;i<8;i++){
   const [x,z]=corners[i],[u,v]=corners[(i+1)%8]
@@ -313,6 +312,25 @@ function market(q:Studio){
    if(j%2===1)b.beam(point(truss,.691,0),point(truss,.691,8.615),.217,iron,F.steel)
   }
   q.place(...middle,dir,()=>{
+   if(outer){
+    // Keep all eight gables and the lit fascia in the skyline. At this
+    // distance tables, kitchens and diners are behind the street posts.
+    const h=span*.219
+    for(let j=0;j<=6;j++)b.box((j/6-.5)*span,2.53,.199,.236,5.072,.236,pillar,F.paint)
+    for(const s of [-1,1]){
+     const peak:V=[0,8.657,-.544],u:V=[s*h,6.03,-.544]
+     b.quad(u,peak,[0,9.986,23.195],[s*h*.523,8.443,23.195],tile,F.clay,undefined,up)
+     b.tri(u,peak,[0,5.782,-.544],pillar,F.flute)
+     b.beam(u,peak,.214,cream,F.paint)
+     b.box(s*span*.276,1.83,7.512,5.267,3.654,5.657,masts[i%4],F.steel)
+     b.box(s*span*.276,2.97,4.577,5.183,.126,.113,light,F.strip)
+    }
+    b.box(0,5.269,-.326,span,.536,.241,iron,F.steel)
+    b.box(0,4.891,-.329,span,.109,.222,light,F.led)
+    b.box(0,5.939,-.558,7.826,1.234,.162,plum,F.paint)
+    q.w.name(q.sign,i===0||i===6?'老 巴 刹':'LAU PA SAT',0,5.943,-.651,6.756,.966,0,0xffdda5)
+    return
+   }
    chimney(q,span,i)
    for(const s of [-1,1]){
     q.place(s*(span*.277),0,6.429,s*.556,()=>stand(q,2*i+(s===1?1:0),seed))
@@ -333,5 +351,8 @@ function market(q:Studio){
 }
 export function laupasat(m:Monuments){
  m.omit(interiors.laupasat)
- m.site(x0,z0,1088,market)
+ const local=(q:Studio,draw:(q:Studio)=>void)=>q.place(x0,q.a.height.y(x0,z0)+.063,z0,0,()=>draw(q))
+ m.site(x0,z0,1088,q=>local(q,lantern))
+ m.site(x0,z0,266,q=>local(q,rafters))
+ m.site(x0,z0,1088,market,'lau-pa-sat',{swapAt:192,draw:q=>market(q,true)})
 }
