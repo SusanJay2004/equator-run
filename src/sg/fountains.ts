@@ -60,15 +60,37 @@ export class Fountains{
    }
   }
  }
- finish(q:Studio){
+ finish(q:Studio,scalable=false){
   if(!this.seed.length)return
   const shape=new T.BufferGeometry()
   shape.setAttribute('position',new T.Float32BufferAttribute(this.position,3))
   shape.setAttribute('impulse',new T.Float32BufferAttribute(this.vector,3))
   shape.setAttribute('seed',new T.Float32BufferAttribute(this.seed,4))
+  // A particle's stored position is its nozzle, not its upper bound.
+  // Include every possible parabolic flight in the culling volume.
+  const box=new T.Box3(),p=new T.Vector3()
+  const count=this.seed.length/4
+  for(let i=0;i<count;i++){
+   p.fromArray(this.position,i*3)
+   box.expandByPoint(p)
+   const h=this.seed[4*i+2]*.25
+   p.y+=h
+   box.expandByPoint(p)
+   p.x+=this.vector[i*3];p.z+=this.vector[i*3+2];p.y+=this.vector[i*3+1]
+   box.expandByPoint(p)
+   p.y-=h
+   box.expandByPoint(p)
+  }
+  shape.boundingSphere=box.expandByScalar(1.5).getBoundingSphere(new T.Sphere())
+  if(scalable){
+   // Spread the first quarter over all jets, including impact spray.
+   const order:number[]=[]
+   for(let j=0;j<4;j++)for(let i=0;i<count;i++)if(((i+Math.floor(i/4))&3)===j)order.push(i)
+   shape.setIndex(order)
+   q.tick.push(()=>shape.setDrawRange(0,q.d.quality===0?Math.floor(count*.25):count))
+  }
   const mat=new T.ShaderMaterial({vertexShader:sprayShader,fragmentShader:liquid,uniforms:q.d.u,transparent:true,depthWrite:false})
   const drops=q.chunk.add(new T.Points(shape,mat),L.halo,()=>{mat.dispose();shape.dispose()})
   drops.renderOrder=43
-  drops.frustumCulled=false
  }
 }

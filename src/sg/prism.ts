@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {V,between} from '../geometry'
 import {RNG,TAU,sin,cos} from '../math'
-import {L} from './optics'
+import {L,type Optics} from './optics'
 import {timeUniforms} from './helios'
 import type {Studio} from './atelier'
 import {F} from './fabric'
@@ -59,6 +59,15 @@ void main(){
  float r=dot(p,p);
  gl_FragColor=vec4(beam,alpha*(1.-smoothstep(.0,1.,r)));
 }`
+const jets=new WeakMap<Optics,T.ShaderMaterial>()
+export function sprayPaint(d:Optics){
+ let ink=jets.get(d)
+ if(!ink){
+  ink=new T.ShaderMaterial({uniforms:d.u,vertexShader:launch,fragmentShader:wetMist,transparent:true,depthWrite:false})
+  jets.set(d,ink)
+ }
+ return ink
+}
 export function prism(q:Studio){
  const {b}=q
  // Faceted 12 m steel-and-glass prism with an internal rotating array.
@@ -114,7 +123,7 @@ export function prism(q:Studio){
  geometry.setAttribute('spray',new T.Float32BufferAttribute(spray,4))
  geometry.setAttribute('programme',new T.Float32BufferAttribute(programme,3))
  geometry.computeBoundingSphere();geometry.boundingSphere!.radius+=38
- const mat=new T.ShaderMaterial({uniforms:q.d.u,vertexShader:launch,fragmentShader:wetMist,transparent:true,depthWrite:false})
- const sprayField=q.chunk.add(new T.Points(geometry,mat),L.glass,()=>{geometry.dispose();mat.dispose()})
+ const mat=sprayPaint(q.d)
+ const sprayField=q.chunk.add(new T.Points(geometry,mat),L.glass,()=>geometry.dispose())
  sprayField.renderOrder=46
 }

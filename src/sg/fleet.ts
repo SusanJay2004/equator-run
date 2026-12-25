@@ -196,6 +196,11 @@ export class FleetView{
   this.groups.set(key,box)
   return box
  }
+ prepare(){
+  // Include both instanced pass variants in shader compilation even if
+  // no motorist starts close enough to need transparent glass.
+  this.group(14,0)
+ }
  async prime(){
   // Generate all street silhouettes while the GPU compiles the scene.
   // The first taxi, sports coupe or double-decker to come around a corner

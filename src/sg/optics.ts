@@ -75,6 +75,7 @@ export class Optics{
  canopyDepth?:T.ShaderMaterial
  crowdDepth?:T.ShaderMaterial
  quality:Fidelity=2
+ printing=false
  scale=1
  exposure=1
  saturation=1.006
@@ -130,7 +131,7 @@ export class Optics{
   this.resize()
  }
  resize(q:Fidelity=this.quality,scale=this.scale,w=innerWidth,h=innerHeight,print=false){
-  this.quality=q;this.scale=scale
+  this.quality=q;this.scale=scale;this.printing=print
   this.history.reset()
   if(q<2)this.history.shrink()
   this.mirrorFrame=this.near.last=this.far.last=-100
@@ -286,12 +287,24 @@ export class Optics{
  // KHR_parallel_shader_compile the browser can display progress and respond
  // to input while the driver links programs. Use the final framebuffer's
  // linear colour space for exactly the variants we draw.
- async compile(){
+ async compile(points:T.Material[]=[]){
   const r=this.r
   this.scene.updateMatrixWorld()
   const filters=new T.Scene()
   for(const m of [this.bloom,this.history.material,this.depth,this.canopyDepth,this.crowdDepth]){
    if(m)filters.add(new T.Mesh(this.fullscreen.geometry,m))
+  }
+  for(const m of points)filters.add(new T.Points(this.fullscreen.geometry,m))
+  // THREE compiles a distinct depth program for instance transforms and
+  // a third one for coloured instances. They occur even in shadow-only
+  // passes, where no visible object references these override materials.
+  const variants:T.InstancedMesh[]=[]
+  for(const m of [this.depth,this.depth,this.canopyDepth]){
+   if(!m)continue
+   const item=new T.InstancedMesh(this.fullscreen.geometry,m,1)
+   if(variants.length===1)item.setColorAt(0,new T.Color())
+   filters.add(item)
+   variants.push(item)
   }
   r.setRenderTarget(this.colour)
   const batch=[r.compileAsync(this.scene,this.camera),r.compileAsync(filters,this.screenCam)]
@@ -299,6 +312,7 @@ export class Optics{
   this.fullscreen.material=this.tone
   batch.push(r.compileAsync(this.fullscreen,this.screenCam))
   await Promise.all(batch)
+  for(const obj of variants)obj.dispose()
  }
  render(p:ViewState,sky:Atmosphere,mirrorY=0,framing?:T.Matrix4,sectionY?:number){
   const r=this.r,cam=this.camera,u=this.u,q=this.quality

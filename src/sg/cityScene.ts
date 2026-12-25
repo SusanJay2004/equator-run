@@ -33,6 +33,7 @@ import {Flyers} from './flight'
 import {Monuments} from './atelier'
 import {deckVisit} from './baySpace'
 import {signatureSites} from './landmarks'
+import {sprayPaint} from './prism'
 import {Motorways} from './motorway'
 import {Exposure,applyFrame} from './follow'
 
@@ -114,21 +115,18 @@ export class CityScene{
   sim.stage=p=>this.prepare(p)
  }
  private residency(p:P,budget:number,force=false){
+  const extend=this.level===0&&this.d.quality>0
   if(this.level!==this.d.quality){
    this.level=this.d.quality
    this.sim.quality=this.level
-   this.stream.dispose()
-   this.landmarks.dispose()
-   // A switch of detail level evicts the old meshes. Complete this
-   // replacement before showing or exporting even the first frame.
-   force=true
-   budget=Infinity
+   // Distance bands and tree detail are updated below. Keep common
+   // meshes, physics and interactive interiors alive across changes.
   }
   this.terrain.update(p)
   this.landmarks.hour=this.sim.sky.hour
   this.landmarks.rain=this.sim.sky.rain
-  this.landmarks.update(p)
-  this.stream.update(p,budget,force)
+  this.landmarks.update(p,Number.isFinite(budget)&&!this.d.printing,extend)
+  this.stream.update(p,this.d.printing?Infinity:budget,force)
   this.forest.update(p)
   this.prepared={x:p.x,z:p.z}
  }
@@ -145,7 +143,8 @@ export class CityScene{
  }
  async warm(){
   this.assemble(1/60,{})
-  await Promise.all([this.d.compile(),this.cars.prime()])
+  this.cars.prepare()
+  await Promise.all([this.d.compile([sprayPaint(this.d)]),this.cars.prime(),this.pedestrian.prime()])
  }
  render(dt:number,options:ViewOptions={}){
   const mirror=this.assemble(dt,options)
@@ -254,6 +253,7 @@ export class CityScene{
   this.words.dispose()
   this.green.dispose()
   this.f.dispose()
+  sprayPaint(this.d).dispose()
   this.d.dispose()
  }
 }

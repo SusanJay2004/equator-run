@@ -107,10 +107,11 @@ class Stream{
   return quality!==this.mode||Math.abs(p.x-this.lastX)>d||Math.abs(p.z-this.lastZ)>d
  }
  plan(p:P,quality:number,push:(s:Slot)=>void,ahead?:TileJob[]){
+  const reduce=this.mode>quality
   this.lastX=p.x;this.lastZ=p.z;this.mode=quality
   const width=this.side
   const r=this.range[quality]+width*.67
-  const rr=r+width*.49
+  const rr=reduce?r:r+width*.49
   for(const [id,s] of this.live){
    if((p.x-s.x)**2+(p.z-s.z)**2>rr*rr){
     s.c.dispose()

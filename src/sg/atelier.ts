@@ -98,6 +98,7 @@ export class Monuments{
   for(const b of this.r.a.towers)if(fn(b))this.omit([b.id],open)
  }
  stage(chunk:Chunk){return new Studio(this,chunk)}
+ private spreading=false
  background?:Preparation
  site(x:number,z:number,r:number,draw:Painter,model?:string){
   const key='site/'+model
@@ -108,10 +109,12 @@ export class Monuments{
   for(const {chunk,job,x,z,r} of this.acts){
    if(chunk||!job)continue
    const distance=Math.hypot(p.x-x,p.z-z)-r*(this.d.quality===0?.693:1)
-   if(distance<174)queue.push({...job,weight:2.1+Math.max(0,distance)*.34})
+   if(distance<174)queue.push({...job,weight:distance<=0?1:2.1+distance*.34})
   }
  }
- update(p:P){
+ update(p:P,allowDelay=false,extend=false){
+  const staging=allowDelay&&(this.spreading||extend)
+  this.spreading=false
   let changed=false,close=false
   for(const item of this.acts){
    const dist=(item.x-p.x)**2+(item.z-p.z)**2
@@ -120,8 +123,17 @@ export class Monuments{
     item.chunk.dispose();item.chunk=undefined;item.tick=undefined
    }
    if(!item.chunk&&dist<r*r){
+    // When coming up from the shortest view distance, stagger work in
+    // the newly exposed outer ring. Near sites and prints never wait.
+    const distant=staging&&dist>628**2&&dist>(r*.6)**2
+    if(distant&&(changed||extend)){
+     this.spreading=true
+     continue
+    }
     const chunk=new Chunk(this.d)
-    if(item.job&&this.background?.take(item.job,chunk,true)==='ready'){
+    const state=item.job&&this.background?.take(item.job,chunk,!distant)
+    if(state==='later'){this.spreading=true;continue}
+    if(state==='ready'){
      const list=chunk.guests
      if(list?.length){
       this.hosts.add(list)

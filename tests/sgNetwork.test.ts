@@ -94,3 +94,39 @@ test('2070 / one minute of traffic per district at 30 Hz, including merges and t
   else assert.ok(sampled>9000)
  }
 })
+
+test('Reduced traffic pair set agrees with all vehicle pairs including long catch-up steps',()=>{
+ class All extends Traffic{
+  protected override gatherPairs(){return super.gatherPairs(true)}
+ }
+ class Fast extends Traffic{
+  fallbacks=0
+  protected override gatherPairs(all:boolean){
+   if(all)this.fallbacks++
+   return super.gatherPairs(all)
+  }
+ }
+ const fast=new Fast(n),all=new All(n)
+ for(const [x,z] of [[-411,888],[15324,-8208],[-18844,-6328]]){
+  const p={x,z,y:a.height.y(x,z),yaw:.48}
+  let t=13
+  for(let j=0;j<256;j++){
+   const dt=j===183?3.1:j%31===0?.054:1/32
+   p.x+=.293;p.z-=.412
+   p.y=a.height.y(p.x,p.z)
+   t+=dt
+   const bodies=[{...p,half:2.33,width:1,speed:16}]
+   fast.update(dt,t,p,bodies,3)
+   all.update(dt,t,p,bodies,3)
+   assert.equal(fast.cars.length,all.cars.length)
+   fast.cars.forEach((v,i)=>{
+    const other=all.cars[i]
+    assert.equal(v.id,other.id)
+    assert.equal(v.x,other.x);assert.equal(v.y,other.y);assert.equal(v.z,other.z)
+    assert.equal(v.speed,other.speed);assert.equal(v.travel,other.travel)
+    assert.equal(v.brake,other.brake)
+   })
+  }
+ }
+ assert.ok(fast.fallbacks>0&&fast.fallbacks<64)
+})

@@ -25,18 +25,30 @@ const matrix=new T.Matrix4().makeRotationY(-angle).scale(new T.Vector3(scale,hei
 export function mileMesh(b:Batch){
  return b.geometry(true).applyMatrix4(matrix)
 }
-function pigment(q:Studio){
+function arcadeInk(ratio:number){
  const strip=document.createElement('canvas')
- const ratio=q.d.quality<2?.5:1
  strip.width=4096*ratio;strip.height=1792*ratio
  const g=strip.getContext('2d')!
  g.scale(ratio,ratio)
  g.translate(0,-2816)
  amberInk(g)
- const labels=detailTexture(new T.CanvasTexture(strip),false)
+ return detailTexture(new T.CanvasTexture(strip),false)
+}
+function pigment(q:Studio){
+ let ratio=q.d.quality<2?.5:1
+ let labels=arcadeInk(ratio)
  const arcade=new T.TextureLoader().load(resource('amber-arcade.webp'),t=>{detailTexture(t,false);q.d.invalidate()})
  const m=q.f.make(q.f.standard.fragmentShader,{AMBER_MILE:1})
  m.uniforms={...q.d.u,words:value(labels),windows:value(arcade),murals:q.d.u.windows}
+ // A resolution change should not reset the pinball machine or the
+ // travellers. Refresh just the text texture when it comes into view.
+ q.tick.push((_,p)=>{
+  const next=q.d.quality<2?.5:1
+  if(next===ratio||(p.x-x)**2+(p.z-z)**2>461**2)return
+  labels.dispose()
+  labels=arcadeInk(ratio=next)
+  m.uniforms.words.value=labels
+ })
  q.chunk.cleanup(()=>{labels.dispose();arcade.dispose();m.dispose()})
  return m
 }

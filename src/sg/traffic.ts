@@ -327,6 +327,14 @@ function priority(a:Commuter,b:Commuter){
  if(Math.abs(a.speed-b.speed)>.8)return a.speed>b.speed?a:b
  return a.id<b.id?a:b
 }
+// A broad-phase pair is needed for following at sixty metres. It also
+// covers both collision passes when each predicted body remains within
+// its own thirty metre disc. The largest overlap margin including the
+// extra radial allowance is .995 + .218, less than two times .62.
+function leavesDisc(c:Body,next:Body){
+ const r=30-c.half-.62
+ return r<=0||(next.x-c.x)**2+(next.z-c.z)**2>=r*r
+}
 interface Pool {e:number;weight:number;lo:number;hi:number}
 export class Traffic{
  closure?:(x:number,y:number,z:number,half:number,spawn:boolean,yaw:number)=>boolean
@@ -335,6 +343,20 @@ export class Traffic{
  private id=1
  lights:Signals
  private candidates:Pool[]=[]
+ private pairs:number[]=[]
+ protected gatherPairs(all:boolean){
+  const list=this.cars,pairs=this.pairs
+  pairs.length=0
+  for(let j=0;j<list.length;j++){
+   const a=list[j]
+   for(let k=0;k<j;k++){
+    const b=list[k]
+    if(!all&&(a.x-b.x)**2+(a.z-b.z)**2>60**2)continue
+    pairs.push(j,k)
+   }
+  }
+  return pairs
+ }
  private anchor={x:Infinity,z:0}
  private total=0
  private time=0
@@ -444,9 +466,15 @@ export class Traffic{
    for(let j=0;j<count&&list.length<this.max;j++)this.add(p,obstacles)
   }
   this.fresh=false
+  const pairs=this.gatherPairs(false)
+  for(const car of list)car.setRate(t)
+  for(let i=0;i<pairs.length;i+=2){
+   const a=list[pairs[i]],b=list[pairs[i+1]]
+   a.following(b)
+   b.following(a)
+  }
+  let all=false
   for(const car of list){
-   car.setRate(t)
-   for(const o of list)if(o!==car)car.following(o)
    for(const o of obstacles)car.following(o,o===obstacles[0])
    if(this.closure&&car.speed<19.21){
     const lead=car.route.progress+1.78+car.speed*1.3
@@ -455,11 +483,13 @@ export class Traffic{
     if(this.closure(p.x,p.y,p.z,car.half,false,car.yaw))car.desired=0
    }
    car.forecast()
+   if(!all&&leavesDisc(car,car.arrival))all=true
   }
+  if(all)this.gatherPairs(true)
   // Reserve the merging space first. The final oriented box pass is
   // transactional and can reject a move without undoing the route.
-  for(let j=0;j<list.length;j++)for(let k=0;k<j;k++){
-   const a=list[j],b=list[k]
+  for(let i=0;i<pairs.length;i+=2){
+   const a=list[pairs[i]],b=list[pairs[i+1]]
    if(!overlapVehicles(a.arrival,b.arrival,.218))continue
    const winner=priority(a,b)
    const wait=winner===b?a:b
@@ -467,6 +497,7 @@ export class Traffic{
   }
   for(const c of list){
    c.propose(dt)
+   if(!all&&leavesDisc(c.old,c)){this.gatherPairs(true);all=true}
    if(this.closure&&c.travel>0&&this.closure(c.x,c.y,c.z,c.half,false,c.yaw))c.yield()
    for(const body of obstacles){
     if(c.travel>0&&overlapVehicles(c,body,.052)&&!overlapVehicles(c.old,body,.052))c.yield()
@@ -474,8 +505,8 @@ export class Traffic{
   }
   for(let pass=0;pass<list.length;pass++){
    let again=false
-   for(let j=0;j<list.length;j++)for(let k=0;k<j;k++){
-    const a=list[j],b=list[k]
+   for(let i=0;i<pairs.length;i+=2){
+    const a=list[pairs[i]],b=list[pairs[i+1]]
     if(a.travel+b.travel<=0||!overlapVehicles(a,b,.038))continue
     const first=priority(a,b),late=first===b?a:b
     if(late.travel>0&&!overlapVehicles(late.old,first,.038))late.yield()

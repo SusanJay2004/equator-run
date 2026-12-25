@@ -108,6 +108,7 @@ await inspection(name,async(p,shot,base)=>{
   for(const [i,map] of v.stream.list.entries())record(map,'build',(_c,s)=>[i,s.x,s.z].join('/'))
   for(const item of v.landmarks.acts)record(item,'draw',()=>[item.x,item.z,item.r].join('/'))
   record(d.pavement,'update',()=>'colliders')
+  record(v.pedestrian,'load',k=>'pedestrian '+k)
   record(v.cars,'group',(m,l)=>[m,l].join('/'))
   record(v.terrain,'update',()=>'ground')
   record(v.highway.grid,'collect',()=>'through')
@@ -152,9 +153,13 @@ await inspection(name,async(p,shot,base)=>{
      p.yaw=base.yaw
     }
    }
+   const scale=/^level[0-3]$/.test(action)
+   const chunks=()=>new Set(v.stream.list.flatMap(k=>Array.from(k.live.values(),a=>a.c)))
+   const start=scale&&chunks()
    const begin=clock()
    let t=await frame()
    for(let j=0;j<n+20;j++){
+    if(j===1&&scale)v.resize(+action.at(-1))
     if(action==='pan')i.follow.pan+=.008
     if(j===n)catalogue()
     perf.audit=j>=n
@@ -169,6 +174,11 @@ await inspection(name,async(p,shot,base)=>{
     row.tris=d.stats.tris;row.calls=d.stats.calls
     if(j<n)frames.push(row)
     perf.read()
+   }
+   if(start){
+    const end=chunks(),shared=Array.from(end).filter(c=>start.has(c)).length
+    console.log('Changed quality',action,JSON.stringify({before:start.size,after:end.size,shared,pending:v.stream.pending}))
+    if(shared<.94*Math.min(start.size,end.size))throw Error('Shared environment was rebuilt')
    }
    er.play=play;p.travel=travel
    if(action==='rail'&&Math.hypot(p.x-base.x,p.z-base.z)<n*.657)throw Error('Camera stopped before route ended')

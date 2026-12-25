@@ -65,7 +65,7 @@ function beacon(q:Studio){
     }
     sculpt(b,rib,29,1,i%3?0xa5d5dd:0xe9bb8f,F.silver)
    }
-   jets.jet(b,pt(a,12.773,.434),pt(a+.083,4.356,.456),.071,18.382+3.65*sin(a*7),q.d.quality===0?16:65)
+   jets.jet(b,pt(a,12.773,.434),pt(a+.083,4.356,.456),.071,18.382+3.65*sin(a*7),65)
    if(i%4===0)q.light(...pt(a,9.48,1.862),13.514,i%3?aqua:cream,1.034)
    if(i%4===2)q.guest(...pt(a,19.1),a-pi/2,i+99761)
   }
@@ -75,7 +75,7 @@ function beacon(q:Studio){
   }
   b.cyl(0,43.316,0,1.451,86.34,pearl,F.beacon,28,1.266)
  })
- jets.finish(q)
+ jets.finish(q,true)
 }
 
 function esplanade(q:Studio){

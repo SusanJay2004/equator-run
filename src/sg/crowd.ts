@@ -163,11 +163,22 @@ export class Crowd{
   const row=new T.InstancedBufferAttribute(new Float32Array(room),1).setUsage(T.DynamicDrawUsage)
   g.setAttribute('row',row)
   const mesh=new T.Mesh(g,this.ink)
-  mesh.frustumCulled=false;mesh.layers.set(L.crowd)
+  mesh.frustumCulled=false;mesh.layers.set(L.crowd);mesh.visible=false
   this.d.scene.add(mesh)
   const group={mesh,row}
   this.groups.set(key,group)
   return group
+ }
+ async prime(){
+  // Prepare the near outfits while the driver shaders link. Changing
+  // detail at a crossing should only move an index to a different row.
+  const light=(navigator as Navigator&{deviceMemory?:number}).deviceMemory
+  const max=(light||8)<=4?32:54
+  for(let k=0;k<max;k++){
+   if(this.groups.has(k))continue
+   this.load(k)
+   await new Promise<void>(resolve=>setTimeout(resolve,0))
+  }
  }
  private mark(key:number,i:number){
   const {mesh,row}=this.groups.get(key)??this.load(key)

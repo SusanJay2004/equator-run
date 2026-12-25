@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {Batch} from '../src/geometry'
 import {Pavement} from '../src/sg/pavement'
+import {Streams} from '../src/sg/stream'
+import type {Optics} from '../src/sg/optics'
 import {RNG} from '../src/math'
 import {reliefGrid} from '../src/sg/reliefMesh'
 import {Horizon,shell,orderSurfaces,surfaceCount} from '../src/sg/sight'
@@ -151,4 +153,39 @@ test('Dense surfaces are published whole and only on approach, even after cancel
  street.update(near)
  assert.equal(street.surface(last,0,4),-Infinity)
  mesh.dispose()
+})
+
+test('Changing draw distance preserves street geometry and standing surfaces inside both ranges',()=>{
+ const pavement=new Pavement(),scene=new T.Scene(),material=new T.MeshBasicMaterial()
+ const engine={scene,pavement,quality:2} as Optics
+ const streams=new Streams(engine)
+ let made=0,cleared=0
+ streams.layer(112,[86,302,418,792],(c,{x,z})=>{
+  const b=new Batch()
+  b.tile(x+56,1,z+56,112,112)
+  c.static(b,material)
+  made++
+  c.cleanup(()=>cleared++)
+ })
+ const p={x:56,z:56}
+ const visit=()=>streams.update(p,Infinity)
+ visit()
+ const original=new Set(scene.children),initial=made
+ engine.quality=0
+ visit()
+ assert.ok(cleared>0&&scene.children.length>1)
+ assert.equal(made,initial)
+ const near=new Set(scene.children)
+ for(const item of near)assert.ok(original.has(item))
+ assert.equal(pavement.surface(56,56,1),1)
+ engine.quality=3
+ visit()
+ assert.ok(scene.children.length>initial)
+ for(const item of near)assert.ok(scene.children.includes(item))
+ assert.equal(pavement.surface(56,56,1),1)
+ streams.dispose()
+ assert.equal(scene.children.length,0)
+ assert.equal(made,cleared)
+ assert.equal(pavement.surface(56,56,1),-Infinity)
+ material.dispose()
 })
