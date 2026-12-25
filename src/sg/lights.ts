@@ -52,8 +52,9 @@ vec3 lamp(vec3 w,vec3 n,vec3 V,float rough,float gain){
 // Neighbour bits 0..3 are west/east/north/south. Bits 4..7 are the
 // corresponding diagonals, beginning in the north-west.
 const offsets=[-1,1,-side,side,-side-1,-side+1,side-1,side+1]
-export function linkSources(ids:Uint32Array,data:Float32Array){
+export function linkSources(ids:Uint32Array,data:Float32Array,active?:Uint8Array){
  for(let cell=0;cell<side*side;cell++){
+  if(active&&!active[cell])continue
   const end=(cell+1)*sources,x=cell%side
   for(let j=cell*sources;j<end&&ids[j];j++){
    const id=ids[j]
@@ -76,13 +77,20 @@ export class StreetLights{
  private priority=new Float32Array(side*side*sources)
  private ids=new Uint32Array(side*side*sources)
  private level=0
+ // Ordinary traffic alters a few clusters per frame. Keep the sorted
+ // stationary emitters and their adjacency masks for this camera tile.
+ private stillData=new Float32Array(this.data.length)
+ private stillPriority=new Float32Array(this.priority.length)
+ private stillIds=new Uint32Array(this.ids.length)
+ private affected=new Uint8Array(side*side)
+ private stationary=0
  private emit=new Set<Emitter[]>()
  private order=new WeakMap<Chunk,Emitter[]>()
  private enabled=false
  private left=-999999
  private top=-999999
  private size=-1
- private dirty=false
+ private dirty=true
  moving:Emitter[]=[]
  constructor(public d:Optics){
   const t=this.texture=new T.DataTexture(this.data,side*sources*2,side,T.RGBAFormat,T.FloatType)
@@ -94,14 +102,21 @@ export class StreetLights{
   let list=this.order.get(chunk)
   if(!list){
    list=[]
-   chunk.cleanup(()=>{this.emit.delete(list!);this.dirty=true})
+   chunk.cleanup(()=>{
+    this.emit.delete(list!)
+    if(!this.dirty&&list!.some(p=>this.visible(p)))this.dirty=true
+   })
    this.order.set(chunk,list)
    this.emit.add(list)
   }
-  list.push({x,y,z,r,c,power})
-  this.dirty=true
+  const p={x,y,z,r,c,power}
+  list.push(p)
+  if(!this.dirty&&this.visible(p))this.dirty=true
  }
- private insert(l:Emitter,id:number){
+ private visible(l:Emitter){
+  return Math.abs(l.x-this.left-112)<=112+l.r&&Math.abs(l.z-this.top-112)<=112+l.r&&Math.abs(l.y-this.level)<=l.r+12
+ }
+ private insert(l:Emitter,id:number,mobile=false){
   const x=l.x-this.left,z=l.z-this.top,r=l.r
   if(x< -r||z< -r||x>224+r||z>224+r)return
   const ax=Math.max(0,Math.floor((x-r)*.125)),az=Math.max(0,Math.floor((z-r)*.125))
@@ -120,9 +135,18 @@ export class StreetLights{
    let h=cell
    while(h<end&&a<=scores[h])h++
    if(h===end)continue
-   for(let k=end-1;k>h;k--){
-    scores[k]=scores[k-1];this.ids[k]=this.ids[k-1]
-    dst.copyWithin(k*8,k*8-8,k*8)
+   if(mobile){
+    // Mark the changed cell's 3x3 neighbourhood, since a displaced
+    // light affects its immediate neighbours even when they are static.
+    const x0=i>0?i-1:0,x1=i<side-1?i+1:i
+    for(let z0=Math.max(0,j-1),last=Math.min(j+1,side-1);z0<=last;z0++){
+     const idx=z0*side
+     this.affected[idx+x0]=this.affected[idx+i]=this.affected[idx+x1]=1
+    }
+   }
+   if(h<end-1){
+    for(let k=end-1;k>h;k--){scores[k]=scores[k-1];this.ids[k]=this.ids[k-1]}
+    dst.copyWithin((h+1)*8,h*8,(end-1)*8)
    }
    this.ids[h]=id
    scores[h]=a
@@ -138,13 +162,25 @@ export class StreetLights{
   if(Math.abs(y-this.level)>7){this.level=Math.round(y/8)*8;this.dirty=true}
   const changing=this.moving.length||this.size
   if(!force&&!this.dirty&&x===this.left&&z===this.top&&(!changing||this.d.time-this.lastUpdate<.032))return
+  const rebuild=force||this.dirty||x!==this.left||z!==this.top
   this.lastUpdate=this.d.time;this.left=x;this.top=z;this.dirty=false
   this.d.u.lightOrigin.value.set(x,z)
-  this.data.fill(0);this.priority.fill(0);this.ids.fill(0)
-  let id=0
-  for(const list of this.emit)for(const l of list)this.insert(l,++id)
-  for(const l of this.moving)this.insert(l,++id)
-  linkSources(this.ids,this.data)
+  if(rebuild){
+   this.data.fill(0);this.priority.fill(0);this.ids.fill(0)
+   let id=0
+   for(const list of this.emit)for(const l of list)if(this.visible(l))this.insert(l,++id)
+   this.stationary=id
+   linkSources(this.ids,this.data)
+   this.stillData.set(this.data);this.stillPriority.set(this.priority);this.stillIds.set(this.ids)
+  }else{
+   this.data.set(this.stillData);this.priority.set(this.stillPriority);this.ids.set(this.stillIds)
+  }
+  if(this.moving.length){
+   this.affected.fill(0)
+   let id=this.stationary
+   for(const l of this.moving)this.insert(l,++id,true)
+   linkSources(this.ids,this.data,this.affected)
+  }
   this.size=this.moving.length;this.texture.needsUpdate=true
  }
  dispose(){this.texture.dispose();this.emit.clear()}
