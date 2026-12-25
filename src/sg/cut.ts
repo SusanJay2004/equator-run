@@ -4,7 +4,7 @@ import {RNG,lerp,clamp,cos,sin,smooth,TAU} from '../math'
 import {sculpt,pi,pipe,xyz,arc,changeY,smoothChain,plus,up} from './loft'
 import {Silhouette,castStyles} from './costume'
 
-export const C={nylon:161,leather:162,foil:163,knit:164,ceramic:165,glow:166,crest:167,mesh:168,sole:169,chrome:170,trim:171,print:172,web:173,skin:174}
+export const C={nylon:161,leather:162,foil:163,knit:164,ceramic:165,glow:166,crest:167,mesh:168,sole:169,chrome:170,trim:171,print:172,web:173,skin:174,glove:175}
 
 export const B={
  pelvis:0,waist:1,chest:2,neck:3,crown:4,

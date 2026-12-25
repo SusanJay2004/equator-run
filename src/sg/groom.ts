@@ -116,8 +116,8 @@ function manta(s:Salon){
   for(let j=0;j<14;j++){
    const d=j/13
    const root=lerp(-27,-18,d)
-   const x=sign*(leading?36+d*52:60+d*26)
-   const y=(leading?124-50*d:103-45*d)+rng.range(-16,17)
+   const x=sign*(leading?45+d*45:60+d*26)
+   const y=(leading?111-46*d:103-45*d)+rng.range(-16,17)
    const z=lerp(-110,-79,d)
    const chain:V[]=[
     [root,199,-4+d*12],[root+sign*22,219-d*4,-40-12*d],
@@ -126,7 +126,7 @@ function manta(s:Salon){
     [x,y+21,z+rng.range(-5,4)],[x-sign*(1+d*7),y,z+6]
    ]
    const c=colour()
-   s.lock(chain,rng.range(8,15.1),rng.range(5,8.31),c,rng.range(-.59,.5),15,.878)
+   s.lock(chain,rng.range(7,13.1),rng.range(4,7.31),c,rng.range(-.59,.5),18,1.146)
    if(j%3===0)s.wisps(chain,c,5)
   }
   for(let j=0;j<8;j++){
@@ -138,11 +138,37 @@ function manta(s:Salon){
    if(j===3||j===5)s.wisps(chain,j===3&&leading?0x4888ff:sty.dye,3.6)
   }
  }
- for(let i=0;i<9;i++){
-  const x=-35+i*5
-  const tips:V[]=[[-26,197,2],[-18,221,-56],[x-8,199,-89],[x,163,-112],[x+rng.range(-11,8),137+rng.range(-18,21),-114]]
-  s.lock(tips,i<3?4.26:7.3,4.45,colour(),.38)
-  s.wisps(tips,colour(),4.4,1)
+ // A swept fringe in three lengths. Separate the ends into ribbons with
+ // different bends. Short hairs lift away from the edge of the bob.
+ const r=new RNG(1936)
+ for(let i=0;i<18;i++){
+  const t=i/17,bend=12*sin(t*pi)
+  const x=-24+63*t
+  const y=157-33*t+7*sin(5*t)+r.range(-8,8)
+  const z=-112+8*t*t
+  const tips:V[]=[
+   [-29,197,-2],[-29+t*11,217,-57],[x*.59-17,199,-93-4*t],
+   [x-11-bend*.481,173+r.range(-6,5),z-2],
+   [x-4,y+13,z+r.range(-7,1)],[x+5+r.range(-4,4),y,z+3]
+  ]
+  const c=i===3?0x2e3859:colour()
+  s.lock(tips,r.range(2.39,6.27),r.range(1.59,4.51),c,.45,16,1.272)
+  if(!s.fine)continue
+  const fly=tips.map(([x,y,z],j):V=>[x+3*sin(i+1.43*j),y-(j===5?r.range(5,16):1),z-2.71])
+  s.lock(fly,r.range(.41,1.27),.338,i%5?c:0x344579,.69,13)
+  if(!(i%3))s.wisps(fly,c,4.13,2)
+ }
+ for(const dir of [-1,1])for(let i=0;i<12;i++){
+  const t=i/11
+  const y=54+57*t+r.range(-12,14)
+  const x=(79-25*t)*dir,z=-95-12*t
+  const v:V[]=[
+   [-20,195,18],[dir*34-9,214,-59],[dir*(60-11*t),180,z+13],
+   [x+3*dir,147,z+5],[x-7*dir,y+21,z-2],[x-dir*(18-12*t),y,z+7]
+  ]
+  const dye=i===1||i===2?0x344f9c:colour()
+  s.lock(v,r.range(1.5,4.94),2.165,dye,.83,15,1.321)
+  if(i%3===1)s.wisps(v,dye,6.61)
  }
  for(let j=0;j<52;j++){
   const a=lerp(1.003,TAU-1.061,j/51),x=sin(a),z=-cos(a)
