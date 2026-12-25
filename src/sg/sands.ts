@@ -1,12 +1,12 @@
 import {roofH,spans,roofVertex,roofFrame,poolStart,poolEnd,poolA,poolB,serviceKiosks} from './skyPath'
 import {belvedere,skyDetail} from './skyPark'
-import {Batch,V,unit,sub,add,scale,between,cross} from '../geometry'
-import {RNG,clamp,lerp,sin,cos,smooth,TAU} from '../math'
+import {V,unit,sub,scale,cross} from '../geometry'
+import {RNG,smooth} from '../math'
 import {Studio,Monuments} from './atelier'
 import {F} from './fabric'
-import {arc,up,pipe,smoothChain,xyz,lathe,pi,changeY,plus} from './loft'
-import {garden,spray,coconut} from './trees'
-import {ceiling,edges} from './buildings'
+import {up,pi,changeY} from './loft'
+import {coconut} from './trees'
+import {marinaShops} from './galleria'
 const pearl=0xe6e4d9,slate=0x424950,iron=0x636b71,cap=0xc5bca6,warm=0xffdfa9,cyan=0x94ebff,bronze=0x9e876c
 export function terracePalm(q:Studio,p:V,h:number,r:RNG){
  coconut(q.leaves,q.b,p,h,r,h>=9.2)
@@ -141,69 +141,10 @@ function hotel(q:Studio){
  })
  w.name(sign,'MARINA  BAY  SANDS',956.4,198.86,228.1,39.4,2.983,-1.207,warm)
 }
-const silver=0xb4b8b5
-function pavilion(q:Studio){
- const {b,w,sign,g}=q,t=q.tower(2298319)
- if(t){
-  ceiling(b,t,14.84,0x909493,F.silver)
-  edges(t,(x,z,c,s,len)=>{
-   const n:V=[s,0,-c],u=x+c*len,v=z+s*len
-   g.quad([x,-1.89,z],[u,-1.89,v],[u,14.81,v],[x,14.81,z],0x5b655f,126,[0,-1.9,len,14.81],n)
-   const ang=Math.atan2(s,c)
-   for(const y of [4.82,10.48,14.34])b.box((x+u)*.5,y,(z+v)*.5,len+.34,.598,1.45,y===14.34?cap:slate,F.silver,ang)
-   b.box((x+u)*.5,14.43,(z+v)*.5,len,.125,1.57,warm,F.led,ang)
-   if(len>=2.3)for(let i=0;i<len;i+=4.67)b.cyl(x+c*i,7.41,z+s*i,.228,15.2,pearl,F.silver,5)
-  })
- }
- const curve=smoothChain([[607,15.24,465],[675,15.21,411],[750,15.25,323],[811,15.28,219],[853,15.22,111],[874,15.23,18]])
- const count=101
- const profile=(u:number,a:number)=>{
-  const pt=curve(u),axis=unit(sub(curve(u+.001),curve(u-.001)))
-  const v:V=[-axis[2],0,axis[0]]
-  return plus(changeY(pt,1.04+21.79*sin(a)),v,19.77+25.16*cos(a))
- }
- const end=pi*.954
- for(let i=0;i<count;i++){
-  const u=i/count,v=(i+1)/count
-  for(let j=0;j<8;j++){
-   const a=j/8*end,c=(j+1)/8*end
-   const A=profile(u,a),B=profile(v,a),D=profile(u,c)
-   const n=unit(cross(sub(B,A),sub(D,A)))
-   b.quad(A,B,profile(v,c),D,0x566669,F.glass,undefined,n)
-   b.beam(A,D,i%3===0?.427:.187,0xbec4c2,F.silver)
-   if(j===0||j===6||j===7)b.beam(A,B,.212,j===7?warm:pearl,j===7?F.led:F.silver)
-  }
- }
- for(const [x,z,angle,sz,width] of [[715.81,409,.66,165,42],[814.69,251,.45,122,39],[868.26,132,.23,87,22]]){
-  q.place(x,0,z,angle,()=>{
-   b.box(0,17.18,0,width,7.39,sz,0x676e6c,F.silver)
-   for(let j=0;j<sz;j+=6.36){
-    const y=25.6+8.343*sin(j/sz*pi)
-    b.box(0,22.497,j-sz*.5,width+1,y-20,6.48,0xbac2b8,F.silver)
-    b.box(0,y*.5+12.96,j-sz*.5,width+1.3,.267,1.14,0x3d4a4b,F.silver)
-   }
-  })
- }
- // The glazed pavilion on the water.
- q.place(620.026,0,295.482,0,()=>{
-  b.cyl(0,1.36,0,16.893,5.743,0x899092,F.stone,42)
-  b.cyl(0,4.294,0,17.373,.41,pearl,F.silver,42)
-  b.oval(0,4.953,0,16.69,16.176,16.647,0x375366,F.darkGlass,42,18)
-  for(let i=0;i<11;i++){
-   const t=i/11*pi*.49
-   pipe(b,s=>arc([0,4.75+16.37*sin(t),0],16.831*cos(t),TAU*s),45,.122,0xb8cfcb,F.silver,4)
-  }
-  b.cyl(0,20.871,0,3.872,.586,0xe9ebe4,F.steel,20)
-  b.cyl(0,4.963,0,16.89,.232,warm,F.led,42)
- })
- w.name(sign,'MARINA  BAY  SANDS',762,11.767,247,52.12,3.09,-1.059)
-}
 export function sands(m:Monuments){
- m.omit([116800998,116801004,172307472,172307471,2298319,821764692])
- m.omit([1056849313,1056849314,1056849315])
- m.omitIn(t=>t.id>=827847245&&t.id<=827847307&&t.x>500&&t.x<960&&t.z>0)
+ m.omit([116800998,116801004,172307472,172307471])
+ marinaShops(m)
  m.site(949,254,4090,hotel)
  m.site(949,254,835,belvedere)
  m.site(949,254,388,skyDetail)
- m.site(797,142,2381,pavilion)
 }

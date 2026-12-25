@@ -3,7 +3,7 @@ import {streetFunctions} from './helios'
 // Curtain wall units are metres, not normalized lot UVs. Storeys meet at
 // shared heights even on bays narrower than a single window.
 export const wallProgram=streetFunctions+`
-uniform sampler2D skylineRooms,windows,concrete,workplaces,apartments;
+uniform sampler2D skylineRooms,windows,concrete,workplaces,apartments,retail,passage;
 uniform vec2 occupied;
 float cutLine(float q,float width,float dd){return 1.-smoothstep(width-dd,width+dd,abs(fract(q+.5)-.5));}
 vec3 suite(vec2 cell,vec2 id,vec3 v,vec3 n,float seed,float dist){
@@ -50,6 +50,33 @@ void main(){
  vec3 light=hemi(n)+sunDiffuse(n,shade);
  vec3 coat=vec3(0.);
  vec2 uv=coord;
+ if(finishCode>247.5){
+  // The integer portion selects a shop. Project the inner wall through
+  // the opening when the geometry has collapsed to a distant flat pane.
+  float theme=floor(coord.x);
+  bool physical=finishCode>248.5;
+  vec2 offset=vec2(dot(V,vec3(-n.z,0.,n.x)),V.y);
+  vec2 unit=fract(coord);
+  float deep=physical?.018:.089;
+  float bound=min(min(unit.x,1.-unit.x),min(unit.y,1.-unit.y));
+  vec2 sampleAt=clamp(unit+deep*min(1.,6.*bound)*offset,.01,.99);
+  float cell=mod(theme,8.);
+  vec2 st=(vec2(mod(cell,2.),floor(cell*.5))+sampleAt)*vec2(.5,.25);
+  float lod=clamp(log2(.069*max(1.,dist)),.0,5.9);
+  vec3 albedo=theme>=16.?textureLod(passage,st,lod).rgb:
+    theme>=8.?textureLod(retail,st,lod).rgb:textureLod(windows,st,lod).rgb;
+  vec3 view=linearInk(albedo)*(.022+.978*linearInk(pigment));
+  float falloff=power5(1.-sat(dot(n,V)));
+  float ao=.62+.38*smoothstep(.0,.127,bound);
+  coat=view*(.536+(1.-day)*1.219)*ao+view*light*.076;
+  if(!physical){
+   vec3 ray=reflect(-V,n);
+   vec3 bounce=reflectedCity(w,ray,.139,reflectSky(ray,.126),.948);
+   coat=coat*(.838-.377*falloff)+bounce*(.105+.473*falloff)+sunlight*shade*spec(n,V,.167,vec3(.047));
+  }
+  gl_FragColor=vec4(fog(coat,-V,dist,w.y),1.);
+  return;
+ }
  // A whole room sits behind each of the panes at water level. Their
  // interior lights cast a much warmer band than the offices overhead.
  if(finishCode>245.5){

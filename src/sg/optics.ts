@@ -117,7 +117,7 @@ export class Optics{
    headPos:value(vec()),headDir:value(vec()),headOn:value(0),
    asphalt:value(maps.road),tarNormal:value(maps.grain),packedArm:value(maps.rough),
    concrete:value(maps.concrete),rockMap:value(maps.rock),granite:value(maps.pave),tileNormal:value(maps.pits),tileArm:value(maps.pigment),
-   billboards:value(maps.billboards),branches:value(maps.branches),canopies:value(maps.canopies),skylineRooms:value(maps.skylineRooms),windows:value(maps.rooms),murals:value(maps.murals),posters:value(maps.ads),pixelRatio:value(1)
+   billboards:value(maps.billboards),branches:value(maps.branches),canopies:value(maps.canopies),skylineRooms:value(maps.skylineRooms),windows:value(maps.rooms),retail:value(maps.retail),passage:value(maps.passage),murals:value(maps.murals),posters:value(maps.ads),pixelRatio:value(1)
   }
   this.surround=new Surround(this.hdr,u,[L.solid,L.far,L.small,L.ground,L.road,L.sea,L.garden,L.glass,L.sky])
   this.sky=new T.Mesh(new T.SphereGeometry(25,24,16),new T.ShaderMaterial({uniforms:u,vertexShader:celestial,fragmentShader:atmosphere,depthWrite:false,side:T.BackSide}))

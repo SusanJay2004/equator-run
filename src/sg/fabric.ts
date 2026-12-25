@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {streetFunctions,streetVertex} from './helios'
 import {roofFinish} from './roofFinish'
+import {laminateFragment} from './laminate'
 import {wallProgram} from './facade'
 import {Optics} from './optics'
 import {shipSurfaces} from './shipSurfaces'
@@ -527,6 +528,7 @@ void main(){
 }`
 export class Fabric{
  standard:T.ShaderMaterial
+ laminate:T.ShaderMaterial
  walls:T.ShaderMaterial
  greens:T.ShaderMaterial
  constructor(public d:Optics){
@@ -535,6 +537,9 @@ export class Fabric{
   this.standard=this.make(common)
   this.greens=this.make(common,{SWAY:1})
   this.walls=this.make(wallProgram)
+  this.laminate=this.make(laminateFragment)
+  this.laminate.transparent=true
+  this.laminate.depthWrite=false
  }
  make(fragmentShader:string,defines:Record<string,number>={},vertexShader=streetVertex){
   return new T.ShaderMaterial({uniforms:this.d.u,side:T.DoubleSide,fragmentShader,vertexShader,defines})
@@ -543,5 +548,6 @@ export class Fabric{
   this.standard.dispose()
   this.greens.dispose()
   this.walls.dispose()
+  this.laminate.dispose()
  }
 }

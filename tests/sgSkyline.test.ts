@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {Batch} from '../src/geometry'
 import {loadCity} from '../tools/sg/read'
+import {expoLots,pavilionPoint,vaultPoint} from '../src/sg/galleria'
 import {allees,misters,onPromontory,quayEdge} from '../src/sg/quayGarden'
 import {inShape} from '../src/sg/atlas'
 import {edges} from '../src/sg/buildings'
@@ -93,5 +94,27 @@ test('Piers, mist towers and ordered tree rows follow the survey and leave the c
    const a=x+(u-x)*t,b=z+(v-z)*t,dx=.5*(v-z)/d,dz=.5*(x-u)/d
    assert.ok(atlas.water(a+dx,b+dz)&&!atlas.water(a-dx,b-dz),'detached edge '+j)
   }
+ }
+})
+
+test('Shop canopy and south glass pavilion keep their spans and do not fold over near a bend',()=>{
+ for(let i=0;i<216;i++){
+  const t=i/216,next=(i+1)/216
+  const a=vaultPoint(t,0),b=vaultPoint(t,1)
+  const span=Math.hypot(a[0]-b[0],a[2]-b[2])
+  assert.ok(span>25.4&&span<42.72)
+  assert.ok(a[1]<=15&&b[1]<=15&&vaultPoint(t,.5)[1]>26)
+  for(const u of [0,.5,1]){
+   const p=vaultPoint(t,u),p1=vaultPoint(next,u)
+   assert.ok((p1[0]-p[0])*(b[2]-a[2])-(p1[2]-p[2])*(b[0]-a[0])>0)
+  }
+ }
+ const diameter=2*pavilionPoint(0,0)[0]
+ assert.ok(Math.abs(diameter-30)<.13)
+ assert.ok(Math.abs(17.326-pavilionPoint(0,0)[1]-17)<.05)
+ for(const id of expoLots){
+  const all=atlas.towers.filter(t=>t.id===id)
+  assert.ok(all.some(t=>t.arcade===2&&t.base===4&&t.h===25))
+  assert.ok(all.some(t=>t.arcade===1&&!t.base&&t.h===4))
  }
 })

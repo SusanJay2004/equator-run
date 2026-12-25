@@ -94,7 +94,7 @@ export class CityScene{
   signatureSites(this.landmarks)
   const files=districtFiles.get(a)
   if(files){
-   stream.background=background({files,bridges,custom:Array.from(reliefModel),plates:words.map,streets:words.streets},[f.standard,f.walls,green,asphalt],w)
+   stream.background=background({files,bridges,custom:Array.from(reliefModel),plates:words.map,streets:words.streets},[f.standard,f.walls,green,asphalt,f.laminate],w)
    this.landmarks.background=stream.background
    stream.reserve=(p,queue)=>this.landmarks.reserve(p,queue)
    districtFiles.delete(a)

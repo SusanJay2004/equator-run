@@ -4,6 +4,7 @@ import {build} from 'esbuild'
 import {mkdir} from 'node:fs/promises'
 
 const patch=`
+ import {marinaShops} from './src/sg/galleria'
  import {collyer} from './src/sg/collyer'
  import {buildings,reliefModel} from './src/sg/buildings'
  import {Fabric} from './src/sg/fabric'
@@ -36,12 +37,23 @@ const patch=`
   }
   collyer(city)
  }
+ if(rebind.has('mall')){
+  const city=window.lab.landmarks
+  for(let j=city.acts.length-1;j>=0;j--){
+   const entry=city.acts[j]
+   if(!entry.job?.key.startsWith("site/sands-"))continue
+   entry.chunk?.dispose()
+   city.acts.splice(j,1)
+  }
+  marinaShops(city)
+ }
  const code=(mat,fragment)=>{
   if(mat.fragmentShader===fragment)return
   mat.fragmentShader=fragment
   mat.needsUpdate=true
  }
  const dummy=new Fabric({u:{}})
+ code(f.laminate,dummy.laminate.fragmentShader)
  code(f.walls,wallProgram)
  code(f.standard,dummy.standard.fragmentShader)
  code(f.greens,dummy.greens.fragmentShader)
