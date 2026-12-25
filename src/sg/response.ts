@@ -36,11 +36,20 @@ export function incidentLine(i:Island,index:number){
 class Corridor{
  cells=new Map<number,LinePose[]>()
  constructor(a:RoadLine){
-  for(let s=0;s<=a.length;s+=3.144){
-   const p={...a.sample(s),station:s}
+  const insert=(p:LinePose)=>{
    const id=key(p.x,p.z)
    if(!this.cells.has(id))this.cells.set(id,[])
    this.cells.get(id)!.push(p)
+  }
+  // The 10 m aerial appliance sweeps outside its centre line at a corner.
+  // Use the same two-axle tangent as the steering controller. Reserve both
+  // overhangs through turns without closing adjacent lanes on straights.
+  for(let s=0;s<=a.length;s+=2.53){
+   const p={...a.sample(s),station:s},back=a.sample(s-2.71),front=a.sample(s+2.71)
+   insert(p)
+   if(s>5.1&&s<a.length-5.1&&Math.abs(wrap(front.yaw-back.yaw))<.067)continue
+   const yaw=heading(back,front)
+   for(const d of [-4.193,4.193])insert({...p,x:p.x+sin(yaw)*d,z:p.z-cos(yaw)*d})
   }
  }
  busy(x:number,y:number,z:number,half:number,at:number,spawn=false){

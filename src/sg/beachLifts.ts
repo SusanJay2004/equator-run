@@ -1,5 +1,5 @@
 import {instruments} from './instruments'
-import {hotel,skyPool} from './highTide'
+import {hotel,skyPool,rearOf,rearRadius} from './highTide'
 import {tank} from './venues/aquatic'
 import {timberRig} from '../sails'
 import {junks} from './roadstead'
@@ -31,7 +31,7 @@ function cliff(q:Studio,id:number,base:number,h:number){
  const hue=wingColors[id]
  const hotel=id===1
  b.place(0,0,base,0,()=>{
-  const r=id===0?8.55:hotel?7.455:7.82
+  const r=rearRadius(id)
   lathe(b,[0,0,0],[[-4.773,r*.346],[-2.542,r*.683],[-1.953,r*.712],[-.683,r],[-.451,r]],36,alum,F.silver)
   lathe(b,[0,0,0],[[-3.668,r*.491],[-1.834,r*.805],[-.835,r]],36,azur,F.glass)
   b.cyl(0,-.298,0,r,.556,graphite,F.fascia,40)
@@ -183,7 +183,7 @@ function platform(q:Studio,id:number){
  if(id===1)suite(q)
  else instruments(q,id)
  q.place(t.x,t.y,t.z,t.yaw,()=>{
-  const rear=id===1?6.153:5.933
+  const rear=rearOf(id)
   const pos=b.pos([0,0,rear])
   cliff(q,id,rear,t.y-(id===2?17.82:q.a.height.y(pos[0],pos[2]))+1.295)
   b.box(0,-.251,1.806,12.977,.5,9.616,graphite,F.steel)

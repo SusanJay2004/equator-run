@@ -61,9 +61,13 @@ test('2070 / priority and manual override on Hill Street',()=>{
  const r=new Response(i,0,1),g=r.shift,p=i.p,k=neutral()
  r.begin()
  const t=i.traffic
+ // On the first bend, the tail can swing into a queued car that is
+ // outside the centre-line corridor. A separate storey must stay open.
+ assert.equal(t.closure?.(-298.798,.132,-679.47,2.316,true,.424),true)
+ assert.equal(t.closure?.(-298.798,6.132,-679.47,2.316,true,.424),false)
  const entry=r.line.sample(75)
- assert.equal(t.closure?.(entry.x,entry.y,entry.z,2,true),true)
- assert.equal(t.closure?.(entry.x,entry.y+6,entry.z,2,true),false)
+ assert.equal(t.closure?.(entry.x,entry.y,entry.z,2,true,entry.yaw),true)
+ assert.equal(t.closure?.(entry.x,entry.y+6,entry.z,2,true,entry.yaw),false)
  g.use(p)
  let count=0,overlaps=0,moved=0
  const step=()=>{
@@ -85,7 +89,7 @@ test('2070 / priority and manual override on Hill Street',()=>{
  assert.ok(r.at>station)
  g.toggleSiren(p)
  const spot=r.line.sample(r.at+35)
- assert.equal(t.closure?.(spot.x,spot.y,spot.z,2,true),false)
+ assert.equal(t.closure?.(spot.x,spot.y,spot.z,2,true,spot.yaw),false)
  r.reset()
  assert.equal(g.guide.assisted,true);assert.equal(g.guide.siren,true)
  assert.equal(g.guide.recoveries,1)

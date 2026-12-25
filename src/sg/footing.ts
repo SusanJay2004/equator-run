@@ -15,7 +15,7 @@ import {openSites,pods} from './interiors'
 import {coast,seaSurface} from './coastline'
 import {onLotus,lotLevel} from './lotusPlan'
 import {skySurface,infinityPool} from './skyPath'
-import {inSkyPool} from './highTide'
+import {inSkyPool,terraceSurface} from './highTide'
 import {inBaths} from './venues/basin'
 import {escalator} from './goldenMile'
 import {Pavement} from './pavement'
@@ -94,6 +94,10 @@ export class Footing{
   if(tread!==undefined)return tread
   const actual=mesh?.surface(x,z,initial,step,drop)??-Infinity
   if(actual>initial-.021||actual>=base+.011||actual> -Infinity&&(initial<base-.482||r.inCut(x,z)))return actual
+  if(initial>49&&actual===-Infinity){
+   const terrace=terraceSurface(x,initial,z)
+   if(terrace!==undefined&&terrace<=initial+step&&terrace>=initial-drop)return terrace
+  }
   if(initial<.93&&base<.749){
    const sand=coast(a).sandShelf(x,z)
    if(sand>seaSurface&&a.water(x,z)&&!stoneDeck(a,x,z))return Math.max(sand,actual)
@@ -155,6 +159,7 @@ export class Footing{
  wet(x:number,z:number,y?:number,marine=false){
   const a=this.r.a
   if(!marine&&(inBaths(x,z)||inSkyPool(x,z,y)||infinityPool(x,y,z)))return true
+  if(y!==undefined&&!marine&&y>49&&terraceSurface(x,y,z)!==undefined)return false
   if(marine&&hullBlock(x,z))return false
   if(!a.water(x,z)||stoneDeck(a,x,z))return false
   if(coast(a).sandShelf(x,z)>seaSurface-(marine?.044:.004))return false
