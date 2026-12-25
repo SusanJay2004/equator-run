@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {Room} from '../server/room'
-import {courses} from '../src/content'
-import {World} from '../src/world'
+import {tracks} from '../server/tracks'
 import {blend,validState,packet} from '../src/link'
 
+test('The title screen can remain in the lobby without rendering a car at the first junction',()=>{
+ const room=new Room(),id=room.enter()
+ const m=room.tick(0).states[0]
+ assert.equal(m.lobby,true)
+ room.message(id,{type:'pose',state:packet(m)},110)
+ assert.ok(!room.tick(111).states[0].lobby)
+ room.message(id,{type:'idle'},220)
+ assert.equal(room.tick(221).states[0].lobby,true)
+})
 test('Rooms hold 8 drivers and clean up leavers',()=>{
  const room=new Room()
  for(let i=0;i<8;i++)assert.equal(room.enter(),i)
@@ -21,9 +29,9 @@ test('The host starts a shared clock, the server validates ordered gates and ran
  assert.equal(r.race?.phase,'forming')
  r.message(a,{type:'start'},12);assert.equal(r.race?.phase,'countdown')
  r.tick(5600);assert.equal(r.race?.phase,'live')
- const c=courses(r.w)[0]
+ const c=tracks[0]
  let time=5600
- const move=(id:number,i:number)=>{const p=c.points[i];r.message(id,{type:'pose',state:{...p,y:r.w.ground(p),yaw:0,speed:10,mode:'car',model:0,color:0}},time+=800)}
+ const move=(id:number,i:number)=>{const p=c.points[i];r.message(id,{type:'pose',state:{...p,yaw:0,speed:10,mode:'car',model:0,color:0}},time+=800)}
  move(a,2)
  assert.equal(r.race?.players[0].gate,0)
  for(let i=0;i<c.points.length;i++){move(b,i);move(a,i)}

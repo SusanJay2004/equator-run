@@ -17,7 +17,7 @@ import {teamKit,type Team} from './teamKit'
 import {trousers} from './trousers'
 export interface Action{
  clock:number;phase:number;speed:number
- routine?:number;slide?:number;rest?:number;crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
+ greeting?:number;routine?:number;slide?:number;rest?:number;crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
  look?:number;pitch?:number;talk?:number;left?:number;right?:number;stride?:number;portrait?:number
 }
 export class Performer{
@@ -165,9 +165,17 @@ export class Performer{
    abduct+=.373*hand-.02*pose
    const wave=dance?.arm(k)
    if(wave){upper=wave.forward;fore=wave.elbow;abduct=wave.out}
+   const greet=p.greeting||0
+   const hi=(!sit&&k>0?smooth(.0,.33,greet)*(1-smooth(2.201,2.55,greet)):0)*(1.-swim)
+   if(hi){
+    upper=lerp(upper,.38,hi)
+    abduct=lerp(abduct,1.87+sin(greet*11.25)*.114,hi)
+    fore=lerp(fore,.241,hi)
+   }
    b[arm].rotation.set(upper,wave?.roll??k*(.046+.355*sit+.36*running)+hand*.326,abduct,'ZXY')
    b[arm+1].rotation.set(fore+hand*1.19,.064*k,-.075*k-.084*k*running-.516*hand)
-   b[arm+2].rotation.set(-.089+.112*running,-.126*k,.036*k)
+   if(hi)b[arm+1].rotation.z+=hi*(1.212+.39*sin(greet*11.25))
+   b[arm+2].rotation.set(-.089+.112*running,-.126*k,.036*k+hi*.251*cos(greet*11.25))
    b[arm+3].rotation.set(.078+running*.233,0,-k*(.363+.633*gait+.297*sit))
    b[19+i].rotation.set(-.186-.301*gait-Math.max(0,-step)*.616*gait-.36*air-.734*sit-.076*sin(t*3.735+k)*gait,.128*k,.098*k)
   }

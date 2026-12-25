@@ -1,3 +1,4 @@
+import {Team} from './team'
 import {icons} from './icons'
 import {Album} from './album'
 import {Photograph} from './photograph'
@@ -45,6 +46,7 @@ export class Session implements Handler{
  hud!:HUD
  career!:Career
  readonly agenda=new Agenda(this)
+ readonly team=new Team(this)
  readonly rooms=new Rooms(this)
  trace!:Trace
  log!:DriveLog
@@ -118,6 +120,7 @@ export class Session implements Handler{
   },()=>!this.title?this.point:
    this.book.run.last??{...goldenShoe,y:i.r.floor(goldenShoe.x,goldenShoe.z),mode:'car'})
   this.hud=new HUD(r,this.nav)
+  this.team.install()
   this.career=new Career(i,()=>this.db,this.nav,{
    save:()=>this.save(),note:(s,t)=>this.hud.note(s,t),
    open:()=>this.show('story',false),
@@ -201,7 +204,8 @@ export class Session implements Handler{
   panel.className=k
   panel.scrollTop=0
   if(!k){panel.replaceChildren();this.r.restartRate();return}
-  if(k==='rooms')this.rooms.paint()
+  if(k==='online')this.team.paint()
+  else if(k==='rooms')this.rooms.paint()
   else if(k==='jobs')this.agenda.paint()
   else if(k==='story')storyScreen(this)
   else if(k==='album')this.album.open()
@@ -209,7 +213,7 @@ export class Session implements Handler{
   else if(this.gallery.showing)this.gallery.open(k==='garage')
   else if(k==='sky')this.options.sky()
   else if(k==='settings')this.options.settings()
-  else if(k==='map')this.map.open(this.log.pins())
+  else if(k==='map')this.map.open([...this.log.pins(),...this.team.pins()])
   else menu(this,k)
  }
  close(all=false){
@@ -298,6 +302,7 @@ export class Session implements Handler{
   if(!el('dialog').hidden){visible('dialog',false);fill('dialog','')}
   if(cmd==='dismiss'){this.leave=undefined;return}
   if(cmd==='transfer'){const task=this.leave;this.leave=undefined;task?.();return}
+  if(op==='lan'){this.team.action(v,b);return}
   if(this.rooms.handle(op,v,e,cmd))return
   if(this.agenda.handle(op,v,b)||this.agenda.input(cmd))return
   if(cmd==='drive-story'){void this.go(this.career.prepare().at,false,undefined,'story');return}
@@ -381,6 +386,7 @@ export class Session implements Handler{
     return
    }
    if(code==='KeyT'&&this.panel==='sky'){this.close();return}
+   if(code==='KeyL'&&this.panel==='online'){this.close();return}
    if(code==='Tab'&&this.panel==='more'){this.close();return}
    if(code==='Enter'||code.startsWith('Arrow')||code==='Tab'){
     const buttons=Array.from(el('panel').querySelectorAll<HTMLButtonElement>('button:not(:disabled)')).filter(b=>b.clientWidth>0)
@@ -395,6 +401,8 @@ export class Session implements Handler{
    }
    return
   }
+  if(code==='KeyL'&&(this.title||this.point.mode!=='heli')){this.command('online');return}
+  if(code==='KeyY'&&this.team.connected&&!this.title){this.team.action('wave','');return}
   if(code==='KeyM'){this.command('map');return}
   if(code==='Tab'){this.command('more');return}
   if(code==='Slash'){this.command('help');return}
@@ -462,7 +470,7 @@ export class Session implements Handler{
   this.trace.run(g.screen.hud,this.log.tape)
   r.render(dt,{rear:!!k.has('KeyZ'),steady:g.reduced||!g.screen.shake})
   r.observe(now)
-  if(g.screen.hud&&this.playing)this.hud.update(now,dt,this.touch,this.rooms.hint(this.log.apply(job?.status()??this.career.status(this.touch))))
+  if(g.screen.hud&&this.playing)this.hud.update(now,dt,this.touch,this.team.amend(this.rooms.hint(this.log.apply(job?.status()??this.career.status(this.touch)))))
   if(now>this.saveAt)this.save()
  }
  private draw=(now:number)=>{
@@ -472,6 +480,8 @@ export class Session implements Handler{
   try{
    if(!document.hidden&&!this.busy){
     const r=this.r
+    this.team.frame(now,dt)
+    if(this.busy){requestAnimationFrame(this.draw);return}
     this.controls.poll(dt,this.playing)
     if(this.panel==='sky'){
      this.options.refresh(now)
@@ -489,6 +499,7 @@ export class Session implements Handler{
      this.i.sky.step(this.point,dt)
      r.render(dt,{freeze:true,steady:true})
     }
+    this.team.labels()
    }
   }catch(e){
    this.save();this.crashed=true

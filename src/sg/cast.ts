@@ -29,7 +29,13 @@ function stationary(u:Parked):ActorState{
  return {...boundsOf(u,u.model,u.mode),id:-u.id,model:u.model,color:u.paintCode??avatarPaint(u.color),
   wheel:0,steering:0,pitch:0,roll:0,brake:0,indicate:0,lights:0,siren:false,mode:u.mode,finish:u.finish||0,parked:true}
 }
+export type StageBody=Pick<Island,'active'|'p'|'pavement'|'parked'|'sky'|'atlas'|'door'>&{
+ paintCode:number
+ profile:Pick<Island['profile'],'kit'>
+ follow:Pick<Island['follow'],'yaw'|'inside'|'tilt'>
+}
 export class Cast{
+ greeting=0
  routine=0
  private actors=new Map<number,Performer>()
  private coupe?:PilotRig
@@ -44,7 +50,7 @@ export class Cast{
  dispatch?:{tint:number,shift:import('../fireShift').FireShift}
  private paintId=-1
  private recipe=-1
- constructor(readonly sim:Island,readonly d:Optics,readonly f:Fabric,readonly words:Lettering,readonly data:Faces){}
+ constructor(readonly sim:StageBody,readonly d:Optics,readonly f:Fabric,readonly words:Lettering,readonly data:Faces){}
  actor(id=this.sim.active){
   let c=this.actors.get(id)
   if(!c){
@@ -54,9 +60,9 @@ export class Cast{
   return c
  }
  get driver(){return this.pilot}
- show(stamp:number,dt:number,spots:GroundContacts,light:StreetLights){
+ show(stamp:number,dt:number,spots:GroundContacts,light:StreetLights,remote=false){
   const sim=this.sim,p=sim.p
-  this.d.u.poolGuest.value.set(p.x,p.z,p.mode==='foot'?p.swim:0,p.yaw)
+  if(!remote)this.d.u.poolGuest.value.set(p.x,p.z,p.mode==='foot'?p.swim:0,p.yaw)
   const actor=this.actor()
   actor.wear(this.previewKit??sim.profile.kit??0,this.words,this.data)
   for(const a of this.actors.values())a.group.visible=a===actor
@@ -84,7 +90,7 @@ export class Cast{
    const l=delta(-1),r=delta(1)
    this.air=lerp(this.air,p.air?1:0,1-Math.exp(-17*dt))
    const angle=wrap(sim.follow.yaw-p.yaw)
-   actor.pose({routine:this.routine,portrait:this.portrait,clock:stamp,speed:p.stride,phase:p.step,air:this.air,crouch:p.duck,swim:p.swim,
+   actor.pose({greeting:this.greeting,routine:this.routine,portrait:this.portrait,clock:stamp,speed:p.stride,phase:p.step,air:this.air,crouch:p.duck,swim:p.swim,
     left:l,right:r,lean:p.lean,look:clamp(angle,-1,1)*.551*(1-smooth(1.5,2.62,abs(angle))),
     pitch:.346*sim.follow.tilt})
    actor.contact(spots,floor,1-p.swim,l,r)

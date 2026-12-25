@@ -1,6 +1,7 @@
 import type {Session} from './main'
 import {escape,el,toast} from './dom'
 import {button,drawer,entry,fold,money,primary,slim,sub} from './ui'
+import {LanRun} from '../life/lanRun'
 import {Race} from '../life/race'
 import {Bus,Dispatch,Drift} from '../life/service'
 import {fareSites,NightCab} from '../life/nightCab'
@@ -11,9 +12,9 @@ import {Flyover} from '../life/flyover'
 import {ParkwayView} from '../life/parkwayView'
 import {AirRescue,Strait} from '../life/strait'
 import {HoistView,RegattaView} from '../life/marineView'
-import {ChaseDrive} from '../life/chaseDrive'
 import {WestPort} from '../life/yard'
 import {YardView} from '../life/yardView'
+import {ChaseDrive} from '../life/chaseDrive'
 import {Run,type Ticket,type WorkHost,type Activity} from '../life/run'
 import {calendar,circuit} from '../life/courses'
 import {displayTime} from '../life/career'
@@ -46,8 +47,8 @@ export class Agenda{
  private create(ticket:Ticket){
   const {i,nav,db}=this.a,h:WorkHost={i,nav,db,note:(s,t)=>this.a.hud.note(s,t)}
   switch(ticket.kind){
-   case 'cab':return new NightCab(h,ticket)
    case 'yard':return new WestPort(h,ticket)
+   case 'cab':return new NightCab(h,ticket)
    case 'race':return new Race(h,ticket)
    case 'bike':return new Flyover(h,ticket)
    case 'sea':return new Strait(h,ticket)
@@ -64,6 +65,7 @@ export class Agenda{
   else this.paint()
  }
  open(){
+  if(this.run instanceof LanRun&&!this.run.report){this.a.show('online');return}
   this.setPage(this.run instanceof NightCab&&this.run.trip.choosing?'choice':this.run?.report?'result':this.run?'current':'all')
  }
  private accept(code:string){
@@ -81,9 +83,9 @@ export class Agenda{
    if(!isEcho(code)||!this.accept(code))toast('赛道战书损坏或版本不符，请检查链接。')
   }else if(m){
    if(m[1]==='race')this.setPage('race',calendar[+m[2]]?+m[2]:0)
+   else if(m[1]==='yard')this.start({kind:'yard',id:0})
    else if(m[1]==='cab'){
     if(+m[2]>0&&+m[2]<7)this.start({kind:'cab',id:+m[2]-1})
-   else if(m[1]==='yard')this.start({kind:'yard',id:0})
     else this.setPage('cab')
    }else if(m[1]==='chase')this.setPage('hunt')
    else this.setPage('all')
@@ -173,6 +175,11 @@ export class Agenda{
   const footer=slim('desk|all','所有活动')
   const back=slim('close','返回')
   const c=calendar[id]
+  if(run instanceof LanRun&&run.report){
+   const f=run.report
+   drawer(f.text,run.name,'<p>'+escape(f.copy)+'</p>'+entry('online','globe','查看车队排名','本场成绩由房间记录'),primary('desk|exit','回到街上','play'))
+   return
+  }
   if(page==='cab'){this.cabList();return}
   if(page==='choice'&&run instanceof NightCab&&run.trip.choosing){this.destination(run);return}
   if(page==='copy'){
@@ -221,6 +228,7 @@ export class Agenda{
    sub('街道')+
    entry('desk|cab','car','夜班来客','六位乘客   ·   '+db.cabs.filter(Boolean).length+' / 12 张车票')+
    eventTable.map(([id,icon,name,detail,reward])=>entry(cmd(id,id==='taxi'?db.taxi%3:id==='courier'?db.orders%3:0),icon,name,detail+'   ·   '+reward)).join('')+
+   entry(cmd('yard'),'star','西港暗线','大士港 · 三件证物与追逐　·　'+(db.yardBest?'最快 '+stamp(db.yardBest):'4 分 30 秒'))+
    entry('desk|hunt','star','蓝灯逃脱','四份追逐档案')+
    entry(cmd('bike'),'race','飞跃东岸','33 道技巧门   ·   按住 X 做特技   ·   149 秒')+
    sub('海峡')+entry(cmd('sea'),'boat','逐浪海峡','丹戎海滩至西乐索   ·   19 道浮标门   ·   2 分 08 秒')+
@@ -228,7 +236,6 @@ export class Agenda{
  }
  handle(op:string,v:string,b:string){
   if(op==='jobs'){this.open();return true}
-   entry(cmd('yard'),'star','西港暗线','大士港 · 三件证物与追逐　·　'+(db.yardBest?'最快 '+stamp(db.yardBest):'4 分 30 秒'))+
   if(op==='event'){
    this.start({kind:v as Activity,id:+b})
    return true
@@ -273,6 +280,7 @@ export class Agenda{
   const v=this.a.r.v
   if(r instanceof NightCab)v.props=new FareView(v,r)
   if(r instanceof Flyover)v.props=new ParkwayView(v,r)
+  if(r instanceof WestPort)v.props=new YardView(v,r)
   if(r instanceof Strait)v.props=new RegattaView(v,r)
   if(r instanceof AirRescue)v.props=new HoistView(v,r)
  }
@@ -280,7 +288,6 @@ export class Agenda{
   const r=this.run
   if(!r||r.report)return
   r.step(dt,k)
-  if(r instanceof WestPort)v.props=new YardView(v,r)
   if(r instanceof NightCab&&r.trip.choosing){this.setPage('choice');return}
   if(r.report){
    this.a.log.check();this.a.save();this.setPage('result')
@@ -296,6 +303,7 @@ export class Agenda{
   if(!this.run||this.a.panel||!this.a.playing)return false
   const r=this.run
   if(r.act(cmd))return true
+  if(r instanceof LanRun&&cmd==='recall'){this.a.show('online');return true}
   if(cmd==='recall'){fold('从头重试？','将重新开始本次活动。','重试','desk|retry');return true}
   if(cmd==='garage'||cmd==='toggle'||cmd==='use'){this.open();return true}
   return false

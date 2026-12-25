@@ -52,7 +52,7 @@ const tick=setInterval(()=>{
 },1000/15)
 server.on('error',e=>{console.error('无法启动房间。请确认端口 '+port+' 可用。',e.message);clearInterval(tick);process.exitCode=1})
 server.listen(port,lan?'0.0.0.0':'127.0.0.1',()=>{
- console.log('\n  赤道夜航 / EQUATOR RUN   ·   '+(lan?'同一局域网':'本机试玩')+'   ·   2–8 人\n')
+ console.log('\n  赤道 2070 / EQUATOR RUN   ·   '+(lan?'同一局域网':'本机试玩')+'   ·   2–8 人\n')
  console.log('  本机入口　'+urls.at(-1)+roomPath)
  for(const url of urls.slice(0,-1))console.log('  好友入口　'+url+roomPath)
  if(lan&&!hosts.length)console.log('  没有检测到私有 IPv4 地址。请确认已接入受信任的局域网。')

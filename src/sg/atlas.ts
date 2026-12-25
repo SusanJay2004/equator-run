@@ -8,7 +8,7 @@ import {clamp,P} from '../math'
 export const xOrigin=103.852,zOrigin=1.286,mLon=111292,mLat=110575
 export const gps=(p:P)=>({longitude:xOrigin+p.x/mLon,latitude:zOrigin-p.z/mLat})
 export const xy=(longitude:number,latitude:number)=>({x:(longitude-xOrigin)*mLon,z:(zOrigin-latitude)*mLat})
-export const limits={west:-27800,east:26600,north:-20800,south:11050}
+export {limits} from './extent'
 export const cellSide=192
 export const cellId=(x:number,z:number)=>Math.floor(z/cellSide)*1024+Math.floor(x/cellSide)
 export const cellCentre=(id:number)=>{const z=Math.floor((id+512)/1024);return {x:(id-z*1024+.5)*cellSide,z:(z+.5)*cellSide}}

@@ -60,6 +60,7 @@ export class CityScene{
  readonly forest:ReturnType<typeof flora>
  private queue:Walker[]=[]
  readonly guests:TrafficPose[]=[]
+ convoy?:import('./convoy').Convoy
  private cursor=-1
  private readonly green
  private readonly cameraPoint:ViewState={x:0,y:0,z:0,yaw:0}
@@ -188,6 +189,7 @@ export class CityScene{
    cars.add(c,p,spots,lights)
   }
   for(const c of this.guests)cars.add(c,p,spots,lights)
+  this.convoy?.draw(step)
   this.landmarks.exhibits?.draw(this)
   this.props?.update()
   this.habitats.show()
@@ -219,6 +221,7 @@ export class CityScene{
  dispose(){
   this.sim.stage=undefined
   this.sim.sky.feed.stop()
+  this.convoy?.dispose()
   this.cast.dispose()
   this.cars.dispose()
   this.props?.dispose()

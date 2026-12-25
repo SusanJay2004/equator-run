@@ -1,18 +1,15 @@
-import {World,spawn} from '../src/world'
-import {courses,Race} from '../src/content'
+import {tracks} from './tracks'
 import {dist} from '../src/math'
 import {calls,ClientMessage,GroupRace,Member,packet,Snapshot,validState} from '../src/link'
 
 export class Room{
  private people=new Map<number,Member>()
  race:GroupRace|null=null
- private courses:Race[]
  private deadline=0;private raceNumber=0
- constructor(public w=new World()){this.courses=courses(w)}
  get size(){return this.people.size}
  enter(){
   for(let i=0;i<calls.length;i++)if(!this.people.has(i)){
-   this.people.set(i,{...spawn(this.w),id:i,emote:0,model:0,color:0,mode:'car',speed:0})
+   this.people.set(i,{...tracks[0].start,id:i,lobby:true,emote:0,model:0,color:0,mode:'car',speed:0})
    return i
   }
   return -1
@@ -30,8 +27,9 @@ export class Room{
    m={id,emote:m.emote,...packet(body.state)}
    this.people.set(id,m)
   }
-  if(body.type==='wave')m.emote=2.55
-  if(body.type==='host'&&Number.isInteger(body.track)&&this.courses[body.track]&&(!this.race||this.race.phase==='ended')){
+  if(body.type==='idle'){m.lobby=true;m.emote=0;return}
+  if(body.type==='wave'&&!m.lobby)m.emote=2.55
+  if(body.type==='host'&&Number.isInteger(body.track)&&tracks[body.track]&&(!this.race||this.race.phase==='ended')){
    this.race={id:++this.raceNumber,track:body.track,phase:'forming',owner:id,remaining:75,players:[{id,gate:0,time:0,out:false}]}
    this.deadline=now+75000
    return
@@ -52,8 +50,8 @@ export class Room{
    r.phase='countdown';this.deadline=now+5500
   }
   if(body.type==='pose'&&player&&!player.time&&!player.out&&r.phase==='live'&&m.mode==='car'){
-   const points=this.courses[r.track].points,q=points[player.gate]
-   if(q&&dist(m,q)<=26&&Math.abs(m.y-this.w.ground(q))<5){
+   const points=tracks[r.track].points,q=points[player.gate]
+   if(q&&dist(m,q)<=q.radius&&Math.abs(m.y-q.y)<3.7){
     player.gate++
     if(player.gate===points.length)player.time=Math.max(.001,(now-this.deadline)/1000)
    }
@@ -64,7 +62,7 @@ export class Room{
   const r=this.race
   if(r){
    if(r.phase==='countdown'&&now>=this.deadline)r.phase='live'
-   if(r.phase==='live'&&(now-this.deadline>550000||r.players.every(a=>a.time||a.out))){
+   if(r.phase==='live'&&(now-this.deadline>1000*tracks[r.track].seconds||r.players.every(a=>a.time||a.out))){
     r.phase='ended';this.deadline=now+45000
    }
    if((r.phase==='forming'||r.phase==='ended')&&now>=this.deadline)this.race=null
