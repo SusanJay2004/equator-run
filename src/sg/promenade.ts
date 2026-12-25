@@ -219,5 +219,5 @@ export function shopping(stream:Streams,a:Atlas,f:Fabric,w:Lettering,l:StreetLig
   chunk.static(p.b,f.standard,L.small)
   chunk.static(p.t,f.standard,L.glass,4)
   chunk.static(p.leaves,plant,L.garden,2)
- },1.1)
+ },1.1,'plaza')
 }

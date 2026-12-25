@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Batch} from '../geometry'
+import type {Shell} from './sight'
 import type {P} from '../math'
 import {L,Optics} from './optics'
 
@@ -20,10 +21,19 @@ export class Chunk{
  cleanup(f:()=>void){this.cleanups.push(f)}
  static(batch:Batch,material:T.Material,layer:number=L.solid,order=0,custom=false,maxDistance=Infinity){
   if(!batch.count)return
-  const obj=this.add(batch.mesh(material,true),layer)
+  return this.attach(batch.geometry(true),material,layer,order,custom,maxDistance)
+ }
+ blockers(list:Shell[]){
+  const districts=this.d.visibility?.horizon.districts
+  if(!districts||!list.length)return
+  districts.add(list)
+  this.cleanup(()=>districts.delete(list))
+ }
+ attach(g:T.BufferGeometry,material:T.Material,layer:number,order:number,custom:boolean,maxDistance:number,counts?:Int32Array){
+  const obj=this.add(new T.Mesh(g,material),layer)
   obj.matrixAutoUpdate=false
   obj.renderOrder=order
-  if(this.d.visibility)this.cleanup(this.d.visibility.register(obj,(layer===L.solid||layer===L.small)&&!material.transparent,maxDistance))
+  if(this.d.visibility)this.cleanup(this.d.visibility.register(obj,(layer===L.solid||layer===L.small)&&!material.transparent,maxDistance,counts))
   if(this.d.pavement&&(layer===L.solid||layer===L.small||layer===L.road||layer===L.cover))this.cleanup(this.d.pavement.register(obj.geometry,layer===L.road,custom))
   this.owned.push(obj.geometry)
   return obj
@@ -36,13 +46,20 @@ export class Chunk{
  }
 }
 export type Sector={x:number,z:number,side:number}
-type Slot={x:number,z:number,id:number,weight:number}
+export type TileJob=Sector&{key:string;group:string;weight:number}
+export type Preparation={
+ plan:(jobs:TileJob[])=>void
+ take:(job:TileJob,c:Chunk,force:boolean)=>'ready'|'later'|'local'
+ close:()=>void
+}
+type Slot={x:number,z:number,id:number,weight:number;job?:TileJob}
 export class Streams{
  private waiting:{map:Stream,slot:Slot}[]=[]
  list:Stream[]=[]
+ background?:Preparation
  constructor(public d:Optics){}
- layer(side:number,range:number[],make:(set:Chunk,s:Sector)=>void,priority=1){
-  const stream=new Stream(side,range,make,priority)
+ layer(side:number,range:number[],make:(set:Chunk,s:Sector)=>void,priority=1,group=''){
+  const stream=new Stream(side,range,make,priority,group)
   this.list.push(stream)
   return stream
  }
@@ -54,13 +71,22 @@ export class Streams{
   }
   if(moved){
    this.waiting.length=0
-   for(const map of this.list)map.plan(p,this.d.quality,slot=>this.waiting.push({map,slot}))
+   const ahead=this.background?[] as TileJob[]:undefined
+   for(const map of this.list)map.plan(p,this.d.quality,slot=>this.waiting.push({map,slot}),ahead)
+   if(ahead)this.background!.plan(ahead)
    this.waiting.sort((a,b)=>b.slot.weight-a.slot.weight)
   }
-  while(this.waiting.length){
-   const {map,slot}=this.waiting.pop()!
-   const c=new Chunk(this.d)
-   map.load(slot,c)
+  // Far meshes may arrive out of order. Never wait for the worker when
+  // a teleport, photo export or a nearby collision surface needs the data.
+  for(let j=this.waiting.length-1;j>=0;j--){
+   const {map,slot}=this.waiting[j]
+   const task=slot.job,c=new Chunk(this.d)
+   const immediate=!Number.isFinite(budget)||force||
+    Math.max(Math.abs(p.x-slot.x),Math.abs(p.z-slot.z))<map.side*.5+85
+   const state=task&&this.background?this.background.take(task,c,immediate):'local'
+   if(state==='later')continue
+   this.waiting.splice(j,1)
+   map.load(slot,c,state==='ready')
    if(performance.now()-start>budget)break
   }
   this.d.pavement?.update(p)
@@ -73,12 +99,12 @@ class Stream{
  private lastX=-Infinity
  private lastZ=-Infinity
  private mode=-1
- constructor(public side:number,private range:number[],private build:(set:Chunk,s:Sector)=>void,private priority:number){}
+ constructor(public side:number,private range:number[],readonly build:(set:Chunk,s:Sector)=>void,private priority:number,readonly group:string){}
  dirty(p:P,quality:number){
   const d=Math.min(48,this.side*.31)
   return quality!==this.mode||Math.abs(p.x-this.lastX)>d||Math.abs(p.z-this.lastZ)>d
  }
- plan(p:P,quality:number,push:(s:Slot)=>void){
+ plan(p:P,quality:number,push:(s:Slot)=>void,ahead?:TileJob[]){
   this.lastX=p.x;this.lastZ=p.z;this.mode=quality
   const width=this.side
   const r=this.range[quality]+width*.67
@@ -89,19 +115,29 @@ class Stream{
     this.live.delete(id)
    }
   }
-  for(let j=Math.floor((p.z-r)/width);j<=Math.floor((p.z+r)/width);j++){
-   for(let i=Math.floor((p.x-r)/width);i<=Math.floor((p.x+r)/width);i++){
+  const extra=ahead&&this.group?Math.min(157,.54*width):0
+  const band=r+extra
+  for(let j=Math.floor((p.z-band)/width);j<=Math.floor((p.z+band)/width);j++){
+   for(let i=Math.floor((p.x-band)/width);i<=Math.floor((p.x+band)/width);i++){
     const id=j*8192+i
     if(this.live.has(id))continue
     const x=(i+.5)*width,z=(j+.5)*width
     const d=(p.x-x)**2+(p.z-z)**2
-    if(d<=r*r)push({id,x,z,weight:(Math.sqrt(d)/(r+1)+.008)*this.priority})
+    if(d>band*band)continue
+    const weight=(Math.sqrt(d)/(r+1)+.008)*this.priority
+    let job:TileJob|undefined
+    if(extra){
+     job={x:i*width,z:j*width,side:width,key:this.group+'@'+id,group:this.group,
+      weight:d<=r*r?weight:3+(Math.sqrt(d)-r)+this.priority}
+     ahead!.push(job)
+    }
+    if(d<=r*r)push({id,x,z,weight,job})
    }
   }
  }
- load(s:Slot,c:Chunk){
+ load(s:Slot,c:Chunk,ready=false){
   this.live.set(s.id,{x:s.x,z:s.z,c})
-  this.build(c,{x:s.x-this.side*.5,z:s.z-this.side*.5,side:this.side})
+  if(!ready)this.build(c,{x:s.x-this.side*.5,z:s.z-this.side*.5,side:this.side})
  }
  dispose(){for(const s of this.live.values())s.c.dispose();this.live.clear();this.mode=-1}
 }

@@ -258,14 +258,10 @@ export function buildings(stream:Streams,f:Fabric,a:Atlas){
    const b=new Batch(),o=new Batch()
    const blocks:Shell[]=[]
    forBuildings(a,tile,t=>{if(t.h>=bottom&&t.h<top)tower(a,b,o,t,blocks)})
-   if(blocks.length&&stream.d.visibility){
-    const districts=stream.d.visibility.horizon.districts
-    districts.add(blocks)
-    set.cleanup(()=>districts.delete(blocks))
-   }
+   if(blocks.length)set.blockers(blocks)
    set.static(b,f.walls,L.solid)
    set.static(o,f.standard,L.solid)
-  },1)
+  },1,'tower'+n)
  }
  shell(3,[1710,2650,3540,4580],79,Infinity)
  shell(2,[863,1400,1970,2640],24,79)
@@ -274,12 +270,12 @@ export function buildings(stream:Streams,f:Fabric,a:Atlas){
   const b=new Batch()
   forBuildings(a,tile,t=>t.id!==103626737&&t.id!==44348658&&furnishRoof(b,t,a.height.y(t.x,t.z)+t.h,rims[t.seed%rims.length]))
   set.static(b,f.standard,L.solid)
- },1.31)
+ },1.31,'roofs')
  for(const close of [false,true]){
   stream.layer(cellSide,close?[71,118,186,247]:[136,293,453,691],(set,tile)=>{
    const o=new Batch()
    forBuildings(a,tile,t=>closeUp(a,o,t,close))
    set.static(o,f.standard,close?L.small:L.solid)
-  },close?1.41:1.29)
+  },close?1.41:1.29,close?'shop':'lobby')
  }
 }

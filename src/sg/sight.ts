@@ -160,10 +160,10 @@ export class Visibility{
   scene.onBeforeRender=(r,_scene,cam)=>this.before(cam,r.getRenderTarget())
   scene.onAfterRender=()=>this.after()
  }
- register(mesh:T.Mesh,reduce:boolean,range=Infinity){
+ register(mesh:T.Mesh,reduce:boolean,range=Infinity,ordered?:Int32Array){
   const g=mesh.geometry
   const item={mesh,box:g.boundingBox!,range,
-   counts:reduce&&g.index!.count>=2400?orderSurfaces(g):undefined}
+   counts:ordered??(reduce&&g.index!.count>=2400?orderSurfaces(g):undefined)}
   this.pieces.add(item)
   return ()=>{this.pieces.delete(item)}
  }

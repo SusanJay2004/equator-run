@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
-import {parseIsland} from './atlas'
+import {parseIsland,type Atlas} from './atlas'
+import type {DistrictFiles} from './tilePackets'
+export const districtFiles=new WeakMap<Atlas,DistrictFiles>()
 declare global{
  interface Window{SGMedia?:Record<string,string>}
 }
@@ -30,7 +32,9 @@ async function bytes(key:string){
 }
 export async function islandData(){
  const [v,e,c,veg,profiles]=await Promise.all([binary('singapore.sgmap'),binary('relief.sgh'),binary('passages.sgp'),binary('vegetation.sgv'),binary('grades.sgg')])
- return parseIsland(v,e,c,veg,profiles)
+ const a=await parseIsland(v,e,c,veg,profiles)
+ districtFiles.set(a,[v,e,c,veg,profiles])
+ return a
 }
 async function panorama(key:string){
  const buf=(await binary('sg/'+key+'_puresky_2k.hdr')).buffer

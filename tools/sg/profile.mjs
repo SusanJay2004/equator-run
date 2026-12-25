@@ -117,7 +117,7 @@ await inspection(name,async(p,shot,base)=>{
     const t=clock()
     raw.call(this,cam,scene,g,mat,o,group)
     const elapsed=clock()-t
-    if(elapsed>22&&perf.rolling)console.log('Draw',perf.rolling.sequence,perf.category,elapsed.toFixed(2),mat.fragmentShader?.length||0,g.id,o.id,g.index?.count||0)
+    if(elapsed>22&&perf.rolling)console.log('Draw',perf.rolling.sequence,perf.category,elapsed.toFixed(2),mat.fragmentShader?.length||0,g.id,o.id,g.index?.count||0,mat.fragmentShader?.slice(-424)?.replace(/\s+/g,' '))
     return
    }
    const {render}=this.info,n=render.triangles
@@ -185,6 +185,8 @@ await inspection(name,async(p,shot,base)=>{
     return [found.length,average(frames,f=>f.passes[k]?.cpu),average(gp,f=>f.passes[k].gpu),
      Math.round(average(frames,f=>f.passes[k]?.tri)),Math.round(average(frames,f=>f.passes[k]?.calls))]
    })
+   const bg=v.stream.background
+   if(bg)console.log('Districts',JSON.stringify({served:bg.served,delivered:bg.delivered,closed:bg.closed,ready:bg.ready,bytes:bg.bytes}))
    const batches=averageBy(Object.keys(slots),k=>Object.entries(slots[k]).map(([s,[tri,num]])=>[s,Math.round(tri/20),Math.round(num*10/20)/10]).sort((a,b)=>b[1]-a[1]))
    return {action,hz:Math.round(1e5/average(frames,f=>f.ms))/100,ms:stat,
     meta:averageBy(['speed','cars','peds','tris','calls'],k=>average(frames,f=>f[k])),

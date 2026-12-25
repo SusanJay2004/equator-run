@@ -3,6 +3,8 @@ import {Optics,Fidelity,qualityTitles} from '../optics'
 import {Island,Visit,goldenShoe} from '../island'
 import {CityScene,ViewOptions} from '../cityScene'
 import {Journal} from '../book'
+import {Guidance} from '../guidance'
+import {Trace} from '../life/trace'
 import {poseTitle,titleLens} from '../titleLens'
 import {islandData,paintSet,report} from '../media'
 import {portraits} from '../facialMesh'
@@ -27,7 +29,12 @@ export class Runtime{
  private cover=true
  private warm=0
  private staticFrames=0
- constructor(readonly book:Journal,readonly i:Island,readonly d:Optics,readonly v:CityScene){}
+ readonly navigation:Guidance
+ readonly trace:Trace
+ constructor(readonly book:Journal,readonly i:Island,readonly d:Optics,readonly v:CityScene){
+  this.navigation=new Guidance(i)
+  this.trace=new Trace(d,this.navigation)
+ }
  static async create(book:Journal){
   const begin=performance.now()
   const view=el<HTMLCanvasElement>('view')

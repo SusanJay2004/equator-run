@@ -149,6 +149,6 @@ export function skywalks(stream:Streams,a:Atlas,r:Roadbed,m:Fabric,word:Letterin
   chunk.static(b,m.standard,L.solid)
   chunk.static(t,m.standard,L.glass)
   chunk.static(l,greens,L.garden,4)
- })
+ },1,'bridge')
  return list
 }

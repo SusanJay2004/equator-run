@@ -324,5 +324,5 @@ function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:St
  chunk.static(plants,greens,L.garden,3)
 }
 export function fixtures(stream:Streams,r:Roadbed,f:Fabric,words:Lettering,lights:StreetLights,greens:T.ShaderMaterial){
- stream.layer(cellSide,[99,149,205,282],(chunk,s)=>streetFittings(s,r,chunk,f,words,lights,greens),1.09)
+ stream.layer(cellSide,[99,149,205,282],(chunk,s)=>streetFittings(s,r,chunk,f,words,lights,greens),1.09,'street')
 }

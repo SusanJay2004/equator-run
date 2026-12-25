@@ -102,9 +102,9 @@ export class Session implements Handler{
   this.r=await Runtime.create(this.book)
   this.r.v.landmarks.prints=()=>({photos:this.db.pictures,archive:this.book.run.vintage||0})
   const r=this.r,i=r.i
-  this.nav=new Guidance(i)
+  this.nav=r.navigation
   this.log=new DriveLog(i,this.db,this.nav,()=>this.save())
-  this.trace=new Trace(r.d,this.nav)
+  this.trace=r.trace
   this.map=new IslandMap(this.nav,(cmd,t,path)=>{
    if(!t)return
    const enter=()=>{

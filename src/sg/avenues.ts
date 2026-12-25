@@ -265,7 +265,8 @@ export function avenues(streams:Streams,f:Fabric,r:Roadbed){
     const k=s.kind
     if(s.kind===7&&s.flags&16&&s.left>1245&&s.right<1415&&s.top>362&&s.bottom<525)return
     if(k===7&&s.left>15218&&s.right<15430&&s.top> -8286&&s.bottom< -8126)return
-    const area=k<=3||k===9||k>=10||r.raised(s)?0:k<=5?1:2
+    // Underground decks never contribute to the horizon.
+    const area=s.flags&32?1:k<=3||k===9||k>=10||r.raised(s)?0:k<=5?1:2
     if(band===area)stretch(r,s,b,viaducts,below,tile)
     if(band===2)walkways(r,s,b,o,tile)
    })
@@ -274,7 +275,7 @@ export function avenues(streams:Streams,f:Fabric,r:Roadbed){
    chunk.static(viaducts,f.standard,L.solid)
    chunk.static(below,f.standard,L.solid,0,false,534)
    chunk.static(o,f.standard,L.small)
-  },.913)
+  },.913,'road'+band)
  }
  return mat
 }

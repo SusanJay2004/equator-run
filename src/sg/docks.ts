@@ -43,5 +43,5 @@ export function jetties(stream:Streams,f:Fabric,a:Atlas){
    })
   }
   chunk.static(b,f.standard,L.solid)
- },1.697)
+ },1.697,'pier')
 }

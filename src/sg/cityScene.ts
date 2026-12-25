@@ -18,7 +18,9 @@ import {Faces} from './facialMesh'
 import {Optics,ViewState,Fidelity} from './optics'
 import {Terrain,seaLevel} from './ground'
 import {Fabric} from './fabric'
-import {buildings} from './buildings'
+import {buildings,reliefModel} from './buildings'
+import {districtFiles} from './media'
+import {background} from './tileQueue'
 import {Streams} from './stream'
 import {avenues} from './avenues'
 import {flora,plantMaterials} from './trees'
@@ -78,15 +80,21 @@ export class CityScene{
   const words=this.words=new Lettering(a,f)
   const stream=this.stream=new Streams(d)
   buildings(stream,f,a)
-  avenues(stream,f,r)
+  const asphalt=avenues(stream,f,r)
   jetties(stream,f,a)
   const green=this.green=plantMaterials(f)
   this.forest=flora(stream,r,f,green)
   fixtures(stream,r,f,words,w,green)
   shopping(stream,a,f,words,w,green)
+  const bridges=Array.from(reliefModel)
   skywalks(stream,a,r,f,words,green)
   this.landmarks=new Monuments(r,f,words,w,green)
   signatureSites(this.landmarks)
+  const files=districtFiles.get(a)
+  if(files){
+   stream.background=background({files,bridges,custom:Array.from(reliefModel),plates:words.map,streets:words.streets},[f.standard,f.walls,green,asphalt],w)
+   districtFiles.delete(a)
+  }
   this.landmarks.hosts.add(this.queue)
   this.express=new ExpressFleet(d,f,words)
   this.landmarks.hosts.add(this.express.passengers)
@@ -236,6 +244,7 @@ export class CityScene{
   this.landmarks.dispose()
   this.express.dispose()
   this.flights.dispose()
+  this.stream.background?.close()
   this.stream.dispose()
   this.forest.dispose()
   this.terrain.dispose()
