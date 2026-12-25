@@ -1,3 +1,5 @@
+import type {Footing} from './stride'
+import {streetPose} from './walkRig'
 import {steps} from './rhythm'
 import type {GroundContacts} from './contacts'
 import * as T from 'three'
@@ -16,7 +18,7 @@ import {tailoring,type Passenger} from './attire'
 import {teamKit,type Team} from './teamKit'
 import {trousers} from './trousers'
 export interface Action{
- clock:number;phase:number;speed:number
+ clock:number;phase:number;speed:number;street?:boolean;feet?:Footing[]
  greeting?:number;routine?:number;slide?:number;rest?:number;crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
  look?:number;pitch?:number;talk?:number;left?:number;right?:number;stride?:number;portrait?:number
 }
@@ -205,6 +207,7 @@ export class Performer{
     b[leg+2].rotation.x=lerp(b[leg+2].rotation.x,-.856,swim)
    }
   }
+  streetPose(this,p)
   this.face.glance(t,p.talk)
  }
  private spot=new T.Vector3()

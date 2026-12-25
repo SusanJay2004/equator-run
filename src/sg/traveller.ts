@@ -1,3 +1,4 @@
+import {stepRate} from './stride'
 import {alongside} from './roadstead'
 import {Pose,P,abs,atan2,clamp,cos,decay,dist,hypot,max,min,offset,sin,smooth,wrap} from '../math'
 import {Motor,Input} from '../motion'
@@ -225,7 +226,7 @@ export class Traveller extends Motor{
    const d=hypot(this.x-x,this.z-z)
    this.speed=min(hypot(this.vx,this.vz),d/dt)
    this.lean=decay(this.lean,clamp(wrap(this.yaw-yaw)/(3.506*dt),-1,1)*smooth(.42,3.28,this.speed),11,dt)
-   this.step=oldStep+this.speed*dt*(3.88-1.538*smooth(1.091,5.14,this.speed))
+   this.step=oldStep+this.speed*dt*stepRate(this.speed)
    this.stride=decay(this.stride,this.speed,14,dt)
   }else if(car){
    const s=sin(this.yaw),c=cos(this.yaw)

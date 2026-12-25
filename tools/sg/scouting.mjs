@@ -10,6 +10,9 @@ const patch=`
  import {collyer} from './src/sg/collyer'
  import {buildings,reliefModel} from './src/sg/buildings'
  import {Fabric} from './src/sg/fabric'
+ import {Performer} from './src/sg/performer'
+ import {SuperSport} from './src/sg/superSport'
+ import {Portrait} from './src/sg/portrait'
  import {Streams} from './src/sg/stream'
  import {shopping} from './src/sg/promenade'
  import {skywalks} from './src/sg/walkways'
@@ -27,6 +30,7 @@ const patch=`
  shopping(passes,a,f,words,lighting,greens)
  fixtures(passes,roadbed,f,words,lighting,greens)
  const rebind=new Set(window.lab.reload)
+ if(rebind.has('cast'))window.lab.recast(Performer,SuperSport,Portrait)
  if(rebind.has('show')){
   const city=window.lab.landmarks
   const j=city.acts.findIndex(entry=>entry.x===arena.x&&entry.z===arena.z&&entry.r===1375)

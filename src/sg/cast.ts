@@ -1,4 +1,5 @@
 import {clamp,abs,lerp,offset,dist2,wrap,cos,sin,smooth} from '../math'
+import {Planted} from './stride'
 import {Mode} from '../motion'
 import {Island,Parked,avatarPaint} from './island'
 import {TrafficPose} from './traffic'
@@ -44,6 +45,7 @@ export class Cast{
  private frame?:ActorState
  private pilot?:PilotRig
  private old=new Set<number>()
+ private supports=new Planted()
  private air=0
  portrait=0
  previewKit?:number
@@ -82,20 +84,23 @@ export class Cast{
    actor.face.group.visible=true
    const h=p.terrain.at(p.x,p.z,p.y)
    const floor=p.air?Math.min(p.y,h):p.y
+   const feet=this.supports.sample(p,actor.id,stamp,!p.air&&p.swim<.08&&p.duck<.15&&!this.routine)
    const delta=(k:number)=>{
     if(p.air||p.swim>.25)return 0
-    const q=offset(p,p.yaw,.034+k*.218*cos(p.step)*clamp(p.speed/2),k*.116)
+    const sole=feet[k>0?1:0]
+    const q=offset(p,p.yaw,-sole.z,sole.x)
     return clamp(p.terrain.at(q.x,q.z,p.y,.213,1)-p.y,-.098,.163)
    }
    const l=delta(-1),r=delta(1)
    this.air=lerp(this.air,p.air?1:0,1-Math.exp(-17*dt))
    const angle=wrap(sim.follow.yaw-p.yaw)
-   actor.pose({greeting:this.greeting,routine:this.routine,portrait:this.portrait,clock:stamp,speed:p.stride,phase:p.step,air:this.air,crouch:p.duck,swim:p.swim,
+   actor.pose({street:true,feet,greeting:this.greeting,routine:this.routine,portrait:this.portrait,clock:stamp,speed:p.stride,phase:p.step,air:this.air,crouch:p.duck,swim:p.swim,
     left:l,right:r,lean:p.lean,look:clamp(angle,-1,1)*.551*(1-smooth(1.5,2.62,abs(angle))),
     pitch:.346*sim.follow.tilt})
    actor.contact(spots,floor,1-p.swim,l,r)
    return
   }
+  this.supports.reset()
   this.air=0
   const sky=sim.sky
   const lights=sky.sun.alt<9||sky.rain>.2||p.y<sim.atlas.height.y(p.x,p.z)-1.6?1:.093

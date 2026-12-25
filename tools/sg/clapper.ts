@@ -109,7 +109,13 @@ async function main(){
  let car:SuperSport|undefined
  let performer:Performer|undefined
  let bust:Portrait|undefined,neck:T.Mesh|undefined
- const tryPortrait=(id:number,turn:number,dist:number,eye:number,blink:number)=>{
+ let Actor=Performer,Sports=SuperSport,Head=Portrait
+ const recast=(actor:typeof Performer,sports:typeof SuperSport,head:typeof Portrait)=>{
+  performer?.dispose();performer=undefined
+  car?.dispose();car=undefined
+  Actor=actor;Sports=sports;Head=head
+ }
+ const tryPortrait=(id:number,turn:number,dist:number,eye:number,blink:number,clock=1.16)=>{
   bust?.dispose()
   if(neck){neck.removeFromParent();neck.geometry.dispose()}
   spots.reset()
@@ -161,7 +167,7 @@ async function main(){
    const start=performance.now()
    if(car?.id!==model){
     car?.dispose()
-    car=new SuperSport(d,words,model,eye,blink)
+    car=new Sports(d,words,model,eye,blink)
     d.scene.add(car.group)
    }
    const x=p.x+dist*Math.sin(p.yaw),z=p.z-dist*Math.cos(p.yaw),h=roadbed.floor(x,z,p.y)
@@ -170,7 +176,7 @@ async function main(){
    car.paint(eye,blink)
    car.pose({steering:id>=110?-1:id>=100?1:id>=70&&id<80?.831:0,speed:id>=90?28.91:0,brake:id>=70&&id<80?1:0,wheel:1.48,lights:.13,spoiler:id>=70&&id<80?1:0})
    if(id>=80){
-    if(!performer)performer=new Performer(0,f,words,facePool,false)
+    if(!performer)performer=new Actor(0,f,words,facePool,false)
     car.seat(performer,d.time,id>=110?-1:id>=100?1:0,id>=90)
     if(id>=90)car.cockpit(d.camera,(turn-180)*.01745329)
    }else if(performer){car.leave(performer);performer.dispose();performer=undefined}
@@ -184,13 +190,13 @@ async function main(){
    const char=(id-20)%4
    if(performer?.id!==char){
     performer?.dispose()
-    performer=new Performer(char,f,words,facePool,id<40)
+    performer=new Actor(char,f,words,facePool,id<40)
     d.scene.add(performer.group)
    }
    const x=p.x+dist*Math.sin(p.yaw),z=p.z-dist*Math.cos(p.yaw),h=roadbed.floor(x,z,p.y)
    performer.group.position.set(x,(publicStreet?foot.at(x,z,h):h)+.001,z)
    performer.group.rotation.y=-p.yaw+Math.PI+turn*Math.PI/180
-   performer.pose({clock:1.16,phase:blink,speed:Math.max(0,eye),seated:eye===-1?1:0,crouch:eye===-2?1:0,air:eye===-3?1:0})
+   performer.pose({street:true,clock,phase:blink,speed:Math.max(0,eye),seated:eye===-1?1:0,crouch:eye===-2?1:0,air:eye===-3?1:0})
    performer.contact(spots,h);spots.finish()
    console.log('Model',performance.now()-start,performer.body.geometry.index!.count/3,h)
    d.focus={focal:dist-.083,aperture:.258}
@@ -198,7 +204,7 @@ async function main(){
   }
   const st=castStyles[id],o=d.camera
   const pose=new T.Group()
-  bust=new Portrait(id,f,facePool)
+  bust=new Head(id,f,facePool)
   if(blink)bust.skin.expression.x=blink
   const shell=new Batch()
   shell.cyl(0,-.031,.011,.047,.089,st.skin,31,24,.045)
@@ -213,7 +219,7 @@ async function main(){
   bust.group.rotation.y=ang;neck.rotation.y=ang
   d.focus={focal:dist-.08,aperture:.62}
  }
- const view=async(x=261,z=-88,h=1.62,yaw=112,elev=5,hour=18.63,kind='after',quality=2,fov=63,mirror=0,profile=-1,turn=0,dist=.75,eye=.103,blink=0)=>{
+ const view=async(x=261,z=-88,h=1.62,yaw=112,elev=5,hour=18.63,kind='after',quality=2,fov=63,mirror=0,profile=-1,turn=0,dist=.75,eye=.103,blink=0,stamp=0,clock=1.16)=>{
   const y=a.height.y(x,z)
   p={x,z,y,yaw:yaw*Math.PI/180,headlamps:0}
   if(quality!==d.quality)d.resize(quality)
@@ -228,7 +234,7 @@ async function main(){
   landmarks.hour=weather.hour;landmarks.rain=weather.rain
   landmarks.update(p)
   stream.update(p,Infinity,true)
-  tryPortrait(profile,turn,dist,eye,blink)
+  tryPortrait(profile,turn,dist,eye,blink,clock)
   const ms=Math.round(performance.now()-start)
   if(publicStreet&&traffic){
    const now=performance.now()
@@ -270,7 +276,7 @@ async function main(){
  }
  // A local art bench can refresh just the curtain-wall programme and
  // city shell factories between shots without reloading the map.
- const lab={T,d,a,f,paint:()=>d.render(p,weather,mirrorY),stream,reliefModel,lighting,words,roadbed,greens,landmarks,houses}
+ const lab={T,d,a,f,recast,paint:()=>d.render(p,weather,mirrorY),stream,reliefModel,lighting,words,roadbed,greens,landmarks,houses}
  Object.assign(window,{view,bench,lab})
 }
 main().catch(e=>{console.error(e);(window as any).error=String(e)})
