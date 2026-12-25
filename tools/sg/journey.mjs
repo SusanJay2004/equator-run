@@ -1803,6 +1803,28 @@ await inspection(name,async(p,shot,base)=>{
   await snap('wharf',18)
   console.log('pontoon',await foot(-4095,3744))
   await snap('quay',18)
+ }else if(script==='lift'){
+  const pose=()=>p.evaluate(()=>[er.point.pose(),er.rooms.near?.id,er.point.mode,er.point.swim,er.crashed])
+  for(const [lobby,deck] of [['skypark-lift','skypark'],['grove-lift','canopy'],['grove-lift-n','canopy-north']]){
+   await visit(lobby)
+   await frames(11)
+   const [a,near]=await pose()
+   if(near!==lobby||a.y>2)throw Error('Missing lobby '+lobby+' '+JSON.stringify([near,a]))
+   const target=await p.evaluate(id=>er.map.pins.find(t=>t.id===id),deck)
+   if(!target||target.y<12)throw Error('Missing roof pin '+deck)
+   await key('e');await city()
+   await p.waitForFunction(()=>er.crashed||!er.busy&&er.point.y>10)
+   await snap(deck,19)
+   const [b,top,mode,swim,fail]=await pose()
+   if(fail||mode!=='foot'||swim>.4||Math.hypot(b.x-target.x,b.z-target.z,b.y-target.y)>2.2)
+    throw Error('Incorrect landing '+deck+' '+JSON.stringify([target,b,top]))
+   await key(deck==='skypark'?'r':'e')
+   await p.waitForFunction(()=>er.crashed||!er.busy&&er.point.y<2)
+   await snap(lobby,15)
+   const [c,back,foot,,bad]=await pose()
+   if(bad||back!==lobby||foot!=='foot'||Math.hypot(c.x-a.x,c.z-a.z)>1.2)throw Error('Wrong exit '+lobby)
+   console.log(lobby,deck,a.y,b.y,c.y,'m')
+  }
  }else if(script==='resort'){
   const hour=hour=>p.evaluate(hour=>{er.g.clock='hold';er.g.hour=hour;er.g.weather='after';er.changed(true)},hour)
   await hour(19.379)
@@ -3099,7 +3121,7 @@ await inspection(name,async(p,shot,base)=>{
  }else if(script==='framing'||script==='framing-hand'){
   const targets=['street','nus','ntu','gaia','adm','jewel','uss','merlion','sands','lotus','sentosa','beach','robinson']
   await p.evaluate(hand=>{
-   er.g.clock='hold';er.g.hour=15.87;er.g.weather='after'
+   er.g.clock='hold';er.g.hour=14.286;er.g.weather='after'
    er.g.level=hand?1:2
    er.changed(false,true)
   },hand)
@@ -3126,7 +3148,7 @@ await inspection(name,async(p,shot,base)=>{
   await snap('rise',21)
   if(!await p.evaluate(()=>er.r.d.camera.rotation.x>.66))throw Error('Could not look up')
 
- }else if(hand){
+ }else if(script==='mobile'){
   await cmd('go');await city()
   await snap('street',31)
   await cmd('map');await snap('map')
@@ -3136,5 +3158,6 @@ await inspection(name,async(p,shot,base)=>{
   await snap('hand')
   await cmd('recall');await snap('ride')
   await cmd('map');await snap('mx')
- }
+ }else throw Error('Unknown scenario '+script)
+ if(await p.evaluate(()=>er.crashed||!document.querySelector('#fault').hidden))throw Error('Client failure in '+script)
 },hand?{w:390,h:844,touch:true}:{w,h:Math.round(w*9/16),touch:script==='shells'})

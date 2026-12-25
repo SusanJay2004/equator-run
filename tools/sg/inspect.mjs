@@ -21,7 +21,7 @@ export async function inspection(name,check,params={}){
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
  let browser
  try{
-  browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']})
+  browser=await chromium.launch({channel:process.env.ER_BROWSER||'chrome',headless:true,args:['--enable-gpu','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']})
   const page=await browser.newPage({viewport:{width:params.w||1366,height:params.h||768},hasTouch:!!params.touch,deviceScaleFactor:params.dpr||1})
   const errors=[],began=Date.now()
   page.setDefaultTimeout(80000)
@@ -34,6 +34,7 @@ export async function inspection(name,check,params={}){
   })
   const shot=async(id)=>{
    await page.screenshot({path:path+'/'+id+'.png',timeout:50000})
+   if(process.env.ER_STILLS)await page.screenshot({path:path+'/'+id+'.jpg',type:'jpeg',quality:93,timeout:50000})
    console.log('Shot',id,Math.round((Date.now()-began)/100)/10)
   }
   const origin=params.url||('http://127.0.0.1:'+server.address().port+'/')

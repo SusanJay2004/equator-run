@@ -59,6 +59,10 @@ input[type=range]{accent-color:var(--signal);height:6px;cursor:pointer}
 #status #amt{color:var(--signal);font-variant-numeric:tabular-nums}
 .loading{width:100%;height:3px;background:#c4dae33d;margin-top:.62rem;overflow:hidden}
 .loading i{display:block;height:100%;background:var(--signal);width:var(--percent,3%);transition:width .39s}
+.loading i{position:relative;overflow:hidden}
+.loading i::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent 14%,#fff 55%,transparent 88%);animation:first-light 1.4s infinite linear}
+@keyframes first-light{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.loading i::after{animation:none}}
 #status.ready .loading{display:none}
 #status.ready .row{justify-content:flex-start}
 #status.ready kbd{font-size:.81em;margin-right:.18em}

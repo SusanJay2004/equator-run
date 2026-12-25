@@ -7,11 +7,17 @@ import {join} from 'node:path'
 import {WebSocket,WebSocketServer} from 'ws'
 import {version} from '../src/link'
 import {Room} from './room'
+import {offline,stage} from './offline.mjs'
 
 const lan=process.argv.includes('--lan')
 const port=Number(process.env.EQUATOR_PORT||4175)
 const roomPath='/room/'+randomBytes(12).toString('hex')
-const game=readFileSync(join(__dirname,'index.html'))
+const page=readFileSync(join(__dirname,'index.html'),'utf8')
+if(process.argv.includes('--prepare')){
+ console.log('赤道 2070 · 离线入口',stage(page,__dirname))
+ process.exit(0)
+}
+const game=Buffer.from(offline(page,__dirname))
 const room=new Room()
 const hosts=lan?Object.values(networkInterfaces()).flatMap(a=>a||[]).filter(a=>!a.internal&&a.family==='IPv4'&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address)).map(a=>a.address):[]
 const urls=[...hosts,'127.0.0.1'].map(ip=>'http://'+ip+':'+port)

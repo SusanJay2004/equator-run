@@ -1,54 +1,57 @@
-import {mediaPage,appMedia} from './stream.mjs'
-import { build,context } from 'esbuild'
-import { readFile,writeFile,mkdir,copyFile } from 'node:fs/promises'
-import { createServer } from 'node:http'
-import { resolve } from 'node:path'
+import {build} from 'esbuild'
+import {readFile,writeFile,rename,mkdir} from 'node:fs/promises'
+import {createServer} from 'node:http'
+import {extname,resolve} from 'node:path'
+import {cityPage,version} from './sg/pack.mjs'
+import {assets,stage} from '../server/offline.mjs'
+import {fileURLToPath} from 'node:url'
 
-const serve=process.argv.includes('--serve')
-const config={
- entryPoints:['src/main.ts'],bundle:true,write:false,format:'iife',target:'es2020',
- legalComments:'none',minify:!serve,charset:'utf8',
- loader:{'.webp':'dataurl','.woff2':'dataurl','.mp3':'dataurl','.ogg':'dataurl','.svg':'dataurl'},
- define:{__DEV__:JSON.stringify(serve||process.argv.includes('--test'))}
-}
-const app={...config,plugins:[appMedia],metafile:true}
-const ctx=serve?await context(app):null
-// Workers use Batch.pack() exclusively. GPU objects are constructed by unpack()
-// on the main thread, so do not start a second graphics runtime per CPU lane.
-const worker={...config,entryPoints:['src/blockWorker.ts'],minify:true,
- alias:{three:'./tools/worker-only.cjs'}}
-const blocks=serve?await context(worker):null
-const tapeWorker={...config,entryPoints:['src/fieldWorker.ts'],minify:true}
-const tapes=serve?await context(tapeWorker):null
-const chessWorker={...config,entryPoints:['src/xiangqiWorker.ts'],minify:true}
-const tables=serve?await context(chessWorker):null
 const read=path=>readFile(path,'utf8')
-async function compile(){
- const [bundle,html,css,licenses,background,recordings,chess]=await Promise.all([
-   ctx?ctx.rebuild():build(app),read('src/shell.html'),Promise.all(['ui','hud','menu','tide','wild','neighbours','home','spiral','isle','east','finder','rally','seeds','pool','pearl','rivoli','ember','quay','amber'].map(a=>read('src/'+a+'.css'))),
-   Promise.all(['three','@fontsource/barlow-condensed','@fontsource/space-grotesk'].map(async p=>p+'\n'+await read('node_modules/'+p+'/LICENSE'))),
-   blocks?blocks.rebuild():build(worker),
-   tapes?tapes.rebuild():build(tapeWorker),
-   tables?tables.rebuild():build(chessWorker)
- ])
- licenses.push("Mediabunny 1.66.8\nCopyright (c) 2026-present, Vanilagy and contributors\nMediabunny is used without source modifications for local video and audio export.\nIt is distributed under the Mozilla Public License, version 2.0.\nThe complete source of this version is in the src/ folder of the original package\nhttps://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz\nhttps://github.com/Vanilagy/mediabunny"+'\n'+await read('node_modules/mediabunny/LICENSE'))
- const page=await mediaPage(html,css,bundle.metafile)
- const js='(()=>{const __STREET_WORKER__='+JSON.stringify(background.outputFiles[0].text)+',__TAPE_WORKER__='+JSON.stringify(recordings.outputFiles[0].text)+',__CHESS_WORKER__='+JSON.stringify(chess.outputFiles[0].text)+';\n'+bundle.outputFiles[0].text+'\n})()'
- return page.replace('/*SCRIPT*/',()=>js.replace(/<\/script/gi,'<\\/script')).replace('<!--LICENSES-->',()=>'<!--\n'+licenses.join('\n\n').replaceAll('-->','—>')+'\n-->')
+const size=data=>(Buffer.byteLength(data)/1048576).toFixed(2)+' MiB'
+
+export async function host(){
+ return build({entryPoints:['server/host.ts'],bundle:true,format:'cjs',platform:'node',target:'node22',write:false,charset:'utf8',legalComments:'none',banner:{js:'/* Equator Run · Optional room server\n'+await read('node_modules/ws/LICENSE')+'*/'}})
 }
-if(serve){
- const port=Number(process.env.PORT||4173)
- createServer(async(req,res)=>{
+
+export async function compile(test=false){
+ if(test){
+  const page=await cityPage(true,true)
+  await mkdir('output',{recursive:true})
+  await writeFile('output/test.html',page)
+  return
+ }
+ const [page,room]=await Promise.all([cityPage(false,false),host()])
+ const source=room.outputFiles[0].contents
+ const entry=stage(page,process.cwd())
+ await writeFile('index.html.tmp',page)
+ await writeFile('room.cjs.tmp',source)
+ await rename('index.html.tmp','index.html')
+ await rename('room.cjs.tmp','room.cjs')
+ const {stat}=await import('node:fs/promises')
+ console.log('Equator Run '+version+' · web '+size(page)+' · room '+size(source))
+ console.log('Standalone '+((await stat(entry)).size/1048576).toFixed(2)+' MiB · '+entry)
+}
+
+// Loopback only. Serve exactly the names used by the client. Requesting a
+// fresh document rebuilds the program while keeping static assets cached.
+export function serve(port=Number(process.env.PORT||4173),production=false){
+ const mime={'.webp':'image/webp','.jpg':'image/jpeg'}
+ const server=createServer(async(req,res)=>{
   try{
-   if(req.url!=='/'&&!req.url.startsWith('/?')&&!req.url.startsWith('/index.html')){res.writeHead(404);res.end();return}
-   res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'})
-   res.end(await compile())
-  }catch(e){console.error(e);res.end(String(e))}
- }).listen(port,'127.0.0.1',()=>console.log('Equator Run dev · http://127.0.0.1:'+port))
-}else{
- const page=await compile()
- const path=process.argv.includes('--test')?'output/test.html':'index.html'
- await writeFile(path,page)
- if(path==='index.html')await build({entryPoints:['server/host.ts'],bundle:true,format:'cjs',platform:'node',target:'node22',outfile:'room.cjs',charset:'utf8',legalComments:'none',banner:{js:'/* Equator Run · Optional room server\n'+await read('node_modules/ws/LICENSE')+'*/'}})
- console.log('Offline build → '+resolve(path)+' · '+(Buffer.byteLength(page)/1048576).toFixed(2)+' MiB')
+   const path=new URL(req.url,'http://localhost').pathname
+   const doc=path==='/'||path==='/index.html'
+   if(!doc&&(!path.startsWith('/assets/')||!assets.includes(path.slice(8)))){
+    res.writeHead(404);res.end();return
+   }
+   const buffer=doc?production?await readFile('index.html'):await cityPage(true):await readFile('.'+path)
+   res.writeHead(200,{'content-type':doc?'text/html; charset=utf-8':mime[extname(path)]||'application/octet-stream',
+    'content-length':Buffer.byteLength(buffer),'cache-control':doc?'no-store':'private, max-age=90'})
+   res.end(buffer)
+  }catch(e){console.error(e);res.writeHead(500);res.end('Build failed. See the terminal.')}
+ })
+ return server.listen(port,'127.0.0.1',()=>console.log('Equator Run '+(production?'release':'dev')+' · http://127.0.0.1:'+server.address().port))
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ if(process.argv.includes('--serve'))serve()
+ else await compile(process.argv.includes('--test'))
 }

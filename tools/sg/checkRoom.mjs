@@ -17,7 +17,7 @@ if(!release){
  await writeFile(resolve(root,'index.html'),page)
  await build({entryPoints:['server/host.ts'],format:'cjs',platform:'node',target:'node22',bundle:true,outfile:resolve(root,'room.cjs')})
 }
-const host=release?resolve('room.cjs'):resolve(root,'room.cjs')
+const host=release?resolve(process.env.ER_GAME_DIR||'.','room.cjs'):resolve(root,'room.cjs')
 const service=spawn(process.execPath,[host],{env:{...process.env,EQUATOR_PORT:process.env.EQUATOR_PORT||'43719'},windowsHide:true,stdio:['ignore','pipe','inherit']})
 let browser
 const errors=[],clients=[],start=Date.now(),log=(...m)=>console.log(Math.round((Date.now()-start)/100)/10,...m)

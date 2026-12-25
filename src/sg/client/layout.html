@@ -7,6 +7,26 @@
 <meta name="description" content="在 2070 年的新加坡驾驶、漫游和飞行。沿罗敏申路驶向滨海湾，或去圣淘沙和两所大学。原创 3D 开放世界游戏，支持新加坡实时时钟和分区天气。">
 <title>赤道 2070 · EQUATOR RUN</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 52'%3E%3Cpath fill='%23090f19' d='M0 0h56v52H0z'/%3E%3Cpath fill='%23e4ff48' d='M16 9h35l-6 8H10zm-6 13h28l-5 8H5zM5 35h34l-6 8H0z'/%3E%3C/svg%3E">
+<!--SG-START-AHEAD--><script>
+if(location.protocol==='https:'||location.protocol==='http:'){
+ const warm=/*AHEAD*/
+ for(const name of warm){
+  const hint=document.createElement('link')
+  hint.rel='preload'
+  hint.as=/\.(jpg|webp)$/.test(name)?'image':'fetch'
+  hint.href='assets/'+name
+  hint.crossOrigin='anonymous'
+  document.head.appendChild(hint)
+ }
+}
+</script><!--SG-END-AHEAD-->
+<meta property="og:type" content="website">
+<meta property="og:title" content="赤道 2070 · EQUATOR RUN">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:description" content="在新加坡驾驶、步行、出海和飞行。从罗敏申路的雨后街口，一路到圣淘沙的日落。">
+<meta property="og:image" content="https://susanjay2004.github.io/equator-run/docs/screens/cover.jpg">
+<meta property="og:image:alt" content="赤道 2070 游戏内的罗敏申路、角色和跑车">
+<meta name="twitter:card" content="summary_large_image">
 <style>/*SKIN*/</style>
 </head>
 <body data-stage="title">
@@ -79,7 +99,28 @@
 <div id="loading" hidden><div><b id="where"></b><span id="travel-phase"></span><i></i></div></div>
 <section id="fault" hidden><strong>暂时无法进入城市</strong><p></p><button onclick="location.reload()">重新载入</button></section>
 <!--CARGO-->
-<script>/*CLIENT*/</script>
+<script>
+if(location.protocol==='file:'&&!window.SGMedia){
+ const local=document.createElement('script')
+ local.src='dist/local.js'
+ local.onerror=()=>{
+  const panel=document.querySelector('#fault')
+  panel.hidden=false
+  panel.querySelector('strong').textContent='从源码启动赤道 2070'
+  panel.querySelector('p').textContent='首次离线运行，请在项目目录执行 node room.cjs --prepare，再打开 dist/index.html。也可以直接下载离线包，解压后双击里面的 index.html。'
+  const play=panel.querySelector('button')
+  play.textContent='在线试玩'
+  play.onclick=()=>location.assign('https://susanjay2004.github.io/equator-run/'+location.search+location.hash)
+  const download=play.cloneNode(true)
+  download.textContent='获取离线包'
+  download.onclick=()=>location.assign('https://github.com/SusanJay2004/equator-run/releases/latest')
+  panel.appendChild(download)
+ }
+ document.head.appendChild(local)
+}else{
+ /*CLIENT*/
+}
+</script>
 <!--LICENCES-->
 </body>
 </html>
