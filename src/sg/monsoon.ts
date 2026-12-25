@@ -247,7 +247,7 @@ export class Monsoon{
   }
   this.mist.visible=this.total>0&&this.lamp>=time
  }
- step(weather:Atmosphere,vehicles:readonly SpraySource[],dt:number,inCar=false){
+ step(weather:Atmosphere,vehicles:readonly SpraySource[],dt:number,inCar=false,windshield=false){
   const d=this.d,{rain,wet}=weather,p=d.camera.position,time=d.time
   const leap=this.position.distanceToSquared(p)>15**2||dt>.215||time<this.since
   this.uniforms.screenHeight.value=d.stats.height
@@ -278,8 +278,9 @@ export class Monsoon{
   }
   this.active=falling
   const amount=falling&&!this.sheltered?rain*(inCar?1.0:.56):0
-  d.glassWet=leap?amount:decay(d.glassWet,amount,falling?1.48:.774,dt)
+  d.glassWet=windshield?0:leap?amount:decay(d.glassWet,amount,falling?1.48:.774,dt)
   this.position.copy(p)
+  return falling&&!this.sheltered?rain:0
  }
  dispose(){
   for(const m of [this.drops,this.kick,this.mist]){

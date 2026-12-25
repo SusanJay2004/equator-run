@@ -4,11 +4,12 @@ import {Optics,value} from './optics'
 import {decodeFinish,pinstripe,Dent} from '../finish'
 import {color} from '../geometry'
 import {clamp} from '../math'
+import {beading} from './beading'
 
 export const K={
  coat:210,carbon:211,gloss:212,silver:213,black:214,rubber:215,liner:216,alloy:217,brake:218,head:219,
  tail:220,driving:221,indicator:222,leather:223,display:224,label:225,mesh:226,ceramic:227,glass:228,plate:229,
- policeR:230,policeB:231,decal:232,diffuser:233,cross:234,licence:235,split:236,sky:237,turn:238,accent:239
+ policeR:230,policeB:231,decal:232,diffuser:233,cross:234,licence:235,split:236,sky:237,turn:238,accent:239,screen:240,tracer:241,labelMark:242
 }
 const include=`
 varying vec3 panel;
@@ -32,7 +33,7 @@ const vertex=include+streetVertex.replace('pigment=tint;',`
  }
  #endif
 `).replace('projectionMatrix*vec4(mat3(viewMatrix)*(w.xyz-cameraPosition),1.)','projectionMatrix*modelViewMatrix*vec4(p,1.)')
-const finish=include+streetFunctions+`
+const finish=include+streetFunctions+beading+`
 uniform sampler2D words;
 float stripe(float x,float a,float width){
  float d=fwidth(x)*.531+.0002;
@@ -94,18 +95,38 @@ void main(){
  float night=1.-day;
  vec2 uv=coord;
  #ifdef WINDOWS
-  vec3 reflectance=garage(w,ref,.059);
+  bool front=k==240;
+  bool interior=washer.y>.5;
+  float deposition=interior?washer.w:max(rain*.872,smoothstep(.681,.953,wet)*.313);
+  vec4 drops=vec4(0.);
+  if(deposition>.013&&distanceToEye<11.)drops=drizzle(uv,front,deposition);
+  if(interior){
+   // Inside, only draw the water layer. Dry glass has no veil over the road.
+   float density=drops.z;
+   if(density<.007)discard;
+   float lit=clamp(drops.w/max(.03,density),.0,1.25);
+   vec3 glint=vec3(.113,.148,.174)*(.04+day)+vec3(.893,1.,1.)*(.273+.47*day)*lit;
+   glint+=lamp(w,n,V,.219,1.)*.21;
+   gl_FragColor=vec4(glint,sat(density*.38+drops.w*.56));return;
+  }
+  vec3 reflectance=garage(w,normalize(ref+.33*vec3(drops.x,drops.y,drops.y*.36)),.059);
   float opacity=.514+edge*.44;
   vec3 tint=base*hemi(n)*.195;
-  float screen=step(236.,finishCode);
+  float screen=k==237?1.:0.;
   opacity+=screen*.137;
   vec3 mirror=reflectance*(.219+.781*edge)*vec3(.793,.94,1.);
   float shade=shadeAt(w,n);
   vec3 sun=spec(n,V,.108,vec3(.058))*sunlight*shade;
   vec3 col=tint+mirror+sun+lamp(w,n,V,.123,1.)*.043;
+  col+=vec3(.74,.874,1.)*(.142+.436*day)*drops.w;
   gl_FragColor=vec4(fog(col,-V,distanceToEye,w.y),opacity);
   return;
  #else
+ // The inward-facing shell has an upholstered lining. Keep rain off the
+ // headliner, door sill, knobs and underside of the A pillars.
+ if(k==210&&washer.y>.5&&(panel.y>1.075||(abs(panel.x)>.583&&panel.z>-.776&&panel.y<.838))){
+  k=223;base=vec3(.017,.021,.027);
+ }
  if(k==210){
   vec3 chroma=linearInk(coat);
   if(options.y>.5)chroma=mix(chroma,linearInk(fillet),motif(panel,n));
@@ -120,7 +141,24 @@ void main(){
   float shade=shadeAt(w,n);
   float gloss=options.x==1.?.551:1.;
   float ground=.61+.39*smoothstep(.12,.61,panel.y);
-  vec3 bounce=garage(w,ref,rough);
+  float matte=step(.42,rough);
+  vec4 dew=vec4(.0);
+  float load=max(.831*rain,.414*smoothstep(.59,.987,wet));
+  if(load>.041&&distanceToEye<7.1&&planar<.5&&(washer.y<.5||panel.z<-.89)){
+   vec2 place=vec2(panel.x+panel.y*.639,panel.z+.861*panel.y);
+   dew=droplets(place*88.,load*(.42+.58*sat(.52+n.y)),0.);
+  }
+  vec3 wetNormal=normalize(ref+vec3(dew.x,dew.y*.908,dew.y)*.296);
+  vec3 bounce=garage(w,wetNormal,rough);
+  // The clear top coat catches strips of sky between the towers. The
+  // translucent base is darker on the flanks and at the lower sills.
+  float curve=sat(.33+n.y*.794);
+  float under=smoothstep(.082,.537,panel.y);
+  float volume=.828+.17*curve+.067*under;
+  float shoulder=sat(1.-nv);
+  vec3 pigmentEdge=chroma*chroma;
+  chroma=mix(chroma,pigmentEdge,.149*(1.-matte)+.044*shoulder);
+  chroma*=volume*mix(.846,1.,under);
   vec3 direct=sunDiffuse(n,shade);
   vec3 lamps=lamp(w,n,V,rough,1.)+headlights(w,n);
   vec3 flake=chroma*.311*spec(nn,V,.311,chroma*.674+vec3(.023));
@@ -128,13 +166,23 @@ void main(){
   col*=.847+.197*pow(nv,.7);
   col*=1.-smoothstep(.226,.977,1.-nv)*.212;
   col+=shade*sunlight*(flake+gloss*spec(n,V,rough,vec3(.06)));
-  float eff=.14+.808*pow(1.-nv,2.51);
+  float eff=.087+.854*pow(1.-nv,2.781);
   float skySoft=pow(max(.0,dot(ref,normalize(vec3(.21,.59,-.775)))),8.);
   float edgeSoft=exp(-sqr((ref.y-.36)/.041));
   vec3 wash=vec3(.63,.86,1.)*(.274*skySoft+.199*edgeSoft)*(.42+.58*day);
   col*=.927;
-  col+=gloss*(wash+bounce*.122)*(1.-.62*ground*nv);
-  col+=bounce*(eff+chroma*(.176+.195*(1.-nv)+.224*step(2.5,options.x)))*gloss;
+  vec3 openSky=normalize(vec3(.184,.635,-.681));
+  vec3 lightStrip=vec3(.739,.896,1.)*exp(-sqr((ref.y-.321)/.016))*(.229+.771*day);
+  float horizon=exp(-sqr((ref.y-.014)/.072));
+  float pigmentDepth=1.-smoothstep(.312,.921,nv);
+  vec3 metalBand=(chroma*(.31+.661*curve)+vec3(.031))*horizon;
+  metalBand*=.26+.74*smoothstep(.14,.65,dot(ref,openSky)+.33);
+  col+=metalBand*(.14+.289*gloss)*(.33+.87*day);
+  col+=lightStrip*(.056+.112*pigmentDepth)*gloss;
+  col+=dew.w*(.217+.32*day)*vec3(.831,.941,1.);
+  col*=1.-dew.z*.17;
+  col+=gloss*(wash+bounce*.092)*(1.-.72*ground*nv);
+  col+=bounce*(eff+chroma*(.241+.263*shoulder+.293*step(2.5,options.x)))*gloss;
   col+=glow*(bounce*.11+.262*direct)*(.264+chroma);
   col+=lamps*.042*gloss;
   gl_FragColor=vec4(fog(col,-V,distanceToEye,w.y),1.);
@@ -151,7 +199,13 @@ void main(){
  else if(k==213||k==217){metal=.881;rough=k==213?.139:.263;}
  else if(k==214||k==233){rough=.531;metal=.294;ao=k==233?.654:.771;}
  else if(k==223){
-  rough=.463;base*=.882+fb(panel.xy*321.)*.191;ao=.712;
+  vec2 leather=vec2(panel.x+panel.z*.57,panel.y-panel.z*.62);
+  float grain=fb(leather*536.)-.5;
+  float fabric=1.-smoothstep(.0018,.0067,length(fwidth(leather)));
+  rough=.436+grain*.146;
+  base*=.969+.064*fb(panel.xy*97.)+fabric*grain*.34;
+  ao=.739;
+  emit=washer.y*vec3(.018,.029,.051)*(.23+.772*abs(n.x))*(.43+.57*day)*pow(1.-nv,1.61);
  }else if(k==215||k==216){
   rough=.716;ks=.021;
   if(k==215){
@@ -172,7 +226,13 @@ void main(){
   u.x+=.5*mod(floor(u.y),2.);
   float f=smoothstep(.343,.472,length(fract(u)-.5));
   base*=.138+.862*f;metal=.387;rough=.388;
- }else if(k==224){emit=base*(.714+.616*night);rough=.287;}
+ }else if(k==241){
+  float pos=sat(.5-panel.x/.184);
+  float on=step(pos,.032+washer.z/88.);
+  emit=base*(.03+on*1.477);rough=.278;
+  base*=.184;
+ }else if(k==242){emit=base*.413;rough=.486;}
+ else if(k==224){emit=base*(.714+.616*night);rough=.287;}
  else if(k==225||k==229||k==235||k==232){
   float text=texture2D(words,uv).a;
   if(text<.43)discard;
@@ -215,12 +275,13 @@ export class Lacquer{
  stripe=new T.Vector3()
  settings=new T.Vector4()
  damage=new T.Vector4(0,0,0,0)
+ washer=new T.Vector4()
  signals=new T.Vector4()
  enamel:T.ShaderMaterial
  screen:T.ShaderMaterial
  rolling:T.ShaderMaterial
  constructor(readonly d:Optics){
-  const uniforms={...d.u,bruises:value(this.damage),coat:value(this.palette),fillet:value(this.stripe),options:value(this.settings),signals:value(this.signals)}
+  const uniforms={...d.u,washer:value(this.washer),bruises:value(this.damage),coat:value(this.palette),fillet:value(this.stripe),options:value(this.settings),signals:value(this.signals)}
   const args={vertexShader:vertex,fragmentShader:finish,uniforms,side:T.DoubleSide}
   this.enamel=new T.ShaderMaterial(args)
   this.screen=new T.ShaderMaterial({...args,defines:{WINDOWS:1},transparent:true,depthWrite:false,forceSinglePass:true})

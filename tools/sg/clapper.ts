@@ -98,7 +98,8 @@ async function main(){
   }
   lighting.update(p)
   const weatherStep=Math.min(.05,Math.max(0,d.time-prior))
-  precip.step(weather,traffic?.cars||[],weatherStep,!!d.rearView)
+  const rainfall=precip.step(weather,traffic?.cars||[],weatherStep,!!d.rearView,!!d.rearView&&!!car)
+  car?.sweep(d.time,rainfall)
   prior=d.time
   d.render(p,weather,mirrorY)
  }
@@ -163,6 +164,7 @@ async function main(){
   lighting.moving.length=0
   if(id<60&&car){car.dispose();car=undefined}
   if(id>=60){
+   d.time=clock
    const model=id%10
    const start=performance.now()
    if(car?.id!==model){

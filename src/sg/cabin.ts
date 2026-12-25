@@ -12,18 +12,13 @@ export function cabin(c:Coach){
  for(const front of [true,false]){
   const panel=(u:number,t:number)=>c.pane(front,2*u-1,t)
   const dark=fast&&!front
-  sculpt(glass,panel,n,m,0x334a58,dark?K.sky:K.glass,front)
+  sculpt(glass,panel,n,m,0x334a58,front&&hero?K.screen:dark?K.sky:K.glass,front)
   for(const s of [0,1]){
    pipe(b,t=>panel(t,s),n,.0164,black,K.black,5)
    pipe(b,t=>panel(s,t),m,front?.028:.049,carbon,K.gloss,7)
    if(front)pipe(b,t=>offset(panel(s,t),s?.019:-.019,.0114,0),m,.0182,chalk,K.coat,8)
   }
   if(front&&hero){
-   for(const side of [.181,.738]){
-    const head=(t:number)=>c.pane(true,lerp(-.99+side,.013+side,t),.034+.058*t,.009)
-    pipe(b,head,9,.0055,satin,K.black,6)
-    b.beam(head(.419),panel(side,.024),.011,black,K.black)
-   }
    const h=fast?1.054:1.108,d=fast?-.327:-.252
    b.beam([0,h+.028,d-.025],[0,h+.14,d+.062],.014,black,K.leather)
    b.box(0,h,d-.014,.305,.095,.021,black,K.black,-.083)
@@ -159,6 +154,26 @@ function interior(c:Coach){
   b.box(...offset(u,0,-.018,.018),.107,.069,.022,carbon,K.carbon)
   for(let j=0;j<4;j++)b.box(...offset(u,0,-.041+.014*j,.032),.099,.006,.008,alloy,K.silver)
  }
+ // Saddle stitching follows the lip of the hood above the gauges.
+ if(c.hero){
+  const stitch=(t:number,a:number)=>offset(dash(t,.972),0,.0018,a)
+  for(let j=0;j<188;j++){
+   b.tube(stitch(j/188,0),stitch((j+.631)/188,0),.00061,fast?0xb83c32:0x8399a7,K.leather,3)
+  }
+  band(b,t=>offset(dash(t,.802),0,.001,0),t=>offset(dash(t,.889),0,.001,0),carbon,K.carbon,44,3)
+  for(const v of [.801,.89]){
+   pipe(b,t=>offset(dash(t,v),0,.001,0),42,.00168,alloy,K.alloy,5)
+  }
+  for(const s of [-1,1]){
+   const trim=(u:number):V=>[s*(.663+.068*u),.679+.024*u+.016*sin(pi*u),-.669+.924*u]
+   pipe(b,trim,19,.016,carbon,K.carbon,7)
+   pipe(b,t=>offset(trim(t),-s*.014,.006,0),18,.00171,fast?0xff632e:0x439cff,K.display,5)
+   for(let j=0;j<9;j++){
+    const t=j/8
+    b.box(.657*s,.636,t*.14-.315,.034,.015,.018,j===5?edge:coal,K.leather)
+   }
+  }
+ }
  b.box(x,y+.021,z-.209,.432,.191,.19,black,K.leather)
  b.box(x,y+.024,z-.105,.418,.166,.016,0x0b1421,K.gloss)
  b.box(0,y-.011,z-.082,.303,.191,.045,black,K.leather)
@@ -184,10 +199,64 @@ function interior(c:Coach){
   wheel.beam([.023*s,0,0],[s*.163,.026,-.002],.044,carbon,K.carbon,.063)
   wheel.box(.119*s,.017,.011,.052,.069,.019,hide,K.leather)
   wheel.box(.117*s,.035,.021,.026,.008,.006,sky,K.display)
-  wheel.oval(.117*s,-.002,.023,.011,.011,.008,edge,K.coat,8,6)
-  b.box(x+s*.115,y+.044,z-.053,.037,.134,.019,alloy,K.silver)
+  if(!c.hero)wheel.oval(.117*s,-.002,.023,.011,.011,.008,edge,K.coat,8,6)
+  b.box(x+s*.166,y+.038,z-.053,.025,.113,.019,alloy,K.silver)
   wheel.beam([0,-.027,0],[s*.065,-.126,0],.023,alloy,K.alloy)
  }
- wheel.oval(0,0,.013,.083,.061,.023,0x2d2f35,K.leather,19,8)
+ if(c.hero){
+  // Alcantara, polished paddle backs, stitched rim and recessed switches.
+  for(let j=0;j<109;j++){
+   const tip=(u:number)=>offset(hoop(u),0,0,.01891)
+   wheel.tube(tip(j/109),tip((j+.686)/109),.00079,edge,K.leather,4)
+  }
+  for(const s of [-1,1]){
+   b.box(x+s*.166,y+.059,z-.039,.024,.057,.005,carbon,K.carbon)
+   b.box(x+s*.166,y+.078,z-.035,.017,.0021,.005,daylight,K.labelMark)
+   if(s>0)b.box(x+s*.166,y+.078,z-.035,.0021,.017,.005,daylight,K.labelMark)
+   const q=s*.117
+   wheel.box(q,.016,.022,.047,.059,.004,carbon,K.carbon)
+   for(let i=-1;i<=1;i++){
+    const offsetX=q+i*.0128
+    wheel.box(offsetX,.035,.027,.0101,.0063,.003,0x354252,K.black)
+    wheel.box(offsetX,.035,.029,.0053,.0016,.001,i===-1&&fast?red:sky,K.labelMark)
+   }
+   wheel.box(q,.021,.0244,.032,.012,.006,0x151826,K.gloss)
+   for(let j=0;j<9;j++)wheel.box(q+(j-4)*.00336,.021,.028,.0012,.008,.003,alloy,K.alloy)
+   for(let j=0;j<2;j++){
+    const xx=q+(j-.5)*.023
+    const front:V=[xx,.002,.028]
+    wheel.tube(offset(front,0,0,-.01),front,.0106,alloy,K.alloy,13)
+    wheel.tube(front,offset(front,0,0,.0013),.00887,j?0xaf1b13:0x151b23,K.gloss,13)
+    wheel.box(xx,.002,.03,.006,.0014,.0009,daylight,K.labelMark)
+    if(j)wheel.box(xx,.002,.03,.0014,.006,.0009,daylight,K.labelMark)
+   }
+   for(let j=0;j<3;j++){
+    const a=-.319+.321*j
+    const xx=s*(.052+.011*sin(a)),h=.042*sin(a)
+    wheel.tube([xx,h,.034],[xx,h,.036],.00236,alloy,K.alloy,6)
+   }
+   pipe(wheel,t=>[s*(.042+.099*t),.01+.024*t,.023-.011*t],9,.00176,alloy,K.alloy,4)
+  }
+  const top=(t:number)=>hoop(.153+.194*t)
+  pipe(wheel,t=>offset(top(t),0,0,.0182),22,.00584,carbon,K.carbon,6)
+  for(let i=0;i<19;i++){
+   const t=(i+.5)/19
+   const p=offset(top(t),0,0,.0231)
+   const ink=i<9?(fast?0xff542e:0x53d6ff):i<14?0xffbb31:0xff1809
+   wheel.box(...p,.00531,.0047,.00183,ink,K.tracer)
+  }
+ }
+ wheel.oval(0,0,.013,.083,.061,.023,0x2d2f35,K.leather,32,16)
+ if(c.hero){
+  const airbag=(u:number,depth:number,r:number):V=>[.079*r*sgn(cos(u*TAU),.875),.056*r*sgn(sin(u*TAU),.875),depth]
+  pipe(wheel,t=>airbag(t,.0216,1.02),48,.00163,0x727889,K.alloy,6)
+  pipe(wheel,t=>airbag(t,.0234,.949),48,.00188,coal,K.leather,6)
+  pipe(wheel,t=>airbag(t,.0352,.443),32,.00154,alloy,K.alloy,6)
+  pipe(wheel,t=>airbag(t,.0353,.392),32,.00127,0x393b43,K.gloss,6)
+  for(let i=0;i<58;i++){
+   const u=(i+.091)/58
+   wheel.tube(airbag(u,.025,.877),airbag(u+.011,.025,.877),.000633,0x74767c,K.leather,3)
+  }
+ }
  for(const s of [-1,1])wheel.beam([s*.022,.014,.037],[0,-.011,.037],.006,alloy,K.silver)
 }

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {cars} from '../motion'
 import {L,Optics,vec,value} from './optics'
-import {atWheel,wheelH} from './cabin'
+import {atWheel,wheelH,hipX} from './cabin'
 import type {CarPosture} from './superSport'
 import {actorLayers} from './costume'
 
@@ -47,6 +47,7 @@ export class Console{
  private canvas:CanvasRenderingContext2D
  private panels:T.Mesh<T.BufferGeometry,T.ShaderMaterial>[]=[]
  private sample=-1
+ private steer=0
  private speed=-100
  private last=0
  constructor(private d:Optics,private car:T.Group,private chassis:T.Group,private fast:boolean,private cabin?:{id:number;cluster:T.Vector3;wing:T.Vector3;rear:number;z:number}){
@@ -54,14 +55,14 @@ export class Console{
   this.camera.layers.disable(L.halo);this.camera.layers.disable(L.ui)
   this.camera.layers.disable(L.onlyShadow);this.camera.layers.disable(L.ghost)
   const plate=document.createElement('canvas')
-  plate.width=512;plate.height=306
+  plate.width=cabin?512:1024;plate.height=306
   this.canvas=plate.getContext('2d')!
   this.display=new T.CanvasTexture(plate)
   this.display.anisotropy=4
   const show=(x:number,y:number,z:number,w:number,h:number,feed:boolean,shift=0,span=1,oval=false)=>{
    const geo=oval?new T.CircleGeometry(1,23):new T.PlaneGeometry(w,h)
    if(oval)geo.scale(w*.5,h*.5,1)
-   const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{source:value(feed?this.target.texture:this.display),area:value(feed?new T.Vector4(1-shift,0,-span,1):new T.Vector4(0,0,1,1)),feed:value(+feed)}})
+   const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{source:value(feed?this.target.texture:this.display),area:value(feed?new T.Vector4(1-shift,0,-span,1):new T.Vector4(shift,0,this.cabin?1:.5,1)),feed:value(+feed)}})
    const m=new T.Mesh(geo,mat)
    m.position.set(x,y,z)
    this.panels.push(m)
@@ -70,6 +71,7 @@ export class Console{
   }
   const custom=this.cabin
   show(custom?.cluster.x??0,custom?.cluster.y??wheelH(fast)-.011,custom?.cluster.z??atWheel(fast)-.034,custom?.265:.282,custom?.139:.169,false)
+  if(!custom)show(hipX,wheelH(fast)+.024,atWheel(fast)-.088,.41,.162,false,.5)
   const y=custom?.rear??(fast?1.054:1.108),z=custom?.z??(fast?-.327:-.252)
   const inner=show(0,y,z,custom?.212:.289,custom?.064:.081,true,.066,.868)
   inner.rotation.y=custom?0:.083
@@ -84,7 +86,8 @@ export class Console{
  }
  read(p:CarPosture){
   const speed=Math.round(p.speed*3.6)
-  if(this.speed===speed&&this.d.time-this.last<.17)return
+  if(this.speed===speed&&Math.abs(this.steer-p.steering)<.028&&this.d.time-this.last<.17)return
+  this.steer=p.steering
   this.speed=speed
   this.last=this.d.time
   const ctx=this.canvas
@@ -108,6 +111,50 @@ export class Console{
   }
   text('EQUATOR   /   70',29,276,24,dim)
   text(p.brake?'BRAKE':'ROAD',376,276,24,p.brake?'#ff5e4b':white)
+  if(!this.cabin){
+   // A separate instrument binnacle is packed on the same dynamic atlas
+   // as the passenger-facing centre display. Needle and steering follow
+   // simulation inputs, including reverse gear.
+   ctx.save()
+   ctx.translate(512,0)
+   ctx.fillStyle='#060b13';ctx.fillRect(0,0,512,306)
+   const dial=(x:number,t:number,tone:string,direction:boolean)=>{
+    ctx.save()
+    ctx.translate(x,151)
+    ctx.scale(.872,1.26)
+    const gauge=(u:number)=>Math.PI*(.748+1.502*u)
+    const arc=(hi:number,r:number,weight:number,colour:string)=>{
+     ctx.beginPath();ctx.arc(0,0,r,gauge(0),gauge(hi))
+     ctx.lineWidth=weight;ctx.strokeStyle=colour;ctx.stroke()
+    }
+    arc(1,82,8,'#293955');arc(1,56,1.4,'#444e66')
+    arc(t,82,7,tone)
+    for(let j=0;j<37;j++){
+     const a=gauge(j/36),h=j%6===0?56:64
+     ctx.beginPath();ctx.moveTo(Math.cos(a)*h,Math.sin(a)*h)
+     ctx.lineTo(Math.cos(a)*73,Math.sin(a)*73)
+     ctx.lineWidth=j%6?2:4
+     ctx.strokeStyle=j>31&&!direction?'#ff6048':dim;ctx.stroke()
+    }
+    ctx.save();ctx.rotate(gauge(t))
+    ctx.fillStyle=tone;ctx.fillRect(-9,-2.3,90,4.6)
+    ctx.beginPath();ctx.arc(0,0,8,0,2*Math.PI);ctx.fill()
+    ctx.restore()
+    ctx.textAlign='center'
+    text(direction?'STEER':'KM / H',0,51,15,tone)
+    ctx.restore()
+   }
+   dial(132,Math.min(1,Math.abs(speed)/(this.fast?327:297)),cyan,false)
+   dial(380,.5+.5*p.steering,'#ff934b',true)
+   ctx.textAlign='center'
+   text(speed<0?'REV':speed===0?'PARK':'DRIVE',256,73,23,p.brake?'#ff6054':white)
+   text(this.fast?'V12':'GT',256,116,22,cyan)
+   for(let i=0;i<14;i++){
+    ctx.fillStyle=i<Math.abs(speed)/22?cyan:'#233356'
+    ctx.fillRect(211+6.6*i,134,4.3,18)
+   }
+   ctx.restore()
+  }
   this.display.needsUpdate=true
  }
  active(on:boolean){

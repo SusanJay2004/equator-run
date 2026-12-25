@@ -1,4 +1,5 @@
 import {Console} from './console'
+import {Wipers} from './blades'
 import {grip} from './grip'
 import type {Performer} from './performer'
 import * as T from 'three'
@@ -28,6 +29,7 @@ export class SuperSport{
  readonly fin:T.Mesh
  readonly control:T.Mesh
  readonly lacquer:Lacquer
+ readonly wipers?:Wipers
  readonly template:Coach
  readonly wheels:{pivot:T.Group,hub:T.Mesh,brake:T.Mesh,i:number,side:number}[]=[]
  readonly wheelsGeo=new Map<string,{rim:T.BufferGeometry,caliper:T.BufferGeometry}>()
@@ -49,6 +51,10 @@ export class SuperSport{
   this.control.position.set(hipX,wheelH(c.fast)+.019,atWheel(c.fast)+.119)
   this.glass.renderOrder=9
   this.shape.add(this.cabin,this.shell,this.glass,this.fin,this.control)
+  if(c.hero){
+   this.wipers=new Wipers(c,enamel,K.black,K.alloy)
+   this.shape.add(this.wipers.mesh)
+  }
   this.group.add(this.shape)
   this.paint(colour,finish)
   this.pose({steering:0,wheel:0,speed:0})
@@ -78,6 +84,7 @@ export class SuperSport{
  }
  pose(p:CarPosture){
   this.posture=p
+  this.lacquer.washer.z=Math.abs(p.speed)
   if(this.cabinView)this.instruments?.read(p)
   const c=this.template,l=this.lacquer
   const steer=clamp(p.steering,-1,1)
@@ -143,9 +150,16 @@ export class SuperSport{
  }
  private aim=new T.Quaternion()
  private euler=new T.Euler()
+ sweep(t:number,rain:number){
+  const state=this.lacquer.washer
+  state.w=rain
+  state.x=this.wipers?.move(t,rain)??0
+  this.glass.visible=!this.cabinView||rain>.012
+ }
  inside(active:boolean){
   this.cabinView=active
-  this.glass.visible=!active
+  this.lacquer.washer.y=+active
+  this.glass.visible=!active||this.lacquer.washer.w>.012
   if(active&&!this.instruments&&typeof document!=='undefined'){
    this.instruments=new Console(this.d,this.group,this.shape,this.template.fast)
    this.instruments.read(this.posture)
@@ -174,6 +188,7 @@ export class SuperSport{
   }
  }
  dispose(){
+  this.wipers?.dispose()
   this.instruments?.dispose()
   this.group.removeFromParent()
   this.shell.geometry.dispose();this.cabin.geometry.dispose();this.glass.geometry.dispose()

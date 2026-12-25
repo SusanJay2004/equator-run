@@ -1,3 +1,4 @@
+import {SuperSport} from './superSport'
 import {ExpressFleet} from './expressFleet'
 import {Habitats} from './habitats'
 import {poolLevel} from './venues/basin'
@@ -225,7 +226,9 @@ export class CityScene{
   camera.headlamps=p.mode==='car'?(daylight&&p.y>sim.atlas.height.y(p.x,p.z)-1.63?.134:1):0
   this.wash.show(p,sim.clock)
   this.wake.step(p,sim.clock,fresh||!!options.hide)
-  this.monsoon.step(sky,p.mode==='car'?[p.body(),...samples]:samples,step,!!d.rearView)
+  const sports=cast.driver instanceof SuperSport?cast.driver:undefined
+  const rainfall=this.monsoon.step(sky,p.mode==='car'?[p.body(),...samples]:samples,step,!!d.rearView,!!sports&&!!d.rearView)
+  sports?.sweep(sim.clock,rainfall)
   if(options.stage){
    const {x,y,z}=options.stage.focus
    camera.x=x;camera.y=y;camera.z=z
