@@ -1,3 +1,4 @@
+import {Sunbreaks} from './sunbreak'
 import {Almanac} from './ephemeris'
 import {Visibility} from './sight'
 import {tenancies} from './windowField'
@@ -88,6 +89,7 @@ export class Optics{
  focus:Lens={focal:0,aperture:0}
  time=0
  readonly almanac=new Almanac()
+ private cloudShade:Sunbreaks
  private count=0
  private mirrorFrame=-100
  private look=vec()
@@ -97,6 +99,7 @@ export class Optics{
  private solarScreen=vec()
  private lastPhase=0
  constructor(public canvas:HTMLCanvasElement,public maps:Materials){
+  this.cloudShade=new Sunbreaks(maps.volume.image.data as Uint8Array)
   const r=this.r=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false,stencil:false})
   r.setPixelRatio(1);r.setClearColor(0x162437);r.info.autoReset=false
   // A single transform snapshot feeds every cascade, reflection and view.
@@ -114,6 +117,7 @@ export class Optics{
    workplaces:value(tenancies(false)),apartments:value(tenancies(true)),occupied:value(new T.Vector2(1,1)),
    poolGuest:value(new T.Vector4()),uLaneTrail:value(Array.from({length:6},()=>new T.Vector4(0,0,0,0))),
    focusAt:value(new T.Vector4(0,0,0,0)),litRoom:value(0),lightTiles:value(null),lightOrigin:value(new T.Vector2()),clockTime:value(0),solarHorizon:value(vec()),keyDir:value(vec()),sunlight:value(vec()),ambient:value(vec()),deckLight:value(vec()),aerial:value(vec()),zenith:value(vec()),
+   cloudEye:value(new T.Vector4()),stratus:value(maps.volume),insolation:value(this.cloudShade.rows),strike:value(new T.Vector2()),
    moonOrb:value(this.almanac.moon),moonPole:value(this.almanac.pole),libration:value(this.almanac.libration),planet:value(this.almanac.wandering),maria:value(maps.moon),
    conditions:value(new T.Vector4()),weather:value(new T.Vector4()),domeDay:value(maps.sky),domeDawn:value(maps.dawn),
    nearDepth:value(this.unlit),farDepth:value(this.unlit),streetMirror:value(null),mirrorDepth:value(null),mirrorDrift:value(new T.Vector4()),shadows:value(new T.Vector4()),
@@ -160,9 +164,13 @@ export class Optics{
  }
  private adjust(s:Atmosphere,p:ViewState){
   this.almanac.update(s.epoch,p)
+  const eye=this.camera.position
+  this.u.cloudEye.value.set(eye.x,eye.y,eye.z,this.quality)
   const a=s.sun,u=this.u,m=this.tone.uniforms
   const f=smooth(-.154,.114,a.y),amber=(1-smooth(.043,.327,Math.abs(a.y)))*smooth(-.17,-.034,a.y)
-  const strength=1-smooth(.18,1.,s.cloud)*.638
+  this.cloudShade.update(s,eye.x,eye.z,f,this.time,this.quality)
+  u.strike.value.set(sin(s.bolt),-cos(s.bolt))
+  const strength=1-smooth(.18,1.,s.cloud)*.538
   const dim=strength*(1-.818*s.rain)
   const mix=(to:T.Vector3,night:number[],day:number[],dusk:number[],rain:number[])=>{
    const l=(i:number)=>lerp(lerp(lerp(night[i],day[i],f),dusk[i],amber),rain[i]*(.128+.872*f),s.rain*.874)
@@ -181,14 +189,16 @@ export class Optics{
   mix(u.deckLight.value,[.017,.025,.044],[.187,.202,.22],[.171,.157,.178],[.126,.183,.239])
   mix(u.aerial.value,[.018,.043,.095],[.512,.647,.864],[.639,.331,.285],[.466,.554,.684])
   mix(u.zenith.value,[.003,.011,.049],[.127,.354,.697],[.081,.152,.359],[.175,.238,.35])
-  u.ambient.value.addScalar(.394*s.flash);u.deckLight.value.addScalar(.18*s.flash)
+  const bounce=this.cloudShade.rows.elements[4]
+  u.ambient.value.multiplyScalar(.941+.087*bounce)
+  u.ambient.value.addScalar(.325*s.flash);u.deckLight.value.addScalar(.18*s.flash)
   u.headPos.value.set(p.x,p.y+.68,p.z)
   u.headDir.value.set(sin(p.yaw),-.042,-cos(p.yaw))
   u.headOn.value=(p.headlamps||0)*(1-.84*f+.52*s.rain)
   m.vivid.value=this.saturation;m.ao.value=[.0,.64,.99,1.074][this.quality];m.bloom.value=(.206+.128*(1.-f)-.037*amber)*(this.hdr?1:.63)
   m.flicker.value=this.exposure*lerp(1.412*this.nightBoost,.822,f)*(1-.179*amber)
   m.downpour.value=this.glassWet
-  this.lastPhase=f
+  this.lastPhase=f*this.cloudShade.rows.elements[4]
  }
  private occlusion(pass:ReturnType<typeof lightPass>,p:ViewState,high:boolean){
   const dir=this.u.keyDir.value as T.Vector3,cam=pass.camera,r=this.r

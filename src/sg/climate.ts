@@ -160,7 +160,7 @@ export class Atmosphere{
  sun=solar(this.hour)
  feed=new WeatherFeed()
  snap:Snapshot=sampleWeather({x:0,z:0},[],[],Date.now())
- rain=0;wet=.6;cloud=.37;haze=.19;flash=0
+ rain=0;wet=.6;cloud=.37;haze=.19;flash=0;bolt=0
  private flashIn=8
  private first=true
  private check=0
@@ -200,10 +200,10 @@ export class Atmosphere{
   this.haze=snap?goal.haze:decay(this.haze,goal.haze,.21,dt)
   this.wet=snap?goal.wet:decay(this.wet,goal.wet,goal.wet>this.wet?.21:.0072,dt)
   this.first=false
-  this.flash=decay(this.flash,0,5.5,dt)
+  this.flash=goal.storm?decay(this.flash,0,5.5,dt):0
   if(goal.storm){
    this.flashIn-=dt
-   if(this.flashIn<=0){this.flash=.7;this.flashIn=11+Math.random()*20}
+   if(this.flashIn<=0){this.bolt=TAU*Math.random();this.flash=.681;this.flashIn=11+Math.random()*20}
   }
  }
 }

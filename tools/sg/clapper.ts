@@ -221,7 +221,7 @@ async function main(){
   bust.group.rotation.y=ang;neck.rotation.y=ang
   d.focus={focal:dist-.08,aperture:.62}
  }
- const view=async(x=261,z=-88,h=1.62,yaw=112,elev=5,hour=18.63,kind='after',quality=2,fov=63,mirror=0,profile=-1,turn=0,dist=.75,eye=.103,blink=0,stamp=0,clock=1.16,onDay=24)=>{
+ const view=async(x=261,z=-88,h=1.62,yaw=112,elev=5,hour=18.63,kind='after',quality=2,fov=63,mirror=0,profile=-1,turn=0,dist=.75,eye=.103,blink=0,stamp=0,clock=1.16,onDay=24,flash=0,bearing=0)=>{
   const y=a.height.y(x,z)
   p={x,z,y,yaw:yaw*Math.PI/180,headlamps:0}
   if(quality!==d.quality)d.resize(quality)
@@ -231,6 +231,7 @@ async function main(){
   d.camera.fov=fov;d.camera.updateProjectionMatrix()
   weather.setTime('hold',hour);weather.weather=kind as any
   weather.step(p,.016,Date.UTC(2026,11,onDay,4),true)
+  weather.flash=flash;weather.bolt=bearing*Math.PI/180
   d.invalidate()
   const start=performance.now()
   landmarks.hour=weather.hour;landmarks.rain=weather.rain

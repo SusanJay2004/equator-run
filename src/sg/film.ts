@@ -168,13 +168,48 @@ void main(){
   vec3 streak=texture2D(spill,p-s).rgb+texture2D(spill,p+s).rgb;
   lit+=bloom*(f*.36+h*.425+v*.629+streak*vec3(.035,.04,.066));
  }
+ // Ray shafts from the fraction of open sky along a short radial line.
+ // The explicit sun taps test both the depth of the skyline and the
+ // radiance of the actual cloud layer before adding any lens reflection.
  if(sunSpot.z>.01){
   vec2 sun=sunSpot.xy;
   vec2 offset=sun-p;
-  float beam=0.;
-  for(int i=0;i<11;i++)beam+=step(.999997,textureLod(depth,p+offset*(.019+.026*float(i)),0.).r);
-  float w=1.-smoothstep(.0,.86,dot(offset,offset)*2.);
-  lit+=sunSpot.z*vec3(1.,.636,.331)*(.0014+.0041*w)*beam*w;
+  vec2 ratio=vec2(invSize.y/invSize.x,1.);
+  vec2 r=offset*ratio;
+  float radius=length(r);
+  float jitter=noisePix(gl_FragCoord.xy);
+  float beam=.0;
+  float incidence=sunSpot.z;
+  float w=1.-smoothstep(.044,.944,radius);
+  for(int i=0;i<12;i++){
+   float a=(float(i)+jitter)/12.;
+   vec2 s=p+offset*(.007+.417*a*a);
+   float gap=smoothstep(.999993,.999999,textureLod(depth,s,0.).r);
+   beam+=gap*(1.-a*.389);
+  }
+  float veil=beam*w*w;
+  lit+=incidence*vec3(1.,.724,.446)*(.00257+.0063*w)*veil;
+  vec2 mask=smoothstep(vec2(.0),vec2(.062),min(sun,1.-sun));
+  float cover=mask.x*mask.y;
+  if(cover>.01){
+   float disk=textureLod(depth,sun,.0).r;
+   float mid=smoothstep(.999993,.999999,disk);
+   float rad=luma(textureLod(source,sun,0.).rgb);
+   vec3 density=textureLod(air,sun,.0).rgb;
+   float caught=cover*mid*smoothstep(.736,1.472,rad+.266*luma(density))*incidence;
+   vec2 axis=(sun-.5)*ratio;
+   vec2 q=o*ratio;
+   float shade=.64+.36*smoothstep(.05,.211,length(axis));
+   vec2 a=q+.434*axis;
+   vec2 b=q+1.138*axis;
+   vec2 c=q-.562*axis;
+   float glass=exp(-abs(length(b)-.119)*95.)*.141+exp(-dot(b,b)*37.)*.064;
+   vec3 light=vec3(.051,.344,.307)*(exp(-dot(a,a)*199.)*.277+glass);
+   light+=vec3(.178,.139,.112)*(exp(-dot(c,c)*171.)*.186+exp(-radius*6.38)*.914);
+   light+=vec3(.286,.198,.113)*exp(-abs(r.y)*186.)*exp(-abs(r.x)*5.783);
+   light+=vec3(.066,.124,.13)*exp(-dot(q+axis*.144,q+axis*.144)*985.);
+   lit+=light*caught*shade;
+  }
  }
  lit=lit*(1.-.24*bead.w)+bead.z*vec3(.54,.69,.86);
  float vignette=1.-smoothstep(.055,.547,dot(o,o))*.234;

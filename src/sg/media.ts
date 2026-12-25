@@ -55,16 +55,27 @@ export async function imageAsset(key:string,repeat=true,aniso=8){
  loaded?.(key)
  return detailTexture(img,repeat,aniso)
 }
+async function vapour(){
+ const raw=await binary('sg/stratus.sgc')
+ const n=96
+ if(raw.length!==n**3)throw Error('Cloud field is incomplete')
+ const volume=new T.Data3DTexture(raw,n,n,n)
+ volume.format=T.RedFormat;volume.type=T.UnsignedByteType
+ volume.magFilter=volume.minFilter=T.LinearFilter
+ volume.wrapS=volume.wrapT=volume.wrapR=T.RepeatWrapping
+ volume.unpackAlignment=1;volume.needsUpdate=true
+ return volume
+}
 export async function paintSet(){
  const tex=(n:string,m:string)=>imageAsset('sg/'+n+'_'+m+'_1k.jpg')
  const tar=(m:string)=>tex('asphalt_02',m),block=(m:string)=>tex('concrete_pavement',m)
- const [dawn,sky,road,grain,rough,pave,pits,pigment,concrete,rock,grass,turf,sand,shore,rooms,retail,passage,ads,skylineRooms,branches,canopies,billboards,murals,moon]=await Promise.all([
+ const [dawn,sky,road,grain,rough,pave,pits,pigment,concrete,rock,grass,turf,sand,shore,rooms,retail,passage,ads,skylineRooms,branches,canopies,billboards,murals,moon,volume]=await Promise.all([
   panorama('kloppenheim_06'),panorama('kloppenheim_03'),tar('diff'),tar('nor_gl'),tar('arm'),block('diff'),block('nor_gl'),block('arm'),
   tex('concrete_wall_007','diff'),tex('concrete_wall_007','nor_gl'),
   tex('leafy_grass','diff'),tex('leafy_grass','nor_gl'),tex('coast_sand_04','diff'),tex('coast_sand_04','nor_gl'),
   imageAsset('interiors.webp',false),imageAsset('galleria.webp',false),imageAsset('arcades.webp',false),
-  imageAsset('posters.webp',false),imageAsset('sg/skyrooms.webp',false),imageAsset('sg/botanic.webp',false,4),imageAsset('plants.webp',false,4),imageAsset('sg/billboards.webp',false,8),imageAsset('sg/murals.webp',false,8),imageAsset('sg/lroc_color_poles_1k.jpg',false,2)
+  imageAsset('posters.webp',false),imageAsset('sg/skyrooms.webp',false),imageAsset('sg/botanic.webp',false,4),imageAsset('plants.webp',false,4),imageAsset('sg/billboards.webp',false,8),imageAsset('sg/murals.webp',false,8),imageAsset('sg/lroc_color_poles_1k.jpg',false,2),vapour()
  ])
- return {dawn,sky,road,grain,rough,pave,pits,pigment,concrete,rock,grass,turf,sand,shore,rooms,retail,passage,ads,skylineRooms,branches,canopies,billboards,murals,moon}
+ return {dawn,sky,road,grain,rough,pave,pits,pigment,concrete,rock,grass,turf,sand,shore,rooms,retail,passage,ads,skylineRooms,branches,canopies,billboards,murals,moon,volume}
 }
 export type Materials=Awaited<ReturnType<typeof paintSet>>

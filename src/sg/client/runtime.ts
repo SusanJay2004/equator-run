@@ -41,7 +41,7 @@ export class Runtime{
   if(!view.getContext('webgl2',{powerPreference:'high-performance',antialias:false,stencil:false,alpha:false}))throw Error('需要支持 WebGL 2 的浏览器。请启用硬件加速后重新载入。')
   if(!('DecompressionStream' in window))throw Error('浏览器不支持地图解压，请使用新版 Chrome、Edge、Safari 或 Firefox。')
   let loaded=0
-  report(key=>progress(3+Math.min(50,50*++loaded/30),key.startsWith('sg/')?'载入场景材质':'读取地形与道路'))
+  report(key=>progress(3+Math.min(50,50*++loaded/31),key.startsWith('sg/')?'载入场景材质':'读取地形与道路'))
   const [a,paint,faces]=await Promise.all([islandData(),paintSet(),portraits()])
   report()
   progress(55,'连接岛上道路')

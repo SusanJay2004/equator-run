@@ -1,3 +1,5 @@
+import {solarFilter} from './sunbreak'
+import {tradeWinds} from './tradeWinds'
 import {firmament} from './firmament'
 import {cityReflection} from './probe'
 import {lampLight} from './lights'
@@ -53,16 +55,16 @@ vec3 highSky(vec3 v,float lod){
  float veil=sat((cloud-.25)*1.3);
  vec3 pic=mix(min(noon,vec3(3.)),min(dusk,vec3(3.2)),lowSun);
  float whites=sat((pic.r-.21)*1.38);
- vec3 seaBlue=mix(zenith,vec3(.43,.67,1.04),sat(.99-1.5*v.y));
- vec3 clearSky=mix(seaBlue,vec3(1.18,1.26,1.34),whites*.21);
- vec3 blue=mix(clearSky,pic*vec3(1.05,1.13,1.28),sat(.25+cloud*1.67));
- blue*=mix(vec3(.48,.73,1.05),vec3(1.03,1.025,1.),smoothstep(.12,.59,pic.r));
+ vec3 seaBlue=mix(zenith*vec3(.69,.764,.929),vec3(.386,.648,1.032),sat(.928-1.71*v.y));
+ vec3 clearSky=mix(seaBlue,vec3(1.18,1.26,1.34),whites*.083);
+ vec3 blue=mix(clearSky,pic*vec3(.698,.849,1.081),sat(.069+cloud*.939));
+ blue*=mix(vec3(.616,.834,1.069),vec3(1.017,1.025,1.),smoothstep(.12,.59,pic.r));
  vec3 burn=mix(vec3(.044,.112,.307),vec3(1.19,.401,.24),pow(1.-height,6.));
  vec3 tangerine=mix(burn,dusk*vec3(2.37,1.246,.76)*(.354+.95*facing),sat(whites*.68+.24));
  tangerine+=vec3(1.96,.64,.16)*(.041+facing)*smoothstep(.33,.71,whites);
  blue=mix(blue,tangerine,gold*.96);
- vec3 shade=vec3(.009,.019,.049)+pow(dusk,vec3(.85))*vec3(.023,.051,.116);
- shade+=vec3(.17,.045,.091)*pow(1.-height,6.);
+ vec3 shade=vec3(.003,.007,.021)+pow(dusk,vec3(.85))*vec3(.017,.029,.074);
+ shade+=vec3(.108,.023,.074)*pow(1.-height,6.);
  vec3 sky=mix(shade,blue,day);
  float grey=dot(pic,vec3(.33,.5,.17));
  vec3 storm=mix(vec3(.013,.025,.058),vec3(.58,.716,.859),day)*(.34+.44*grey+.51*(1.-height))*(1.-rain*.5);
@@ -71,14 +73,14 @@ vec3 highSky(vec3 v,float lod){
  float through=(1.-.94*rain)*(1.-.57*veil)*smoothstep(-.045,.026,solarHorizon.y);
  sky+=mix(vec3(1.12,.944,.72),vec3(2.23,.61,.168),gold)*through*
   (.36*pow(sun,16.)+1.9*pow(sun,380.)+4.6*pow(sun,3000.)+13.*smoothstep(.99992,.999981,sun));
- return mix(aerial,sky,smoothstep(-.049,.063,v.y))+lightning*vec3(.756,.82,1.);
+ return mix(aerial,sky,smoothstep(-.049,.063,v.y))+lightning*vec3(.249,.334,.563);
 }
 vec3 fog(vec3 lit,vec3 dir,float dist,float high){
  float h=sat((high+cameraPosition.y)*.00118);
  float d=dist*(.000242+rain*.00109+haze*.000358)*(1.-.53*h);
  float axial=pow(sat(dot(dir,solarHorizon)),6.);
  vec3 glow=sunlight*axial*(.119+.148*gold);
- vec3 veil=mix(aerial,zenith,sat(dir.y*.824))+glow+lightning*.63;
+ vec3 veil=mix(aerial,zenith,sat(dir.y*.824))+glow+lightning*vec3(.135,.197,.341);
  return mix(lit,veil,1.-exp(-d*(.61+.38*sat(dist*.004))));
 }`
 
@@ -88,7 +90,7 @@ void main(){
  ray=position;
  gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;
 }`
-export const atmosphere=timeUniforms+firmament+`
+export const atmosphere=timeUniforms+firmament+tradeWinds+`
 varying vec3 ray;
 void main(){
  vec3 v=normalize(ray);
@@ -96,6 +98,9 @@ void main(){
  float clouds=sat(cloud*.417+rain*.619);
  sky+=nightField(v,clouds);
  sky=moonLight(v,sky,1.-clouds);
+ vec4 volume=cumulus(v);
+ sky=sky*(1.-volume.a)+volume.rgb;
+ sky=bow(v,sky)+discharge(v);
  gl_FragColor=vec4(sky,1.);
 }`
 export const streetVertex=`
@@ -123,7 +128,7 @@ void main(){
  coord=uv;finishCode=surface;
  gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(w.xyz-cameraPosition),1.);
 }`
-export const sunlightFunctions=timeUniforms+lampLight+cityReflection+`
+export const sunlightFunctions=timeUniforms+lampLight+cityReflection+solarFilter+`
 uniform highp sampler2DShadow nearDepth,farDepth;
 uniform sampler2D streetMirror;
 uniform highp sampler2D mirrorDepth;
@@ -141,7 +146,8 @@ float penumbra(highp sampler2DShadow tex,vec3 p,float dx,float width){
  return (texture(tex,p+x)+texture(tex,p-x)+texture(tex,p+y)+texture(tex,p-y))*.25;
 }
 float shadeAt(vec3 w,vec3 n){
- if(shadows.x<.5||planar>.5)return 1.;
+ float sunVis=sunbreak(w);
+ if(shadows.x<.5||planar>.5)return sunVis;
  float q=1.-abs(dot(n,keyDir));
  vec3 pp=(nearSun*vec4(w+n*(.046+.12*q),1.)).xyz*.5+.5;
  vec3 ww=max(abs(pp-.5)*2.,vec3(.0));
@@ -159,7 +165,7 @@ float shadeAt(vec3 w,vec3 n){
    vis=mix(vis,mix(a,1.,smoothstep(.857,.991,max(abs(d.x-.5),abs(d.y-.5))*2.)),edge);
   }else vis=mix(vis,1.,edge);
  }else if(shadows.y<.5)vis=mix(vis,1.,edge);
- return vis;
+ return vis*sunVis;
 }
 vec3 reflection(vec3 w,vec2 ripple,float rough,vec3 fallback){
  if(planar>.5||mirrorState.x<.5)return fallback;

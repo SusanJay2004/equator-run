@@ -15,3 +15,6 @@ room.cjs linguist-generated=true -diff
 *.mesh binary
 src/sg/continents.ts linguist-generated=true
 src/sg/sentosaLines.ts linguist-generated=true
+
+*.sgc binary
+*.sgg binary
