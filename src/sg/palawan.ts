@@ -124,5 +124,5 @@ function beach(q:Studio){
 }
 export function palawan(m:Monuments){
  m.omit(interiors.palawan)
- m.site(-3331,4154,964,beach)
+ m.site(-3331,4154,964,beach,'palawan-shore')
 }

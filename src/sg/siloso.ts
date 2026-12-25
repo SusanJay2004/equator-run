@@ -5,15 +5,17 @@ import {F} from './fabric'
 import {garden,coconut} from './trees'
 import {parasol} from './palawan'
 import {pi,sculpt} from './loft'
+import {eastCove,westCove} from './beachfront'
+import {interiors} from './interiors'
 import {seaSurface} from './coastline'
 
 const red=0xe45431,lemon=0xffd647,white=0xf9f4e9,wood=0x9a7046,iron=0x343e46
-function isles(q:Studio){
+function isles(q:Studio,lo:number,hi:number,seed:number){
  const {a,b,leaves}=q
- const r=new RNG(7219)
+ const r=new RNG(seed)
  let shells=0
  for(const rim of a.areas){
-  if(rim.kind!==0||rim.left< -4777||rim.left> -2217||rim.top<3303||rim.top>4941||rim.right-rim.left>409)continue
+  if(rim.kind!==0||rim.left<lo||rim.left>=hi||rim.top<3303||rim.top>4941||rim.right-rim.left>409)continue
   const ring=rim.points
   const size=ring.length
   for(let i=0,j=size-2;i<size;j=i,i+=2){
@@ -109,6 +111,7 @@ function beachClub(q:Studio){
    }
   }
  }
+ westCove(q)
  rescue(q,-4304.3,3478.2,-1.04)
  for(const [x,z,u,v] of [[-4404,3445,-4343,3499],[-4343,3499,-4328,3538],[-4328,3538,-4280,3584],[-4280,3584,-4199,3587]]){
   const n=Math.ceil(Math.hypot(u-x,v-z)/2.4)
@@ -125,6 +128,14 @@ function beachClub(q:Studio){
  }
 }
 export function siloso(m:Monuments){
- m.site(-4239,3518,885,beachClub)
- m.site(-3662,3978,1555,isles)
+ m.omit(interiors.tanjong)
+ m.site(-4239,3518,885,beachClub,'siloso-waterfront')
+ m.site(-2620,4802,744,q=>{eastCove(q);rescue(q,-2555.22,4852.14,-1.651)},'tanjong-waterfront')
+ // Retain the seven mapped barrier islands on restricted profiles too.
+ // Stream each group independently, including with a cold start on the
+ // eastern cove, more than a kilometre from the old common centre.
+ m.site(-4469,3512,971,q=>isles(q,-4777,-4270,7219),'siloso-islets')
+ m.site(-4141,3853,854,q=>isles(q,-4270,-3770,7829),'south-islets')
+ m.site(-3355,4217,878,q=>isles(q,-3770,-3000,6616),'palawan-islets')
+ m.site(-2591,4986,812,q=>isles(q,-3000,-2217,4853),'tanjong-islets')
 }

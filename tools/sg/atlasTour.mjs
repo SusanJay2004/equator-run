@@ -16,8 +16,8 @@ const alias=['bus36','mrt','train','court','hoops','glide','wild','flight=1','fl
 const extras=[...gelamSites.map(t=>t.id),...alias,...['gallery','scope','ember'].flatMap((id,index)=>Array.from({length:[16,5,10][index]},(_,i)=>id+'='+(i+1)))]
 const points=new Map(places.map(t=>[t.id,t]))
 const all=[...new Set([...points.keys(),...extras])]
-const catalog=hand&&!subset?['robinson','street','sands','jewel','gateway','uss','sentosa','nus','ntu','gaia','adm','merlion','flight','train','bus36','tide','amber','bay','roofs','court=1','central-fire']:all
-const samples=new Set(['ntu','nus','merlion','sands','uss','sentosa','gateway','jewel','concert','bay','robinson','street','flight','gaia','adm','chinatown','orchard','skypark','infinity','gardens','esplanade','forest','tuas','botanic','clarke','sultan','woodlands','kallang','market','liner','flyer','palawan','strait','quayside','wild=1','weave','oceanarium','siloso','blue','haji','gelam','pagoda','jade','amber','prints','spar','pool'])
+const catalog=hand&&!subset?['robinson','street','sands','jewel','gateway','uss','sentosa','beach','palawan','nus','ntu','gaia','adm','merlion','flight','train','bus36','tide','amber','bay','roofs','court=1','central-fire']:all
+const samples=new Set(['ntu','nus','merlion','sands','uss','sentosa','beach','gateway','jewel','concert','bay','robinson','street','flight','gaia','adm','chinatown','orchard','skypark','infinity','gardens','esplanade','forest','tuas','botanic','clarke','sultan','woodlands','kallang','market','liner','flyer','palawan','strait','quayside','wild=1','weave','oceanarium','siloso','blue','haji','gelam','pagoda','jade','amber','prints','spar','pool'])
 const keep=process.argv.includes('--all-shots')
 const first=process.argv.find(p=>p.startsWith('--from='))?.slice(7)
 if(first)assert.ok(catalog.includes(first))
