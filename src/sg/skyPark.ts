@@ -49,7 +49,9 @@ export function lift(q:Studio,id:number){
   const label=id?'SKYWAY':'T3   /   SKY PARK'
   b.box(0,1.746,-1.29,3.884,3.821,2.471,ink,F.darkGlass)
   b.box(0,3.67,-.288,4.609,.154,5.664,fibre,F.silver)
-  b.box(0,3.579,-.281,4.565,.048,5.612,amber,F.strip)
+  b.box(0,3.579,-.281,4.565,.048,5.612,gilt,F.brass)
+  for(const side of sides)b.box(side*2.104,3.514,-.281,.143,.067,5.511,amber,F.strip)
+  b.box(0,3.513,2.407,4.169,.074,.108,amber,F.strip)
   b.box(0,3.56,-.429,3.763,.118,4.719,ink,F.steel)
   for(const s of sides){
    b.box(s*.545,1.386,.037,1.061,2.768,.182,0x526271,F.silver)

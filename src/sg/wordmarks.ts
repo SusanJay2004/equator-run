@@ -57,7 +57,8 @@ const names=[
  'F I N I S H','402.336 M','EQ  •  402',
  'MARINA  BAY  CRUISE  CENTRE','滨海湾邮轮中心','DEPARTURES','ARRIVALS','DROP  OFF','COACHES','TIDELINE','CHECK  IN','GATE   A','GATE   B',
  'CLIFFORD  PIER','CUSTOMS   HOUSE','FULLERTON   BAY','LANTERN','THE  SHOPPES','SANDS   THEATRE','EXPO  &  CONVENTION','CRYSTAL   PAVILION','RED  DOT','DESIGN   MUSEUM','红点设计博物馆','MIST   WALK','OLYMPIC  WALK','THE  PROMONTORY','滨 海 湾',
- 'S K Y L O O P','BAYFRONT    ARENA','BAYFRONT    LINK','海 湾 剧 场','GARDENS   →','←   THE   BAY'
+ 'S K Y L O O P','BAYFRONT    ARENA','BAYFRONT    LINK','海 湾 剧 场','GARDENS   →','←   THE   BAY',
+ 'TOWER   1','TOWER   2','TOWER   3','S A N D S','SANDS   ATRIUM'
 ]
 export const signText=Array.from(new Set([...merchants,...marques,...names]))
 export const deckLabel='EQUATOR   RUN'

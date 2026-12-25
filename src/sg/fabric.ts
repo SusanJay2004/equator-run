@@ -15,7 +15,7 @@ export const F={
  wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
- worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177
+ worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177,shell:178
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
@@ -379,6 +379,26 @@ void main(){
   em=tint*night*lamp*(.273+.727*blade);
   tint=tint*.302+vec3(.021,.035,.047);
   metal=.642;rough=.287;glass=.274;
+ }
+ if(k==178){
+  // Pale limestone end panels. Open joints shade one edge of the
+  // return, with a gentle gradient from narrow architectural uplights.
+  vec2 uv=m/vec2(1.548,1.754545);
+  vec2 df=clamp(.69*fwidth(uv),.0006,.24);
+  vec2 cell=abs(fract(uv)-.5);
+  vec2 groove=smoothstep(vec2(.491)-df,vec2(.496)+df,cell);
+  float seam=max(groove.x,groove.y)*(1.-smoothstep(.093,.491,df.x+df.y));
+  float tile=hash21(floor(uv+43.91));
+  float atten=1.-smoothstep(.073,.31,df.x);
+  float stone=texture2D(concrete,m*.167).r;
+  float strut=.089*pow(.5+.5*cos(m.x*5.013),2.);
+  float relief=.681+.092*tile+.393*stone-.358*seam;
+  tint*=mix(.875,relief,.559+.441*atten)-strut;
+  float source=fract(m.y/35.09);
+  float uplight=pow(1.-source,3.)*.682+.295*pow(source,3.);
+  float channel=.154+.423*pow(.5+.5*cos(m.x*1.47),3.);
+  em=tint*vec3(1.,.695,.415)*night*(.042+.224*uplight*channel);
+  rough=.461;metal=.085;
  }
  if(k==177){
   // Staggered, embossed scales. Keep the directional glint at skyline

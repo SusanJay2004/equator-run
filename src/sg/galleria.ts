@@ -368,7 +368,7 @@ function arcade(q:Studio){
    if(w>28.5&&(z>430||z>346&&z<372||z>182&&z<204)){
     const wide=Math.min(34.97,len-3.36)
     b.box(m,11.976,-.835,wide,3.551,.311,iron,F.silver)
-    q.w.name(q.sign,z>410?'THE  SHOPPES':z>240?'MARINA  BAY  SANDS':'BAYFRONT',m,11.934,-1.073,wide*.821,2.293,0,pearl)
+    q.w.name(q.sign,z>445?'S A N D S':z>410?'THE  SHOPPES':z>240?'MARINA  BAY  SANDS':'BAYFRONT',m,11.934,-1.073,wide*.821,2.293,0,pearl)
    }
   })
  })

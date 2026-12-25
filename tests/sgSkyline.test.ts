@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {Batch} from '../src/geometry'
 import {loadCity} from '../tools/sg/read'
+import {centres,hotelForm,links} from '../src/sg/atria'
 import {ir2,block,blade,horizon,hotelSection,roof,floors,towerPosition,projectedIR2} from '../src/sg/skyloopPlan'
 import {expoLots,pavilionPoint,vaultPoint} from '../src/sg/galleria'
 import {allees,misters,onPromontory,quayEdge} from '../src/sg/quayGarden'
@@ -156,4 +157,25 @@ test('The 2070 resort projection leaves the east-west link and the surrounding r
    assert.ok(v>y+3.82&&Math.hypot(u-x,w-z)<.61)
   }
  }
+})
+
+test('The three original lobby spans narrow northwards without a gap in the upper tower',()=>{
+ let last=Infinity
+ for(const [i,[x,z,theta]] of centres.entries()){
+  const {base,west,side,offset,depth}=hotelForm(i)
+  assert.ok(base<last&&base>5)
+  last=base
+  assert.ok(offset>west&&depth>12)
+  const body=atlas.towers.find(t=>t.id===[116801004,172307472,172307471][i])
+  assert.ok(body&&body.h>192)
+  for(const u of [west+1.4,side(0)+depth-1.44]){
+   assert.ok(inShape(x+Math.cos(theta)*u,z+Math.sin(theta)*u,body))
+  }
+  for(let h=0;h<=193;h++){
+   assert.ok(side(h)>=side(h+1))
+   assert.ok(side(h)>offset)
+   if(h>=85)assert.ok(side(h)-offset<.35)
+  }
+ }
+ assert.ok(links.every(id=>atlas.towers.some(t=>t.id===id&&t.h>=13)))
 })

@@ -1,99 +1,19 @@
 import {roofH,spans,roofVertex,roofFrame,poolStart,poolEnd,poolA,poolB,serviceKiosks} from './skyPath'
-import {belvedere,skyDetail} from './skyPark'
 import {V,unit,sub,scale,cross} from '../geometry'
 import {RNG,smooth} from '../math'
 import {Studio,Monuments} from './atelier'
 import {F} from './fabric'
-import {up,pi,changeY} from './loft'
+import {up,plus,changeY} from './loft'
 import {coconut} from './trees'
+import {links,hotels,northWing} from './atria'
 import {marinaShops} from './galleria'
-const pearl=0xe6e4d9,slate=0x424950,iron=0x636b71,cap=0xc5bca6,warm=0xffdfa9,cyan=0x94ebff,bronze=0x9e876c
+const pearl=0xe6e4d9,slate=0x424950,cap=0xc5bca6,warm=0xffdfa9,bronze=0x9e876c
 export function terracePalm(q:Studio,p:V,h:number,r:RNG){
  coconut(q.leaves,q.b,p,h,r,h>=9.2)
 }
-function mbsTower(q:Studio,index:number){
- const {b,g}=q
- const depth=14.88
- // Western slabs stand vertical. The eastern slabs splay towards the
- // gardens, enclosing the atrium before meeting the west near level 23.
- const base=[26.8,19.56,6.37][index]
- const w=[55.81,57.2,49.122][index]
- const west=[-17.28,-17.11,-15.46][index]
- const storey=193/55
- for(const side of [-1,1]){
-  const orient=side===1
-  const shift=orient?-3.876:3.08
-  const r=orient?depth-.875:depth
-  const edge=(y:number)=>west+(orient?depth+.34+base*Math.pow(Math.max(.0,1-y/84.8),1.427):0)
-  const z0=shift-w*.5,z1=shift+w*.5
-  const num=orient?26:1
-  for(const side2 of [0,1]){
-   const visible=orient?!!side2:!side2
-   for(let j=0;j<num;j++){
-    const y0=j===0?-.513:j*193/num,y1=(j+1)*193/num
-    const x0=edge(y0)+r*side2,x1=edge(y1)+r*side2
-    const n=unit([side2?1:-1,(x0-x1)/(y1-y0)*(side2?1:-1),0])
-    g.quad([x0,y0,z0],[x0,y0,z1],[x1,y1,z1],[x1,y1,z0],visible?0x7a8f92:0x566a72,133,[0,y0,w,y1],n)
-   }
-  }
-  for(const front of [-1,1]){
-   const z=front===1?z1:z0
-   for(let i=0;i<num;i++){
-    const y0=i===0?-.427:i*193/num,y1=(i+1)*193/num
-    const x0=edge(y0),x1=edge(y1)
-    b.quad([x0,y0,z],[x0+r,y0,z],[x1+r,y1,z],[x1,y1,z],pearl,F.stone,[0,y0,r,y1],[0,0,front])
-    const k=side===-1?.219:r-.219
-    b.beam([x0+k,y0,z],[x1+k,y1,z],.396,0xf7edce,F.silver,.827)
-    b.beam([x0+k,y0,z+front*.437],[x1+k,y1,z+front*.437],.159,warm,F.led)
-   }
-  }
-  for(let floor=1;floor<55;floor++){
-   const y=floor*storey
-   const dx=orient?edge(y)+r:edge(y)
-   const radius=orient?1.48:.453
-   b.box(dx+side*radius*.34,y,shift,radius,.268,w+.22,orient?0xd1d1c6:0x9cabb0,F.silver,0,false)
-   if(orient||floor%6===1)b.box(dx+side*radius*.832,y+.179,shift,.152,.125,w-.144,floor%6===1?warm:0xf6efd9,orient?F.slab:F.strip,0,false)
-   if(orient)for(const k of [-1,1])b.box(dx+.744,y+1.476,z0+w*(.5+.48*k),1.854,2.924,.196,pearl,F.silver)
-  }
-  if(!orient){
-   for(let j=0;j<=17;j++){
-    const z=z0+(z1-z0)*j/17
-    b.box(west-.377,96.4,z,.788,193.193,.223,0xb6bfc1,F.silver)
-    if(j%4===0)b.box(west-.919,96.41,z,.261,192.169,.29,index===1?0x97ddff:warm,F.strip)
-   }
-  }
-  b.box(edge(193)+r*.5,195.872,shift,r-.926,6.047,w-2.016,0x686a66,F.grate)
-  b.box(edge(193)+r*.5,191.43,shift,r+.18,3.325,w+.32,cap,F.steel)
-  b.box(edge(193)+r*.5,192.89,shift,r+.361,.343,w+.49,warm,F.led)
- }
- // Atrium side glazing is clipped to the splayed legs.
- for(const sign of [1,-1]){
-  const edge=sign*(w*.5-4.863)
-  for(let j=0;j<16;j++){
-   const y0=j*4.97,y1=y0+4.97
-   const x=west+depth
-   const u=x+.34+base*Math.pow(Math.max(0,1-y0/84.8),1.427)
-   const v=x+.34+base*Math.pow(Math.max(0,1-y1/84.8),1.427)
-   b.quad([x,y0,edge],[u,y0,edge],[v,y1,edge],[x,y1,edge],0x314450,F.glass,[0,y0,5,y1],[0,0,sign])
-   b.box((u+x)*.5,y0,edge,u-x,.21,.487,cap,F.silver)
-  }
- }
- b.box(-1.84,130.92,0,1.264,123.3,w-4.81,0x5a6268,F.silver)
-}
 function hotel(q:Studio){
  const {b,w,sign}=q
- q.place(903.544,0,363.324,.607,()=>mbsTower(q,0))
- q.place(961.33,0,264.04,.442,()=>mbsTower(q,1))
- q.place(1000.3,0,171.47,.271,()=>mbsTower(q,2))
- for(const [x,z,angle,length,height] of [[933.64,315.39,.525,71.4,24.5],[984.691,213.163,.352,56.4,18.14]]){
-  q.place(x,0,z,angle,()=>{
-   b.box(0,height*.5,0,27.05,height,length,0x3f5566,F.glass)
-   for(let j=0;j<length;j+=3.23)b.box(-13.68,height*.5,j-length*.5,.32,height+.23,.191,pearl,F.silver)
-   b.box(0,height+.291,0,28.696,.849,length+1.142,0xcbd1c6,F.silver)
-   b.panel(-13.869,height-1.055,0,length,.191,-pi*.5,warm,F.led)
-   b.box(-17.733,6.39,0,9.22,.829,length-9.6,iron,F.silver)
-  })
- }
+ hotels(q)
  const n=spans,top=roofH,pt=roofVertex,frame=roofFrame
  for(let i=0;i<n;i++){
   const u=i/n,v=(i+1)/n
@@ -131,8 +51,30 @@ function hotel(q:Studio){
    if(side>0||!pool)b.beam(pt(u,side*.90,top-.24),pt(v,side*.90,top-.24),.557,pearl,F.silver,.645)
   }
  }
- b.quad(pt(1,-1,top),pt(1,1,top),pt(1,.612,top-9),pt(1,-.612,top-9),0x84786e,F.steel,undefined,frame(1).n)
- b.beam(pt(1,-.956,top+1.205),pt(1,.956,top+1.205),.12,pearl,F.silver)
+ // Close the entire stepped stern of the SkyPark, including the two
+ // lower facets visible when flying up from the hotel driveway.
+ const end=frame(1),nx=end.n
+ const stern=(side:number,dy:number,out=0):V=>plus(pt(1,side,top-dy),nx,out)
+ const heights=[0,1.182,2.46,5.49,10.42,14.41],widths=[1,1.007,.973,.867,.62,0]
+ for(let j=0;j<heights.length-1;j++){
+  const p=widths[j],q=widths[j+1],y=heights[j],v=heights[j+1]
+  const c=[slate,pearl,0x6e726d,0x394555,0xb6a17b][j]
+  if(q)b.quad(stern(-p,y),stern(p,y),stern(q,v),stern(-q,v),c,j===2?F.flute:F.silver,[0,0,35,v-y],nx)
+  else b.tri(stern(-p,y),stern(p,y),stern(q,v),c,F.silver,nx)
+  if(j<4)b.beam(stern(-p,y,.034),stern(p,y,.034),.238,j===1?0xd6b698:warm,j===3?F.strip:F.brass,.146)
+  for(const side of [-1,1])b.beam(stern(side*p,y),stern(side*q,v),.273,pearl,F.silver)
+ }
+ for(let s=-15;s<=15;s++)b.beam(stern(s*.0519,5.56,.094),stern(s*.0394,10.466,.116),.204,0xab9579,F.brass,.171)
+ const yaw=Math.atan2(nx[0],-nx[2])
+ q.place(...stern(0,4.101,.202),yaw,()=>{
+  b.box(0,0,0,18.694,2.757,.622,slate,F.fascia)
+  w.name(sign,'S A N D S',0,0,-.362,12.885,1.667,0,pearl)
+ })
+ for(let i=0;i<=12;i++){
+  const t=(i/6-1)*.956
+  b.beam(stern(t,0),stern(t,-1.205),.113,cap,F.silver)
+ }
+ b.beam(stern(-.956,-1.205),stern(.956,-1.205),.119,pearl,F.silver)
  for(const {x,z,yaw} of serviceKiosks)q.place(x,top,z,yaw,()=>{
   b.box(0,2.747,0,8.795,5.524,18.35,0x3b5362,F.glass)
   b.box(0,5.557,0,10.489,.408,20.88,0xd8c6a4,F.silver)
@@ -141,10 +83,8 @@ function hotel(q:Studio){
  })
  w.name(sign,'MARINA  BAY  SANDS',956.4,198.86,228.1,39.4,2.983,-1.207,warm)
 }
-export function sands(m:Monuments){
- m.omit([116800998,116801004,172307472,172307471])
+export function skyResort(m:Monuments){
+ m.omit([116800998,116801004,172307472,172307471,northWing,...links])
  marinaShops(m)
- m.site(949,254,4090,hotel)
- m.site(949,254,835,belvedere)
- m.site(949,254,388,skyDetail)
+ m.site(949,254,4090,hotel,'sands-hotels')
 }

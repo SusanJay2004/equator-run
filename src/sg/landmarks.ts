@@ -17,9 +17,9 @@ import {terrace} from './venues/terrace'
 import {Monuments} from './atelier'
 import {marina} from './marina'
 import {overpasses} from './viaduct'
-import {sands} from './sands'
+import {skyResort} from './sands'
 import {gardens} from './gardens'
-import {lift} from './skyPark'
+import {lift,belvedere,skyDetail} from './skyPark'
 import {PhotoWindow} from '../photoWindow'
 import {marinaShow} from './marinaShow'
 import {mistJets} from './embankment'
@@ -58,7 +58,9 @@ export function signatureSites(m:Monuments){
  overpasses(m)
  guildRoof(m)
  hardCourts(m)
- sands(m)
+ skyResort(m)
+ m.site(949,254,835,belvedere)
+ m.site(949,254,388,skyDetail)
  waterfront(m)
  marina(m)
  m.site(804,-15,693,garland)

@@ -4,7 +4,7 @@ import {build} from 'esbuild'
 import {mkdir} from 'node:fs/promises'
 
 const patch=`
- import {marinaShops} from './src/sg/galleria'
+ import {skyResort} from './src/sg/sands'
  import {collyer} from './src/sg/collyer'
  import {buildings,reliefModel} from './src/sg/buildings'
  import {Fabric} from './src/sg/fabric'
@@ -45,7 +45,8 @@ const patch=`
    entry.chunk?.dispose()
    city.acts.splice(j,1)
   }
-  marinaShops(city)
+  skyResort(city)
+  for(const id of reliefModel)window.lab.reliefModel.add(id)
  }
  const code=(mat,fragment)=>{
   if(mat.fragmentShader===fragment)return
