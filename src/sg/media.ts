@@ -6,10 +6,24 @@ export const districtFiles=new WeakMap<Atlas,DistrictFiles>()
 declare global{
  interface Window{SGMedia?:Record<string,string>}
 }
-let loaded:((key:string)=>void)|undefined
+declare const __SG_BYTES__:Readonly<Record<string,number>>
+let loaded:((key:string,retry?:number)=>void)|undefined
 export function report(fn?:typeof loaded){loaded=fn}
 export function resource(key:string){
  return window.SGMedia?.[key]||'assets/'+key
+}
+// Only recover the failed resource. Don't request the other 30 files again
+// or accidentally send an embedded data URL over the network.
+async function readAsset<U>(key:string,value:string,read:(url:string)=>Promise<U>){
+ if(value.startsWith('data:'))return read(value)
+ for(let attempt=0;;attempt++){
+  try{return await read(attempt?value+'?retry='+attempt:value)}
+  catch(cause){
+   if(attempt>=2)throw new Error('连续三次无法载入 '+key+'。请检查网络后重新载入，或下载离线包。',{cause})
+   loaded?.(key,attempt+1)
+   await new Promise(resolve=>setTimeout(resolve,attempt?1500:450))
+  }
+ }
 }
 export async function binary(key:string){
  const data=await bytes(key)
@@ -26,9 +40,14 @@ async function bytes(key:string){
   for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i)
   return a
  }
- const r=await fetch(value)
- if(!r.ok)throw Error('Missing resource '+key)
- return new Uint8Array(await r.arrayBuffer())
+ return readAsset(key,value,async url=>{
+  const r=await fetch(url)
+  if(!r.ok)throw Error('HTTP '+r.status+' for '+key)
+  const data=new Uint8Array(await r.arrayBuffer())
+  const length=typeof __SG_BYTES__!=='undefined'?__SG_BYTES__[key]:0
+  if(length&&data.byteLength!==length)throw Error('Incomplete transfer of '+key)
+  return data
+ })
 }
 export async function islandData(){
  const [v,e,c,veg,profiles]=await Promise.all([binary('singapore.sgmap'),binary('relief.sgh'),binary('passages.sgp'),binary('vegetation.sgv'),binary('grades.sgg')])
@@ -51,7 +70,7 @@ export function detailTexture<U extends T.Texture>(t:U,repeat=true,aniso=8){
  return t
 }
 export async function imageAsset(key:string,repeat=true,aniso=8){
- const img=await new T.TextureLoader().loadAsync(resource(key))
+ const img=await readAsset(key,resource(key),url=>new T.TextureLoader().loadAsync(url))
  loaded?.(key)
  return detailTexture(img,repeat,aniso)
 }
