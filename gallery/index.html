@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>光影图鉴 · 赤道 2070</title>
+<meta name="description" content="在新加坡的十三处街角、校园与海岸，拖动分界线看同一机位的两种光线。实机拍摄，可直接进入游戏。">
+<meta property="og:title" content="赤道 2070 · 新加坡光影图鉴">
+<meta property="og:image" content="https://susanjay2004.github.io/equator-run/docs/screens/street.jpg">
+<meta name="theme-color" content="#080d11">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 52'%3E%3Cpath fill='%23090f19' d='M0 0h56v52H0z'/%3E%3Cpath fill='%23e4ff48' d='M16 9h35l-6 8H8ZM8 13h28l-6 8H4ZM4 26h36l-6 8H0Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="light.css">
+<script defer src="scenes.js"></script>
+<script defer src="light.js"></script>
+</head>
+<body>
+<header>
+ <a id="brand" href="../index.html" aria-label="赤道 2070 主菜单"><svg viewBox="0 0 332 212" xmlns="http://www.w3.org/2000/svg" fill="currentColor" aria-label="赤道 2070 · EQUATOR RUN" role="img">
+ <g transform="matrix(1 0 -.235 1 35 1)" fill="#fffdf6">
+  <path d="M18 13H64V0H89V13H139L131 31H89V39H149L140 58H98V112L87 124H59L53 106H71L74 103V58H63L60 91L53 110L41 124H13L29 105L36 89L39 58H0L9 39H64V31H10ZM11 65H32L21 95H0ZM104 65H126L138 95H116Z"/>
+  <path d="M162 6H183L192 31H170ZM154 40H189V92L203 104H289L278 124H195L177 111L164 124H139L165 97V59H146ZM196 12H210L203 0H226L232 12H251L258 0H283L275 12H296L287 28H249L244 34H281V97H196V34H221L225 28H190Z
+  M218 47V53H259V47ZM218 63V69H259V63ZM218 79V85H259V79Z" fill-rule="evenodd"/>
+ </g>
+ <g fill="#e4ff48" transform="matrix(1 0 -.235 1 10 137)" fill-rule="evenodd">
+  <path d="M3 0H73V20L62 30L25 33L21 37H73L66 48H0V28L11 19L49 16L52 12H0Z"/>
+  <path d="M91 0H147L155 8V37L144 48H88L79 39V11ZM105 12L100 17V36H129L134 31V12Z"/>
+  <path d="M161 0H233V13L194 48H166L205 13H159Z"/>
+  <path d="M250 0H305L314 8V37L303 48H247L238 39V11ZM264 12L259 17V36H288L293 31V12Z"/>
+ </g>
+ <text x="2" y="210" font-family="Space,Arial,sans-serif" font-weight="700" font-size="16" letter-spacing="9" textLength="306" lengthAdjust="spacingAndGlyphs" fill="#fffdf6">EQUATOR RUN</text>
+</svg></a>
+ <div class="series"><h1>新加坡光影图鉴</h1><small>SINGAPORE　 /　 2070</small></div>
+ <a class="home" href="../index.html">游戏主菜单 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+</header>
+<main>
+ <section id="compare" aria-label="游戏实拍对比">
+  <div id="plates"></div>
+  <div class="vignette"></div>
+  <div id="bar" aria-hidden="true"><b><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6 4 12l6 6m4-12 6 6-6 6"/></svg></b></div>
+  <input type="range" min="0" max="100" value="61" id="split" aria-label="拖动分界线对比光影" aria-describedby="hint">
+  <div id="times">
+   <button id="a" title="查看左侧全图"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><strong></strong><span></span></button>
+   <button id="b" title="查看右侧全图"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.7 14.7A9 9 0 0 1 9.3 3.3a9 9 0 1 0 11.4 11.4Z"/></svg><strong></strong><span></span></button>
+  </div>
+  <div id="labels"><p id="hint">拖动分界线对比 · 点时间看全图</p><button id="wide" aria-label="全屏对比" title="全屏对比"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></svg></button></div>
+  <span id="progress" role="status">正在读取实机画面</span>
+ </section>
+ <section id="infobar" aria-live="polite">
+  <div class="index"><b id="num">01</b> / <span id="total">13</span></div>
+  <div class="place"><small id="en"></small><h2 id="title"></h2></div>
+  <a id="gps" target="_blank" rel="noopener noreferrer" aria-label="在开放街图中查看"></a>
+  <div class="cta">
+   <button id="copy" title="复制这处对比的链接" aria-label="复制这处对比的链接"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13a4 4 0 0 0 6 1l4-4a4.25 4.25 0 1 0-6-6l-2 2M16 11a4 4 0 0 0-6-1l-4 4a4.25 4.25 0 1 0 6 6l2-2"/></svg></button>
+   <a id="play" href="../index.html">进入游戏 <span></span> <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+  </div>
+ </section>
+ <nav aria-label="选择街景">
+  <button id="prev" title="上一处" aria-label="上一处"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5-7 7 7 7"/></svg></button>
+  <div id="rail"></div>
+  <button id="next" title="下一处" aria-label="下一处"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10 5 7 7-7 7"/></svg></button>
+ </nav>
+</main>
+<footer>
+ <span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg> <span>游戏实拍</span> <i>·</i> <span>时刻均为新加坡时间</span></span>
+ <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">© OpenStreetMap contributors</a>
+</footer>
+<div id="notice" role="status" hidden></div>
+<noscript>请启用 JavaScript，或<a href="../index.html">直接进入游戏</a>。</noscript>
+</body>
+</html>
