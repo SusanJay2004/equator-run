@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {streetFunctions,streetVertex} from './helios'
+import {crossingSigns} from './crossingSigns'
 import {roofFinish} from './roofFinish'
 import {laminateFragment} from './laminate'
 import {wallProgram} from './facade'
@@ -15,7 +16,7 @@ export const F={
  wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
- worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177,shell:178,trellis:179,enamel:180,titanium:181
+ worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177,shell:178,trellis:179,enamel:180,titanium:181,transitTap:182,curbA:183,curbB:184
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
@@ -36,6 +37,7 @@ vec3 softBox(vec3 n,vec3 v,float t){
  env=mix(env,a*(day+.614),key*.799);
  return reflectedCity(worldPoint,reflected,t,mix(deckLight*vec3(.302,.33,.35),env,road),.944);
 }
+${crossingSigns}
 vec3 traffic(float t,float offset){
  float turn=mod(clockTime+offset,46.);
  float k=turn<19.?0.:turn<21.45?.5:1.;
@@ -136,8 +138,18 @@ void main(){
   }
  }
  else if(k==25||k==26){
-  em=traffic(pigment.r,k==25?.0:23.);
-  tint=vec3(.014);rough=.228;
+  vec2 ray=m-.5;
+  float d=length(ray),aa=clamp(.761*length(fwidth(m)),.001,.23);
+  float lens=1.-smoothstep(.367-aa,.392+aa,d);
+  float gasket=1.-smoothstep(.432-aa,.456+aa,d);
+  if(d>.488)discard;
+  vec3 lamp=traffic(pigment.r,k==25?.0:23.);
+  float disk=lampMatrix(m*46.,smoothstep(3.,19.,dist));
+  float fleck=pow(max(.0,1.-length(ray-vec2(-.128,.147))*4.77),2.);
+  em=lamp*lens*disk*(.764+.236*smoothstep(.263,.38,d));
+  em+=vec3(.386,.441,.63)*fleck*(.19+.512*day);
+  tint=mix(vec3(.116),vec3(.011),gasket)+vec3(.011,.019,.03)*lens;
+  metal=.26;rough=.222-.086*lens;
  }
  else if(k==38||k==84){
   tint*=mix(.274,.93,step(.21,fract(38.*m.y)));
@@ -215,8 +227,19 @@ void main(){
   em=ink*(1.45+night*.665);tint=vec3(.15);rough=.27;
  }else if(k==148||k==149){
   float t=mod(clockTime+(k==148?.0:23.),46.);
-  vec3 ink=t<21.45?vec3(1.,.046,.02):vec3(.00,.952,.491);
-  em=ink*(2.145+night*.683);tint=vec3(.074);rough=.211;
+  em=pedestrianHead(t,m,dist);tint=vec3(.007,.011,.014);rough=.18;metal=.37;
+ }else if(k==182){
+  float d=length(m-.5),aa=clamp(fwidth(d),.001,.113);
+  float ring=1.-smoothstep(.023,.039+aa,abs(d-.427));
+  float plus=min(stroke(m,vec2(.281,.499),vec2(.715,.499)),stroke(m,vec2(.5,.281),vec2(.5,.715)));
+  em=tint*(ring*.647+1.-smoothstep(.036,.078+aa,plus))*(1.279+.181*sin(clockTime*2.));
+  tint=vec3(.019);metal=.41;rough=.217;
+ }else if(k==183||k==184){
+  float t=mod(clockTime+(k==183?.0:23.),46.);
+  float pulse=t>36.528?.747+.253*sin(clockTime*7.94):1.;
+  vec3 ink=t>=22.18&&t<44.928?vec3(.01,1.,.44)*pulse:vec3(1.,.026,.0);
+  em=ink*(.618+1.672*night);
+  tint=ink*.134;rough=.18;
  }else if(k==150){
   float panel=step(.976,fract(m.x*.436));
   tint*=1.-.456*panel;rough=.25;metal=.42;

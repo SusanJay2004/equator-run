@@ -6,8 +6,10 @@ import {atPlatform,platforms} from './busLine'
 import {Atlas,Street,cellId,cellSide,unitHash,entropy} from './atlas'
 import {L} from './optics'
 import {F,Fabric} from './fabric'
-import {Roadbed,avenue,arterial,motorway} from './roadbed'
-import {onLane,postStreet,axisSignal} from './avenues'
+import {Roadbed,motorway} from './roadbed'
+import {onLane,postStreet,axisSignal,signalized} from './avenues'
+import {approaches,plateAt} from './junctions'
+import {signalHead,pedestrianConsole,curbStrip,plateFrame,mastSensor} from './beacons'
 import {underBlade,agency,gallery} from './robinsonPlan'
 import {garden,streetPosts} from './trees'
 import {Lettering} from './wordmarks'
@@ -72,21 +74,6 @@ function lamp(b:Batch,dir:number,side:number,artery:boolean,accent:number){
   b.box(-.191*v,2.937,0,.223,.172,.255,0x3b4446,F.silver)
  }
 }
-function signalHead(b:Batch,x:number,y:number,z:number,ns:boolean,scale=1){
- b.place(x,y,z,0,()=>{
-  const r=scale
-  b.box(0,0,0,.561*r,1.415*r,.257*r,0x666c66,F.steel)
-  b.box(0,0,-.032*r,.512*r,1.363*r,.32*r,0x101419,F.dark)
-  b.box(.282*r,0,0,.036*r,1.11*r,.098*r,0xffffff,ns?F.ringA:F.ringB)
-  b.box(-.282*r,0,0,.036*r,1.11*r,.098*r,0xffffff,ns?F.ringA:F.ringB)
-  for(const k of [-1,0,1]){
-   const p=k*.431*r
-   b.tube([0,p,-.178*r],[0,p,-.217*r],.197*r,0x343535,F.silver,12)
-   b.tube([0,p,-.222*r],[0,p,-.238*r],.157*r,k===1?0xff0000:k?0x000000:0x800000,ns?F.signalA:F.signalB,16)
-   b.box(0,p+.192*r,-.275*r,.378*r,.027*r,.201*r,black,F.silver)
-  }
- })
-}
 function signal(b:Batch,t:Batch,word:Lettering,x:number,y:number,z:number,yaw:number,side:number,main:boolean,walk:boolean,key:string){
  const ns=axisSignal(yaw),v=side
  // Local -Z faces traffic approaching the pole. Local X points left
@@ -94,38 +81,23 @@ function signal(b:Batch,t:Batch,word:Lettering,x:number,y:number,z:number,yaw:nu
  const draw=()=>{
   post(b,main?6.47:4.11)
   signalHead(b,0,3.516,-.135,ns)
-  b.box(0,1.469,-.121,.244,.626,.163,iron,F.silver)
-  b.box(0,1.497,-.213,.181,.478,.024,black,F.darkGlass)
-  b.oval(0,1.343,-.244,.052,.052,.026,0xffcc5c,F.led,8,3)
-  b.box(0,1.565,-.232,.122,.044,.031,aqua,F.whitebar)
-  if(walk){
-   const dir=v*PI*.5
-   b.place(.188*v,2.318,0,dir,()=>{
-    b.box(0,0,0,.468,.674,.225,0x11181b,F.dark)
-    b.box(0,.29,-.186,.494,.038,.195,gun,F.silver)
-    const code=ns?F.walkA:F.walkB
-    b.oval(0,.163,-.127,.052,.052,.014,0xffffff,code,7,4)
-    b.box(0,.014,-.136,.067,.168,.022,0xffffff,code)
-    for(const s of [-1,1]){
-     b.beam([0,-.046,-.138],[s*.074,-.221,-.138],.046,0xffffff,code)
-     b.beam([s*.021,.077,-.14],[s*.111,-.01,-.14],.039,0xffffff,code)
-    }
-   })
-  }
+  if(walk)pedestrianConsole(b,ns,v)
   if(main){
    b.beam([0,5.343,0],[1.025*v,6.236,0],.118,gun,F.silver)
    b.beam([0,6.245,0],[4.651*v,6.245,0],.155,gun,F.silver,.192)
    b.box(v*2.19,6.265,-.088,4.245,.031,.032,0xffe5ab,F.whitebar)
    b.box(v*4.568,6.123,0,.236,.459,.24,iron,F.silver)
    signalHead(b,4.58*v,5.648,-.12,ns,1.07)
-   b.cyl(0,6.621,0,.089,.383,0xb5b8b0,F.silver,7)
+   mastSensor(b,v)
    if(key){
-    b.box(2.111*v,5.774,-.043,3.248,.579,.114,0xe0e5db,F.paint)
+    plateFrame(b,2.111*v,5.774,-.043,3.248,.579,.231)
     word.road(t,key,2.111*v,5.774,-.106,3.18,.523)
    }
   }else if(key&&side<0){
-   b.box(1.16*v,4.442,0,2.54,.421,.089,0xc7d4cf,F.silver)
-   word.road(t,key,1.16*v,4.442,-.049,2.5,.388)
+   b.cyl(0,4.491,0,.102,1.016,gun,F.silver,8,.088)
+   b.box(1.16*v,4.965,0,2.534,.096,.093,gun,F.silver)
+   plateFrame(b,1.16*v,4.588,0,2.54,.421,.228)
+   word.road(t,key,1.16*v,4.588,-.062,2.488,.377)
   }
  }
  b.place(x,y,z,yaw+PI,()=>t.place(x,y,z,yaw+PI,draw))
@@ -237,20 +209,32 @@ function canopy(b:Batch,text:Batch,plants:Batch,w:Lettering,s:typeof platforms[n
  }
 }
 function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:StreetLights,greens:T.ShaderMaterial){
- const b=new Batch(),t=new Batch(),plants=new Batch(),used:P[]=[],placed:P[]=[]
+ const b=new Batch(),t=new Batch(),plants=new Batch(),used:P[]=[]
  const a=r.a
  for(const p of platforms)if(p.tile===cellId(s.x,s.z)){
   canopy(b,t,plants,w,p)
   l.put(chunk,p.centre.x,p.y+3,p.centre.z,10,0xbaffe4,1.13)
  }
+ const marked:P[]=[]
  const features=[...a.cell(s.x,s.z).furniture].sort((a,b)=>b.kind-a.kind)
  for(const f of features){
-  if(f.kind===2&&(atPlatform(f.x,f.z,5.826)||underRoof(f.x,f.z,2.87))||f.kind>2&&f.kind!==5)continue
+  if(f.kind!==1&&f.kind!==5&&f.kind!==2||f.kind===2&&(atPlatform(f.x,f.z,5.826)||underRoof(f.x,f.z,2.87)))continue
   const j=postStreet(r,f.x,f.z,f.kind)
   if(!j||motorway(j.road)||f.kind===1&&j.road.kind>2)continue
   const {x,y,z,road,yaw:q}=j
   const w2=road.width*.5
   const axis=axisSignal(q)
+  if(signalized(f.kind,road)&&j.d<=1.84&&road.width>=3.3&&!marked.some(p=>(p.x-x)**2+(p.z-z)**2<3.45**2)){
+   marked.push(j)
+   for(const sign of [-1,1]){
+    const u=x+cos(q)*sign*(w2+.713),v=z+sin(q)*sign*(w2+.713)
+    if(onLane(r,u,v,.1,road))continue
+    const level=y-r.a.height.y(x,z)
+    const start=r.a.height.y(u-1.652*sin(q),v+1.652*cos(q))+level
+    const end=r.a.height.y(u+1.652*sin(q),v-1.652*cos(q))+level
+    t.place(u,0,v,q,()=>curbStrip(t,axis,sign,start,end))
+   }
+  }
   if(f.kind===2){
    const side=cos(q)*(f.x-x)+sin(q)*(f.z-z)<0?-1:1
    const k=side*(w2+2.243),u=x+cos(q)*k,v=z+sin(q)*k
@@ -260,37 +244,20 @@ function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:St
    l.put(chunk,u,ground+2.9,v,9,0xa7f4ff,.77)
    continue
   }
-  if(used.some(pt=>(x-pt.x)**2+(z-pt.z)**2<14.6**2))continue
-  const offset=(sign:number,delta:number,side:number)=>{
-   const e=q+sign*PI,c=cos(e),u=sin(e),k=side*(w2+.629)
-   return {x:x+c*k+u*delta,z:z+u*k-c*delta,e}
-  }
-  const one=!!(road.flags&8)
-  const signalized=f.kind===0||f.kind===5||road.width>10.16
-  const key=a.distanceToStreet(x,z,23,h=>avenue(h)&&h.name!==road.name&&!!h.name&&!(h.flags&64)).road?.name||road.name
-  let made=false
-  for(const sx of [-1,1]){
-   const flip=!one&&sx===1?1:0,side=flip?-1:sx
-   const long=sx===-1&&road.kind<4&&signalized
-   const across=f.kind===0
-   for(const step of (across?[-9.67,-13.77,-5.17,-1.22,5.93]:[-2.14,-3.13,2.37,-6.42])){
-    const a=offset(flip,step,side)
-    if(underRoof(a.x,a.z,.11)||atPlatform(a.x,a.z,.323)||onLane(r,a.x,a.z,.312,road))continue
-    if(placed.some(p=>hypot(p.x-a.x,p.z-a.z)<5.26))break
-    placed.push(a)
-    const floor=r.a.height.y(a.x,a.z)+r.level(road)+.108
-    if(signalized){
-     signal(b,t,w,a.x,floor,a.z,a.e,side,long,true,w.streets.has(key)?key:'')
-     l.put(chunk,a.x,floor+3.5,a.z,4,0xffc57d,.223)
-    }else{
-     b.cyl(a.x,floor+1.214,a.z,.059,2.44,iron,F.steel,7)
-     b.oval(a.x,floor+2.544,a.z,.155,.159,.155,0xffbe31,F.bulb,9,5)
-    }
-    made=true
-    break
+ }
+ for(const j of approaches(r,s)){
+  const key=j.rank?plateAt(r,j,w.streets):''
+  for(const p of j.poles){
+   const floor=r.a.height.y(p.x,p.z)+r.level(j.road)+.108
+   if(j.rank){
+    signal(b,t,w,p.x,floor,p.z,p.yaw,p.side,p.long,true,key)
+    l.put(chunk,p.x,floor+3.5,p.z,4,0xffc57d,.223)
+   }else{
+    b.cyl(p.x,floor+1.214,p.z,.059,2.44,iron,F.steel,7)
+    b.oval(p.x,floor+2.544,p.z,.155,.159,.155,0xffbe31,F.bulb,9,5)
    }
+   used.push(p)
   }
-  if(made)used.push(j)
  }
  streetPosts(r,s,(way,x,y,z,dir,side,seed)=>{
   const colour=seed%3===1?0xffcd8e:0xfff5dd,height=y+r.level(way)+.109

@@ -205,6 +205,9 @@ export function postStreet(r:Roadbed,x:number,z:number,kind:number){
  const road=s2.road!
  return {...s2,d:s.d,y:r.a.height.y(s2.x,s2.z)+r.level(road)+r.value(road,s2.index,s2.t),road}
 }
+export function signalized(kind:number,road:Street){
+ return kind===5||kind===0||kind===1&&road.width>10.16
+}
 export function axisSignal(dir:number){return Math.abs(Math.cos(dir+.143))>.70710678}
 function markings(r:Roadbed,tile:Sector,b:Batch){
  const c=r.a.cell(tile.x,tile.z),used:P[]=[]
@@ -235,7 +238,7 @@ function markings(r:Roadbed,tile:Sector,b:Batch){
    }
    continue
   }
-  const crossing=f.kind===5
+  const crossing=signalized(f.kind,s)
   const stop=crossing?3.38:3.157
   put(0,0,s.width-.32,crossing?4:3.521,crossing?30:31,.054)
   if(one)put(0,-stop,s.width-.26,.326,32,.063)

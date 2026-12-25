@@ -2,7 +2,7 @@ import {P,Pose,RNG,clamp,cos,sin,lerp,smooth,wrap,decay,turn,dist,heading,dist2,
 import {cellRange,Street,unitHash,distanceToBox2} from './atlas'
 import {Network,laneCount,oneWay,laneOffset,express,cruiseRate} from './network'
 import {positionKey,closest,arterial,motorway} from './roadbed'
-import {axisSignal,postStreet} from './avenues'
+import {axisSignal,postStreet,signalized} from './avenues'
 
 export type Signal={chain:number,phase:number,margin:number}
 export const trafficPhase=(time:number,offset:number)=>mod(time+offset,46)
@@ -25,7 +25,7 @@ export class Signals{
    const sites=r.a.cells.get(id)?.furniture
    if(!sites)return
    for(const f of sites){
-    if(f.kind!==0&&f.kind!==5&&!(f.kind===1&&s.width>10.16))continue
+    if(!signalized(f.kind,s))continue
     if(distanceToBox2(s,f.x,f.z)>196)continue
     const j=postStreet(r,f.x,f.z,f.kind)
     if(!j||j.d>2.88)continue

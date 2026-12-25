@@ -9,7 +9,7 @@ import * as T from 'three'
 import {Batch,UV,V} from '../geometry'
 import {F,Fabric} from './fabric'
 import {canvas,roadLabel} from './mapInk'
-import {Atlas} from './atlas'
+import {Atlas,distanceToBox2} from './atlas'
 import {detailTexture} from './media'
 
 // These are fictional tenants of a future Singapore. Street plates below
@@ -68,6 +68,20 @@ export function billboardUV(id:number):UV{
  const x=id%4*.25,z=Math.floor(id/4)*.5
  return [x+.002,.503-z,x+.248,.997-z]
 }
+
+// Include residential legs of a major junction, not every cul-de-sac on
+// the island. The packed street atlas is shared with the worker.
+export function mappedPlates(a:Atlas){
+ const names=new Set(a.streets.filter(s=>s.kind<=3&&s.name).map(s=>s.name))
+ for(const c of a.cells.values()){
+  if(!c.furniture.length)continue
+  for(const s of c.streets){
+   if(s.kind!==4||!s.name||names.has(s.name)||s.flags&96)continue
+   if(c.furniture.some(p=>(p.kind===0||p.kind===5)&&distanceToBox2(s,p.x,p.z)<23**2))names.add(s.name)
+  }
+ }
+ return Array.from(names)
+}
 export class Lettering{
  map=new Map<string,UV>()
  streets=new Map<string,UV>()
@@ -101,7 +115,7 @@ export class Lettering{
   }
   const startY=rows.length*65+20
   if(startY>h-36)throw Error('Sign plate atlas full')
-  const roads=[...new Set(a.streets.filter(s=>s.kind<=3&&s.name).map(s=>s.name))]
+  const roads=mappedPlates(a)
   const rowsLeft=h-startY
   const dh=Math.max(24,Math.min(36,Math.floor(Math.sqrt(w*rowsLeft/Math.max(1,roads.length)/6.7))))
   const columns=Math.ceil(roads.length/Math.floor(rowsLeft/dh))
