@@ -1,0 +1,2858 @@
+{
+ "type": "FeatureCollection",
+ "name": "赤道 2070 · EQUATOR RUN",
+ "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+ "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "roofs",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.859546,
+     1.300113
+    ]
+   },
+   "properties": {
+    "name": "屋脊电台",
+    "english": "Kampong Gelam · Rooftops",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#roofs",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "robinson",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.848294,
+     1.277977
+    ]
+   },
+   "properties": {
+    "name": "罗敏申路",
+    "english": "Robinson Road",
+    "group": "地标",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#robinson",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "merlion",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.854493,
+     1.286891
+    ]
+   },
+   "properties": {
+    "name": "鱼尾狮公园",
+    "english": "Merlion Park",
+    "group": "地标",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#merlion",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "drink=1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.854146,
+     1.28674
+    ]
+   },
+   "properties": {
+    "name": "青柑冰室",
+    "english": "LIME • PLUM · Fullerton",
+    "group": "海湾",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#drink=1",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "drink=2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.854177,
+     1.286622
+    ]
+   },
+   "properties": {
+    "name": "南风茶记",
+    "english": "TEH TARIK · Fullerton",
+    "group": "海湾",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#drink=2",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "drink=3",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.854378,
+     1.286276
+    ]
+   },
+   "properties": {
+    "name": "红帆糖水",
+    "english": "ICE KACHANG · Fullerton",
+    "group": "海湾",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#drink=3",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "drink=4",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.854258,
+     1.285976
+    ]
+   },
+   "properties": {
+    "name": "绿叶果铺",
+    "english": "SUGAR CANE · Fullerton",
+    "group": "海湾",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#drink=4",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "drink=5",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.854142,
+     1.285687
+    ]
+   },
+   "properties": {
+    "name": "椰林小站",
+    "english": "COCONUT SHAKE · Fullerton",
+    "group": "海湾",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#drink=5",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "letters",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.85449,
+     1.286437
+    ]
+   },
+   "properties": {
+    "name": "滨海来信",
+    "english": "Light Letters · Merlion Park",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#letters",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sands",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.854112,
+     1.285566
+    ]
+   },
+   "properties": {
+    "name": "滨海湾金沙",
+    "english": "Marina Bay Sands",
+    "group": "地标",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#sands",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "gardens",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.86378,
+     1.281469
+    ]
+   },
+   "properties": {
+    "name": "滨海湾花园",
+    "english": "Gardens by the Bay",
+    "group": "地标",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#gardens",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sentosa",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.813312,
+     1.254386
+    ]
+   },
+   "properties": {
+    "name": "圣淘沙 · 西乐索海滩",
+    "english": "Sentosa · Siloso Beach",
+    "group": "地标",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#sentosa",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "gateway",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.823458,
+     1.259472
+    ]
+   },
+   "properties": {
+    "name": "圣淘沙跨海步道",
+    "english": "Sentosa Boardwalk",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#gateway",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "weave",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.8207,
+     1.257327
+    ]
+   },
+   "properties": {
+    "name": "薇福 · 热带廊庭",
+    "english": "WEAVE · Resorts World",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#weave",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "oceanarium",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.821051,
+     1.25719
+    ]
+   },
+   "properties": {
+    "name": "新加坡海洋生态馆",
+    "english": "Singapore Oceanarium",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#oceanarium",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "beacon",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.822813,
+     1.25829
+    ]
+   },
+   "properties": {
+    "name": "滨水光雕 · 2070 构想",
+    "english": "Tide 88 · Future Waterfront",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#beacon",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "trail",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.821894,
+     1.258414
+    ]
+   },
+   "properties": {
+    "name": "空中花园 · 2070 构想",
+    "english": "Sentosa · Sky Gardens",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#trail",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "uss",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.821059,
+     1.256775
+    ]
+   },
+   "properties": {
+    "name": "新加坡环球影城",
+    "english": "Universal Studios Singapore",
+    "group": "地标",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#uss",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "nus",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.772517,
+     1.305461
+    ]
+   },
+   "properties": {
+    "name": "新加坡国立大学",
+    "english": "NUS · University Town",
+    "group": "校园",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#nus",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ntu",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.682905,
+     1.342808
+    ]
+   },
+   "properties": {
+    "name": "南洋理工大学",
+    "english": "NTU · The Hive",
+    "group": "校园",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#ntu",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "tuas",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.623666,
+     1.247524
+    ]
+   },
+   "properties": {
+    "name": "大士港 · F2",
+    "english": "Tuas Port",
+    "group": "街区",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#tuas",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "quayside",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.623666,
+     1.245752
+    ]
+   },
+   "properties": {
+    "name": "大士港 · 岸桥",
+    "english": "Tuas · Berth 01",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#quayside",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "jewel",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.98971,
+     1.35995
+    ]
+   },
+   "properties": {
+    "name": "星耀樟宜",
+    "english": "Jewel Changi Airport",
+    "group": "地标",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#jewel",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "concert",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.989708,
+     1.359997
+    ]
+   },
+   "properties": {
+    "name": "雨幕合奏",
+    "english": "Jewel · Rain Vortex",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#concert",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "helix",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.860608,
+     1.287691
+    ]
+   },
+   "properties": {
+    "name": "螺旋桥",
+    "english": "The Helix",
+    "group": "海湾",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#helix",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "flyer",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.864921,
+     1.28978
+    ]
+   },
+   "properties": {
+    "name": "新加坡摩天观景轮",
+    "english": "Singapore Flyer",
+    "group": "海湾",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#flyer",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "spectra",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.85822,
+     1.284051
+    ]
+   },
+   "properties": {
+    "name": "金沙活动广场",
+    "english": "Event Plaza · Spectra",
+    "group": "海湾",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#spectra",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "oculus",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.858586,
+     1.283948
+    ]
+   },
+   "properties": {
+    "name": "雨之眼",
+    "english": "Rain Oculus",
+    "group": "海湾",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#oculus",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "gallery",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.859154,
+     1.285892
+    ]
+   },
+   "properties": {
+    "name": "莲花影廊",
+    "english": "Lotus Gallery · ArtScience Museum",
+    "group": "海湾",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#gallery",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "lotus",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.858987,
+     1.285349
+    ]
+   },
+   "properties": {
+    "name": "艺术科学博物馆",
+    "english": "ArtScience Museum",
+    "group": "海湾",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#lotus",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "esplanade",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.85616,
+     1.288822
+    ]
+   },
+   "properties": {
+    "name": "滨海艺术中心",
+    "english": "Esplanade – Theatres on the Bay",
+    "group": "海湾",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#esplanade",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "forest",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.865415,
+     1.283224
+    ]
+   },
+   "properties": {
+    "name": "云雾林",
+    "english": "Cloud Forest",
+    "group": "海湾",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#forest",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "barrage",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.870546,
+     1.278973
+    ]
+   },
+   "properties": {
+    "name": "滨海堤坝",
+    "english": "Marina Barrage",
+    "group": "海湾",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#barrage",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "blue",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.852584,
+     1.283477
+    ]
+   },
+   "properties": {
+    "name": "莱佛士坊",
+    "english": "Raffles Place",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#blue",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "market",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.850185,
+     1.280266
+    ]
+   },
+   "properties": {
+    "name": "老巴刹",
+    "english": "Lau Pa Sat",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#market",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "chinatown",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.84465,
+     1.281451
+    ]
+   },
+   "properties": {
+    "name": "牛车水",
+    "english": "Chinatown",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#chinatown",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "pagoda",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.844866,
+     1.283097
+    ]
+   },
+   "properties": {
+    "name": "宝塔街",
+    "english": "Pagoda Street",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#pagoda",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "boat",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.844963,
+     1.289532
+    ]
+   },
+   "properties": {
+    "name": "南风号 · 河畔摄影",
+    "english": "Singapore River Cruise",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#boat",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "prints",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.845676,
+     1.289745
+    ]
+   },
+   "properties": {
+    "name": "星海照相",
+    "english": "South Wind · Studio",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#prints",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "mix",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.845643,
+     1.290809
+    ]
+   },
+   "properties": {
+    "name": "不眠仓库",
+    "english": "QUAY 96.2 · Clarke Quay",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#mix",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "clarke",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.845602,
+     1.289057
+    ]
+   },
+   "properties": {
+    "name": "克拉码头",
+    "english": "Clarke Quay",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#clarke",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "read",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.845117,
+     1.289192
+    ]
+   },
+   "properties": {
+    "name": "李德桥",
+    "english": "Read Bridge",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#read",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "orchard",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.832043,
+     1.304847
+    ]
+   },
+   "properties": {
+    "name": "乌节路",
+    "english": "Orchard Road",
+    "group": "街区",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#orchard",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "gelam",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.859758,
+     1.301424
+    ]
+   },
+   "properties": {
+    "name": "甘榜格南 · 布索拉街",
+    "english": "Bussorah Street · Kampong Gelam",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#gelam",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "haji",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.858649,
+     1.301329
+    ]
+   },
+   "properties": {
+    "name": "甘榜格南 · 哈芝巷",
+    "english": "Kampong Glam · Haji Lane",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#haji",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sultan",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.859602,
+     1.301609
+    ]
+   },
+   "properties": {
+    "name": "苏丹回教堂",
+    "english": "Sultan Mosque · Bussorah",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#sultan",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "little-india",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.850859,
+     1.305426
+    ]
+   },
+   "properties": {
+    "name": "小印度",
+    "english": "Little India",
+    "group": "街区",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#little-india",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "kerbau",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.850982,
+     1.30687
+    ]
+   },
+   "properties": {
+    "name": "陈东龄故居",
+    "english": "Former House of Tan Teng Niah",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#kerbau",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "stadium",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.874472,
+     1.304838
+    ]
+   },
+   "properties": {
+    "name": "国家体育场",
+    "english": "National Stadium",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#stadium",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "kallang",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.872397,
+     1.302505
+    ]
+   },
+   "properties": {
+    "name": "加冷上空",
+    "english": "Kallang Basin",
+    "group": "空中",
+    "mode": "直升机",
+    "play": "https://susanjay2004.github.io/equator-run/#kallang",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "jalan",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.902911,
+     1.308709
+    ]
+   },
+   "properties": {
+    "name": "如切路",
+    "english": "Joo Chiat Road",
+    "group": "街区",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#jalan",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "koon",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.902435,
+     1.310219
+    ]
+   },
+   "properties": {
+    "name": "坤成路 · 彩色店屋",
+    "english": "Koon Seng Road",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#koon",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "jurong",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.723374,
+     1.337684
+    ]
+   },
+   "properties": {
+    "name": "裕廊湖花园",
+    "english": "Jurong Lake Gardens",
+    "group": "自然",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#jurong",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "botanic",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.815448,
+     1.315889
+    ]
+   },
+   "properties": {
+    "name": "新加坡植物园",
+    "english": "Singapore Botanic Gardens",
+    "group": "自然",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#botanic",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "palawan",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.821998,
+     1.248619
+    ]
+   },
+   "properties": {
+    "name": "巴拉湾沙滩",
+    "english": "Palawan Beach",
+    "group": "自然",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#palawan",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "beach",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.828811,
+     1.242429
+    ]
+   },
+   "properties": {
+    "name": "丹戎海滩",
+    "english": "Tanjong Beach",
+    "group": "自然",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#beach",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "changi",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.992244,
+     1.390544
+    ]
+   },
+   "properties": {
+    "name": "樟宜海滩公园",
+    "english": "Changi Beach Park",
+    "group": "自然",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#changi",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "woodlands",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.780611,
+     1.451607
+    ]
+   },
+   "properties": {
+    "name": "兀兰海滨",
+    "english": "Woodlands Waterfront",
+    "group": "自然",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#woodlands",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "garden",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.837453,
+     1.461229
+    ]
+   },
+   "properties": {
+    "name": "三巴旺公园",
+    "english": "Sembawang Park",
+    "group": "自然",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#garden",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "mandai",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.789624,
+     1.412484
+    ]
+   },
+   "properties": {
+    "name": "万态雨林",
+    "english": "Mandai",
+    "group": "自然",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#mandai",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "gaia",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.683075,
+     1.343074
+    ]
+   },
+   "properties": {
+    "name": "南大 · 盖娅",
+    "english": "NTU · Gaia",
+    "group": "校园",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#gaia",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "adm",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.683956,
+     1.348808
+    ]
+   },
+   "properties": {
+    "name": "南大 · 艺术设计与媒体学院",
+    "english": "NTU · School of Art, Design & Media",
+    "group": "校园",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#adm",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "kent",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.776065,
+     1.295867
+    ]
+   },
+   "properties": {
+    "name": "肯特岗",
+    "english": "NUS · Kent Ridge",
+    "group": "校园",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#kent",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "flight",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.854327,
+     1.284897
+    ]
+   },
+   "properties": {
+    "name": "俯瞰滨海湾",
+    "english": "Marina Bay",
+    "group": "空中",
+    "mode": "直升机",
+    "play": "https://susanjay2004.github.io/equator-run/#flight",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sentosa-air",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.825116,
+     1.248804
+    ]
+   },
+   "properties": {
+    "name": "圣淘沙上空",
+    "english": "Sentosa Island",
+    "group": "空中",
+    "mode": "直升机",
+    "play": "https://susanjay2004.github.io/equator-run/#sentosa-air",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "aircampus",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.77194,
+     1.303807
+    ]
+   },
+   "properties": {
+    "name": "大学城上空",
+    "english": "Kent Ridge",
+    "group": "空中",
+    "mode": "直升机",
+    "play": "https://susanjay2004.github.io/equator-run/#aircampus",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "strait",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.846941,
+     1.238268
+    ]
+   },
+   "properties": {
+    "name": "新加坡海峡",
+    "english": "Singapore Strait",
+    "group": "空中",
+    "mode": "直升机",
+    "play": "https://susanjay2004.github.io/equator-run/#strait",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "reservoir",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.813857,
+     1.355555
+    ]
+   },
+   "properties": {
+    "name": "中央集水区",
+    "english": "Central Catchment",
+    "group": "空中",
+    "mode": "直升机",
+    "play": "https://susanjay2004.github.io/equator-run/#reservoir",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bay",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.856196,
+     1.28401
+    ]
+   },
+   "properties": {
+    "name": "滨海湾巡航",
+    "english": "Marina Reservoir",
+    "group": "水上",
+    "mode": "快艇",
+    "play": "https://susanjay2004.github.io/equator-run/#bay",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "coast",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.830669,
+     1.236622
+    ]
+   },
+   "properties": {
+    "name": "圣淘沙南岸",
+    "english": "Sentosa Cove",
+    "group": "水上",
+    "mode": "快艇",
+    "play": "https://susanjay2004.github.io/equator-run/#coast",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "home",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.849209,
+     1.340315
+    ]
+   },
+   "properties": {
+    "name": "南窗工作室",
+    "english": "Toa Payoh · 105 Lorong 1",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#home",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "chess",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.848941,
+     1.340283
+    ]
+   },
+   "properties": {
+    "name": "楼下见 · 象棋",
+    "english": "Toa Payoh · Chess",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#chess",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "dragon",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.854423,
+     1.331971
+    ]
+   },
+   "properties": {
+    "name": "龙形滑梯",
+    "english": "Dragon Playground · Lorong 6",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#dragon",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "jade",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.904145,
+     1.307189
+    ]
+   },
+   "properties": {
+    "name": "翡翠亭 · 传统播棋",
+    "english": "Joo Chiat Community Club",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#jade",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "tides",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.89663,
+     1.316097
+    ]
+   },
+   "properties": {
+    "name": "潮汐亭 · 传统播棋",
+    "english": "Wisma Geylang Serai",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#tides",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "spar",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.843521,
+     1.282687
+    ]
+   },
+   "properties": {
+    "name": "瑞声会馆",
+    "english": "Smith Street · South Fist",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#spar",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "court=1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.848081,
+     1.338891
+    ]
+   },
+   "properties": {
+    "name": "大巴窑 · 雨树场",
+    "english": "TOA PAYOH",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#court=1",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "court=2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.84661,
+     1.376179
+    ]
+   },
+   "properties": {
+    "name": "宏茂桥 · 天轨场",
+    "english": "ANG MO KIO",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#court=2",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "court=3",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.910814,
+     1.303943
+    ]
+   },
+   "properties": {
+    "name": "马林百列 · 海风场",
+    "english": "MARINE PARADE",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#court=3",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "shuttle",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.829573,
+     1.434807
+    ]
+   },
+   "properties": {
+    "name": "义顺环路球场",
+    "english": "Yishun Ring Road",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#shuttle",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "delta",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.826137,
+     1.284926
+    ]
+   },
+   "properties": {
+    "name": "立达路下段球场",
+    "english": "Lower Delta Road",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#delta",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "marine",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.908567,
+     1.302669
+    ]
+   },
+   "properties": {
+    "name": "马林通道球场",
+    "english": "Marine Drive",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#marine",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "pool",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.886591,
+     1.301475
+    ]
+   },
+   "properties": {
+    "name": "珊瑚短池",
+    "english": "Katong Swimming Complex",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#pool",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "hawker",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.885651,
+     1.307944
+    ]
+   },
+   "properties": {
+    "name": "狮城夜市",
+    "english": "51 Old Airport Road",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#hawker",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ember",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.849306,
+     1.292185
+    ]
+   },
+   "properties": {
+    "name": "火线来电 · 中央消防局",
+    "english": "Central Fire Station · 62 Hill Street",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#ember",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "amber",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.864844,
+     1.303039
+    ]
+   },
+   "properties": {
+    "name": "黄金坊 · 金阶里",
+    "english": "Golden Mile · 800 Beach Road",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#amber",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "liner",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.860333,
+     1.265621
+    ]
+   },
+   "properties": {
+    "name": "潮汐号",
+    "english": "Tideline · Marina Bay Cruise Centre",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#liner",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "tide",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.860333,
+     1.265621
+    ]
+   },
+   "properties": {
+    "name": "潮汐行动",
+    "english": "Undertow · Marina South",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#tide",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "mbcc",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.860452,
+     1.265305
+    ]
+   },
+   "properties": {
+    "name": "滨海湾邮轮中心",
+    "english": "Marina Bay Cruise Centre",
+    "group": "地标",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#mbcc",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "dash",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.852559,
+     1.28185
+    ]
+   },
+   "properties": {
+    "name": "402 米试驾",
+    "english": "Marina Boulevard",
+    "group": "生活",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#dash",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "spiral",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.860145,
+     1.269652
+    ]
+   },
+   "properties": {
+    "name": "南湾环楼",
+    "english": "South Motor Club · Marina Coastal Drive",
+    "group": "生活",
+    "mode": "驾驶",
+    "play": "https://susanjay2004.github.io/equator-run/#spiral",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "central-fire",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.849553,
+     1.292094
+    ]
+   },
+   "properties": {
+    "name": "禧街 · 中央消防局",
+    "english": "Hill Street · Central Fire Station",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#central-fire",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "peony",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.902522,
+     1.31036
+    ]
+   },
+   "properties": {
+    "name": "南屏花砖工坊",
+    "english": "Koon Seng Road",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#peony",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rivoli",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.902127,
+     1.304286
+    ]
+   },
+   "properties": {
+    "name": "丽华戏院",
+    "english": "Rivoli · East Coast Road",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#rivoli",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "pearl",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.93717,
+     1.307715
+    ]
+   },
+   "properties": {
+    "name": "珍珠戏台",
+    "english": "Angsana Green · East Coast Park",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#pearl",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "skypark",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.861144,
+     1.285014
+    ]
+   },
+   "properties": {
+    "name": "金沙 · 空中花园",
+    "english": "Sands SkyPark",
+    "group": "空中",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#skypark",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "canopy",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.863671,
+     1.281638
+    ]
+   },
+   "properties": {
+    "name": "超级树 · 空中步道",
+    "english": "Supertree Grove · OCBC Skyway",
+    "group": "空中",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#canopy",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "canopy-north",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.864108,
+     1.28238
+    ]
+   },
+   "properties": {
+    "name": "超级树 · 北端平台",
+    "english": "Supertree Grove · OCBC Skyway",
+    "group": "空中",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#canopy-north",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "infinity",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.860874,
+     1.284158
+    ]
+   },
+   "properties": {
+    "name": "金沙 · 无边泳池",
+    "english": "Infinity Pool",
+    "group": "空中",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#infinity",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "wing",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.860974,
+     1.284933
+    ]
+   },
+   "properties": {
+    "name": "翼装滑翔",
+    "english": "SkyPark · Wingsuit",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#wing",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "island",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.817703,
+     1.250573
+    ]
+   },
+   "properties": {
+    "name": "圣淘沙旅行手册",
+    "english": "Sentosa · Island Guide",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#island",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "rainbell",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.816817,
+     1.254711
+    ]
+   },
+   "properties": {
+    "name": "英比奥 · 雨铃露台",
+    "english": "Imbiah Sky Deck",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#rainbell",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "oria",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.819812,
+     1.251944
+    ]
+   },
+   "properties": {
+    "name": "空中花园 · 屋顶泳池",
+    "english": "Village Sky Pool",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#oria",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "twintowers",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.821401,
+     1.247916
+    ]
+   },
+   "properties": {
+    "name": "巴拉湾 · 望海南塔",
+    "english": "Southern Lookout Deck",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#twintowers",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "wake",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.815205,
+     1.252553
+    ]
+   },
+   "properties": {
+    "name": "破浪俱乐部",
+    "english": "Siloso Water Sports",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#wake",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "post=1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.818397,
+     1.264319
+    ]
+   },
+   "properties": {
+    "name": "港湾码头 · 邮戳",
+    "english": "HarbourFront",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#post=1",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "post=2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.816885,
+     1.254827
+    ]
+   },
+   "properties": {
+    "name": "英比奥山 · 邮戳",
+    "english": "Imbiah Ridge",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#post=2",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "post=3",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.811305,
+     1.256943
+    ]
+   },
+   "properties": {
+    "name": "西乐索角 · 邮戳",
+    "english": "Siloso Point",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#post=3",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "post=4",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.822025,
+     1.248695
+    ]
+   },
+   "properties": {
+    "name": "巴拉湾 · 邮戳",
+    "english": "Palawan Beach",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#post=4",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "post=5",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.817703,
+     1.250654
+    ]
+   },
+   "properties": {
+    "name": "海星街市 · 邮戳",
+    "english": "Central Beach Bazaar",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#post=5",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "post=6",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.819922,
+     1.251661
+    ]
+   },
+   "properties": {
+    "name": "空中花园 · 邮戳",
+    "english": "Village Sky Court",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#post=6",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "post=7",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.821525,
+     1.247827
+    ]
+   },
+   "properties": {
+    "name": "南端双塔 · 邮戳",
+    "english": "Southern Lookout",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#post=7",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "post=8",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.82109,
+     1.256916
+    ]
+   },
+   "properties": {
+    "name": "影城门前 · 邮戳",
+    "english": "Universal Studios Singapore",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#post=8",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "post=9",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.827353,
+     1.243305
+    ]
+   },
+   "properties": {
+    "name": "丹戎湾 · 邮戳",
+    "english": "Tanjong Beach",
+    "group": "海岛",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#post=9",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "monsoon",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.816939,
+     1.254709
+    ]
+   },
+   "properties": {
+    "name": "季风 · 飞越英比奥",
+    "english": "Imbiah Ridge",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#monsoon",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "monsoon=1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.819832,
+     1.251679
+    ]
+   },
+   "properties": {
+    "name": "季风 · 追逐季风",
+    "english": "Village Sky Court",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#monsoon=1",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "monsoon=2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.821414,
+     1.247854
+    ]
+   },
+   "properties": {
+    "name": "季风 · 双桅回旋",
+    "english": "Southern Lookout",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#monsoon=2",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bus36=1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.83291,
+     1.304581
+    ]
+   },
+   "properties": {
+    "name": "乌节站 · 董厦",
+    "english": "09047 · Orchard Stn / Tang Plaza",
+    "group": "巴士",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#bus36=1",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bus36=2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.836842,
+     1.302415
+    ]
+   },
+   "properties": {
+    "name": "经禧路前",
+    "english": "09037 · Bef Cairnhill Rd",
+    "group": "巴士",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#bus36=2",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bus36=3",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.841802,
+     1.300485
+    ]
+   },
+   "properties": {
+    "name": "协和酒店",
+    "english": "08138 · Concorde Hotel",
+    "group": "巴士",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#bus36=3",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bus36=4",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.845182,
+     1.299376
+    ]
+   },
+   "properties": {
+    "name": "多美歌站",
+    "english": "08057 · Dhoby Ghaut Stn",
+    "group": "巴士",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#bus36=4",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bus36=5",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.84932,
+     1.298227
+    ]
+   },
+   "properties": {
+    "name": "明古连站 B 出口",
+    "english": "08069 · Bencoolen Stn Exit B",
+    "group": "巴士",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#bus36=5",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bus36=6",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.851432,
+     1.296513
+    ]
+   },
+   "properties": {
+    "name": "百胜站 A 出口后",
+    "english": "04179 · Aft Bras Basah Stn Exit A",
+    "group": "巴士",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#bus36=6",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bus36=7",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.853958,
+     1.2946
+    ]
+   },
+   "properties": {
+    "name": "莱佛士酒店",
+    "english": "02049 · Raffles Hotel",
+    "group": "巴士",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#bus36=7",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bus36=8",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.857838,
+     1.293106
+    ]
+   },
+   "properties": {
+    "name": "新达城会展中心",
+    "english": "02151 · Suntec Convention Ctr",
+    "group": "巴士",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#bus36=8",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "train=1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.844271,
+     1.284946
+    ]
+   },
+   "properties": {
+    "name": "E01 · 牛车水",
+    "english": "Chinatown · Equator Express",
+    "group": "高架",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#train=1",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "train=2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.846456,
+     1.288181
+    ]
+   },
+   "properties": {
+    "name": "E02 · 克拉码头",
+    "english": "Clarke Quay · Equator Express",
+    "group": "高架",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#train=2",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "train=3",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.854815,
+     1.275569
+    ]
+   },
+   "properties": {
+    "name": "E03 · 滨海湾",
+    "english": "Marina Bay · Equator Express",
+    "group": "高架",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#train=3",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "train=4",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.867843,
+     1.278826
+    ]
+   },
+   "properties": {
+    "name": "E04 · 海湾花园",
+    "english": "Bay Gardens · Equator Express",
+    "group": "高架",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#train=4",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "train=5",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.988281,
+     1.357759
+    ]
+   },
+   "properties": {
+    "name": "E05 · 樟宜",
+    "english": "Changi · Equator Express",
+    "group": "高架",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#train=5",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "train=6",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.820747,
+     1.268921
+    ]
+   },
+   "properties": {
+    "name": "C01 · 花柏山",
+    "english": "Mount Faber · Coast Express",
+    "group": "高架",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#train=6",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "train=7",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.845501,
+     1.276285
+    ]
+   },
+   "properties": {
+    "name": "C02 · 丹戎巴葛",
+    "english": "Tanjong Pagar · Coast Express",
+    "group": "高架",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#train=7",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "train=8",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.850888,
+     1.277081
+    ]
+   },
+   "properties": {
+    "name": "C03 · 珊顿道",
+    "english": "Shenton Way · Coast Express",
+    "group": "高架",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#train=8",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "train=9",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.906255,
+     1.303632
+    ]
+   },
+   "properties": {
+    "name": "C04 · 马林百列",
+    "english": "Marine Parade · Coast Express",
+    "group": "高架",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#train=9",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "train=10",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.937846,
+     1.308327
+    ]
+   },
+   "properties": {
+    "name": "C05 · 东海岸",
+    "english": "East Coast · Coast Express",
+    "group": "高架",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#train=10",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "relay",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.937846,
+     1.308327
+    ]
+   },
+   "properties": {
+    "name": "午夜换轨",
+    "english": "Midnight Relay · East Coast Park",
+    "group": "生活",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#relay",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cable-sentosa",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.817523,
+     1.255559
+    ]
+   },
+   "properties": {
+    "name": "圣淘沙站 · 缆车",
+    "english": "Sentosa · Cable Car",
+    "group": "缆车",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#cable-sentosa",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "cable",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.818459,
+     1.264354
+    ]
+   },
+   "properties": {
+    "name": "港湾站 · 缆车",
+    "english": "HarbourFront · Cable Car",
+    "group": "缆车",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#cable",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "faber",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.819563,
+     1.270997
+    ]
+   },
+   "properties": {
+    "name": "花柏山站 · 缆车",
+    "english": "Mount Faber · Cable Car",
+    "group": "缆车",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#faber",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sensory",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.8187,
+     1.253995
+    ]
+   },
+   "properties": {
+    "name": "圣淘沙心之音站 · 缆车",
+    "english": "Sensoryscape · Cable Car",
+    "group": "缆车",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#sensory",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "imbiah",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.816714,
+     1.254908
+    ]
+   },
+   "properties": {
+    "name": "英比奥观景台站 · 缆车",
+    "english": "Imbiah Lookout · Cable Car",
+    "group": "缆车",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#imbiah",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "siloso",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.811386,
+     1.256988
+    ]
+   },
+   "properties": {
+    "name": "西乐索角站 · 缆车",
+    "english": "Siloso Point · Cable Car",
+    "group": "缆车",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#siloso",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "wild=1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.854539,
+     1.287003
+    ]
+   },
+   "properties": {
+    "name": "滑毛水獭",
+    "english": "SMOOTH-COATED OTTER",
+    "group": "动物",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#wild=1",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "wild=2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.844347,
+     1.282196
+    ]
+   },
+   "properties": {
+    "name": "三花猫",
+    "english": "CALICO CAT",
+    "group": "动物",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#wild=2",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "wild=3",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.936628,
+     1.307556
+    ]
+   },
+   "properties": {
+    "name": "冠斑犀鸟",
+    "english": "ORIENTAL PIED HORNBILL",
+    "group": "动物",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#wild=3",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "wild=4",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.848987,
+     1.340001
+    ]
+   },
+   "properties": {
+    "name": "红原鸡",
+    "english": "RED JUNGLEFOWL",
+    "group": "动物",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#wild=4",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "wild=5",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.859236,
+     1.286759
+    ]
+   },
+   "properties": {
+    "name": "白胸翡翠",
+    "english": "WHITE-THROATED KINGFISHER",
+    "group": "动物",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#wild=5",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "wild=6",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.8635,
+     1.28106
+    ]
+   },
+   "properties": {
+    "name": "圆鼻巨蜥",
+    "english": "WATER MONITOR",
+    "group": "动物",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#wild=6",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "street",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.848769,
+     1.278692
+    ]
+   },
+   "properties": {
+    "name": "罗敏申路 · 步行街景",
+    "english": "Robinson Road · McCallum Street",
+    "group": "街区",
+    "mode": "步行",
+    "play": "https://susanjay2004.github.io/equator-run/#street",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "ubin",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.963428,
+     1.397779
+    ]
+   },
+   "properties": {
+    "name": "乌敏岛南岸",
+    "english": "Pulau Ubin",
+    "group": "水上",
+    "mode": "快艇",
+    "play": "https://susanjay2004.github.io/equator-run/#ubin",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  }
+ ]
+}

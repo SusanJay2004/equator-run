@@ -1,0 +1,104 @@
+# 这座新加坡怎么建成
+
+[全岛入口](places.md) · [GeoJSON 点位](places.geojson) · [建筑与光影](art-direction.md) · [试玩](https://susanjay2004.github.io/equator-run/)
+
+地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。衍生矢量数据库以 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。[素材与软件许可](../THIRD_PARTY_NOTICES.md) 逐项列出地形、植被、纹理和天气数据的来源及使用条件。
+
+## 怎样对照真实地点
+
+在游戏里按 **M** 打开地图，按 **F** 搜索中英文地名、路名或经纬度。点选地点后，**E** 规划路线，**Enter** 直接前往。[全岛入口表](places.md) 同时提供试玩链接与地图坐标。下面几个例子能看出镜头位置和地标本身的区别。
+
+| 入口 | 纬度 N | 经度 E | 到达后能看到什么 |
+|---|---:|---:|---|
+| 罗敏申路与 McCallum Street | 1.27869 | 103.84877 | 从街心看交叉路口、信号灯与过街天桥 |
+| 鱼尾狮公园 | 1.28689 | 103.85449 | 从广场看喷水雕塑，左侧远望金沙 |
+| 滨海湾金沙 | 1.28557 | 103.85411 | 从海湾西岸看三座酒店塔楼 |
+| 金沙空中花园 | 1.28501 | 103.86114 | 在屋顶俯瞰海湾 |
+| 新加坡环球影城 | 1.25677 | 103.82106 | 圣淘沙名胜世界入口广场与地球仪 |
+| 西乐索海滩 | 1.25439 | 103.81331 | 海滩、近岸小岛和浅海 |
+| 新加坡国立大学 | 1.30546 | 103.77252 | University Town 草坪与校名装置 |
+| 南洋理工大学 | 1.34281 | 103.68291 | The Hive 外侧草坪 |
+| 星耀樟宜 | 1.35995 | 103.98971 | 玻璃穹顶下的室内瀑布 |
+
+室内、高架、空中和水上的入口只在表里投影到经纬度。不同楼层的活动可以落在同一个平面坐标上。打开地图时，游戏会把车辆吸附到适合通行的位置。实际落点可能与表中参考点相差几米。
+
+## v4.0.0 数据规模
+
+| 加载后可检查的项目 | 数量 | 统计口径 |
+|---|---:|---|
+| 线状路径 | 202,055 | 含机动车道路、服务路、步道、栈桥、轨道、跑道等 |
+| 非空名称 | 4,675 | 名称表去重，附属道路也可能有名称 |
+| 地面区域 | 19,930 | 海岸陆地、内陆水域、植被、广场和其他地类 |
+| 点状要素 | 50,444 | 包括过街点、信号灯、公交站、树木、路灯 |
+| 建筑体块 | 133,732 | 已拆分裙楼、塔楼和穿楼通道，含创作体块，一栋建筑可由多个体块组成 |
+| 通廊记录 | 5,631 | 车行净空影响的建筑记录，部分会拆为多个底层轮廓 |
+| 抬升曲线 | 4,114 | 桥面与相连引道的局部高程下限 |
+| 地图入口 | 150 | 由游戏的 [places.ts](../src/sg/places.ts) 直接导出，分为 13 组 |
+
+可在安装项目依赖后复核。下面的命令读取发布数据，逐项核对入口 ID、点位坐标和两份索引文件，并按路径类型输出数量与长度。
+
+```sh
+node --import tsx tools/sg/locations.ts --check --stats
+node --import tsx tools/geography/viaducts.ts --check
+```
+
+线条长度是平面折线之和。分隔道路的两个方向会分别计入，服务道路也可能贯穿建筑。请勿用这一数字推算现实道路总长或实际可通车里程。
+
+## 从地理坐标到游戏坐标
+
+世界单位为米，原点在滨海湾附近。局部投影取东为正 X、南为正 Z、高度为 Y。经纬度变换集中在 [atlas.ts](../src/sg/atlas.ts)，旋转镜头、行驶和寻路都直接使用米制坐标。
+
+```text
+x = (longitude − 103.852) × 111292
+z = (1.286 − latitude) × 110575
+```
+
+地理坐标量化步长为 20 厘米。这个数描述存储精度。原始地图可能缺少高度、建筑分段和部分支路，岸线与建筑轮廓也经过简化。道路中心线保留了机动车道连接点。路宽优先使用标注值，资料不完整时按道路等级和车道数估算。城市把路径投影相交、共享真实节点和高低错层三种情况分开处理。行车方向、门廊间隙、车道宽度、碰撞外形和任务动线都为可玩性做过调整。
+
+大部分建筑采用地面轮廓、楼层信息和分区材质生成。缺少高度时按楼层或建筑类别估算。重点建筑在这一层上单独建模。地标形状和现实有取舍，尤其是室内布局、远景轮廓、虚构商户、未来扩建、空中通道和地铁走向。地图没有接入 Google 影像、街景、实景三维瓦片或实时车辆位置，不适合现实导航。
+
+## 公开数据与读法
+
+打包数据可以直接从仓库下载。以下五个文件均使用 gzip 压缩，可用 [Node 读取器](../tools/sg/read.ts) 直接加载。
+
+| 文件 | 内容和编码 |
+|---|---|
+| [singapore.sgmap](../assets/singapore.sgmap) | 解压后为 SG40。依次读取 UTF-8 名称表、带孔区域、建筑物、路径和点要素。数量与索引采用变长整数，坐标使用全局差分与 ZigZag。建筑高度和路宽以分米表示。 |
+| [grades.sgg](../assets/grades.sgg) | SGP1 头和路径总数，随后按路径编号保存里程与最低高程。里程记录到厘米，高程记录到毫米。见 [profiles.ts](../src/sg/profiles.ts)。 |
+| [passages.sgp](../assets/passages.sgp) | JSON 数组，每项含建筑序号、来源 ID、架空高度、屋顶高度和拆分后的底层多边形。尺寸单位为分米。 |
+| [relief.sgh](../assets/relief.sgh) | SGH1 头，1,793 × 1,057 的局部地形网格，采样间隔 32 米，高度按 1/32 米存储。 |
+| [vegetation.sgv](../assets/vegetation.sgv) | 4,096 × 2,560 网格，采样间隔 14 米。每像素高三位编码植被密度，低五位编码地表亮度。 |
+
+[Sentosa 轨迹](../src/sg/sentosaLines.ts) 包含按 OpenStreetMap 数据重采样的线路和平面位置。缆绳垂度、轨道高度和运行时刻是游戏模型的一部分。
+
+## 重制数据
+
+游玩、编译和测试可直接使用仓库已包含的文件。只有需要重新提取底图时才需要 Python、原始数据和下列离线工具。重制会覆盖同名数据文件，建议在单独的检出目录操作。
+
+1. 按 [requirements.txt](../tools/geography/requirements.txt) 安装依赖。把 [Geofabrik 地区摘录](https://download.geofabrik.de/asia/malaysia-singapore-brunei.html) 放到 `output/sg2070/sg261223.osm.pbf`。本版采用 2026-12-23 的 [PBF](https://download.geofabrik.de/asia/malaysia-singapore-brunei/malaysia-singapore-brunei-261223.osm.pbf)，SHA-256 为 `0ee602db030ee63049167d53266818ad3704d540e2425915a84edbbda4718d90`。上游可能轮换旧快照。
+2. 下载 [Copernicus GLO-30](https://copernicus-dem-30m.s3.amazonaws.com/readme.html) 的 [N01E103](https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N01_00_E103_00_DEM/Copernicus_DSM_COG_10_N01_00_E103_00_DEM.tif) 和 [N01E104](https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N01_00_E104_00_DEM/Copernicus_DSM_COG_10_N01_00_E104_00_DEM.tif)，分别保存为同一目录下的 `N01E103.tif` 和 `N01E104.tif`。地形滤去孤立楼顶和树冠，平滑水岸与机场附近的坡度。
+3. [WorldCover 提取器](../tools/geography/worldcover.py) 读取 2021 v200 的 N00E102 地类与 N01E103、N01E104 的 Sentinel-2 组合数据并缓存选区。大文件可预先保存为 `output/sg2070/WorldCover.tif`。保留相同区域和年份，便于比较。
+4. 在项目根目录按下列顺序执行。桥梁求解使用路网与地形，生成净空后再切割裙楼，减少高架和底层外墙之间的冲突。
+
+```sh
+python -m pip install -r tools/geography/requirements.txt
+python tools/geography/extract.py
+python tools/geography/atlas.py
+python tools/geography/relief.py
+python tools/geography/biome.py
+node --import tsx tools/geography/viaducts.ts
+node --import tsx tools/sg/ceilings.ts
+python tools/geography/passages.py
+python tools/geography/airway.py
+python tools/geography/tracks.py
+node --import tsx tools/sg/locations.ts
+```
+
+表内统计反映本次发布数据。更换 OSM 日期可能改变几何、节点、数组顺序和道路编号。地点模型、公交停靠点、固定视角以及关卡路线都需要复查。压缩库版本也会影响字节结果。
+
+## 气象和天空
+
+- 新加坡时钟从设备时间换算到 UTC+8。[太阳位置](../src/sg/climate.ts) 按当地日期、时间与角色经纬度近似求解，参考 [NOAA 太阳计算公式](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF)。
+- [雨量读数](https://data.gov.sg/datasets/d_6580738cdd7db79374ed3152159fbd69/view) 与 [两小时分区预报](https://data.gov.sg/datasets/d_3f9e064e25005b0e42969944ccaf2e7a/view) 来自新加坡公共数据接口。正常同步时每五分钟更新。客户端按游戏中所在位置匹配，优先使用 7.4 公里内、距当前不足 20 分钟的有效雨量记录，然后考虑当前时段的分区预报。无需浏览器定位。
+- 两个来源都无效时，界面标明「离线模拟」。云层、能见度、路面积水、闪电、彩虹和雨滴由渲染器合成。降雨范围和强度与街头实际体验可能有差异。
+- 月球、月相和五颗亮行星使用 [Astronomy Engine](https://github.com/cosinekitty/astronomy)。月面纹理来自 [NASA CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/)。为便于在街景中辨认，月球视直径约放大到 1.74 倍。背景星野为艺术效果。
