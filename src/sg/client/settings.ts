@@ -61,7 +61,8 @@ export class SkySettings{
   const subline='<div class="stat-env"><div class="pairs"><strong id="env-hour"></strong><small id="env-day"></small></div>'+
    '<div class="pairs"><b id="env-kind"></b><small id="env-source"></small></div></div>'
   const bar=slide('hour','当地时间',t.hour*60,0,1439,1,hhmm(t.hour))
-  drawer('时间与天气','SINGAPORE   /   UTC + 08',subline+controls+bar+
+  drawer('时间与天气','SINGAPORE   /   UTC + 08',subline+
+   (a.book.stagedLight?'<p class="fine" data-staged-light>此链接暂时指定了光照。修改时间或天气后，将记住你的新设置。</p>':'')+controls+bar+
    '<div class="moments">'+samples.map(([id,title])=>slim('day|'+id,title)).join('')+'</div>'+
    '<p class="fine" id="env-moon"></p>'+sub('天气')+weather+'<p class="origin" id="env-line"></p>'+
    '<p class="fine">实况取自 '+link(live+'d_6580738cdd7db79374ed3152159fbd69/view','新加坡雨量站')+' 与 '+link(live+'d_3f9e064e25005b0e42969944ccaf2e7a/view','两小时预报')+'。按游戏内位置匹配，每五分钟刷新。'+
@@ -69,6 +70,8 @@ export class SkySettings{
    slim('sync','恢复实时时间和天气','globe')+primary('close','完成','check'))
   el('sheet').scrollTop=scroll
   slideAction('hour',v=>{
+   a.book.acceptLight()
+   el('panel').querySelector('[data-staged-light]')?.remove()
    g.clock='hold';g.hour=v/60
    t.setTime('hold',g.hour);t.step(a.point,0,Date.now(),true)
    el('panel').querySelectorAll<HTMLElement>('.mode button').forEach(b=>b.classList.toggle('marked',b.dataset.cmd==='cl|hold'))
@@ -137,6 +140,7 @@ export class SkySettings{
   const a=this.a,g=a.g,p=g.screen,s=a.i.sky
   const top=el('sheet')?.scrollTop||0
   if(cmd==='cl'||cmd==='wx'||cmd==='day'||cmd==='sync'){
+   a.book.acceptLight()
    if(cmd==='cl'){
     g.clock=b as ClockMode;g.hour=s.hour
    }else if(cmd==='wx'){

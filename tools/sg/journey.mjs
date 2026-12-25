@@ -3096,6 +3096,36 @@ await inspection(name,async(p,shot,base)=>{
   const result=await state()
   console.log('delivered',result)
   if(!result[6]||result[7]!==1||result[9]<3800)throw Error('failed delivery')
+ }else if(script==='framing'||script==='framing-hand'){
+  const targets=['street','nus','ntu','gaia','adm','jewel','uss','merlion','sands','lotus','sentosa','beach','robinson']
+  await p.evaluate(hand=>{
+   er.g.clock='hold';er.g.hour=15.87;er.g.weather='after'
+   er.g.level=hand?1:2
+   er.changed(false,true)
+  },hand)
+  for(const name of targets){
+   await visit(name)
+   await snap(name,hand?9:16)
+   const v=await p.evaluate(()=>{
+    const q=er.point,c=er.r.d.camera
+    return [q.x,q.y,q.z,q.mode,c.fov,c.rotation.x,er.playing,!er.crashed,document.getElementById('fault').hidden]
+   })
+   console.log(name,v.join(' '))
+   if(v.slice(-3).some(f=>!f)||v.slice(0,3).some(t=>!Number.isFinite(t)))throw Error(name)
+  }
+  await visit('street')
+  if(hand){
+   await p.setViewportSize({width:844,height:390})
+   await frames(16);await snap('streetWide',12)
+  }
+  await p.evaluate(()=>{er.g.hour=19.41;er.changed(true)})
+  await snap('blue',26)
+  await p.evaluate(()=>{er.g.hour=21.48;er.g.weather='rain';er.changed(true)})
+  await snap('midnight',26)
+  await p.evaluate(()=>{er.i.follow.look(0,-.74,true)})
+  await snap('rise',21)
+  if(!await p.evaluate(()=>er.r.d.camera.rotation.x>.66))throw Error('Could not look up')
+
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

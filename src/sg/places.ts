@@ -58,11 +58,11 @@ export const places:Waypoint[]=[
  site('beacon','滨水光雕 · 2070 构想','Tide 88 · Future Waterfront',-3248.3,3064.051,-85.46,18.41,'海岛'),
  site('trail','空中花园 · 2070 构想','Sentosa · Sky Gardens',-3350.55,3050.29,131,21,'海岛','foot',.14),
  site('uss','新加坡环球影城','Universal Studios Singapore',-3443.5,3231.6,153,7.3),
- site('nus','新加坡国立大学','NUS · University Town',-8839.94,-2152.79,146,8,'校园'),
- site('ntu','南洋理工大学','NTU · The Hive',-18818.9,-6281.5,-21,21,'校园'),
+ site('nus','新加坡国立大学','NUS · University Town',-8845.8,-2151.9,148,5,'校园'),
+ site('ntu','南洋理工大学','NTU · The Hive',-18818.9,-6281.5,-33,21,'校园'),
  site('tuas','大士港 · F2','Tuas Port',-25411.7,4254.51,0,10,'街区','car',.059),
  site('quayside','大士港 · 岸桥','Tuas · Berth 01',-25411.7,4450.45,146.7,17,'街区'),
- site('jewel','星耀樟宜','Jewel Changi Airport',15326,-8177,18,21),
+ site('jewel','星耀樟宜','Jewel Changi Airport',15326,-8177,18,30.5),
  site('concert','雨幕合奏','Jewel · Rain Vortex',15325.8,-8182.163,2,27,'生活','foot',.189),
  site('helix','螺旋桥','The Helix',958,-187,174,7,'海湾','foot',12.46),
  site('flyer','新加坡摩天观景轮','Singapore Flyer',1438,-418,-119,22,'海湾'),
@@ -99,8 +99,8 @@ export const places:Waypoint[]=[
  drive('woodlands','兀兰海滨','Woodlands Waterfront',-7945,-18312,90,'自然'),
  drive('garden','三巴旺公园','Sembawang Park',-1619,-19376,-174,'自然'),
  drive('mandai','万态雨林','Mandai',-6942,-13986,-102,'自然'),
- site('gaia','南大 · 盖娅','NTU · Gaia',-18800,-6311,157,11,'校园'),
- site('adm','南大 · 艺术设计与媒体学院','NTU · School of Art, Design & Media',-18704,-6945,-7,13,'校园'),
+ site('gaia','南大 · 盖娅','NTU · Gaia',-18800,-6311,174,11,'校园'),
+ site('adm','南大 · 艺术设计与媒体学院','NTU · School of Art, Design & Media',-18702,-6945,-26,11,'校园'),
  drive('kent','肯特岗','NUS · Kent Ridge',-8451,-1091,146,'校园'),
  site('flight','俯瞰滨海湾','Marina Bay',259,122,80,2,'空中','heli',92),
  site('sentosa-air','圣淘沙上空','Sentosa Island',-2992,4113,-4,-15,'空中','heli',152),
@@ -139,10 +139,23 @@ export const places:Waypoint[]=[
  {...trainStops[9],id:'relay',title:'午夜换轨',en:'Midnight Relay · East Coast Park',group:'生活'},
  ...liftDoors.map((v,id)=>site(v.id,v.title+' · 缆车',v.en+' · Cable Car',v.x,v.z,doorHeading(id)*180/Math.PI,15,'缆车')),
  ...refuges.map(({visitor:v,id,name,en})=>site('wild='+(id+1),name,en,v.x,v.z,v.yaw*180/Math.PI,-6,'动物','foot',v.y)),
+ site('street','罗敏申路 · 步行街景','Robinson Road · McCallum Street',-359.544,808.03,8.3,10.62,'街区'),
  site('ubin','乌敏岛南岸','Pulau Ubin',12401,-12360,77,0,'水上','boat')
 ]
 const mrt={...trainStops[0],id:'train',title:'高架列车',en:'EQUATOR EXPRESS'}
 export const byId=(id:string)=>id==='mrt'||id==='train'?mrt:id==='court'||id==='hoops'?hoopDoors[0]:id==='bus36'?orchardStops[0]:places.find(p=>p.id===(id==='wild'?'wild=1':id))??gelamSites.find(t=>t.id===id)??mileLink(id)??travelLink(id)??printLink(id)??skyLink(id)??sightLink(id)??surfLink(id)??emberLink(id)
+// Keep the desktop over-the-shoulder composition wide enough to read
+// the lettering. On a narrow screen put the subject above the character.
+const narrowViews:Record<string,[number,number]>={
+ nus:[124,-22],ntu:[-19,14],gaia:[154,4],adm:[-5,-13],
+ jewel:[11,29],uss:[139,6],sands:[97,3],street:[16,10]
+}
+export function entryFrame(t:Waypoint,aspect:number):Waypoint{
+ if(aspect>=1.52||!Object.hasOwn(narrowViews,t.id))return t
+ const [az,el]=narrowViews[t.id],blend=Math.min(1,(1.52-aspect)/.94)
+ const yaw=t.yaw||0,tilt=t.tilt||0
+ return {...t,yaw:yaw+(az*Math.PI/180-yaw)*blend,tilt:tilt+(el*Math.PI/180-tilt)*blend}
+}
 export function landing(t:Waypoint):Visit{
  return {point:t,yaw:t.yaw,mode:t.mode,y:t.y,model:t.model,onLane:t.onLane}
 }

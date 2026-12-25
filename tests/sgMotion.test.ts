@@ -5,7 +5,7 @@ import {loadCity} from '../tools/sg/read'
 import {ThroughRoads} from '../src/sg/through'
 import {terraces} from '../src/sg/rack'
 import {inShape} from '../src/sg/atlas'
-import {byId} from '../src/sg/places'
+import {byId,entryFrame} from '../src/sg/places'
 import {graduation,riady,photoBoard} from '../src/sg/townPlan'
 import {Footing,inside,invalidSpot} from '../src/sg/footing'
 import {AccessPoint,boundsOf} from '../src/sg/access'
@@ -187,9 +187,14 @@ test('2070 / Read Bridge supports an unqualified spawn on deck while preserving 
 test('UTown / the photo mark faces the new campus entrance, with no wall in the sightline',()=>{
  const p=byId('nus')!
  const dx=graduation.x-p.x,dz=graduation.z-p.z
- assert.ok(Math.abs(Math.atan2(dx,-dz)-p.yaw!)<.03)
+ const vertical=entryFrame(p,9/19.5)
+ const az=Math.atan2(dx,-dz)
+ assert.ok(Math.abs(az-vertical.yaw!)<.04)
+ assert.ok(p.yaw!-az>.346&&p.yaw!-az<.527)
+ assert.ok(vertical.tilt!<0&&p.tilt!>0)
+ assert.equal(entryFrame(p,16/9),p)
  assert.ok(Math.abs(Math.PI+graduation.yaw-p.yaw!)<.1)
- assert.ok(Math.hypot(dx,dz)>8&&Math.hypot(dx,dz)<12)
+ assert.ok(Math.hypot(dx,dz)>12&&Math.hypot(dx,dz)<15)
  for(let j=-25;j<=87;j++){
   const x=p.x+dx*j*.01,z=p.z+dz*j*.01
   assert.equal(invalidSpot(a,x,a.height.y(x,z),z),false,'view obstructed at '+j)
@@ -223,4 +228,25 @@ test('UTown / mapped colonnade is open at grade and solid at the upper storeys, 
   assert.ok(!inside(a,x,flat+riady.h+.12,z))
  }
  assert.ok(seen>1200&&well>76)
+})
+
+test('On foot the camera can tilt through the canopy without passing through the paving',()=>{
+ const p=new Traveller(access,start)
+ p.mode='foot';p.place(start)
+ mesh.update(p)
+ for(const aspect of [16/9,9/19.5])for(const mode of [0,1,3]){
+  const cam=new PerspectiveCamera(56,aspect)
+  const follow=new Follow()
+  follow.set(start.yaw,mode)
+  let last=-2
+  for(let j=0;j<=90;j++){
+   follow.tilt=.0125*j
+   follow.frame(cam,p,1/60,false,undefined,0)
+   assert.ok(cam.rotation.x>=last-.001)
+   assert.ok(cam.position.y>=p.terrain.at(cam.position.x,cam.position.z,cam.position.y,.083,3.516)+.149)
+   assert.ok(cam.fov<79)
+   last=cam.rotation.x
+  }
+  assert.ok(last>.86,'upward look at '+aspect+' mode '+mode+': '+last)
+ }
 })

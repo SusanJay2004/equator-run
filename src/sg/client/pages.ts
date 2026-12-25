@@ -27,9 +27,10 @@ function credits(a:Session){
   '<p>《赤道 2070》是一部以新加坡为蓝本的原创互动作品。道路、海岸和建筑轮廓来自开放地图。地标为定制模型，2070 年的车流、街景、高架设施和人物为创作演绎。请勿用作现实导航。</p>'+
   sub('岛屿与路网')+
   '<p>© '+link('https://www.openstreetmap.org/copyright','OpenStreetMap contributors')+'。从 '+link('https://download.geofabrik.de/asia/malaysia-singapore-brunei.html','Geofabrik')+' 提取数据，经过裁剪、简化及道路分层。衍生地理数据库采用 '+link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')+'，'+link(github+'/tree/main/tools/geography','数据与处理程序')+' 可公开获取。</p>'+
-  sub('天气与太阳')+
+  sub('天气与星空')+
   '<p>Contains information from '+link(ods+'d_6580738cdd7db79374ed3152159fbd69/view','Rainfall across Singapore')+' and '+link(ods+'d_3f9e064e25005b0e42969944ccaf2e7a/view','2-hour Weather Forecast')+', accessed on '+time+' from data.gov.sg, made available under the '+link('https://data.gov.sg/open-data-licence','Singapore Open Data Licence v1.0')+'.</p>'+
   '<p>NEA 与 MSS 提供天气数据。太阳位置参考 '+link('https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF','NOAA')+' 的近似公式。时间来自设备时钟。实况模式仅请求全岛公共数据，按游戏角色的位置匹配附近站点。</p>'+
+  '<p>月相、月球与五颗亮行星的位置由 '+link('https://github.com/cosinekitty/astronomy','Astronomy Engine')+' 计算。月面采用 '+link('https://science.nasa.gov/svs/cgi-moon-kit/','NASA 科学可视化团队的月球材质')+'，来自 Ernie Wright、Noah Petro 与 Arizona State University 的 LROC 团队。为便于观看，月球视直径约放大至 1.74 倍。星野、双虹和闪电为艺术模拟。</p>'+
   sub('地形与植被')+
   '<p>Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>'+
   '<p>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. '+link('https://esa-worldcover.org/en/data-access','WorldCover v200')+' 与 2021 年 Sentinel-2 年度合成影像按本地投影重采样、量化为植被分布数据，遵循 '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'。</p>'+

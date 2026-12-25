@@ -82,6 +82,13 @@ export function readSettings(str:string,defaults=preferences()){
  g.screen.radio=Math.floor(limited(s.radio,g.screen.radio,0,5))
  return g
 }
+// Optional lighting on shared location links. Keep the player's clock
+// separate, including when an unrelated graphics preference is saved.
+const lightStudies:Record<string,[number,WeatherKind]>={
+ street:[15.87,'after'],dawn:[7.128,'mist'],sunset:[18.84,'after'],
+ blue:[19.401,'after'],midnight:[23.8,'rain'],lightning:[20.43,'storm'],lagoon:[10.313,'clear']
+}
+type Illumination=Pick<Graphics,'hour'|'clock'|'weather'>
 interface Shelf{getItem(k:string):string|null;setItem(k:string,v:string):void}
 export class Journal{
  run=newRun()
@@ -125,7 +132,18 @@ export class Journal{
   this.imported=false;this.unreadable=false
   return this.write()
  }
- config(){return this.store(visualsKey,this.visual)}
+ private priorLight?:Illumination
+ get stagedLight(){return !!this.priorLight}
+ stageLight(name:string){
+  if(!Object.hasOwn(lightStudies,name))return false
+  const {hour,clock,weather}=this.visual
+  this.priorLight??={hour,clock,weather}
+  const [time,sky]=lightStudies[name]
+  Object.assign(this.visual,{clock:'hold',hour:time,weather:sky})
+  return true
+ }
+ acceptLight(){this.priorLight=undefined}
+ config(){return this.store(visualsKey,this.priorLight?{...this.visual,...this.priorLight}:this.visual)}
  private store(key:string,data:unknown){
   try{if(!this.shelf)return false;this.shelf.setItem(key,JSON.stringify(data));return this.writable=true}
   catch{return this.writable=false}

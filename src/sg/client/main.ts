@@ -12,7 +12,7 @@ import {Controls,Handler} from './controls'
 import {HUD} from './hud'
 import {IslandMap} from './map'
 import {castStyles} from '../costume'
-import {Waypoint,landing,byId} from '../places'
+import {Waypoint,landing,byId,entryFrame} from '../places'
 import {goldenShoe} from '../island'
 import {Guidance} from '../guidance'
 import {cameraLabels} from '../follow'
@@ -74,6 +74,11 @@ export class Session implements Handler{
  get point(){return this.i.p}
  constructor(){
   icons()
+  const entry=new URL(location.href)
+  if(entry.searchParams.has('look')&&this.link()&&this.book.stageLight(entry.searchParams.get('look')||'')&&location.protocol!=='file:'){
+   entry.searchParams.delete('look')
+   history.replaceState(null,'',entry.pathname+entry.search+entry.hash)
+  }
   if(__DEV__)(window as any).er=this
   this.tabs.forEach((b,j)=>b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')this.pick(j)}))
   const check=()=>fill('sg-date',hhmm(singapore().hour)+'<small>SGT</small>')
@@ -239,7 +244,7 @@ export class Session implements Handler{
    if(jump){
     busy(t&&!route?t.title:this.book.run.last?'返回上次位置':'罗敏申路')
     await painted()
-    const to=route?undefined:t
+    const to=route||!t?undefined:entryFrame(t,innerWidth/Math.max(1,innerHeight))
     if(!r.visit(to?landing(to):undefined)){
      if(initial)r.returnTitle()
      this.busy=false;busy('')

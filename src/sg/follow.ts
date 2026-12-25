@@ -158,6 +158,11 @@ export class Follow{
   const near=foot?1-smooth(1.21,2.45,this.extent):0
   const y=lerp(start.y,target.y,v)+bob*.48+rumble*.056+near*.416
   const horizon=Math.atan2(start.y-target.y,depth)
-  applyFrame(cam,{x,y,z,yaw:yaw+rumble*.006,pitch:horizon+(foot?.046:.083)+rumble*.003,roll:this.roll,fov:this.fov})
+  // On foot, the camera may reach the paving before the player has
+  // looked all the way up. Keep its body above the ground and let the
+  // optical axis carry on up toward the canopy and the tops of towers.
+  const rise=foot?min(.743,max(0,tilt-horizon))*smooth(.243,.558,this.tilt):0
+  const pitchView=horizon+(foot?.046:.083)+rise+rumble*.003
+  applyFrame(cam,{x,y,z,yaw:yaw+rumble*.006,pitch:pitchView,roll:this.roll,fov:this.fov+smooth(0,.282,rise)*8.11})
  }
 }
