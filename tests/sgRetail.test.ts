@@ -13,6 +13,8 @@ import {exchangeFrame,roofPlanting,fold} from '../src/sg/robinson'
 import {F} from '../src/sg/fabric'
 import type {V} from '../src/geometry'
 
+import {arcadeCore} from '../src/sg/arcadeCore'
+
 const a=loadCity()
 const rows:{t:Tower;p:Front}[]=[]
 for(const t of a.towers)if(retailSite(t)){
@@ -209,4 +211,29 @@ test('Through the street camera, extruded 71 and 77 plates read left to right',(
   if(id===louvers)assert.equal(exposed[3][0][0],exposed[3][1][0])
   else assert.ok(exposed[4][0][0]<exposed[4][1][0])
  }
+})
+
+test('Arcade occluders occupy both closed storeys and never the public aisle',()=>{
+ let count=0
+ for(const t of a.towers){
+  if(t.arcade!==1||duplicatePodium(a,t))continue
+  const y=a.height.y(t.x,t.z)
+  const b=arcadeCore(a,t,y-2.34,y)
+  if(!b)continue
+  count++
+  const next=a.towers[t.ceilingIndex!]
+  assert.ok(next.arcade===2&&next.id===t.id&&next.x===t.x&&next.z===t.z)
+  assert.ok(Math.abs(next.base-t.h)<.01&&b.top<y+next.h,String(t.id))
+  const r=b.ring
+  for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)for(let k=0;k<=6;k++){
+   const x=r[j]+(r[i]-r[j])*k/6,z=r[j+1]+(r[i+1]-r[j+1])*k/6
+   assert.ok(inShape(x,z,t)&&inShape(x,z,next))
+  }
+ }
+ assert.ok(count>300)
+ const lower=a.towers.find(t=>t.id===louvers&&t.arcade===1)!
+ const box=arcadeCore(a,lower,-2.34,0)!
+ assert.ok(box&&box.top>60)
+ assert.ok(!arcadeCore(a,{...lower,holes:[lower.points]},-2.34,0))
+ assert.ok(!arcadeCore(a,{...lower,h:2.11},-2.34,0))
 })

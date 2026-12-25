@@ -14,6 +14,7 @@ function around(x:number,z:number,start:number){
 }
 export interface Shell{
  ring:Float32Array
+ arcade?:boolean
  left:number;front:number;right:number;back:number;bottom:number;top:number
 }
 export function shell(ring:Float32Array,bottom:number,top:number):Shell{
@@ -30,9 +31,11 @@ const sq=(x:number)=>x*x
  * implied vertical coverage is always smaller than the wall on screen.
  * An undercroft, an open venue and a custom skyline never act as blockers. */
 export class Horizon{
- private depth=new Float32Array(turn)
- private up=new Float32Array(turn)
- private down=new Float32Array(turn)
+ // A low podium must not displace a tall office wall already covering
+ // the same bearing. Give shared arcade cores their own vertical interval.
+ private depth=new Float32Array(turn*2)
+ private up=new Float32Array(turn*2)
+ private down=new Float32Array(turn*2)
  districts=new Set<readonly Shell[]>()
  private x=0
  private z=0
@@ -69,8 +72,9 @@ export class Horizon{
     if(a>=b)continue
     const d=Math.sqrt(d2)+.32,top=(w.top-y-.1)/d,bottom=(w.bottom-y+.06)/d
     this.active=true
+    const offset=w.arcade?turn:0
     for(let j=a;j<b;j++){
-     const k=j&mask
+     const k=(j&mask)+offset
      if(depth[k]<=d)continue
      depth[k]=d;up[k]=top;down[k]=bottom
     }
@@ -90,7 +94,9 @@ export class Horizon{
   // and plane bound the whole path at every intervening facade.
   for(let j=lo;j<=hi;j++){
    const i=j&mask
-   if(this.depth[i]>=d||this.up[i]<=roof||!this.mirrored&&this.down[i]>=base)return false
+   if(this.depth[i]<d&&this.up[i]>roof&&(this.mirrored||this.down[i]<base))continue
+   const k=i+turn
+   if(this.depth[k]>=d||this.up[k]<=roof||!this.mirrored&&this.down[k]>=base)return false
   }
   return true
  }

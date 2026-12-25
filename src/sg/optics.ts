@@ -105,6 +105,7 @@ export class Optics{
   this.colour=rt(true)
   this.colour.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType)
   this.reflected=rt(true,true)
+  this.reflected.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType)
   this.medium=rt();this.small=rt();this.haze=rt()
   this.camera.layers.enableAll();this.camera.layers.disable(L.onlyShadow)
   const u=this.u={
@@ -112,7 +113,7 @@ export class Optics{
    poolGuest:value(new T.Vector4()),uLaneTrail:value(Array.from({length:6},()=>new T.Vector4(0,0,0,0))),
    focusAt:value(new T.Vector4(0,0,0,0)),litRoom:value(0),lightTiles:value(null),lightOrigin:value(new T.Vector2()),clockTime:value(0),solarHorizon:value(vec()),keyDir:value(vec()),sunlight:value(vec()),ambient:value(vec()),deckLight:value(vec()),aerial:value(vec()),zenith:value(vec()),
    conditions:value(new T.Vector4()),weather:value(new T.Vector4()),domeDay:value(maps.sky),domeDawn:value(maps.dawn),
-   nearDepth:value(this.unlit),farDepth:value(this.unlit),streetMirror:value(null),shadows:value(new T.Vector4()),
+   nearDepth:value(this.unlit),farDepth:value(this.unlit),streetMirror:value(null),mirrorDepth:value(null),mirrorDrift:value(new T.Vector4()),shadows:value(new T.Vector4()),
    nearSun:value(this.near.transform),farSun:value(this.far.transform),mirrorClip:value(new T.Matrix4()),mirrorState:value(new T.Vector4()),
    headPos:value(vec()),headDir:value(vec()),headOn:value(0),
    asphalt:value(maps.road),tarNormal:value(maps.grain),packedArm:value(maps.rough),
@@ -142,7 +143,7 @@ export class Optics{
   this.stats.width=W;this.stats.height=H
   this.r.setSize(W,H,false);this.u.pixelRatio.value=ratio
   const sizes=[512,1024,2048,3072],far=[256,1024,2048,3072]
-  this.u.nearDepth.value=this.u.farDepth.value=this.unlit;this.u.streetMirror.value=null
+  this.u.nearDepth.value=this.u.farDepth.value=this.unlit;this.u.streetMirror.value=this.u.mirrorDepth.value=null
   const width=sizes[q],widthFar=far[q]
   this.staticFbo=this.dynamicFbo=null
   this.shadowCache.setSize(width,width);this.near.map.setSize(width,width);this.far.map.setSize(widthFar,widthFar)
@@ -268,9 +269,22 @@ export class Optics{
   // changing lens or a rising waterline in sync with the main view.
   const full=this.quality>=3
   const slow=this.quality===1?4:2
-  const moved=this.reflectedEye.distanceToSquared(cam.position)>(full?.071:.84)
+  const step=this.target.subVectors(cam.position,this.reflectedEye)
+  const length=step.lengthSq()
+  const axial=cam.getWorldDirection(this.look).dot(step)
+  const motion=length+4.6*Math.max(0,length-axial*axial)
+  const moved=motion>(full?.886:this.quality===2?2.18:3.417)
   const turned=Math.abs(this.reflectedFacing.dot(cam.quaternion))<(full?.999971:.99983)
-  if(this.count-this.mirrorFrame<slow&&!moved&&!turned&&Math.abs(m.fov-cam.fov)<.079&&Math.abs(u.mirrorState.value.y-mirrorY)<(full?.031:.063))return
+  const drift=u.mirrorDrift.value as T.Vector4
+  drift.set(0,0,0,0)
+  if(!this.printing&&this.count-this.mirrorFrame<slow&&!moved&&!turned&&Math.abs(m.fov-cam.fov)<.079&&Math.abs(u.mirrorState.value.y-mirrorY)<(full?.031:.063)){
+   if(length>.00001){
+    const eye=cam.position
+    drift.set(eye.x,2*mirrorY-eye.y,eye.z,1).applyMatrix4(u.mirrorClip.value)
+    drift.z=drift.w;drift.w=1
+   }
+   return
+  }
   this.mirrorFrame=this.count
   this.reflectedEye.copy(cam.position);this.reflectedFacing.copy(cam.quaternion)
   m.copy(cam)
@@ -282,11 +296,12 @@ export class Optics{
   cam.getWorldDirection(this.look);this.look.y*=-1
   m.lookAt(this.look.add(m.position));m.updateMatrixWorld()
   u.mirrorClip.value.multiplyMatrices(m.projectionMatrix,m.matrixWorldInverse)
-  u.mirrorState.value.set(0,mirrorY,this.reflected.width,this.reflected.height)
-  u.conditions.value.w=1;u.streetMirror.value=null
+  u.mirrorState.value.set(0,mirrorY,1/m.near,1/m.far)
+  u.conditions.value.w=1;u.streetMirror.value=u.mirrorDepth.value=null
   r.setRenderTarget(this.reflected)
   r.render(this.scene,m)
   u.conditions.value.w=0;u.streetMirror.value=this.reflected.texture
+  u.mirrorDepth.value=this.reflected.depthTexture
  }
  // Submit the shaders available without terrain geometry while the CPU
  // constructs the near blocks. The full compile below still checks all

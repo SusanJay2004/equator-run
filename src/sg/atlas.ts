@@ -18,7 +18,7 @@ export const cellCentre=(id:number)=>{const z=Math.floor((id+512)/1024);return {
 export type Bounds={left:number,right:number,top:number,bottom:number}
 export type Shape=Bounds & {points:Float32Array,holes:Float32Array[]|null}
 export type Area=Shape&{kind:number}
-export type Tower=Area&P&{id:number,h:number,base:number,seed:number,form:number,part:boolean,arcade?:number,terrace?:number}
+export type Tower=Area&P&{id:number,h:number,base:number,seed:number,form:number,part:boolean,arcade?:number,ceilingIndex?:number,terrace?:number}
 export type Street=Bounds&{points:Float32Array,kind:number,width:number,flags:number,name:string,index:number}
 export type Feature=P&{kind:number}
 export function bounds(points:Float32Array):Bounds{
@@ -228,7 +228,7 @@ export class Atlas{
    if(!t||t.id!==id||height<=base)throw Error('Mismatched Singapore passages at building '+id)
    const sill=arcadeLevel(id,base*.1)
    for(const piece of parts){
-    const b:Tower={...t,part:false,points:unpack(piece[0]),holes:piece.length>1?piece.slice(1).map(unpack):null,h:sill,arcade:1}
+    const b:Tower={...t,part:false,points:unpack(piece[0]),holes:piece.length>1?piece.slice(1).map(unpack):null,h:sill,arcade:1,ceilingIndex:j}
     this.towers.push(b)
     this.populate(b,c=>c.towers.push(b),2)
    }

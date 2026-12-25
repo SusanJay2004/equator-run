@@ -13,6 +13,7 @@ import {Atlas,Tower,Shape,cellId,cellSide,inShape} from './atlas'
 import {F,Fabric} from './fabric'
 import {Streams,Sector} from './stream'
 import {L} from './optics'
+import {arcadeCore} from './arcadeCore'
 import {shell,type Shell} from './sight'
 
 // Replaced with individually modelled structures. Physics and navigation
@@ -83,10 +84,14 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
   form===3?184+variant+(base>1?12:0):(base>1?130:120)+form
  const ring=(high||home&&h>28)&&!isExchange(t.id)
  const fin=seed%4,clad=r.pick(zinc)
- // The same perimeter as the wall triangles below. Skip shifted parts
- // and buildings with an open ground floor, including all porticoes.
+ // Use the same solid contour as the wall, or an inner contour for
+ // a covered arcade that has a closed tower directly above it.
  const crown=scheme(t)
  if(!t.base&&!t.arcade&&!t.part&&h>5.1&&!crown?.bow)blockers.push(shell(t.points,low,top-(crown?.slope||0)))
+ if(t.arcade===1){
+  const core=arcadeCore(a,t,low,y)
+  if(core)blockers.push(core)
+ }
  if(crown)edges(t,spireWall(b,o,t,crown,y,low))
  else edges(t,(x,z,cx,sz,w,inner,ofs)=>{
   const x1=x+cx*w,z1=z+sz*w

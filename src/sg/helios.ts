@@ -130,6 +130,8 @@ void main(){
 export const sunlightFunctions=timeUniforms+lampLight+cityReflection+`
 uniform highp sampler2DShadow nearDepth,farDepth;
 uniform sampler2D streetMirror;
+uniform highp sampler2D mirrorDepth;
+uniform vec4 mirrorDrift;
 uniform vec4 shadows;
 uniform mat4 nearSun,farSun,mirrorClip;
 uniform vec4 mirrorState;
@@ -166,9 +168,26 @@ float shadeAt(vec3 w,vec3 n){
 vec3 reflection(vec3 w,vec2 ripple,float rough,vec3 fallback){
  if(planar>.5||mirrorState.x<.5)return fallback;
  vec4 q=mirrorClip*vec4(w.x,mirrorState.y,w.z,1.);
+ if(q.w<=0.)return fallback;
  vec2 st=q.xy/max(.01,q.w)*.5+.5;
- float edge=smoothstep(.0,.06,min(min(st.x,st.y),1.-max(st.x,st.y)));
- if(edge<.001||q.w<=0.)return fallback;
+ // Express the mirrored eye, the water point and its infinite extension
+ // in the last mirror camera. For a finite reflector at view depth z,
+ // its old UV is the lerp of infinity and the water point at q.w / z.
+ if(mirrorDrift.w>.5&&q.w-mirrorDrift.z>.11){
+  vec2 farUV=(q.xy-mirrorDrift.xy)/(q.w-mirrorDrift.z)*.5+.5;
+  vec2 ray=farUV-st;
+  float z=textureLod(mirrorDepth,st,0.).r;
+  float d=sat(q.w*mix(mirrorState.z,mirrorState.w,z));
+  vec2 probe=farUV-d*ray;
+  float r=textureLod(mirrorDepth,probe,0.).r;
+  float nearer=sat(q.w*mix(mirrorState.z,mirrorState.w,r));
+  // A disoccluded bumper may not be part of the wall behind it. Only
+  // apply a second depth refinement if it agrees with the first hit.
+  st=probe+(d-nearer)*(1.-smoothstep(.06,.43,abs(d-nearer)))*ray;
+ }
+ vec2 k=abs(st-.5);
+ float edge=1.-smoothstep(.44,.5,max(k.x,k.y));
+ if(edge<.001)return fallback;
  vec3 v=textureLod(streetMirror,clamp(st+ripple,vec2(.001),vec2(.999)),rough*3.41).rgb;
  return mix(fallback,v,edge);
 }
