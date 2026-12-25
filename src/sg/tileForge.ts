@@ -1,6 +1,10 @@
 import * as T from 'three'
 import {Batch,unpack} from '../geometry'
 import {Atlas} from './atlas'
+import {gardens} from './gardens'
+import {marina} from './marina'
+import {quay} from './quay'
+import {Monuments} from './atelier'
 import {Roadbed} from './roadbed'
 import {buildings,reliefModel} from './buildings'
 import {avenues} from './avenues'
@@ -53,13 +57,27 @@ export function factory(a:Atlas,setup:Omit<DistrictSetup,'files'>){
  for(const id of setup.bridges)reliefModel.add(id)
  skywalks(stream,a,r,f,words,plant)
  for(const id of setup.custom)reliefModel.add(id)
+ const city=new Monuments(r,f,words,lights,plant)
+ gardens(city);marina(city);quay(city)
  const ids=[f.standard,f.walls,plant,asphalt]
  const make=new Map(stream.list.map(l=>[l.group,l.build]))
  return (job:TileJob)=>{
   const packet:TilePacket={key:job.key,surfaces:[],walls:[],bulbs:[]}
+  const tile=new Capture(d,ids,packet)
+  if(job.group.startsWith('site/')){
+   const site=city.acts.find(v=>v.job?.key===job.key)
+   if(!site)throw Error('Missing resident landmark '+job.key)
+   const room=city.stage(tile)
+   site.draw(room)
+   if(room.tick.length)throw Error('Animated district model '+job.key)
+   room.finish()
+   packet.guests=room.people
+   tile.dispose()
+   return packet
+  }
   const draw=make.get(job.group)
   if(!draw)throw Error('Unknown district layer '+job.group)
-  draw(new Capture(d,ids,packet),job)
+  draw(tile,job)
   return packet
  }
 }

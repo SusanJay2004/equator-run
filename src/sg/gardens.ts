@@ -2,7 +2,6 @@ import {V,add,sub,unit,cross,scale,Batch,between,tone} from '../geometry'
 import {TAU,sin,cos,lerp,RNG,smooth,clamp} from '../math'
 import {Monuments,Studio} from './atelier'
 import {bridgePoint,bridgeCount,branches} from './skyPath'
-import {lift} from './skyPark'
 import {F} from './fabric'
 import {pipe,arc,pi,sculpt,up,smoothChain,changeY,lathe} from './loft'
 import {garden,spray} from './trees'
@@ -138,7 +137,8 @@ function treetop(q:Studio){
   })
  }
 }
-function skywayDetail(q:Studio){
+type Lift=(q:Studio,id:number)=>void
+function skywayDetail(q:Studio,lift:Lift){
  const {b}=q
  lift(q,1);lift(q,2)
  for(let i=0;i<bridgeCount;i++){
@@ -238,17 +238,17 @@ function conservatory(q:Studio,cloud:boolean){
   for(let i=-2;i<=2;i++)b.cyl(i*6.573,2.62,p[2]+4.243,.117,5.26,alloy,F.silver,9)
  })
 }
-export function gardens(m:Monuments){
+export function gardens(m:Monuments,lift?:Lift){
  m.omit([171142595,171142597,886129429,530421063])
  m.omitIn(t=>t.x>1250&&t.x<1560&&t.z>170&&t.z<535&&grove.some(([x,z])=>Math.hypot(t.x-x,t.z-z)<4.39),true)
- m.site(1328,449,309,skywayDetail)
+ if(lift)m.site(1328,449,309,q=>skywayDetail(q,lift))
  m.site(1328,449,1354,q=>{
   bloom(q)
   for(let i=0;i<12;i++)supertree(q,i)
   treetop(q)
- })
- m.site(1536,396,935,q=>{for(let i=12;i<15;i++)supertree(q,i)})
- m.site(1276,188,978,q=>{for(let i=15;i<18;i++)supertree(q,i)})
+ },'supertree-grove')
+ m.site(1536,396,935,q=>{for(let i=12;i<15;i++)supertree(q,i)},'golden-garden')
+ m.site(1276,188,978,q=>{for(let i=15;i<18;i++)supertree(q,i)},'silver-garden')
  m.site(1495,401,1381,q=>{
   q.place(1495,0,401,-.035,()=>{
    const rng=new RNG(3123)
@@ -262,6 +262,6 @@ export function gardens(m:Monuments){
    q.w.name(q.sign,'GARDENS  BY  THE  BAY',-12.181,4.827,0,29.32,1.669,-pi/2,0xffcc80)
   })
  })
- m.site(1412,163,1811,q=>conservatory(q,false))
- m.site(1562,235,2037,q=>conservatory(q,true))
+ m.site(1412,163,1811,q=>conservatory(q,false),'flower-dome')
+ m.site(1562,235,2037,q=>conservatory(q,true),'cloud-forest')
 }

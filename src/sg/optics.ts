@@ -59,6 +59,8 @@ export class Optics{
  private near=lightPass(75,740)
  private shadowCache=lightPass(75,740).map
  private shadowStamp=-100
+ private staticFbo:WebGLFramebuffer|null=null
+ private dynamicFbo:WebGLFramebuffer|null=null
  private previousEye=vec()
  private far=lightPass(507,1580)
  private depth=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
@@ -139,6 +141,7 @@ export class Optics{
   const sizes=[512,1024,2048,3072],far=[256,1024,2048,3072]
   this.u.nearDepth.value=this.u.farDepth.value=this.unlit;this.u.streetMirror.value=null
   const width=sizes[q],widthFar=far[q]
+  this.staticFbo=this.dynamicFbo=null
   this.shadowCache.setSize(width,width);this.near.map.setSize(width,width);this.far.map.setSize(widthFar,widthFar)
   this.colour.setSize(W,H)
   this.reflected.setSize(Math.ceil(W/[5,3.5,2,1.45][q]),Math.ceil(H/[5,3.5,2,1.45][q]))
@@ -225,10 +228,20 @@ export class Optics{
    if(!high)this.shadowStamp=this.count
   }
   if(!high){
-   r.initRenderTarget(pass.map)
-   r.setRenderTarget(null)
-   r.copyTextureToTexture(cache.depthTexture!,pass.map.depthTexture!)
+   // Both targets are ordinary single-sample depth buffers of equal
+   // size. Cache their actual WebGL bindings until resize, avoiding
+   // synchronous pixel-unpack state queries on every moving shadow.
+   const gl=r.getContext() as WebGL2RenderingContext
+   if(!this.staticFbo){
+    r.setRenderTarget(cache)
+    this.staticFbo=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)
+   }
    r.setRenderTarget(pass.map)
+   this.dynamicFbo??=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)
+   const edge=cache.width
+   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,this.staticFbo)
+   gl.blitFramebuffer(0,0,edge,edge,0,0,edge,edge,gl.DEPTH_BUFFER_BIT,gl.NEAREST)
+   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,this.dynamicFbo)
    r.autoClear=false
    cam.layers.set(L.people)
    this.scene.overrideMaterial=this.depth

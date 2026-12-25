@@ -1,4 +1,5 @@
 import type {BatchData,UV} from '../geometry'
+import type {Walker} from './parade'
 import type {Shell} from './sight'
 import type {TileJob} from './stream'
 
@@ -12,7 +13,7 @@ export type Surface={
  custom:boolean;range:number;counts?:Int32Array
 }
 export type TilePacket={
- key:string;surfaces:Surface[];walls:Shell[]
+ key:string;surfaces:Surface[];walls:Shell[];guests?:Walker[]
  bulbs:{x:number;y:number;z:number;r:number;c:number;power:number}[]
 }
 export type Work=DistrictSetup|TileJob[]

@@ -371,13 +371,16 @@ export function flora(stream:Streams,r:Roadbed,f:Fabric,material:T.ShaderMateria
   groups.set(id,region)
   return region
  }
+ // Keep instanced and non-instanced variants on distinct materials.
+ // The renderer otherwise revalidates the program on every transition.
+ const bark=f.make(f.standard.fragmentShader),leaf=f.make(crownFrag,{SWAY:1})
  const batches=new Map<number,TreeBatch>()
  const bucket=(kind:number,level:number)=>{
   const key=kind*10+level
   let set=batches.get(key)
   if(!set){
    const {b,g}=treeAt(kind,level)
-   batches.set(key,set=new TreeBatch(f.d,level,b,g,f.standard,material))
+   batches.set(key,set=new TreeBatch(f.d,level,b,g,bark,leaf))
   }
   return set
  }
@@ -424,5 +427,5 @@ export function flora(stream:Streams,r:Roadbed,f:Fabric,material:T.ShaderMateria
    const level=delta>[116,194,282,375][q]?2:delta>[.0,27,48,92][q]?1:0
    if(level!==field.level)field.draw(level)
   }
- },dispose(){band.dispose();for(const family of batches.values())family.close();batches.clear();for(const {b,g} of library.values()){b.dispose();g.dispose()}live.clear();library.clear()}}
+ },dispose(){band.dispose();bark.dispose();leaf.dispose();for(const family of batches.values())family.close();batches.clear();for(const {b,g} of library.values()){b.dispose();g.dispose()}live.clear();library.clear()}}
 }

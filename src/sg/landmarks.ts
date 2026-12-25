@@ -1,3 +1,4 @@
+import {garland,exhibition} from './venues/exhibition'
 import {terminalWorks} from './cruiseCentre'
 import {vessel} from './tideline'
 import {riverBridges} from './riverSpans'
@@ -18,6 +19,8 @@ import {marina} from './marina'
 import {overpasses} from './viaduct'
 import {sands} from './sands'
 import {gardens} from './gardens'
+import {lift} from './skyPark'
+import {PhotoWindow} from '../photoWindow'
 import {marinaShow} from './marinaShow'
 import {merlion} from './merlion'
 import {sentosa} from './sentosa'
@@ -56,7 +59,9 @@ export function signatureSites(m:Monuments){
  sands(m)
  waterfront(m)
  marina(m)
- gardens(m)
+ m.site(804,-15,693,garland)
+ m.site(804,-15,246,exhibition)
+ gardens(m,lift)
  merlion(m);marinaShow(m)
  sentosa(m)
  transit(m)
@@ -80,7 +85,7 @@ export function signatureSites(m:Monuments){
  lanterns(m)
  kerbau(m)
  berths(m);tuas(m)
- quay(m)
+ quay(m,PhotoWindow)
  riverBridges(m)
  nationalStadium(m)
  roadside(m)

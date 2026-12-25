@@ -5,7 +5,7 @@ import type {Walker} from './parade'
 import {Atlas,Tower} from './atlas'
 import {Fabric} from './fabric'
 import {L,Optics} from './optics'
-import {Chunk} from './stream'
+import {Chunk,type TileJob,type Preparation} from './stream'
 import {Lettering} from './wordmarks'
 import {StreetLights} from './lights'
 import {reliefModel} from './buildings'
@@ -13,7 +13,7 @@ import {Roadbed} from './roadbed'
 
 import {openSites} from './interiors'
 export type Painter=(q:Studio)=>void
-type Act={x:number,z:number,r:number,draw:Painter,chunk?:Chunk,tick?:((elapsed:number,eye:P)=>void)[]}
+type Act={x:number,z:number,r:number,draw:Painter,job?:TileJob,chunk?:Chunk,tick?:((elapsed:number,eye:P)=>void)[]}
 export class Studio{
  b=new Batch()
  g=new Batch()
@@ -97,8 +97,19 @@ export class Monuments{
  omitIn(fn:(p:Tower)=>boolean,open=false){
   for(const b of this.r.a.towers)if(fn(b))this.omit([b.id],open)
  }
- site(x:number,z:number,r:number,draw:Painter){
-  this.acts.push({x,z,r,draw})
+ stage(chunk:Chunk){return new Studio(this,chunk)}
+ background?:Preparation
+ site(x:number,z:number,r:number,draw:Painter,model?:string){
+  const key='site/'+model
+  const job=model?{x,z,side:r,group:key,key,weight:1}:undefined
+  this.acts.push({x,z,r,draw,job})
+ }
+ reserve(p:P,queue:TileJob[]){
+  for(const {chunk,job,x,z,r} of this.acts){
+   if(chunk||!job)continue
+   const distance=Math.hypot(p.x-x,p.z-z)-r*(this.d.quality===0?.693:1)
+   if(distance<174)queue.push({...job,weight:2.1+Math.max(0,distance)*.34})
+  }
  }
  update(p:P){
   let changed=false,close=false
@@ -110,10 +121,18 @@ export class Monuments{
    }
    if(!item.chunk&&dist<r*r){
     const chunk=new Chunk(this.d)
-    const s=new Studio(this,chunk)
-    item.draw(s)
-    s.finish()
-    item.tick=s.tick
+    if(item.job&&this.background?.take(item.job,chunk,true)==='ready'){
+     const list=chunk.guests
+     if(list?.length){
+      this.hosts.add(list)
+      chunk.cleanup(()=>this.hosts.delete(list))
+     }
+    }else{
+     const s=this.stage(chunk)
+     item.draw(s)
+     s.finish()
+     item.tick=s.tick
+    }
     item.chunk=chunk
     changed=true
     if(dist<144**2)close=true

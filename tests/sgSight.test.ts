@@ -2,6 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {Batch} from '../src/geometry'
+import {Pavement} from '../src/sg/pavement'
+import {RNG} from '../src/math'
 import {reliefGrid} from '../src/sg/reliefMesh'
 import {Horizon,shell,orderSurfaces,surfaceCount} from '../src/sg/sight'
 
@@ -87,4 +89,66 @@ test('Terrain rings have one connected edge at each resolution transition and no
  }
  assert.ok(a.count<65536)
  g.dispose()
+})
+
+test('Dense cell bounds give the same floor, body and camera hits as individual triangles',()=>{
+ const compact=new Pavement(),plain=new Pavement(),b=new Batch(),r=new RNG(216734)
+ const drop:(()=>void)[]=[]
+ // An individual ungrouped block has fewer faces than the threshold for
+ // indexing. Concatenating them into a single mesh exercises dense pages.
+ const part=(draw:(batch:Batch)=>void)=>{
+  const s=new Batch()
+  draw(b);draw(s)
+  const g=s.geometry(true)
+  drop.push(plain.register(g,false,true),()=>g.dispose())
+ }
+ for(let i=0;i<198;i++){
+  const x=r.range(-9,9),z=r.range(-8,8),w=r.range(.066,2),h=r.range(.11,16),yaw=r.range(-3,3)
+  if(i%3)part(p=>p.box(x,h*.5,z,w,h,.187,0xcdcdcd,1,yaw))
+  else part(p=>p.beam([x,0,z],[x+w,h*.4,z+w],w,0xaaaaaa,1,.311))
+ }
+ part(p=>p.tile(0,-.004,0,48,48))
+ const shape=b.geometry(true)
+ drop.push(compact.register(shape,false,true),()=>shape.dispose())
+ for(const p of [compact,plain])p.update({x:0,z:0})
+ for(let j=0;j<741;j++){
+  const x=r.range(-9,9),z=r.range(-8,8),y=r.range(-.27,7)
+  const a={x,y,z},c={x:x+r.range(-3.7,3.7),y:y+r.range(0,5.6),z:z+r.range(-3.7,3.7)}
+  const q=r.range(.121,.678),tiny=j%2===0
+  assert.equal(compact.surface(x,z,y,.431,5),plain.surface(x,z,y,.431,5))
+  assert.deepEqual(compact.bump(x,y,z,q,.24,1.772,tiny),plain.bump(x,y,z,q,.24,1.772,tiny))
+  assert.equal(compact.trace(a,c,.037),plain.trace(a,c,.037))
+ }
+ for(const f of drop)f()
+ assert.equal(compact.surface(0,0,.38),-Infinity)
+})
+
+test('Dense surfaces are published whole and only on approach, even after cancelling a preload',()=>{
+ const street=new Pavement(),b=new Batch()
+ for(let i=0;i<8401;i++){
+  const z=(i%100)*.26,x=100+Math.floor(i/100)*.28
+  b.tile(x,i===8400?4:2,z,.23,.21)
+ }
+ const mesh=b.geometry(true),last=100+84*.28
+ const away={x:0,z:1},near={x:54,z:1}
+ let clear=street.register(mesh,false,true)
+ street.update(away)
+ assert.equal(street.surface(100,0,2),-Infinity)
+ clear()
+ street.update(near)
+ assert.equal(street.surface(100,0,2),-Infinity)
+ clear=street.register(mesh,false,true)
+ street.update(away)
+ street.update(near)
+ assert.equal(street.surface(100,0,2),2)
+ assert.equal(street.surface(last,0,4),4)
+ street.update({x:-200,z:1})
+ for(let i=0;i<8;i++)street.update(away)
+ assert.equal(street.surface(last,0,4),-Infinity)
+ street.update(near)
+ assert.equal(street.surface(last,0,4),4)
+ clear()
+ street.update(near)
+ assert.equal(street.surface(last,0,4),-Infinity)
+ mesh.dispose()
 })

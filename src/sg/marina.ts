@@ -1,4 +1,3 @@
-import {garland,exhibition} from './venues/exhibition'
 import {interiors} from './interiors'
 import * as T from 'three'
 import {Batch,V,unit,add,cross,sub,between,scale,tone} from '../geometry'
@@ -243,9 +242,7 @@ export function marina(m:Monuments){
  m.omitIn(t=>t.id>=827855854&&t.id<=827855930&&t.x>750&&t.x<855,true)
  m.omit([256163011,256163012])
  m.site(1238,-377,3760,flyer)
- m.site(804,-15,2151,lotus)
- m.site(804,-15,693,garland)
- m.site(804,-15,246,exhibition)
- m.site(379,-421,1724,theatre)
- m.site(943,-152,1587,helix)
+ m.site(804,-15,2151,lotus,'lotus')
+ m.site(379,-421,1724,theatre,'esplanade')
+ m.site(943,-152,1587,helix,'helix')
 }

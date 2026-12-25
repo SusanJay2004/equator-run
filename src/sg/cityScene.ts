@@ -93,6 +93,8 @@ export class CityScene{
   const files=districtFiles.get(a)
   if(files){
    stream.background=background({files,bridges,custom:Array.from(reliefModel),plates:words.map,streets:words.streets},[f.standard,f.walls,green,asphalt],w)
+   this.landmarks.background=stream.background
+   stream.reserve=(p,queue)=>this.landmarks.reserve(p,queue)
    districtFiles.delete(a)
   }
   this.landmarks.hosts.add(this.queue)

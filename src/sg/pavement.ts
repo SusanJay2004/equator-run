@@ -11,8 +11,9 @@ type Geo={
  a:Float32Array,index:Uint16Array|Uint32Array,tag:Uint8Array,
  x0:number,z0:number,x1:number,z1:number,road:boolean,custom:boolean,
  pages?:Map<number,Page>
+ pending?:{start:number;tiles:Map<number,Page>}
 }
-type Page={geo:Geo,list:number[]}
+type Page={geo:Geo,list:number[];boxes?:Float32Array}
 type PageSet={groups:Set<Page>,trees:Set<Trunk>}
 interface Trunk extends P{y:number;size:number}
 export interface Point extends P{y:number}
@@ -31,6 +32,21 @@ function xyz(g:Geo,i:number){
  j=k[i+1]*5;b.set(x[j],x[j+1],x[j+2])
  j=k[i+2]*5;c.set(x[j],x[j+1],x[j+2])
 }
+// Most foot probes hit the same six metre block several times in a row.
+// Remember exact float32 triangle extents only on dense blocks actually
+// queried. The narrow phase uses the original vertices and normal tests.
+function indexPage(p:Page){
+ const n=p.list.length
+ if(p.boxes||n<28)return p.boxes
+ const box=p.boxes=new Float32Array(n*6)
+ for(let j=0,k=0;j<n;j++,k+=6){
+  xyz(p.geo,p.list[j])
+  box[k]=Math.min(a.x,b.x,c.x);box[k+1]=Math.max(a.x,b.x,c.x)
+  box[k+2]=Math.min(a.z,b.z,c.z);box[k+3]=Math.max(a.z,b.z,c.z)
+  box[k+4]=Math.min(a.y,b.y,c.y);box[k+5]=Math.max(a.y,b.y,c.y)
+ }
+ return box
+}
 function ignored(code:number){
  return code===13||code===14||code===23||code===33||code===39||code===41||code===136||code>=138&&code<=149||code===152
 }
@@ -45,6 +61,7 @@ function step(g:Geo,i:number){
 export class Pavement{
  private tiles=new Map<number,PageSet>()
  private sources=new Set<Geo>()
+ private nearby:{geo:Geo;gap:number}[]=[]
  private anchor={x:Infinity,z:Infinity}
  private dirty=true
  private page(k:number){
@@ -78,19 +95,20 @@ export class Pavement{
    a:v.data.array as Float32Array,index:g.index.array as Uint16Array|Uint32Array,tag:tag.data.array as Uint8Array,road,custom}
   this.sources.add(source)
   this.dirty=true
-  return ()=>{this.forget(source);this.sources.delete(source)}
+  return ()=>{this.forget(source);this.sources.delete(source);this.dirty=true}
  }
  private forget(g:Geo){
   if(g.pages)for(const [k,p] of g.pages){
    const s=this.tiles.get(k)
    if(s){s.groups.delete(p);this.prune(k,s)}
   }
-  g.pages=undefined
+  g.pages=undefined;g.pending=undefined
  }
- private build(g:Geo){
-  const groups:Map<number,Page>=g.pages=new Map()
-  const n=g.index.length
-  for(let i=0;i<n;i+=3){
+ private build(g:Geo,limit=Infinity){
+  const chunk=g.pending??={start:0,tiles:new Map<number,Page>()}
+  const groups=chunk.tiles
+  const n=Math.min(g.index.length,chunk.start+limit)
+  for(let i=chunk.start;i<n;i+=3){
    if(!step(g,i))continue
    xyz(g,i)
    const x0=Math.min(a.x,b.x,c.x),z0=Math.min(a.z,b.z,c.z)
@@ -104,20 +122,36 @@ export class Pavement{
     if(!sub){
      sub={geo:g,list:[]}
      groups.set(k,sub)
-     this.page(k).groups.add(sub)
     }
     sub.list.push(i)
    }
   }
+  chunk.start=n
+  if(limit!==Infinity)return
+  // Publish an entire mesh atomically at the original collision radius.
+  g.pages=groups;g.pending=undefined
+  for(const [k,group] of groups)this.page(k).groups.add(group)
  }
  update(p:P){
-  if(!this.dirty&&(p.x-this.anchor.x)**2+(p.z-this.anchor.z)**2<8**2)return
-  this.dirty=false
-  this.anchor.x=p.x;this.anchor.z=p.z
-  for(const g of this.sources){
-   const d=Math.max(g.x0-p.x,p.x-g.x1,g.z0-p.z,p.z-g.z1)
-   if(!g.pages&&d<58)this.build(g)
-   if(g.pages&&d>93)this.forget(g)
+  const list=this.nearby
+  if(this.dirty||(p.x-this.anchor.x)**2+(p.z-this.anchor.z)**2>=8**2){
+   this.dirty=false
+   list.length=0
+   this.anchor.x=p.x;this.anchor.z=p.z
+   for(const g of this.sources){
+    const d=Math.max(g.x0-p.x,p.x-g.x1,g.z0-p.z,p.z-g.z1)
+    if(!g.pages&&d<58)this.build(g)
+    if(g.pages&&d>93||g.pending&&d>212)this.forget(g)
+    if(!g.pages&&d<168&&g.index.length>7704&&g.pending?.start!==g.index.length)list.push({geo:g,gap:d})
+   }
+   list.sort((a,b)=>b.gap-a.gap)
+  }
+  // Prepare dense nearby areas a few thousand faces at a time while
+  // approaching. A teleport still completes the whole index immediately.
+  if(list.length){
+   const g=list[list.length-1].geo
+   this.build(g,3*5384)
+   if(g.pending!.start>=g.index.length)list.pop()
   }
  }
  // Return the highest deck below the permitted step-up height. The
@@ -127,9 +161,12 @@ export class Pavement{
   if(!tile)return -Infinity
   const upper=y+step,lo=y-drop
   let best=-Infinity
-  for(const {geo:g,list} of tile.groups){
+  for(const page of tile.groups){
+   const {geo:g,list}=page
    if(roadsOnly&&!g.road)continue
-   for(let j=0;j<list.length;j++){
+   const boxes=indexPage(page)
+   for(let j=0,k=0;j<list.length;j++,k+=6){
+    if(boxes&&(x<boxes[k]||x>boxes[k+1]||z<boxes[k+2]||z>boxes[k+3]||upper+.02<boxes[k+4]||lo-.02>boxes[k+5]))continue
     const i=list[j]
     xyz(g,i)
     if(x<Math.min(a.x,b.x,c.x)||x>Math.max(a.x,b.x,c.x)||z<Math.min(a.z,b.z,c.z)||z>Math.max(a.z,b.z,c.z))continue
@@ -169,9 +206,12 @@ export class Pavement{
    const page=this.tiles.get(j*batch+k)
    if(!page)continue
    for(const p of page.trees)if(p.y<hi&&p.y+4.52>lo)test(p.x,p.z,r+p.size)
-   for(const {geo:g,list} of page.groups){
+   for(const group of page.groups){
+    const {geo:g,list}=group
     if(g.road)continue
-    for(let t=0;t<list.length;t++){
+    const boxes=indexPage(group)
+    for(let t=0,q=0;t<list.length;t++,q+=6){
+     if(boxes&&(hi<boxes[q+4]||lo>boxes[q+5]||x+r<boxes[q]||x-r>boxes[q+1]||z+r<boxes[q+2]||z-r>boxes[q+3]))continue
      const i=list[t]
      xyz(g,i)
      if(x+r<Math.min(a.x,b.x,c.x)||x-r>Math.max(a.x,b.x,c.x)||z+r<Math.min(a.z,b.z,c.z)||z-r>Math.max(a.z,b.z,c.z))continue
@@ -220,8 +260,12 @@ export class Pavement{
   for(let j=z0;j<=z1;j++)for(let k=x0;k<=x1;k++){
    const page=this.tiles.get(j*batch+k)
    if(!page)continue
-   for(const {geo:g,list} of page.groups){
-    for(let u=0;u<list.length;u++){
+   for(const group of page.groups){
+    const {geo:g,list}=group,bounds=indexPage(group)
+    for(let u=0,t=0;u<list.length;u++,t+=6){
+     if(bounds&&(Math.min(from.y,to.y)>bounds[t+5]||Math.max(from.y,to.y)<bounds[t+4]||
+      Math.max(from.x,to.x)<bounds[t]||Math.min(from.x,to.x)>bounds[t+1]||
+      Math.max(from.z,to.z)<bounds[t+2]||Math.min(from.z,to.z)>bounds[t+3]))continue
      xyz(g,list[u])
      if(Math.min(from.y,to.y)>Math.max(a.y,b.y,c.y)||Math.max(from.y,to.y)<Math.min(a.y,b.y,c.y))continue
      if(ray.intersectTriangle(a,b,c,false,cross)){

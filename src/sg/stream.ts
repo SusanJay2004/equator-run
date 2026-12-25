@@ -7,6 +7,7 @@ import {L,Optics} from './optics'
 /** An immutable collection of render layers. Instance templates and other
  * shared geometry stay owned by the layer's producer. */
 export class Chunk{
+ guests?:import('./parade').Walker[]
  private items:T.Object3D[]=[]
  private owned:T.BufferGeometry[]=[]
  private cleanups:(()=>void)[]=[]
@@ -57,6 +58,7 @@ export class Streams{
  private waiting:{map:Stream,slot:Slot}[]=[]
  list:Stream[]=[]
  background?:Preparation
+ reserve?:(p:P,ahead:TileJob[])=>void
  constructor(public d:Optics){}
  layer(side:number,range:number[],make:(set:Chunk,s:Sector)=>void,priority=1,group=''){
   const stream=new Stream(side,range,make,priority,group)
@@ -73,7 +75,7 @@ export class Streams{
    this.waiting.length=0
    const ahead=this.background?[] as TileJob[]:undefined
    for(const map of this.list)map.plan(p,this.d.quality,slot=>this.waiting.push({map,slot}),ahead)
-   if(ahead)this.background!.plan(ahead)
+   if(ahead){this.reserve?.(p,ahead);this.background!.plan(ahead)}
    this.waiting.sort((a,b)=>b.slot.weight-a.slot.weight)
   }
   // Far meshes may arrive out of order. Never wait for the worker when

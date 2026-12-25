@@ -23,6 +23,8 @@ await inspection(label,async(page,shot,url)=>{
     found.add(key)
    }
   }
+  const sites=v.landmarks.acts.filter(a=>a.job)
+  for(const site of sites)jobs.push(site.job)
   q.plan(jobs.slice())
   const start=performance.now()
   const stat={jobs:0,draws:0,triangles:0,bulbs:0,walls:0,bytes:0,layers:{}}
@@ -43,14 +45,21 @@ await inspection(label,async(page,shot,url)=>{
     await new Promise(f=>setTimeout(f,17))
    }
    const source=s.list.find(m=>m.group===job.group)
+   const site=sites.find(m=>m.job.key===job.key)
    const a=new Chunk(d),b=new Chunk(d),count=districts.size
    const key=job.key
    try{
-    source.build(a,job)
+    let guests
+    if(site){
+     const stage=v.landmarks.stage(a)
+     site.draw(stage);stage.finish()
+     guests=stage.people
+    }else source.build(a,job)
     const local=Array.from(districts).slice(count)
     if(q.take(job,b,false)!=='ready')throw Error(key+' not delivered')
     const remote=Array.from(districts).slice(count+local.length)
     matches(local,remote,key+' walls')
+    matches(guests,b.guests,key+' guests')
     matches(v.lights.order.get(a),v.lights.order.get(b),key+' lighting')
     if(a.items.length!==b.items.length)throw Error(key+' layers')
     for(let i=0;i<a.items.length;i++){

@@ -75,6 +75,7 @@ export class TileQueue implements Preparation{
   if(!p&&!force&&!this.closed&&this.ready&&this.wants.has(job.key))return 'later' as const
   this.remove(job.key)
   if(!p)return 'local' as const
+  c.guests=p.guests
   c.blockers(p.walls)
   for(const s of p.surfaces){
    c.attach(unpack(s.batch),this.palette[s.material],s.layer,s.order,s.custom,s.range,s.counts)

@@ -1,4 +1,4 @@
-import {PhotoWindow} from '../photoWindow'
+import type {PhotoWindow} from '../photoWindow'
 import {interiors} from './interiors'
 import {V} from '../geometry'
 import {sin,cos,RNG,TAU,clamp} from '../math'
@@ -18,7 +18,7 @@ const stucco=[0xbe7761,0xf1ab63,0xacdcce,0xebd1ac,0xbbd5d2,0x999ec0,0xf2b999]
 const shades=[0x0e5659,0x3b495c,0x4d2630,0x184278,0x67756a]
 const glow=[0xff5b7a,0x50eaff,0xff7b38,0xa28cff,0xff3281,0x72e2ff]
 const warehouses=[172597222,172597223,172597225,172597226,172597227,9573321,45070947,45098752]
-export function quay(m:Monuments){
+export function quay(m:Monuments,View?:typeof PhotoWindow){
  // A continuous shelter spans two intersecting pedestrian streets.
  // Keep the godowns as separate buildings with their surveyed outlines.
  m.omit(interiors.quay)
@@ -31,10 +31,10 @@ export function quay(m:Monuments){
   warehouseGate(q)
   arcade(q,-762,-395,-689,-565,8,15.522)
   arcade(q,-799,-501,-664,-444,6,12.742)
- })
- m.site(-713,-395,711,q=>{
+ },'godowns')
+ if(View)m.site(-713,-395,711,q=>{
   waterline(q)
-  proofWindow(q)
+  proofWindow(q,View)
   promenade(q)
   for(const [x,z,yaw] of [[-793,-389,-.46],[-724,-375,1.142],[-643,-421,-2.02]]){
    craft(q,x,z,yaw)
@@ -65,11 +65,11 @@ function ticketWindow(q:Studio){
  q.guest(.684,0,-2.689,Math.PI+.05,133278)
 }
 
-function proofWindow(q:Studio){
+function proofWindow(q:Studio,View:typeof PhotoWindow){
  const {x,z,angle}={x:-706.7,z:-419.15,angle:2.62045451}
  const k=.685
  const pos={x:x+k*sin(angle),z:z-k*cos(angle),y:1.964}
- const holder=new PhotoWindow({model:(b,g)=>b.mesh(q.f.standard,g)},pos,Math.PI-angle)
+ const holder=new View({model:(b,g)=>b.mesh(q.f.standard,g)},pos,Math.PI-angle)
  q.chunk.add(holder.group,L.solid)
  q.chunk.cleanup(()=>holder.dispose(q.f.standard))
  q.tick.push((time,p)=>holder.update(p,q.city.album))
