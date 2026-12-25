@@ -50,6 +50,34 @@ export function deckSolid(x:number,y:number,z:number,margin=.212){
  const fit=blockers.get(cell(q.x,q.z))
  return !!fit&&fit.some(b=>b.y+b.h>y+.112&&b.y<y+1.64&&abs(q.x-b.x)<b.w*.5+margin&&abs(q.z-b.z)<b.d*.5+margin)
 }
+// The streamed street mesh does not contain the clubhouse interior.
+// Clip the sight line against its hard fixtures in the rotated building
+// frame. Testing the endpoint alone would miss a pillar on a long orbit.
+const cameraWalls=fittings.filter(b=>b.kind==='lift'||b.kind==='column'||b.kind==='office'||b.kind==='room'||b.kind==='stall')
+type LensPoint=P&{y:number}
+export function deckLensLimit(from:LensPoint,to:LensPoint){
+ const a=inPark(from.x,from.z),b=inPark(to.x,to.z)
+ const dx=b.x-a.x,dy=to.y-from.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz)
+ let edge=1,near=0,far=1
+ const slab=(x:number,step:number,lo:number,hi:number)=>{
+  if(abs(step)<1e-8)return x>=lo&&x<=hi
+  const u=(lo-x)/step,v=(hi-x)/step
+  near=Math.max(near,min(u,v));far=min(far,Math.max(u,v))
+  return near<far
+ }
+ for(const w of cameraWalls){
+  const rx=w.w*.5+.094,rz=w.d*.5+.094
+  // Steel door panels, lights and the floor indicator stand proud of
+  // the lift shaft on its positive local X face.
+  const trim=w.kind==='lift'?.32:0
+  near=0;far=edge
+  if(!slab(a.x,dx,w.x-rx,w.x+rx+trim)||!slab(a.z,dz,w.z-rz,w.z+rz)||!slab(from.y,dy,w.y-.091,w.y+w.h+.091))continue
+  // The shoulder offset may already touch the trim. Let the lens
+  // withdraw away from the doors, but never travel through the shaft.
+  if(near>0||trim&&a.x>w.x&&dx<0)edge=near
+ }
+ return edge<1?Math.max(.112,d*edge-.127):d
+}
 export function deckEye(p:Pose,eye:P,desired:number){
  const local=localPark(p)
  return inTower(local)?fitLens(local,inPark(eye.x,eye.z),desired):desired

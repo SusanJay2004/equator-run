@@ -81,11 +81,11 @@ export const places:Waypoint[]=[
  site('mix','不眠仓库','QUAY 96.2 · Clarke Quay',-707.50558,-531.77732,-64.0494,9,'生活'),
  site('clarke','克拉码头','Clarke Quay',-712,-338,-24,6,'街区'),
  site('read','李德桥','Read Bridge',-766,-353,39,7,'街区'),
- drive('orchard','乌节路','Orchard Road',-2221,-2084,119),
+ drive('orchard','乌节路','Orchard Road',-2216.543,-2091.85,119),
  site('gelam','甘榜格南 · 布索拉街','Bussorah Street · Kampong Gelam',863.4,-1705.5,-38,6,'街区'),
  site('haji','甘榜格南 · 哈芝巷','Kampong Glam · Haji Lane',740,-1695,-15,8,'街区'),
  site('sultan','苏丹回教堂','Sultan Mosque · Bussorah',846,-1726,-45,12,'街区'),
- drive('little-india','小印度','Little India',-127,-2148,22),
+ drive('little-india','小印度','Little India',-114.688,-2129.34,22),
  site('kerbau','陈东龄故居','Former House of Tan Teng Niah',-113.33,-2307.68,-31,13,'街区'),
  site('stadium','国家体育场','National Stadium',2501,-2083,-124,16,'街区'),
  site('kallang','加冷上空','Kallang Basin',2270,-1825,39,-15,'空中','heli',169),
@@ -147,8 +147,9 @@ export const byId=(id:string)=>id==='mrt'||id==='train'?mrt:id==='court'||id==='
 // Keep the desktop over-the-shoulder composition wide enough to read
 // the lettering. On a narrow screen put the subject above the character.
 const narrowViews:Record<string,[number,number]>={
- nus:[124,-22],ntu:[-19,14],gaia:[154,4],adm:[-5,-13],
- jewel:[11,29],uss:[139,6],sands:[97,3],street:[16,10]
+ nus:[124,-22],ntu:[-17,16.5],gaia:[154,4],adm:[-5,-13],
+ jewel:[11,29],uss:[132,6],sands:[105.8,4],street:[16,10],
+ merlion:[163.5,13],sentosa:[-129,4.5]
 }
 export function entryFrame(t:Waypoint,aspect:number):Waypoint{
  if(aspect>=1.52||!Object.hasOwn(narrowViews,t.id))return t

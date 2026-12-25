@@ -12,8 +12,8 @@ import type {Session} from './main'
 
 const rad=Math.PI/180
 const stocks=['原色','暖胶片','蓝调','黑白','霓虹']
-const ratios=[0,16/9,2.39,1,.8]
-const frames=['原幅','16:9','2.39:1','1:1','4:5']
+const ratios=[0,16/9,2.39,1,.8,9/16]
+const frames=['原幅','16:9','2.39:1','1:1','4:5','9:16']
 const toPitch=(x:number,y:number,z:number)=>Math.atan2(y,Math.hypot(x,z))
 const jpeg=(w:number,h:number,src:HTMLCanvasElement)=>{
  const c=document.createElement('canvas')
@@ -58,6 +58,7 @@ export class Photograph{
  private ready=false
  private aspect=0
  private camera!:Exposure
+ private opening?:Exposure
  constructor(readonly a:Session){}
  get active(){return this.a.panel==='camera'}
  get shot(){return this.camera}
@@ -71,6 +72,11 @@ export class Photograph{
   this.light=d.exposure
   this.stock=this.iris=this.roll=this.frame=0
   this.tab=-1;this.clean=this.grid=this.snap=false
+  // Start an outdoor photo from the live optical axis. First-person
+  // interiors and venue cameras still use their dedicated photo poses.
+  const cam=d.camera,q=cam.rotation
+  this.opening=!this.scope&&!this.a.rooms.active&&!this.a.title&&!i.follow.inside&&!i.follow.hide&&q.order==='YXZ'
+   ?{x:cam.position.x,y:cam.position.y,z:cam.position.z,yaw:-q.y,pitch:q.x,roll:q.z,fov:cam.fov}:undefined
   this.reset();this.skin()
  }
  private anchor(){
@@ -84,6 +90,19 @@ export class Photograph{
    this.hide=true;this.orbit=false;this.focus=this.scope.distance
    this.camera={...this.scope.glass}
    r.d.invalidate();this.request()
+   return
+  }
+  if(this.opening){
+   const c=this.camera={...this.opening}
+   this.roll=c.roll/rad
+   // A chase camera looks a little above and to the side of the actor.
+   // Orbit around the corresponding point on the sight line. Aiming at
+   // the actor here would immediately undo a look up toward the towers.
+   const range=this.radius=this.focus=Math.max(.45,Math.hypot(c.x-this.target.x,c.y-this.target.y,c.z-this.target.z))
+   const flat=range*cos(c.pitch)
+   this.target.set(c.x+sin(c.yaw)*flat,c.y+sin(c.pitch)*range,c.z-cos(c.yaw)*flat)
+   this.hide=false;this.orbit=true
+   this.request();r.d.invalidate()
    return
   }
   const far=p.mode==='heli'||p.large||p.mode==='boat'
@@ -195,6 +214,7 @@ export class Photograph{
  }
  private aim(landmark:boolean){
   if(this.scope){this.reset();this.roll=0;return}
+  if(this.opening&&!(landmark&&this.plate))this.anchor()
   const t=landmark&&this.plate?this.plate:this.target,c=this.camera
   const dx=t.x-c.x,dy=t.y-c.y,dz=t.z-c.z
   const radius=Math.hypot(dx,dy,dz)
@@ -235,7 +255,7 @@ export class Photograph{
   if(cmd==='in'||cmd==='out'){this.zoom(cmd==='in'?-247:247);return}
   if(cmd==='tab')this.tab=this.tab===v?-1:v
   if(cmd==='clean')this.clean=!this.clean
-  if(cmd==='reset'){this.reset();this.roll=0;this.iris=0}
+  if(cmd==='reset'){this.roll=0;this.iris=0;this.reset()}
   if(cmd==='plate'){
    if(!this.ready){this.aim(true);toast('目标已居中。按空格收录明信片。')}
    else{void this.capture();return}
@@ -356,7 +376,7 @@ export class Photograph{
   s.weather=this.kind;s.setTime(this.mode,this.hold)
   s.step(a.point,0,Date.now(),true)
   d.invalidate()
-  this.scope=undefined
+  this.scope=this.opening=undefined
   el('panel').classList.remove('clear')
  }
 }

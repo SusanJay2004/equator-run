@@ -47,6 +47,76 @@ async function frameSummary(page,buf){
   return out
  },buf.toString('base64'))
 }
+// A second, storage-isolated player starts directly from a public link.
+// Use tap targets and the portrait shutter, then turn the screen and visit
+// the campus. This still emulates touch on desktop Chrome.
+async function phoneVisit(browser,base,mode){
+ const context=await browser.newContext({acceptDownloads:true,hasTouch:true,isMobile:true,deviceScaleFactor:1.5,viewport:{width:390,height:844}})
+ const page=await context.newPage()
+ page.setDefaultTimeout(54000*deadline)
+ page.setDefaultNavigationTimeout(190000*deadline)
+ const errors=[],frames={}
+ page.on('pageerror',e=>errors.push(e.message))
+ page.on('crash',()=>errors.push('Touch renderer stopped'))
+ const button=name=>page.locator('[data-cmd="'+name+'"]:visible').first()
+ const shot=async name=>{
+  await page.evaluate(async()=>{for(let j=0;j<13;j++)await new Promise(requestAnimationFrame)})
+  assert.ok(await page.locator('#fault').isHidden())
+  assert.deepEqual(errors,[])
+  const bytes=await page.screenshot({path:join(dir,mode+'-phone-'+name+'.png'),scale:'css'})
+  const stats=await frameSummary(page,bytes)
+  assert.ok(stats[3]>3&&stats[4]>32&&stats[5]<86)
+  frames[name]=stats
+ }
+ const city=async()=>{
+  await page.waitForFunction(()=>!document.getElementById('fault').hidden||
+   (document.body.dataset.stage==='city'&&document.getElementById('panel').hidden&&document.getElementById('loading').hidden&&!document.getElementById('touch').hidden),null,{timeout:210000*deadline})
+  assert.ok(await page.locator('#fault').isHidden())
+ }
+ try{
+  await page.goto(base+'?release='+version+'&look=street#street',{waitUntil:'domcontentloaded'})
+  await city()
+  assert.equal(await page.evaluate(()=>typeof window.er),'undefined')
+  assert.equal(await page.locator('#clock').innerText(),'14:17')
+  await shot('street')
+  await button('camera').tap()
+  await button('lens|tab|2').tap()
+  await button('lens|size|5').tap()
+  await button('lens|print|1').tap()
+  const crop=await page.locator('#photo-crop').boundingBox()
+  assert.ok(Math.abs(crop.width/crop.height-9/16)<.002)
+  const options=await page.locator('#photo-tools').evaluate(n=>[n.scrollWidth,n.clientWidth])
+  assert.ok(options[0]-options[1]<2,'Photo controls overflow '+options)
+  await shot('format')
+  const [file]=await Promise.all([page.waitForEvent('download',{timeout:135000*deadline}),button('lens|save').tap()])
+  const path=join(dir,mode+'-phone-print.png')
+  await file.saveAs(path)
+  const portrait=await frameSummary(page,await readFile(path))
+  assert.deepEqual(portrait.slice(0,2),[1152,2048])
+  assert.ok(portrait[3]>5&&portrait[4]>96)
+  await page.locator('#loading').waitFor({state:'hidden'})
+  await button('close').tap()
+  await city()
+  await page.setViewportSize({width:844,height:390})
+  await shot('turn')
+  await button('map').tap()
+  await page.locator('#mx-search').fill('新加坡国立大学')
+  await page.locator('.mx-row b').filter({hasText:'新加坡国立大学'}).first().tap()
+  await page.locator('#mx-editor.picked').waitFor()
+  await shot('map')
+  await button('geo|start').tap()
+  await city()
+  await shot('nus')
+  assert.ok(await page.locator('#hud-car').isHidden())
+  assert.ok(await page.evaluate(()=>!document.querySelector('#view').getContext('webgl2').isContextLost()))
+  assert.deepEqual(errors,[])
+  log(mode,'TOUCH OK',Object.keys(frames),portrait.slice(0,2))
+  return {frames,portrait}
+ }catch(e){
+  await page.screenshot({path:join(dir,mode+'-phone-issue.png'),timeout:20000}).catch(()=>{})
+  throw e
+ }finally{await context.close()}
+}
 async function play(mode){
  const file=mode==='folder'||mode==='offline'
  const server=mode==='web'?serve(0,true):undefined
@@ -119,9 +189,46 @@ async function play(mode){
    assert.ok(error<=1||error===1439,'Wrong Singapore time '+t+' vs '+sg)
    log(mode,'Singapore time',t,'reference',sg)
   }
+  const photograph=async vertical=>{
+   const name=vertical?'vertical':'photo'
+   await key('p');await panel('camera')
+   if(!vertical)await key('t')
+   await frames(14)
+   await cmd('lens|tab|2')
+   await cmd('lens|size|'+(vertical?5:1))
+   await cmd('lens|print|'+(mode==='web'?2:1))
+   const crop=await p.locator('#photo-crop').boundingBox()
+   assert.ok(Math.abs(crop.width/crop.height-(vertical?9/16:16/9))<.002,'Wrong viewfinder aspect')
+   if(vertical)await shot('vertical-frame')
+   if(mode==='web'&&args.includes('--stills')){
+    await key('h');await frames(10)
+    assert.ok(await p.locator('#panel.camera.clear').count())
+    await p.screenshot({path:join(dir,'preview-'+name+'.png'),clip:crop})
+    await key('h')
+   }
+   const [download]=await Promise.all([p.waitForEvent('download',{timeout:140000*deadline}),key('Enter')])
+   assert.match(download.suggestedFilename(),/^SG2070-.*\.png$/)
+   const filename=join(dir,mode+'-'+name+'.png')
+   await download.saveAs(filename)
+   const png=await readFile(filename)
+   const out=await frameSummary(p,png)
+   result[vertical?'portrait':'download']=out
+   log(mode,name,out)
+   const expected=mode==='web'?[3840,2160]:[2048,1152]
+   assert.deepEqual(out.slice(0,2),vertical?expected.reverse():expected)
+   assert.ok(out[3]>5&&out[4]>96)
+   await p.locator('#loading').waitFor({state:'hidden'})
+   await key('p');await city()
+   assert.deepEqual(await p.evaluate(()=>[document.querySelector('#view').clientWidth,document.querySelector('#view').clientHeight]),[1366,768])
+  }
   const url=base+(file?'?':'?release='+version+'&')+'look=street#street'
   const response=await p.goto(url,{waitUntil:'domcontentloaded'})
   if(!file)assert.equal(response.status(),200)
+  // A file checkout first loads the root launcher, which navigates to
+  // the prebuilt distribution. Wait for the destination DOM before
+  // reading its fault panel. Never inspect a half-parsed replacement.
+  if(mode==='folder')await p.waitForURL(u=>u.protocol==='file:'&&u.pathname.endsWith('/dist/index.html'),{waitUntil:'domcontentloaded',timeout:195000*deadline})
+  await p.locator('#fault').waitFor({state:'attached'})
   await city()
   assert.equal(await text('#intro .legal span'),'v'+version)
   assert.match(await p.title(),/EQUATOR RUN/)
@@ -138,6 +245,7 @@ async function play(mode){
   assert.equal(await p.evaluate(()=>document.querySelector('#view').getContext('webgl2').isContextLost()),false)
   result.ready=elapsed()
   await shot('street',28)
+  if(mode!=='folder')await photograph(true)
   await key('t');await panel('sky')
   assert.ok(await p.locator('[data-staged-light]').isVisible())
   await cmd('sync');await cmd('close');await city()
@@ -195,23 +303,7 @@ async function play(mode){
    await key('t');await panel('sky')
    await cmd('day|day');await cmd('wx|clear');await cmd('close');await city()
    await shot('merlion',30)
-   await key('p');await panel('camera')
-   await key('t');await frames(14)
-   await cmd('lens|tab|2')
-   await cmd('lens|size|1')
-   await cmd('lens|print|'+(mode==='web'?2:1))
-   const [download]=await Promise.all([p.waitForEvent('download',{timeout:140000*deadline}),key('Enter')])
-   assert.match(download.suggestedFilename(),/^SG2070-.*\.png$/)
-   const filename=join(dir,mode+'-photo.png')
-   await download.saveAs(filename)
-   const png=await readFile(filename)
-   const out=await frameSummary(p,png)
-   result.download=out
-   log(mode,'photo',out)
-   assert.deepEqual(out.slice(0,2),mode==='web'?[3840,2160]:[2048,1152])
-   assert.ok(out[3]>5&&out[4]>96)
-   await p.locator('#loading').waitFor({state:'hidden'})
-   await key('p');await city()
+   await photograph(false)
    await key('t');await panel('sky')
    await cmd('sync');await cmd('close');await city()
    await clock()
@@ -234,6 +326,10 @@ async function play(mode){
   }
   result.requests=Array.from(observed).sort()
   await clean()
+  if(mode==='web'||mode==='live'){
+   await ctx.close()
+   result.touch=await phoneVisit(browser,base,mode)
+  }
   log(mode,'OK',result.requests.length,'assets on web',result.weather)
  }catch(e){
   if(p&&!p.isClosed()){

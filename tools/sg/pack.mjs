@@ -1,7 +1,7 @@
 import { readFile,readdir,mkdir,writeFile,stat } from 'node:fs/promises'
 import { build } from 'esbuild'
-import { extname } from 'node:path'
-import {offline as bundleFile,payload} from '../../server/offline.mjs'
+import { extname,relative } from 'node:path'
+import {offline as bundleFile,payload,prints} from '../../server/offline.mjs'
 const base='src/sg/client/'
 const read=path=>readFile(path,'utf8')
 export const {version}=JSON.parse(await read('package.json'))
@@ -9,6 +9,19 @@ const venueStyles=['home','neighbours','seeds','pearl','pool','rally','rivoli','
 const image='sg/first-light.webp'
 const mime={'.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2'}
 const data=async path=>'data:'+(mime[extname(path)]||'application/octet-stream')+';base64,'+(await readFile(path)).toString('base64')
+// Web builds load venue-specific media when those rooms are entered.
+// The standalone build supplies identical bytes before this script runs.
+const usePrints={
+ name:'venue-prints',
+ setup(build){
+  build.onLoad({filter:/\.webp$/},({path})=>{
+   const key=relative('assets',path)
+   if(!prints.includes(key))return
+   const url=JSON.stringify('assets/'+key)
+   return {loader:'js',contents:'export default window.SGMedia?.['+JSON.stringify(key)+']||'+url}
+  })
+ }
+}
 export async function cityPage(dev=false,offline=false){
  const [worker,tiles]=await Promise.all(['src/xiangqiWorker.ts','src/sg/tileWorker.ts'].map(file=>build({entryPoints:[file],format:'iife',bundle:true,write:false,minify:true,target:'es2022'})))
  // Binary fetches include the underlying terrain and map. An interrupted
@@ -18,7 +31,7 @@ export async function cityPage(dev=false,offline=false){
  const files=(await readdir(base)).filter(f=>f.endsWith('.css')).sort()
  const [html,svg,css,client]=await Promise.all([
   read(base+'layout.html'),read(base+'brand.svg'),Promise.all([...files.map(f=>read(base+f)),...venueStyles.map(f=>read('src/'+f+'.css'))]),
-  build({entryPoints:[dev?'tools/sg/sight.ts':base+'main.ts'],format:'iife',loader:{'.webp':'dataurl'},bundle:true,write:false,metafile:true,legalComments:'none',minify:!dev,charset:'utf8',target:'es2022',define:{__SG_BYTES__:JSON.stringify(sizes),__SG_TILE_WORKER__:JSON.stringify(tiles.outputFiles[0].text),__CHESS_WORKER__:JSON.stringify(worker.outputFiles[0].text),__DEV__:JSON.stringify(dev),__VERSION__:JSON.stringify(version)}})
+  build({entryPoints:[dev?'tools/sg/sight.ts':base+'main.ts'],format:'iife',loader:{'.webp':'dataurl'},plugins:[usePrints],bundle:true,write:false,metafile:true,legalComments:'none',minify:!dev,charset:'utf8',target:'es2022',define:{__SG_BYTES__:JSON.stringify(sizes),__SG_TILE_WORKER__:JSON.stringify(tiles.outputFiles[0].text),__CHESS_WORKER__:JSON.stringify(worker.outputFiles[0].text),__DEV__:JSON.stringify(dev),__VERSION__:JSON.stringify(version)}})
  ])
  const archive=await read('src/hud.css')
  const helm=archive.slice(archive.indexOf('#deckCompass{'),archive.indexOf('#sparBoard{'))

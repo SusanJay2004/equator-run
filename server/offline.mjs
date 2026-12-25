@@ -5,11 +5,13 @@ import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs'
 import {join,extname} from 'node:path'
 
 const styleFiles=['sg/first-light.webp','fares.webp','undertow.webp','amber-mile.webp']
+// Print media for the cruise, record club, inlay board and wildlife album.
+export const prints=['tideline.webp','club-sleeves.webp','tilemasters.webp','wildfolio.webp']
 const images=['interiors','galleria','arcades','posters','plants','pearl-tide','rivoli','pasarmalam','isleprint','amber-arcade']
 const surface=(name,pbr=false)=>['diff','nor_gl',...(pbr?['arm']:[])].map(t=>name+'_'+t+'_1k.jpg')
 export const payload=[
  'singapore.sgmap','relief.sgh','passages.sgp','vegetation.sgv','grades.sgg',
- ...images.map(k=>k+'.webp'),
+ ...images.map(k=>k+'.webp'),...prints,
  ...[
   ...surface('asphalt_02',true),...surface('concrete_pavement',true),...surface('concrete_wall_007'),
   ...surface('leafy_grass'),...surface('coast_sand_04'),

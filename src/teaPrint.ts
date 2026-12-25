@@ -40,7 +40,7 @@ export function diagram(a:TableGame){
  text(502,267,'·　'+boardName(a.id),54,jade,face,'left',710)
  c.save();c.translate(1338,213);c.rotate(-.053)
  box(-77,-77,154,154,wine);box(-69,-69,138,138,buff,3)
- for(const [i,v] of [...'赤道夜航'].entries())text(i%2?31:-31,i>1?34:-27,v,54,buff,face,'center')
+ for(const [i,v] of ['赤','道','20','70'].entries())text(i%2?31:-31,i>1?34:-27,v,54,buff,face,'center',57)
  c.restore()
  const board=tabletop()
  const x=141,y=372,wide=w-2*x,k=wide/1640,len=1813*k

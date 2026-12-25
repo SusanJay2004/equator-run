@@ -86,7 +86,7 @@ export function tabletop(){
   c.fillStyle='#ac3620';c.fillRect(-44,-44,88,88)
   c.strokeStyle=light;c.lineWidth=2;c.strokeRect(-39,-39,78,78)
   c.fillStyle='#ffe2a3';c.font='bold 36px '+serif
-  for(const [i,a] of [...'赤道夜航'].entries())c.fillText(a,i%2?18:-18,i>1?19:-17)
+  for(const [i,a] of ['赤','道','20','70'].entries())c.fillText(a,i%2?18:-18,i>1?19:-17,34)
   c.restore()
   for(const s of [-1,1]){
    const x=4*p+s*111

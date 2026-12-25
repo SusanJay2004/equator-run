@@ -27,6 +27,7 @@
 #photo-tools{top:calc(var(--pc-y) + 4.47em);right:var(--pc-x);max-height:calc(100% - 11em - var(--pc-y)*2);width:min(24.72em,35vw);overflow-y:auto;margin:0;padding:1.16em;cursor:auto;overscroll-behavior:contain;touch-action:pan-y}
 #photo-tools .sweep{margin:.92em 0}
 #photo-tools .flag{border:0}
+#photo-tools .chips.seg:has([data-cmd="lens|size|5"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #photo-tools button{touch-action:pan-y}
 .sky-grid{display:grid;grid-template-columns:repeat(3,1fr)}
 .sky-grid button:first-child{grid-column:1/-1}

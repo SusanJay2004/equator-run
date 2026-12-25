@@ -33,7 +33,7 @@ export function contactSheet(a:Slide,frames:HTMLCanvasElement[]){
   for(let j=0;j<18;j++)bar(x+12+43*j,218,27,18,base)
   type(x+792-9,1126,'▶　0'+(i+1),22,'#ffc645',undefined,'right')
  }
- type(98,1238,'赤道夜航     /     EQUATOR RUN',38,ink)
+ type(98,1238,'赤道 2070     /     EQUATOR RUN',38,ink)
  type(1360,1238,'susanjay2004.github.io/equator-run/#dragon',30,'#485553',undefined,'center')
  type(2611,1238,a.score+'  /  1500   •   '+a.hits+' 个彩环',41,red,undefined,'right')
  return c

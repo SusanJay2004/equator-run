@@ -3,10 +3,12 @@ import assert from 'node:assert/strict'
 import {dist,wrap} from '../src/math'
 import {neutral,modelsForSale} from '../src/motion'
 import {courseStart,DriveLab,readBook,coach} from '../src/driveLab'
-import {bend,entrance,floorY,onHelix,helixPose} from '../src/spiral'
+import {PerspectiveCamera} from 'three'
+import {Follow} from '../src/sg/follow'
+import {bend,entrance,floorY,onHelix,helixPose,lift,liftDoor} from '../src/spiral'
 import {closest,lessons} from '../src/training'
 import {Island} from '../src/sg/island'
-import {atQuay,parkedView,deckVisit,deckSolid,localPark} from '../src/sg/baySpace'
+import {atQuay,parkedView,deckVisit,deckSolid,localPark,inPark} from '../src/sg/baySpace'
 import {loadCity} from '../tools/sg/read'
 
 const i=new Island(loadCity()),p=i.p,dt=1/90
@@ -27,6 +29,25 @@ test('Marina Coastal Drive / the seawall, ramps and three independent landings o
   }
   const q=parkedView(p)
   assert.ok(onHelix(q)&&p.y>=floorY(3)-.21&&!p.drowned,JSON.stringify([model,q.pose(),p.speed]))
+ }
+})
+
+test('Marina Coastal Drive / all four lift exits keep the follow camera in front of the shaft and door trim',()=>{
+ const cam=new PerspectiveCamera(),look=new Follow()
+ for(const level of [0,1,2,3])for(const aspect of [390/844,16/9]){
+  p.mode='foot'
+  p.place(atQuay(liftDoor(level)))
+  cam.aspect=aspect
+  for(const mode of [0,1,3])for(const turn of [0,.247,-.247,.51,-.51]){
+   look.set(p.yaw+turn,mode)
+   look.frame(cam,p,1/60)
+   const eye=inPark(cam.position.x,cam.position.z)
+   assert.ok(eye.x>lift.x+7.67*.5+.32+.07,JSON.stringify({level,aspect,turn,mode,eye}))
+   assert.ok(!look.hide,'A passenger should still be visible at the lift landing')
+  }
+  look.set(p.yaw+Math.PI,0)
+  look.frame(cam,p,1/60)
+  assert.ok(inPark(cam.position.x,cam.position.z).x>liftDoor(level).x+3,'Free view must extend away from the doors')
  }
 })
 

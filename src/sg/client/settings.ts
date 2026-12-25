@@ -117,7 +117,7 @@ export class SkySettings{
     (a.book.writable?'':'<p class="origin orange">请手动导出进度。当前浏览器不能写入本地存档。</p>')+
     entry('export','save','导出进度','下载 JSON 文件到本地')+entry('import','book','导入进度','支持赤道夜航 3.x 与本版')+
     '<input id="import-file" type="file" accept=".json,application/json" hidden>'+
-    '<p class="fine">进入城市后约每 14 秒自动保存。旧版赛道的计时、影像和原坐标不迁入新路网。浏览器本地存储按站点分开，换设备或线上线下互换时请先导出。</p>'+
+    '<p class="fine">进入城市后约每 14 秒自动保存。旧明信片会标为「旧城留影」。旧赛道计时、回放和地图坐标不会迁入。浏览器本地存储按站点分开，换设备或线上线下互换时请先导出。</p>'+
     entry('credits','globe','制作名单与数据来源','开放地理数据、素材与许可')
   }
   drawer('设置','SYSTEM   /   2070',content,(tab===2?slim('credits','查看许可'):slim('reset-g','恢复本页默认值'))+primary('close','完成','check'),segmented('prefs',gLabels,tab))

@@ -84,8 +84,38 @@ await inspection(name,async(p,shot,base)=>{
 
  }else if(script==='photo'){
   await keyStart()
-  await visit('merlion')
-  await key('p');await snap('open')
+  // Sample the actual WebGL camera at the P keypress. For an outdoor
+  // third-person view, P and reset should preserve the same optical frame.
+  const sameView=async name=>{
+   await p.evaluate(()=>{
+    window.inspectCamera=()=>{
+     const c=er.r.d.camera
+     return [...c.position.toArray(),...c.quaternion.toArray(),c.fov,c.aspect]
+    }
+    window.beforeP=null
+    addEventListener('keydown',()=>{window.beforeP=window.inspectCamera()},{once:true,capture:true})
+   })
+   await key('p');await frames(12)
+   const verify=async stage=>{
+    const [a,b]=await p.evaluate(()=>[window.beforeP,window.inspectCamera()])
+    if(!a||!b.every(Number.isFinite))throw Error('Invalid photo frame')
+    const delta=Math.max(...b.map((v,j)=>Math.abs(v-a[j])))
+    console.log('Camera continuity',name,stage,delta)
+    if(!(delta<1e-6))throw Error('Changed optical frame '+JSON.stringify({a,b}))
+   }
+   await verify('open')
+   await p.evaluate(()=>er.photo.drag(133,-61))
+   await frames(6)
+   await key('r');await frames(9)
+   await verify('reset')
+  }
+  await visit('street')
+  await p.evaluate(()=>er.i.follow.look(.12,-.67,true));await frames(21)
+  if(!await p.evaluate(()=>er.r.d.camera.rotation.x>.55))throw Error('Missing upward camera angle')
+  await sameView('uphill');await snap('uphill',6)
+  await key('p');await city()
+  await visit('merlion');await frames(23)
+  await sameView('merlion');await snap('open')
   await key('t');await cmd('lens|tab|0');await key('f');await snap('iris',28)
   await cmd('lens|tab|1');await cmd('lens|sky|after');await cmd('lens|stock|1');await snap('film',21)
   await cmd('lens|tab|2');await cmd('lens|size|2');await cmd('lens|print|2');await snap('letterbox')
@@ -99,8 +129,8 @@ await inspection(name,async(p,shot,base)=>{
   await city();await snap('return',32)
   await key('Tab');await cmd('album');await snap('album');await cmd('print|see|7')
   await snap('stored');await key('ArrowRight');await snap('next');await key('Escape');await key('Escape');await key('Escape')
-  await visit('robinson')
-  await key('p');await key('f');await key('v');await key('v');await key('v');await key('h')
+  await visit('robinson');await frames(24)
+  await sameView('car');await key('f');await key('v');await key('v');await key('v');await key('h')
   await snap('mono');await key('h')
   await cmd('lens|tab|0');await cmd('lens|angle|1')
   await key('h')
@@ -2047,7 +2077,17 @@ await inspection(name,async(p,shot,base)=>{
    await key('Escape')
    await stand(301.01,611.31,6.988,-1.57)
    await key('e');await snap('lift')
-   await cmd('bay-lift|0');await snap('hall')
+   for(const floor of [2,3,1,0]){
+    await cmd('bay-lift|'+floor)
+    await snap(floor?'landing-'+floor:'hall',17)
+    const exit=await p.evaluate(()=>{
+     const {x,z}=er.r.d.camera.position,angle=-124.437*Math.PI/180
+     return [398.69+Math.cos(angle)*(x-899)+Math.sin(angle)*(z-1796.84),er.point.y,er.i.follow.hide]
+    })
+    console.log('Lift view',floor,exit)
+    if(exit[0]<299.395||Math.abs(exit[1]-(.188+6.8*floor))>.07||exit[2])throw Error('Lift view obstructed')
+    if(floor){await key('e');await frames(7)}
+   }
    await stand(309.13,517.921,.188,0)
    await key('e');await snap('food')
    await cmd('bay-eat|1');await snap('kopi')
@@ -2474,14 +2514,36 @@ await inspection(name,async(p,shot,base)=>{
    }
   }
  }else if(script==='midnight'||script==='midnight-hand'){
-  console.log('atlas occupancy',await p.evaluate(()=>{
+  console.log('atlas occupancy',JSON.stringify(await p.evaluate(()=>{
    const r=er.r.v.words,a=er.i.atlas
    const roads=new Set(a.streets.filter(s=>s.kind<=3&&s.name).map(s=>s.name))
-   if(roads.size!==r.streets.size)throw Error('Road names lost during atlas packing')
+   // Reconstruct the required names independently, starting from the
+   // junctions. Side roads next to signals need their own plates too.
+   const major=roads.size
+   for(const cell of a.cells.values())for(const point of cell.furniture){
+    if(point.kind!==0&&point.kind!==5)continue
+    for(const s of cell.streets){
+     if(!s.name||s.kind!==4||(s.flags&96)||roads.has(s.name))continue
+     const x=Math.min(s.right,Math.max(s.left,point.x))
+     const z=Math.min(s.bottom,Math.max(s.top,point.z))
+     if(Math.hypot(point.x-x,point.z-z)<23)roads.add(s.name)
+    }
+   }
+   for(const name of roads)if(!r.streets.has(name))throw Error('Missing plate for '+name)
+   for(const name of r.streets.keys())if(!roads.has(name))throw Error('Unexpected plate for '+name)
+   if(roads.size<=major)throw Error('Missing residential junction coverage')
    const row=[...r.streets.values()]
-   for(const uv of [...r.map.values(),...row])if(uv[0]>=uv[2]||uv[1]>=uv[3]||uv.some(x=>x<0||x>1))throw Error('Invalid text UV')
-   return [r.map.size,roads.size,r.streets.size,...row[0].slice(2).map((v,i)=>Math.round((v-row[0][i])*4096))]
-  }))
+   const boxes=[...r.map.values(),...row].sort((a,b)=>a[1]-b[1])
+   for(let i=0;i<boxes.length;i++){
+    const uv=boxes[i]
+    if(uv.length!==4||uv[0]>=uv[2]||uv[1]>=uv[3]||uv.some(x=>!Number.isFinite(x)||x<0||x>1))throw Error('Invalid text UV')
+    for(let j=i+1;j<boxes.length&&boxes[j][1]<uv[3];j++){
+     if(boxes[j][0]<uv[2]&&boxes[j][2]>uv[0])throw Error('Text slots overlap')
+    }
+   }
+   return {signs:r.map.size,major,residential:roads.size-major,packed:r.streets.size,
+    slot:row[0].slice(2).map((v,i)=>Math.round((v-row[0][i])*4096))}
+  })))
   await visit('relay')
   const data=async label=>console.log(label,await p.evaluate(()=>{
    const a=er.rooms.active,q=a?.r
@@ -3134,6 +3196,24 @@ await inspection(name,async(p,shot,base)=>{
    })
    console.log(name,v.join(' '))
    if(v.slice(-3).some(f=>!f)||v.slice(0,3).some(t=>!Number.isFinite(t)))throw Error(name)
+   if(['sands','merlion','uss'].includes(name)){
+    // Check world-space features, not the presence of a canvas. The end
+    // points of the SkyPark, the mane and the rotating globe need margin
+    // on both sides even in portrait. Coordinates follow the city meshes.
+    const extents=await p.evaluate(id=>{
+     const c=er.r.d.camera,eye=c.position
+     const ndc=(x,y,z)=>eye.clone().set(x,y,z).project(c)
+     const right=eye.clone().setFromMatrixColumn(c.matrixWorld,0)
+     const edges=(x,y,z,r)=>[-1,1].map(s=>ndc(x+s*right.x*r,y,z+s*right.z*r))
+     const points=id==='sands'?[ndc(1016.5,207.24,93.6),ndc(885.38,207.24,398.56)]
+      :id==='merlion'?edges(278.61,6.71,-86.644,2.04)
+      :edges(-3427.16,er.point.y+5.996,3246.31,4.66)
+     return points.map(v=>[v.x,v.y,v.z])
+    },name)
+    console.log('Landmark frame',name,JSON.stringify(extents))
+    if(!extents.every(([x,y,z])=>Math.abs(x)<.94&&Math.abs(y)<.94&&Math.abs(z)<1))
+     throw Error('Cropped landmark '+name+' '+JSON.stringify(extents))
+   }
   }
   await visit('street')
   if(hand){

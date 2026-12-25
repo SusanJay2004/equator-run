@@ -20,6 +20,7 @@
     "test:shaders": "node tools/sg/shaders.mjs",
     "test:all": "node tools/sg/qa.mjs",
     "test:preview": "node tools/sg/lightGallery.mjs preview",
+    "test:prints": "node tools/sg/venueMedia.mjs venue-media",
     "test:manifest": "node tools/sg/checkPages.mjs --local",
     "test:live": "node tools/sg/checkPages.mjs && node tools/sg/lightGallery.mjs public-light --live && node tools/sg/releaseCheck.mjs public-game --live",
     "pack:game": "node tools/sg/distribute.mjs"

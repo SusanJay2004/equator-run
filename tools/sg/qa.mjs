@@ -28,7 +28,7 @@ const core=[
  ['links','--import','tsx','tools/sg/locations.ts','--check','--stats'],
  ['build','tools/build.mjs'],
  ['standalone','room.cjs','--prepare'],
- ['sky','tools/sg/vapour.mjs','--check'],
+ ['sky-volume','tools/sg/vapour.mjs','--check'],
  ['shaders','tools/sg/shaders.mjs'],
  ['tiles','tools/sg/compareTiles.mjs',shot('tiles')],
  ['signals','tools/sg/signalSight.mjs',shot('signals')],
@@ -45,6 +45,8 @@ const ship=[
  ['web','tools/sg/releaseCheck.mjs',shot('web'),'--web','--stills'],
  ['offline','tools/sg/releaseCheck.mjs',shot('offline'),'--offline'],
  ['recovery','tools/sg/recover.mjs'],
+ ['prints','tools/sg/venueMedia.mjs',shot('prints')],
+ ['preview','tools/sg/lightGallery.mjs',shot('preview')],
  ['room-dev','tools/sg/checkRoom.mjs',shot('room-dev')],
  ['room','tools/sg/checkRoom.mjs',shot('room'),'--ship']
 ]
@@ -63,7 +65,12 @@ const desktop=[
 const mobile=['mobile','fs-mobile','spiral-hand','dash-hand','liner-hand','tide-hand','ridges-hand','metro-hand',
  'midnight-hand','deck-hand','smith-hand','hoops-hand','drop-hand','lotus-hand','jewel-hand','quay-hand','yard-hand'].map(k=>visit(k,390))
 const groups={core,ship,desktop,mobile,all:[...core,...ship,...desktop,...mobile]}
+assert.equal(new Set(groups.all.map(([key])=>key)).size,groups.all.length,'Each stage needs its own log and report key')
 assert.ok(Object.hasOwn(groups,section),'Unknown QA section '+section)
+if(args.includes('--plan')){
+ console.log(JSON.stringify(Object.fromEntries(Object.entries({core,ship,desktop,mobile}).map(([k,v])=>[k,v.map(([key])=>key)]))))
+ process.exit(0)
+}
 const only=opt('only')?.split(',')
 const start=opt('from')
 const group=groups[section]
@@ -107,3 +114,8 @@ for(const [key,...argv] of selected){
 const failures=rows.filter(s=>s.code!==0).map(s=>s.key)
 print('TOTAL',rows.length-failures.length,'passed',failures.length,'failed',selected.length-rows.length,'unrun',failures.join(','))
 if(failures.length||rows.length!==selected.length)process.exitCode=1
+else if(selected.length===groups.all.length){
+ const {auditFrames}=await import('./frameAudit.mjs')
+ const screenshots=['atlas','mobile-atlas','framing','framing-hand','story',...[...desktop,...mobile].map(r=>r[0])]
+ await auditFrames(Object.fromEntries(screenshots.map(key=>[key,id])))
+}

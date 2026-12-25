@@ -87,7 +87,7 @@ await inspection(label,async(p,snap,url)=>{
    const error=t?Math.hypot(q.arrival[0]-t.x,q.arrival[2]-t.z):null
    if(t){
     assert.equal(q.id,t.id)
-    assert.ok(error<85,id+' unexpected arrival distance '+error+' from '+JSON.stringify(t))
+    assert.ok(error<5,id+' unexpected arrival distance '+error+' from '+JSON.stringify(t))
    }
    if(id==='relay'){
     // Arrival is on the platform. From the next frame the rider is

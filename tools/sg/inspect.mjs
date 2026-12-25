@@ -1,11 +1,45 @@
+import {stop} from 'esbuild'
 import { chromium } from 'playwright-core'
-import { readFile,mkdir } from 'node:fs/promises'
+import {readdirSync,statSync} from 'node:fs'
+import { readFile,mkdir,writeFile } from 'node:fs/promises'
 import { prepare } from './pack.mjs'
 import { createServer } from 'node:http'
 import { extname,resolve } from 'node:path'
 const mime={'.webp':'image/webp','.jpg':'image/jpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'}
+// Every scenario still starts with fresh browser state. For a serial QA
+// run, reuse the debug document only if all build inputs are unchanged.
+// Avoid keeping a ~300 MB bundler process next to a live WebGL renderer.
+function inputStamp(){
+ const list=['package.json','package-lock.json','server/offline.mjs','tools/sg/sight.ts','tools/sg/pack.mjs']
+ function scan(root){
+  for(const item of readdirSync(root,{withFileTypes:true})){
+   const part=root+'/'+item.name
+   if(item.isDirectory())scan(part)
+   else if(item.isFile())list.push(part)
+  }
+ }
+ for(const folder of ['src','assets'])scan(folder)
+ const stamp=list.sort().map(name=>{
+  const s=statSync(name)
+  return name+'\t'+s.mtimeMs+'\t'+s.ctimeMs+'\t'+s.size
+ })
+ return stamp.join('\n')
+}
+async function ready(){
+ const dense=process.env.SG_DENSE==='1'
+ const file='output/sg2070/play/'
+ const stamp=dense?inputStamp():''
+ const token=()=>statSync(file+'index.html').mtimeMs+'\n'+stamp
+ if(dense){
+  try{
+   if(statSync(file+'index.html').size>2000000&&token()===await readFile(file+'inputs.txt','utf8'))return
+  }catch{}
+ }
+ try{await prepare()}finally{await stop()}
+ if(dense)await writeFile(file+'inputs.txt',token())
+}
 export async function inspection(name,check,params={}){
- if(!params.skip)await prepare()
+ if(!params.skip)await ready()
  const path='output/sg2070/'+name
  await mkdir(path,{recursive:true})
  const server=createServer(async(req,res)=>{

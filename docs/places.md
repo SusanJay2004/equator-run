@@ -52,11 +52,11 @@
 | [宝塔街](https://susanjay2004.github.io/equator-run/#pagoda) | Pagoda Street | 步行 | [1.28310, 103.84487](https://www.openstreetmap.org/?mlat=1.283097&mlon=103.844866#map=18/1.283097/103.844866) |
 | [克拉码头](https://susanjay2004.github.io/equator-run/#clarke) | Clarke Quay | 步行 | [1.28906, 103.84560](https://www.openstreetmap.org/?mlat=1.289057&mlon=103.845602#map=18/1.289057/103.845602) |
 | [李德桥](https://susanjay2004.github.io/equator-run/#read) | Read Bridge | 步行 | [1.28919, 103.84512](https://www.openstreetmap.org/?mlat=1.289192&mlon=103.845117#map=18/1.289192/103.845117) |
-| [乌节路](https://susanjay2004.github.io/equator-run/#orchard) | Orchard Road | 驾驶 | [1.30485, 103.83204](https://www.openstreetmap.org/?mlat=1.304847&mlon=103.832043#map=18/1.304847/103.832043) |
+| [乌节路](https://susanjay2004.github.io/equator-run/#orchard) | Orchard Road | 驾驶 | [1.30492, 103.83208](https://www.openstreetmap.org/?mlat=1.304918&mlon=103.832084#map=18/1.304918/103.832084) |
 | [甘榜格南 · 布索拉街](https://susanjay2004.github.io/equator-run/#gelam) | Bussorah Street · Kampong Gelam | 步行 | [1.30142, 103.85976](https://www.openstreetmap.org/?mlat=1.301424&mlon=103.859758#map=18/1.301424/103.859758) |
 | [甘榜格南 · 哈芝巷](https://susanjay2004.github.io/equator-run/#haji) | Kampong Glam · Haji Lane | 步行 | [1.30133, 103.85865](https://www.openstreetmap.org/?mlat=1.301329&mlon=103.858649#map=18/1.301329/103.858649) |
 | [苏丹回教堂](https://susanjay2004.github.io/equator-run/#sultan) | Sultan Mosque · Bussorah | 步行 | [1.30161, 103.85960](https://www.openstreetmap.org/?mlat=1.301609&mlon=103.859602#map=18/1.301609/103.859602) |
-| [小印度](https://susanjay2004.github.io/equator-run/#little-india) | Little India | 驾驶 | [1.30543, 103.85086](https://www.openstreetmap.org/?mlat=1.305426&mlon=103.850859#map=18/1.305426/103.850859) |
+| [小印度](https://susanjay2004.github.io/equator-run/#little-india) | Little India | 驾驶 | [1.30526, 103.85097](https://www.openstreetmap.org/?mlat=1.305257&mlon=103.850969#map=18/1.305257/103.850969) |
 | [陈东龄故居](https://susanjay2004.github.io/equator-run/#kerbau) | Former House of Tan Teng Niah | 步行 | [1.30687, 103.85098](https://www.openstreetmap.org/?mlat=1.30687&mlon=103.850982#map=18/1.30687/103.850982) |
 | [国家体育场](https://susanjay2004.github.io/equator-run/#stadium) | National Stadium | 步行 | [1.30484, 103.87447](https://www.openstreetmap.org/?mlat=1.304838&mlon=103.874472#map=18/1.304838/103.874472) |
 | [如切路](https://susanjay2004.github.io/equator-run/#jalan) | Joo Chiat Road | 驾驶 | [1.30871, 103.90291](https://www.openstreetmap.org/?mlat=1.308709&mlon=103.902911#map=18/1.308709/103.902911) |

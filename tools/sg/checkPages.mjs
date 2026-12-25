@@ -13,6 +13,8 @@ const local=process.argv.includes('--local')
 const curl=process.argv.includes('--via-curl')
 const {version}=JSON.parse(await readFile('package.json','utf8'))
 const manifest=['index.html',...assets.map(f=>'assets/'+f),'gallery/index.html','gallery/light.css','gallery/light.js','gallery/scenes.js']
+const guides=['README.md','docs/places.md','docs/art-direction.md','docs/geography.md','docs/testing.md','THIRD_PARTY_NOTICES.md']
+manifest.push(...guides,'docs/checks.json','docs/places.geojson')
 const photos=(await readdir('docs/screens')).filter(s=>/^[\w-]+\.jpg$/.test(s))
 assert.ok(photos.includes('cover.jpg')&&photos.includes('street.jpg'))
 manifest.push(...photos.map(t=>'docs/screens/'+t))
@@ -34,7 +36,7 @@ const files=await Promise.all(manifest.map(async name=>{
 const total=files.reduce((n,f)=>n+f.bytes.length,0)
 assert.ok(files[0].bytes.toString('utf8').includes('v'+version+'</span>'))
 let links=0
-for(const f of ['README.md','docs/places.md','docs/art-direction.md','docs/geography.md','THIRD_PARTY_NOTICES.md']){
+for(const f of guides){
  const md=await readFile(f,'utf8')
  for(const [,url] of md.matchAll(/\]\(([^\s)]+)\)/g)){
   if(url.startsWith('#'))continue

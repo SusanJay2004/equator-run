@@ -10,7 +10,13 @@ const name='Equator-Run-v'+version
 const zip=name+'.zip'
 const expected=['index.html','room.cjs','联机开房.cmd','快速开始.txt','THIRD_PARTY_NOTICES.md']
 const root='output/sg2070/'+name
-const bytes=async file=>readFile(file==='index.html'?'dist/index.html':file)
+const bytes=async file=>{
+ const data=await readFile(file==='index.html'?'dist/index.html':file)
+ // A Git archive contains LF. A Windows checkout uses CRLF. Publish
+ // identical, CRLF-terminated launcher lines from either source.
+ if(file==='联机开房.cmd')return Buffer.from(data.toString('utf8').replace(/\r?\n/g,'\r\n'))
+ return data
+}
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const clean=async()=>{
  const online=await readFile('index.html','utf8')
@@ -41,8 +47,12 @@ const check=process.argv.indexOf('--verify')
 if(check>=0){
  const file=process.argv[check+1]||zip
  const digest=await inspectZip(file,false)
- const checksum=await readFile(zip+'.sha256','utf8')
+ const checksum=await readFile(file+'.sha256','utf8')
  assert.equal(checksum,digest+'  '+zip+'\n')
+ if(resolve(file)!==resolve(zip)){
+  assert.equal(checksum,await readFile(zip+'.sha256','utf8'),'Different published checksum')
+  assert.equal(digest,hash(await readFile(zip)),'Different published archive')
+ }
  console.log(digest)
 }else{
  await clean()
