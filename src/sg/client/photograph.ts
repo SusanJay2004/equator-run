@@ -279,7 +279,7 @@ export class Photograph{
  private render(dt=0){
   const {r}=this.a,d=r.d
   d.focus.focal=this.focus;d.focus.aperture=this.iris;d.exposure=this.light;d.stock=this.stock
-  r.v.render(dt,{pose:this.camera,freeze:true,hide:this.hide})
+  r.v.render(dt,{pose:this.camera,freeze:true,hide:this.hide?'remove':false})
  }
  step(dt:number,now:number){
   const a=this.a,p=a.point

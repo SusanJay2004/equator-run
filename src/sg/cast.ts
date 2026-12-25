@@ -62,9 +62,9 @@ export class Cast{
   return c
  }
  get driver(){return this.pilot}
- show(stamp:number,dt:number,spots:GroundContacts,light:StreetLights,remote=false){
+ show(stamp:number,dt:number,spots:GroundContacts,light:StreetLights,remote=false,removed=false){
   const sim=this.sim,p=sim.p
-  if(!remote)this.d.u.poolGuest.value.set(p.x,p.z,p.mode==='foot'?p.swim:0,p.yaw)
+  if(!remote)this.d.u.poolGuest.value.set(p.x,p.z,!removed&&p.mode==='foot'?p.swim:0,p.yaw)
   const actor=this.actor()
   actor.wear(this.previewKit??sim.profile.kit??0,this.words,this.data)
   for(const a of this.actors.values())a.group.visible=a===actor
@@ -97,7 +97,7 @@ export class Cast{
    actor.pose({street:true,feet,greeting:this.greeting,routine:this.routine,portrait:this.portrait,clock:stamp,speed:p.stride,phase:p.step,air:this.air,crouch:p.duck,swim:p.swim,
     left:l,right:r,lean:p.lean,look:clamp(angle,-1,1)*.551*(1-smooth(1.5,2.62,abs(angle))),
     pitch:.346*sim.follow.tilt})
-   actor.contact(spots,floor,1-p.swim,l,r)
+   if(!removed)actor.contact(spots,floor,1-p.swim,l,r)
    return
   }
   this.supports.reset()
@@ -127,7 +127,7 @@ export class Cast{
    }
    if(car instanceof Heavy||car instanceof Touring)car.doorsOpen(sim.door)
    car.seat(actor,stamp,p.steering,sim.follow.inside)
-   if(!p.air)car.floor(spots,light)
+   if(!removed&&!p.air)car.floor(spots,light)
    this.seated=actor;this.pilot=car
   }else{
    actor.group.visible=false

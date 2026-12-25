@@ -115,7 +115,42 @@ await inspection(name,async(p,shot,base)=>{
   await sameView('uphill');await snap('uphill',6)
   await key('p');await city()
   await visit('merlion');await frames(23)
-  await sameView('merlion');await snap('open')
+  // Toggle the actual control and observe the resolved contact pass. A completely
+  // hidden subject must leave neither a projected shadow nor a moving light.
+  const checkRemoval=async mode=>{
+   await cmd('lens|tab|0')
+   const states=[]
+   for(const hidden of [false,true,false]){
+    if(states.length)await cmd('flag|hide')
+    await frames(5)
+    const actual=await p.evaluate(()=>{
+     const v=er.r.v,foot=er.i.p.mode==='foot'
+     const body=foot?v.cast.actor():v.cast.driver
+     const method=foot?'contact':'floor'
+     const orig=body[method]
+     let marks=0,lamps=0
+     const trace=function(...args){
+      const g=v.spots.mesh,l=v.lights.moving
+      const low=g.count,start=l.length
+      const value=orig.apply(this,args)
+      marks+=g.count-low
+      lamps+=l.length-start
+      return value
+     }
+     body[method]=trace
+     try{er.photo.render()}finally{delete body[method]}
+     return {mode:er.i.p.mode,visible:body.group.visible,marks,lamps}
+    })
+    if(actual.mode!==mode||actual.visible===hidden||
+       (hidden?(actual.marks!==0||actual.lamps!==0):actual.marks<1))
+      throw Error('Ghost subject '+JSON.stringify(actual))
+    states.push(actual)
+   }
+   if(states[0].marks!==states[2].marks||states[0].lamps!==states[2].lamps)throw Error('Incomplete photo restore '+mode)
+   console.log('Photo subject',mode,JSON.stringify(states))
+   await cmd('lens|tab|0')
+  }
+  await sameView('merlion');await snap('open');await checkRemoval('foot')
   await key('t');await cmd('lens|tab|0');await key('f');await snap('iris',28)
   await cmd('lens|tab|1');await cmd('lens|sky|after');await cmd('lens|stock|1');await snap('film',21)
   await cmd('lens|tab|2');await cmd('lens|size|2');await cmd('lens|print|2');await snap('letterbox')
@@ -130,7 +165,7 @@ await inspection(name,async(p,shot,base)=>{
   await key('Tab');await cmd('album');await snap('album');await cmd('print|see|7')
   await snap('stored');await key('ArrowRight');await snap('next');await key('Escape');await key('Escape');await key('Escape')
   await visit('robinson');await frames(24)
-  await sameView('car');await key('f');await key('v');await key('v');await key('v');await key('h')
+  await sameView('car');await checkRemoval('car');await key('f');await key('v');await key('v');await key('v');await key('h')
   await snap('mono');await key('h')
   await cmd('lens|tab|0');await cmd('lens|angle|1')
   await key('h')

@@ -14,7 +14,8 @@ const curl=process.argv.includes('--via-curl')
 const {version}=JSON.parse(await readFile('package.json','utf8'))
 const manifest=['index.html',...assets.map(f=>'assets/'+f),'gallery/index.html','gallery/light.css','gallery/light.js','gallery/scenes.js']
 const guides=['README.md','docs/places.md','docs/art-direction.md','docs/geography.md','docs/testing.md','THIRD_PARTY_NOTICES.md']
-manifest.push(...guides,'docs/checks.json','docs/places.geojson')
+manifest.push(...guides,'docs/checks.json','docs/places.geojson',
+ 'film/index.html','film/screen.css','film/screen.js','film/island.mp4','film/poster.jpg','src/sg/client/brand.svg')
 const photos=(await readdir('docs/screens')).filter(s=>/^[\w-]+\.jpg$/.test(s))
 assert.ok(photos.includes('cover.jpg')&&photos.includes('street.jpg'))
 manifest.push(...photos.map(t=>'docs/screens/'+t))

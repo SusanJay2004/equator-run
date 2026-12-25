@@ -2,7 +2,7 @@
   "name": "equator-run",
   "private": true,
   "description": "赤道 2070 · Equator Run — Singapore, from first light to midnight",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "type": "module",
   "scripts": {
     "dev": "node tools/build.mjs --serve",

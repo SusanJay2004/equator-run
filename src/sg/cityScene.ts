@@ -43,7 +43,7 @@ import {Exposure,applyFrame} from './follow'
 export interface ViewOptions{
  stage?:{moving?:{yaw:number;mirror:number;drive?:boolean};focus:import('three').Vector3;frame:import('three').Matrix4;act?:(body:import('./performer').Performer)=>void}
  routine?:number;act?:(body:import('./performer').Performer)=>void
- mirror?:number;sectionY?:number;pose?:Exposure;rear?:boolean;hide?:boolean;steady?:boolean;freeze?:boolean;distance?:number
+ mirror?:number;sectionY?:number;pose?:Exposure;rear?:boolean;hide?:boolean|'remove';steady?:boolean;freeze?:boolean;distance?:number
 }
 export class CityScene{
  readonly terrain:Terrain
@@ -212,7 +212,9 @@ export class CityScene{
   cars.begin()
   if(this.landmarks.routine&&(p.mode!=='foot'||!deckVisit(p)||p.stride>.174||p.air))this.landmarks.routine=0
   cast.routine=options.routine??this.landmarks.routine
-  cast.show(sim.clock,step,spots,lights)
+  // A photo without the subject also omits its contact shadows and headlights.
+  // Ordinary camera occlusion only hides the mesh, preserving the light on the road.
+  cast.show(sim.clock,step,spots,lights,false,options.hide==='remove')
   if(options.pose){
    cast.driver?.inside(false)
    cast.actor().face.group.visible=true

@@ -1,12 +1,14 @@
 # 赤道 2070 · EQUATOR RUN
 
-**[在线试玩](https://susanjay2004.github.io/equator-run/)　 [光影图鉴](https://susanjay2004.github.io/equator-run/gallery/)　 [下载 v4.0.0 离线包](https://github.com/SusanJay2004/equator-run/releases/download/v4.0.0/Equator-Run-v4.0.0.zip)　 [全岛 150 个入口](docs/places.md)**
+**[在线试玩](https://susanjay2004.github.io/equator-run/)　 [34 秒实机短片](https://susanjay2004.github.io/equator-run/film/)　 [光影图鉴](https://susanjay2004.github.io/equator-run/gallery/)　 [下载 v4.0.1 离线包](https://github.com/SusanJay2004/equator-run/releases/download/v4.0.1/Equator-Run-v4.0.1.zip)　 [全岛 150 个入口](docs/places.md)**
 
 [![罗敏申路的跑车和林岚，点击进入游戏](docs/screens/cover.jpg)](https://susanjay2004.github.io/equator-run/)
 
 在新加坡的雨后街口等一盏绿灯，然后驾车去海湾。换到车内看雨刷掠过玻璃，或者沿码头走到鱼尾狮旁，把金沙的三座塔楼放进同一张照片里。到了傍晚，还能去西乐索海滩等日落。
 
-这是一个原创的浏览器 3D 开放世界游戏。v4.0.0 把城市迁到按地理坐标重建的新加坡全岛。可以自由漫游，也可以从主菜单开始八章故事。支持键鼠、手柄、触控和 2 至 8 人局域网房间。
+这是一个原创的浏览器 3D 开放世界游戏。本版按地理坐标重建了新加坡全岛。可以自由漫游，也可以从主菜单开始八章故事。支持键鼠、手柄、触控和 2 至 8 人局域网房间。
+
+[看 34 秒实机短片](https://susanjay2004.github.io/equator-run/film/)，选中右侧或下方的地点，就能跳到对应镜头。按「走进街景」可直接在游戏里前往这一站。短片用游戏引擎拍摄，使用专门编排的镜头。另可下载 [1080p 原片](https://github.com/SusanJay2004/equator-run/releases/download/v4.0.1/Equator-Run-2070.mp4) 和 [18 张无损 4K 壁纸](https://github.com/SusanJay2004/equator-run/releases/download/v4.0.1/Singapore-2070-4K.zip)，包含 10 张横幅和 8 张手机竖幅。
 
 ## 第一站，罗敏申路
 
@@ -39,7 +41,7 @@
 ## 在哪里玩
 
 - **网页**　使用支持 WebGL 2 的现代浏览器并开启硬件加速。推荐桌面版 Chrome 或 Edge。第一次进城需要读取地图、材质和着色器。手机建议横屏驾驶，也可以[竖屏看城市](docs/screens/phone.jpg)。从地图前往鱼尾狮公园、金沙、环球入口等地时，镜头会根据屏幕比例调整初始朝向。默认画质会随性能调整，有独立显卡可在设置中试「超清」。卡顿时先降低渲染比例。
-- **离线**　到[发布页](https://github.com/SusanJay2004/equator-run/releases/latest)下载 `Equator-Run-v4.0.0.zip`，解压后双击里面的 `index.html`。单人游戏无需安装 Node.js。发布页也提供对应的 SHA-256 校验文件。
+- **离线**　到[发布页](https://github.com/SusanJay2004/equator-run/releases/latest)下载 `Equator-Run-v4.0.1.zip`，解压后双击里面的 `index.html`。单人游戏无需安装 Node.js。发布页也提供对应的 SHA-256 校验文件。
 - **同一局域网**　房主安装 Node.js 22 或更新版本，Windows 双击 `联机开房.cmd`，其他系统在解压目录执行 `node room.cjs --lan`。把终端显示的好友入口发给同一受信任网络内的朋友，所有人从房间链接进入，按 **L** 看房间。退出终端即关闭房间。GitHub Pages 提供单人试玩。
 - **存档**　进度保存在当前浏览器。换设备、移动文件或切换到网页前，请先在「设置 → 存档」导出 JSON，再到新环境导入。支持导入 3.x 进度。导入的旧明信片会标为「旧城留影」。旧地图坐标、赛道计时和回放不会迁入。
 - **时间与天气**　新玩家从主入口进城后默认按新加坡时间运行。带 `?look=` 的观景链接会暂时设置光照，按 **T** 可恢复同步。游戏会按角色所在位置匹配雨量站和两小时分区预报，不需要浏览器定位。数据不可用时显示「离线模拟」。云、路面积水、闪电和虹由游戏表现。
@@ -82,4 +84,4 @@ npm ci
 npm run dev
 ```
 
-开发服务器默认监听 `http://127.0.0.1:4173/`。使用 TypeScript、Three.js、WebGL 2、Web Workers 和 esbuild。浏览器检查使用 Playwright Core 与已安装的 Chrome。运行 `npm run verify` 可检查类型、运行单元测试并构建，`npm run test:all` 串行执行完整回归，`npm run test:preview` 检查独立图鉴，`npm run pack:game` 生成离线 ZIP。
+开发服务器默认监听 `http://127.0.0.1:4173/`。使用 TypeScript、Three.js、WebGL 2、Web Workers 和 esbuild。浏览器检查使用 Playwright Core 与已安装的 Chrome。运行 `node tools/sg/filmCheck.mjs` 可检查短片和场景跳转。运行 `npm run verify` 可检查类型、运行单元测试并构建，`npm run test:all` 串行执行完整回归，`npm run test:preview` 检查独立图鉴，`npm run pack:game` 生成离线 ZIP。

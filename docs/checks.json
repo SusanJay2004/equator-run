@@ -1,6 +1,6 @@
 {
- "version": "4.0.0",
- "checkedUTC": "2026-12-25T11:16:29.342Z",
+ "version": "4.0.1",
+ "checkedUTC": "2026-12-25T11:40:31.329Z",
  "runtime": {
   "node": "v25.9.0",
   "platform": "win32",
@@ -11,20 +11,20 @@
  },
  "artifacts": {
   "index.html": {
-   "bytes": 5354157,
-   "sha256": "8a593f31ca2323a35d319371ca9d661513b80aefed01d25900941876164628f3"
+   "bytes": 5354207,
+   "sha256": "7b5869566dc07b3e9709a8036c5261092d82e8b3aa1dbbee79eea9c84768bab5"
   },
   "dist/index.html": {
-   "bytes": 68434473,
-   "sha256": "0aadc5bd69b8a19e0040a6e2c5c87e70c6ac3b1238db09ef8f0fbeabd9e59726"
+   "bytes": 68434523,
+   "sha256": "a318220ca605481b4c55bbc5ae9761930a43ba36a17dc950d192a0dd2bf2e283"
   },
   "room.cjs": {
    "bytes": 151030,
    "sha256": "30662d8b4605d7330219665907cafe1abccff5ae707a4809ec1218cf44f24453"
   },
-  "Equator-Run-v4.0.0.zip": {
-   "bytes": 48171780,
-   "sha256": "b420ce09d78a3673f3c2dc512397e032d15dd1b0703a023292fee2660cd248f5"
+  "Equator-Run-v4.0.1.zip": {
+   "bytes": 48171802,
+   "sha256": "54a6c94fb84089eb727fd7642d82e9efdc4b5fa717792ccffb492b8ee851eb75"
   }
  },
  "unitTests": {
@@ -36,6 +36,10 @@
   "todo": 0
  },
  "stages": 127,
+ "stagesByVersion": {
+  "4.0.1": 23,
+  "4.0.0": 104
+ },
  "graphics": {
   "roadSigns": {
    "signs": 580,
@@ -174,8 +178,8 @@
   "shaders": "76 variants from 74 named sources",
   "fixtures": "6 fixtures x 13 phases",
   "reflections": {
-   "before": 89514795,
-   "after": 30842835,
+   "before": 89514794,
+   "after": 30842833,
    "pixels": 12691710,
    "relative": 0.3446
   },
@@ -399,86 +403,103 @@
   "core": {
    "types": {
     "pass": true,
-    "seconds": 45.5,
-    "attempts": 9
+    "version": "4.0.1",
+    "seconds": 7.8,
+    "attempts": 10
    },
    "unit": {
     "pass": true,
-    "seconds": 943.2,
-    "attempts": 5
+    "version": "4.0.1",
+    "seconds": 405.2,
+    "attempts": 6
    },
    "grades": {
     "pass": true,
-    "seconds": 6.8,
-    "attempts": 7
-   },
-   "links": {
-    "pass": true,
-    "seconds": 7.8,
-    "attempts": 7
-   },
-   "build": {
-    "pass": true,
-    "seconds": 4.4,
-    "attempts": 8
-   },
-   "standalone": {
-    "pass": true,
+    "version": "4.0.1",
     "seconds": 1.5,
     "attempts": 8
    },
+   "links": {
+    "pass": true,
+    "version": "4.0.1",
+    "seconds": 1.5,
+    "attempts": 8
+   },
+   "build": {
+    "pass": true,
+    "version": "4.0.1",
+    "seconds": 1,
+    "attempts": 9
+   },
+   "standalone": {
+    "pass": true,
+    "version": "4.0.1",
+    "seconds": 0.3,
+    "attempts": 9
+   },
    "sky-volume": {
     "pass": true,
-    "seconds": 2.5,
-    "attempts": 7
+    "version": "4.0.1",
+    "seconds": 1,
+    "attempts": 8
    },
    "shaders": {
     "pass": true,
-    "seconds": 2.3,
-    "attempts": 3
+    "version": "4.0.1",
+    "seconds": 2.6,
+    "attempts": 4
    },
    "tiles": {
     "pass": true,
-    "seconds": 12.7,
-    "attempts": 2
+    "version": "4.0.1",
+    "seconds": 15.8,
+    "attempts": 3
    },
    "signals": {
     "pass": true,
-    "seconds": 17.3,
-    "attempts": 2
+    "version": "4.0.1",
+    "seconds": 18.7,
+    "attempts": 3
    },
    "reflection": {
     "pass": true,
-    "seconds": 19.8,
-    "attempts": 2
+    "version": "4.0.1",
+    "seconds": 19.6,
+    "attempts": 3
    },
    "occlusion": {
     "pass": true,
-    "seconds": 22.2,
-    "attempts": 2
+    "version": "4.0.1",
+    "seconds": 80,
+    "attempts": 3
    },
    "atlas": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 122.8,
     "attempts": 2
    },
    "mobile-atlas": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 124.3,
     "attempts": 3
    },
    "framing": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 115.5,
     "attempts": 3
    },
    "framing-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 42.6,
     "attempts": 3
    },
    "story": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 37.4,
     "attempts": 2
    }
@@ -486,468 +507,561 @@
   "ship": {
    "archive": {
     "pass": true,
-    "seconds": 7.6,
-    "attempts": 9
+    "version": "4.0.1",
+    "seconds": 2.7,
+    "attempts": 10
    },
    "checksum": {
     "pass": true,
-    "seconds": 1,
-    "attempts": 9
+    "version": "4.0.1",
+    "seconds": 0.7,
+    "attempts": 10
    },
    "folder": {
     "pass": true,
-    "seconds": 54.7,
-    "attempts": 4
+    "version": "4.0.1",
+    "seconds": 54,
+    "attempts": 5
    },
    "web": {
     "pass": true,
-    "seconds": 219.3,
-    "attempts": 3
+    "version": "4.0.1",
+    "seconds": 76.5,
+    "attempts": 4
    },
    "offline": {
     "pass": true,
-    "seconds": 130.2,
-    "attempts": 3
+    "version": "4.0.1",
+    "seconds": 71.3,
+    "attempts": 4
    },
    "recovery": {
     "pass": true,
-    "seconds": 15.8,
-    "attempts": 2
+    "version": "4.0.1",
+    "seconds": 14.9,
+    "attempts": 3
    },
    "prints": {
     "pass": true,
-    "seconds": 44.1,
-    "attempts": 2
+    "version": "4.0.1",
+    "seconds": 40.1,
+    "attempts": 3
    },
    "preview": {
     "pass": true,
-    "seconds": 10.5,
-    "attempts": 2
+    "version": "4.0.1",
+    "seconds": 13.4,
+    "attempts": 3
    },
    "room-dev": {
     "pass": true,
-    "seconds": 38.2,
-    "attempts": 2
+    "version": "4.0.1",
+    "seconds": 143.1,
+    "attempts": 3
    },
    "room": {
     "pass": true,
-    "seconds": 74.8,
-    "attempts": 2
+    "version": "4.0.1",
+    "seconds": 70.6,
+    "attempts": 3
    }
   },
   "desktop": {
    "intro": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 55.2,
     "attempts": 1
    },
    "sky": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 23,
     "attempts": 2
    },
    "gallery": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 90.1,
     "attempts": 1
    },
    "collector": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 86.1,
     "attempts": 1
    },
    "photo": {
     "pass": true,
-    "seconds": 25.2,
-    "attempts": 2
+    "version": "4.0.1",
+    "seconds": 76.2,
+    "attempts": 3
    },
    "read": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 59.7,
     "attempts": 1
    },
    "roof": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 75.9,
     "attempts": 1
    },
    "sweep": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 13.3,
     "attempts": 1
    },
    "helix": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 20.9,
     "attempts": 1
    },
    "jobs": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 84.4,
     "attempts": 1
    },
    "bus": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 33.4,
     "attempts": 1
    },
    "log": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 123.6,
     "attempts": 1
    },
    "pits": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 90.2,
     "attempts": 1
    },
    "ocean": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 118.2,
     "attempts": 1
    },
    "winch": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 86.5,
     "attempts": 1
    },
    "ramp": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 153.6,
     "attempts": 1
    },
    "fares": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 35.2,
     "attempts": 1
    },
    "curbs": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 38.5,
     "attempts": 1
    },
    "passengers": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 70.4,
     "attempts": 1
    },
    "boarding": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 60.7,
     "attempts": 1
    },
    "home": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 82.1,
     "attempts": 1
    },
    "flat": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 27.8,
     "attempts": 1
    },
    "looks": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 54.9,
     "attempts": 1
    },
    "neighbours": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 36.7,
     "attempts": 2
    },
    "dragon": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 27.4,
     "attempts": 2
    },
    "shells": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 26.6,
     "attempts": 1
    },
    "pearl": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 26.5,
     "attempts": 1
    },
    "pool": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 50.1,
     "attempts": 1
    },
    "bath": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 23.1,
     "attempts": 1
    },
    "court": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 27.7,
     "attempts": 1
    },
    "movie": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 106.2,
     "attempts": 1
    },
    "printing": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 83.3,
     "attempts": 1
    },
    "meal": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 35.2,
     "attempts": 1
    },
    "tile": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 41.1,
     "attempts": 1
    },
    "hall": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 51.6,
     "attempts": 1
    },
    "katong": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 21.3,
     "attempts": 1
    },
    "mall": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 24.5,
     "attempts": 1
    },
    "mile": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 25.8,
     "attempts": 1
    },
    "flippers": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 23.5,
     "attempts": 1
    },
    "bridge": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 23.7,
     "attempts": 1
    },
    "cruise": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 33.4,
     "attempts": 1
    },
    "sunset": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 19.3,
     "attempts": 1
    },
    "wild": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 26.9,
     "attempts": 1
    },
    "aerial": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 36.4,
     "attempts": 1
    },
    "fly-line": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 72.4,
     "attempts": 1
    },
    "soaring": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 37.9,
     "attempts": 1
    },
    "breeze": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 32.4,
     "attempts": 1
    },
    "beaches": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 23.9,
     "attempts": 1
    },
    "passport": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 28.9,
     "attempts": 1
    },
    "balconies": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 29.9,
     "attempts": 1
    },
    "telescope": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 28.3,
     "attempts": 2
    },
    "wave": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 38.7,
     "attempts": 1
    },
    "boardwalk": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 15.4,
     "attempts": 1
    },
    "resort": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 23.9,
     "attempts": 1
    },
    "lift": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 18.9,
     "attempts": 1
    },
    "ember": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 26.8,
     "attempts": 1
    },
    "embers": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 40,
     "attempts": 1
    },
    "ember-storm": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 128.5,
     "attempts": 1
    },
    "spiral": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 25.6,
     "attempts": 2
    },
    "club": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 59,
     "attempts": 2
    },
    "motor": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 28.2,
     "attempts": 2
    },
    "dash": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 149.1,
     "attempts": 1
    },
    "liner": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 91.4,
     "attempts": 1
    },
    "liner-boats": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 26.1,
     "attempts": 1
    },
    "tide": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 31.5,
     "attempts": 1
    },
    "letters": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 20.1,
     "attempts": 1
    },
    "drinks": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 22.1,
     "attempts": 1
    },
    "walk-park": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 20.9,
     "attempts": 1
    },
    "ridges": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 90,
     "attempts": 1
    },
    "metro": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 91.7,
     "attempts": 1
    },
    "metro-door": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 142.7,
     "attempts": 1
    },
    "midnight": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 73.2,
     "attempts": 2
    },
    "deck": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 86.3,
     "attempts": 1
    },
    "deck-door": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 92.1,
     "attempts": 1
    },
    "weather": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 64.8,
     "attempts": 1
    },
    "smith": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 95.5,
     "attempts": 1
    },
    "hoops": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 46.6,
     "attempts": 1
    },
    "gardens": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 33.8,
     "attempts": 1
    },
    "drop": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 35.3,
     "attempts": 1
    },
    "lotus": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 53.8,
     "attempts": 1
    },
    "jewel": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 39.4,
     "attempts": 1
    },
    "quay-show": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 40.9,
     "attempts": 1
    },
    "west-port": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 58.6,
     "attempts": 1
    }
@@ -955,86 +1069,103 @@
   "mobile": {
    "mobile": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 28.4,
     "attempts": 2
    },
    "fs-mobile": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 42.7,
     "attempts": 1
    },
    "spiral-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 84.8,
     "attempts": 2
    },
    "dash-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 57.7,
     "attempts": 1
    },
    "liner-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 50.3,
     "attempts": 1
    },
    "tide-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 72.4,
     "attempts": 1
    },
    "ridges-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 54.8,
     "attempts": 1
    },
    "metro-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 66.5,
     "attempts": 1
    },
    "midnight-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 48.8,
     "attempts": 1
    },
    "deck-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 45.8,
     "attempts": 1
    },
    "smith-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 69,
     "attempts": 1
    },
    "hoops-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 49,
     "attempts": 1
    },
    "drop-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 71.6,
     "attempts": 1
    },
    "lotus-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 40.2,
     "attempts": 1
    },
    "jewel-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 21.2,
     "attempts": 1
    },
    "quay-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 20.3,
     "attempts": 1
    },
    "yard-hand": {
     "pass": true,
+    "version": "4.0.0",
     "seconds": 22.6,
     "attempts": 1
    }

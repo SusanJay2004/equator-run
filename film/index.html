@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>从日出到霓虹 · 赤道 2070</title>
+<meta name="description" content="用 34 秒走过新加坡的一天。观看赤道 2070 的实机短片，点击喜欢的街区，进入游戏继续漫游。">
+<meta property="og:image" content="https://susanjay2004.github.io/equator-run/film/poster.jpg">
+<meta name="theme-color" content="#090e11">
+<link rel="icon" href="../src/sg/client/brand.svg">
+<link rel="stylesheet" href="screen.css">
+<script defer src="screen.js"></script>
+</head>
+<body>
+<header>
+ <a href="../" aria-label="赤道 2070 游戏主菜单" class="brand"><img src="../src/sg/client/brand.svg" alt="赤道 2070" width="82" height="53"></a>
+ <a href="../gallery/">光影图鉴</a>
+ <a href="https://github.com/SusanJay2004/equator-run" lang="en">GitHub</a>
+ <a href="../?look=street#street" class="play">在线试玩 <span>↗</span></a>
+</header>
+<main>
+ <section aria-label="实机短片">
+  <div class="screen">
+   <video preload="none" controls playsinline muted poster="poster.jpg" width="1280" height="720" aria-label="赤道 2070，从滨海湾日出到夜雨中的驾驶舱，34 秒无声实机短片" src="island.mp4"></video>
+   <button type="button" id="watch" hidden aria-label="播放短片"><svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><path fill="currentColor" d="M11 5 33 19 11 33z"/></svg></button>
+  </div>
+  <div class="caption">
+   <div><small id="eyebrow">新加坡　/　实机短片　·　00′34″</small><h1>从日出到霓虹</h1></div>
+   <a href="../?look=street#street" id="visit">走进街景 <span>↗</span></a>
+  </div>
+ </section>
+ <section id="chapters" aria-label="选择镜头" hidden>
+  <div class="bar"><strong>新加坡的一天</strong><small>点击切换镜头</small></div>
+  <div id="list"></div>
+ </section>
+</main>
+<footer>
+ <nav aria-label="下载">
+  <a href="https://github.com/SusanJay2004/equator-run/releases/download/v4.0.1/Equator-Run-2070.mp4">1080p 原片 ↓</a>
+  <a href="https://github.com/SusanJay2004/equator-run/releases/download/v4.0.1/Singapore-2070-4K.zip">18 张 4K 壁纸 ↓</a>
+ </nav>
+ <p>13 个镜头均由游戏引擎拍摄，使用专门编排的运镜。短片无声。进入游戏后会使用相近的光照预设，按 T 可恢复新加坡时间。</p>
+ <p>地图数据 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>　·　<a href="../THIRD_PARTY_NOTICES.md">资料和素材来源</a></p>
+</footer>
+</body>
+</html>

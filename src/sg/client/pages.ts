@@ -38,7 +38,7 @@ function credits(a:Session){
   '<p>天空和路面材质取自 '+link('https://polyhaven.com/license','Poly Haven')+'。角色头部与手部基于 '+link('https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/LICENSE.ASSETS.md','MakeHuman / MPFB')+' 的 CC0 基础网格与形变数据。地球陆地轮廓来自 Natural Earth。部分橱窗、室内和植被图像使用 OpenAI 图像工具制作。</p>'+
   '<p>Three.js · WebGL 2 · Space Grotesk · Barlow Condensed</p><p>'+
   link(github+'/blob/main/THIRD_PARTY_NOTICES.md','开放许可与致谢')+' · '+link(github,'GitHub 源码')+'</p>',
-  '<small class="dim">EQUATOR RUN &nbsp; v4.0.0</small>'+primary('close','返回','check'))
+  '<small class="dim">EQUATOR RUN &nbsp; v4.0.1</small>'+primary('close','返回','check'))
 }
 function records(a:Session){
  const p=a.db

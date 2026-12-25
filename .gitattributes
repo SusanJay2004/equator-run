@@ -5,6 +5,7 @@
 *.woff2 binary
 *.jpg binary
 *.mp3 binary
+*.mp4 binary
 index.html linguist-generated=true -diff
 room.cjs linguist-generated=true -diff
 *.sgmap binary

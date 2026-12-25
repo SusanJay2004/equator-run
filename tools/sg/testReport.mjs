@@ -8,7 +8,17 @@ import assert from 'node:assert/strict'
 import {auditFrames} from './frameAudit.mjs'
 const read=file=>readFile(file,'utf8')
 const version=JSON.parse(await read('package.json')).version
-const names=process.argv.slice(2)
+// Optionally include a full run from the same release line when checking a
+// patch. Keep each stage's exact source version in the published record.
+const args=process.argv.slice(2)
+const previous=args.find(s=>s.startsWith('--baseline='))?.slice(11)
+if(previous){
+ assert.match(previous,/^\d+\.\d+\.\d+$/)
+ const [a,b,c]=previous.split('.')
+ const [x,y,z]=version.split('.')
+ assert.ok(a===x&&b===y&&+c<+z,'Expected an earlier patch from the same release line')
+}
+const names=args.filter(s=>!s.startsWith('--baseline='))
 assert.ok(names.length,'Supply the original QA label and any rerun labels in order')
 const plan=JSON.parse(execFileSync(process.execPath,['tools/sg/qa.mjs','--plan'],{encoding:'utf8',windowsHide:true}))
 const base='output/sg2070/'
@@ -16,7 +26,7 @@ const data={},attempts={}
 for(const label of names){
  assert.match(label,/^[a-zA-Z0-9_-]+$/)
  const f=JSON.parse(await read(base+label+'/checks.json'))
- assert.equal(f.version,version)
+ assert.ok(f.version===version||previous&&f.version===previous,'Unexpected version '+f.version)
  assert.equal(f.rows.length,f.total,'Unfinished QA run '+label)
  const observations=new Set()
  const dualSky=f.rows.filter(r=>r.key==='sky').length===2
@@ -27,7 +37,7 @@ for(const label of names){
   assert.ok(!observations.has(key),'Duplicate stage '+key)
   observations.add(key)
   attempts[key]=(attempts[key]||0)+1
-  data[key]={...r,key,label}
+  data[key]={...r,key,label,version:f.version}
  }
 }
 const log=key=>read(base+data[key].label+'/'+key+'.log')
@@ -42,8 +52,13 @@ for(const [name,list] of Object.entries(plan)){
  for(const key of list){
   assert.ok(data[key],'No results for '+key)
   assert.equal(data[key].code,0,'Stage failed '+key)
-  rows[key]={pass:true,seconds:data[key].seconds,attempts:attempts[key]}
+  rows[key]={pass:true,version:data[key].version,seconds:data[key].seconds,attempts:attempts[key]}
  }
+}
+const stages=Object.values(plan).flat()
+const fresh=stages.filter(k=>data[k].version===version)
+if(previous)for(const key of ['types','unit','build','standalone','photo',...plan.ship]){
+ assert.ok(fresh.includes(key),'Must rerun '+key+' on '+version)
 }
 const testSummary=await log('unit')
 const unitTests=Object.fromEntries([...testSummary.matchAll(/^# (tests|pass|fail|cancelled|skipped|todo) (\d+)\s*$/gm)].map(v=>[v[1],+v[2]]))
@@ -97,7 +112,7 @@ const captured=['atlas','mobile-atlas','framing','framing-hand','story',...plan.
 const screenSurvey=await auditFrames(Object.fromEntries(captured.map(key=>[key,data[key].label])))
 const report={
  version,checkedUTC:new Date().toISOString(),runtime:{node:process.version,platform:process.platform,arch:process.arch,browser:'Chrome / Playwright / WebGL 2',mobile:'Desktop touch emulation',multiplayer:'Two contexts on loopback'},
- artifacts,unitTests,stages:Object.values(plan).flat().length,
+ artifacts,unitTests,stages:stages.length,stagesByVersion:{[version]:fresh.length,...(previous?{[previous]:stages.length-fresh.length}:{})},
  graphics:{roadSigns,phoneSigns,framing,worker:{jobs:tiles.jobs,draws:tiles.draws,triangles:tiles.triangles,bytes:tiles.bytes},
   shaders:await get('shaders','GLSL '),fixtures:await get('signals','PASS '),reflections:JSON.parse(await get('reflection','DISTORTION ')),occlusion:JSON.parse(await get('occlusion','AUDIT '))},
  island:await survey('atlas'),touch:await survey('mobile-atlas'),web:await overview('web'),offline:await overview('offline'),
