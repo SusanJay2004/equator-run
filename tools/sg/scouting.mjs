@@ -4,6 +4,7 @@ import {build} from 'esbuild'
 import {mkdir} from 'node:fs/promises'
 
 const patch=`
+ import {marinaShow,arena} from './src/sg/marinaShow'
  import {skyResort} from './src/sg/sands'
  import {collyer} from './src/sg/collyer'
  import {buildings,reliefModel} from './src/sg/buildings'
@@ -24,6 +25,14 @@ const patch=`
  shopping(passes,a,f,words,lighting,greens)
  fixtures(passes,roadbed,f,words,lighting,greens)
  const rebind=new Set(window.lab.reload)
+ if(rebind.has('show')){
+  const city=window.lab.landmarks
+  const j=city.acts.findIndex(entry=>entry.x===arena.x&&entry.z===arena.z&&entry.r===1375)
+  if(j<0)throw Error('Marina show is not registered')
+  city.acts[j].chunk?.dispose()
+  city.acts.splice(j,1)
+  marinaShow(city)
+ }
  if(rebind.has('waterline')){
   const city=window.lab.landmarks
   const seen=new Set()

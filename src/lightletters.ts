@@ -6,6 +6,7 @@ import {anchor,sightline} from './quay'
 import {BayShow,defaultText} from './bay'
 import {illuminate,launches} from './pyro'
 import {fleetSize,LED,lettering,orchid,rays,skyline,together} from './constellations'
+import {school} from './sg/skyFish'
 import {Waltz} from './waltz'
 
 const vertex=`
@@ -60,7 +61,8 @@ export class Sparks{
   this.index=0
  }
 }
-function flight(t:number,n:number,i:number,a:LED[],out:LED){
+function flight(t:number,n:number,i:number,a:LED[],out:LED,ambient:boolean){
+ if(ambient&&n===3){school(t,i,out);return}
  const q=a[i]
  if(!q){
   // The idle drones bank in unison in a horizontal ribbon.
@@ -110,10 +112,12 @@ export class LightLetters{
   this.group.rotation.y=-stage.yaw;d.scene.add(this.group)
  }
  private spray=1
+ private intensity=1
+ private fountain=1
  basin(width:number,height:number,gain:number){
   const jets=this.jets
   this.spray=Math.sqrt(width*height)
-  jets.gain.value=gain
+  this.fountain=jets.gain.value=gain
   jets.drops.scale.set(width,height,width)
   jets.drops.position.set(0,-1.327*(1-height),-7)
  }
@@ -125,17 +129,21 @@ export class LightLetters{
    }
   })
  }
- private float(t:number,scene:number){
-  const u=t-scene*16,w=1-smooth(77.5,80,t)
+ private float(t:number,scene:number,ambient:boolean){
+  const u=t-scene*16,w=this.intensity*(1-smooth(77.5,80,t))
   const from=max(0,scene-1),a=this.a,b=this.b
+  const wide=ambient?.704:1,high=ambient?54.714:71
+  const outline=ambient?lerp(+(from===2),+(scene===2),smooth(.06,2.81,u)):0
+  const gain=ambient?.566-.156*outline:1
+  const point=ambient?1.286-.258*outline:scene===3?1.711:2.18
   for(let i=0;i<fleetSize;i++){
-   flight(t,scene,i,this.formations[scene],b)
+   flight(t,scene,i,this.formations[scene],b,ambient)
    let x=b[0],y=b[1],z=b[2],color=b[3],value=b[4]
    if(u<3.2){
     const delay=(.5+.5*cos(51.737*i+t*.09))*.82
     const f=smooth(delay,delay+2.21,u),bow=4*f*(1-f)
     if(scene){
-     flight(t,from,i,this.formations[from],a)
+     flight(t,from,i,this.formations[from],a,ambient)
      x=lerp(a[0],x,f);y=lerp(a[1],y,f);z=lerp(a[2],z,f)
      value=lerp(a[4],value,f)
      if(f<.5)color=a[3]
@@ -146,7 +154,7 @@ export class LightLetters{
     z+=bow*14*sin(i*1.293);y+=bow*8*cos(i*6.368);value*=1-.64*bow
    }
    const wave=.96+.122*sin(t*4+i*.213)
-   this.glow.emit(x+4,71+y,z-62,color,value*wave*(scene===3?2.65:2.95)*w,scene===3?1.711:2.18)
+   this.glow.emit(x*wide+4,high+y*wide,z*wide-62,color,value*wave*(scene===3?2.65:2.95)*w*gain,point)
   }
  }
  chooseCamera(t:number,view:number){
@@ -163,15 +171,20 @@ export class LightLetters{
   cam.fov=2*Math.atan(Math.tan(fov*TAU/720)*max(1,1.286/cam.aspect))*360/TAU
   cam.updateProjectionMatrix();cam.updateMatrixWorld()
  }
- draw(t:number,show?:BayShow){
+ private distant=(x:number,y:number,z:number,c:number,power:number,size:number)=>{
+  this.glow.emit(x*.762,y*.801,(z+62)*.828-62,c,power*.628*this.intensity,size*.852)
+ }
+ draw(t:number,show?:BayShow,ambient=false,intensity=1){
+  this.intensity=intensity
+  this.jets.gain.value=this.fountain*intensity*(ambient?.769:1)
   const d=this.d,cam=d.camera,scene=clamp(Math.floor(t/16),0,4)
   const note=show?.message||defaultText
   if(note!==this.note){
    this.formations[3]=lettering(note);this.note=note
   }
   this.group.visible=true
-  this.float(t,scene)
-  illuminate(t,launches(show),this.glow.emit,d.quality>0)
+  this.float(t,scene,ambient)
+  illuminate(t,launches(show),ambient?this.distant:this.glow.emit,d.quality>0)
   const scale=d.height*.5*this.stage.span/Math.tan(cam.fov*TAU/720)
   this.glow.commit(scale);this.jets.time.value=t;this.jets.density.value=scale*this.spray
  }

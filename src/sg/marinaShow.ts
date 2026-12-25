@@ -1,6 +1,6 @@
-import {BayShow} from '../bay'
+import type {BayShow} from '../bay'
 import {LightLetters} from '../lightletters'
-import {dist,mod,offset,heading,sin,cos,clamp,TAU} from '../math'
+import {dist,mod,offset,heading,sin,cos,clamp,smooth,TAU} from '../math'
 import {L} from './optics'
 import type {Monuments} from './atelier'
 import {seaLevel} from './ground'
@@ -15,7 +15,6 @@ export const arena={...offset(apron,yaw,177.16),y:seaLevel+1.327*span,yaw,span}
 export function marinaShow(m:Monuments){
  m.site(arena.x,arena.z,1375,q=>{
   let lanterns:LightLetters|undefined
-  const empty=new BayShow({message:'赤道 2070',cues:[]})
   q.chunk.cleanup(()=>{m.clearSky=0;lanterns?.dispose()})
   q.tick.push((t,p)=>{
    const show=m.letters,time=show?.t??mod(t+21,214)
@@ -33,7 +32,7 @@ export function marinaShow(m:Monuments){
     lanterns.basin(.77,.61,.632)
     lanterns.group.traverse(o=>o.layers.set(L.far))
    }
-   lanterns.draw(time,show??empty)
+   lanterns.draw(time,show,!show,show?1:1-smooth(890,1050,nearby))
   })
  })
 }
