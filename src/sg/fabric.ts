@@ -15,7 +15,7 @@ export const F={
  wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
- worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177,shell:178
+ worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177,shell:178,trellis:179,enamel:180
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
@@ -379,6 +379,52 @@ void main(){
   em=tint*night*lamp*(.273+.727*blade);
   tint=tint*.302+vec3(.021,.035,.047);
   metal=.642;rough=.287;glass=.274;
+ }
+
+ if(k==179){
+  // Expanded metal in five reds, on the same metre grid around all four
+  // rounded corners. At a distance use the mean coverage of the weave.
+  vec2 p=m/vec2(1.01,1.824);
+  vec2 fw=clamp(.73*fwidth(p),.0007,.32);
+  vec2 ab=abs(fract(p)-.5);
+  vec2 bar=smoothstep(vec2(.49)-fw,vec2(.496)+fw,ab);
+  float blur=smoothstep(.148,.524,max(fw.x,fw.y));
+  float sep=max(bar.x,bar.y)*(1.-blur);
+  float roll=hash21(floor(p));
+  vec3 paint=vec3(.648,.024,.018);
+  if(roll<.2)paint=vec3(.524,.037,.016);
+  if(roll>.4)paint=vec3(.969,.045,.036);
+  if(roll>.622)paint=vec3(.814,.024,.068);
+  if(roll>.807)paint=vec3(.974,.132,.066);
+  vec2 wire=mat2(1.,-.551,1.,.551)*m*7.11;
+  vec2 footprint=fwidth(wire);
+  float clear=1.-smoothstep(.18,.674,max(footprint.x,footprint.y));
+  vec2 cell=abs(fract(wire)-.5);
+  float hole=1.-smoothstep(.147,.26,max(cell.x,cell.y));
+  float dotWeight=.705+.241*sin(p.x*1.913);
+  float view=pow(1.-sat(abs(dot(n,V))),2.);
+  float crosshatch=mix(.776,1.-hole*.871,clear);
+  float shade=1.-smoothstep(.145,.5,ab.y)*.21*(1.-blur);
+  vec3 coat=mix(paint,vec3(.682,.045,.031),.43+blur*.424)*tint;
+  tint=coat*(.741+.212*dotWeight)*crosshatch*shade*(.943-.492*sep);
+  float highlight=.5+.5*cos(m.x*.742);
+  float level=pow(1.-fract(m.y/14.072),2.);
+  em=coat*night*(.128+.482*highlight*level+.151*view)*crosshatch*(1.-.637*sep);
+  metal=.297;rough=.41;trans=.137;
+ }
+ if(k==180){
+  // Curved ceramic intake cowls. Raked light runs from the base out to
+  // each lip. Foreshortening the seams keeps the petals calm in motion.
+  float width=clamp(fwidth(m.x)*12.212,.003,.492);
+  float seam=smoothstep(.484-width,.49+width,abs(fract(12.*m.x)-.5));
+  float fade=1.-smoothstep(.103,.48,width);
+  float layer=.728+.284*pow(.5+.5*sin(m.x*22.),2.);
+  float lamp=.44+.384*pow(1.-m.y,1.293)+.538*pow(m.y,8.);
+  float red=smoothstep(.103,.421,tint.r-tint.g);
+  vec3 lift=mix(vec3(.545,.36,.296),vec3(1.,.611,.34),red);
+  tint*=.95-.409*seam*fade;
+  em=tint*lift*(.092+night*lamp*layer*1.644);
+  rough=.284;metal=.314;
  }
  if(k==178){
   // Pale limestone end panels. Open joints shade one edge of the

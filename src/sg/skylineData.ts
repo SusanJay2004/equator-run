@@ -8,6 +8,8 @@ const roofs=new Map<number,number>([
  // Clifford Pier and Change Alley. Avoid extruding a zero-height parent
  // around an existing gabled roof and the elevated revolving restaurant.
  [99348745,8.64],[986973996,3.92],[986973998,23],
+ // CTBUH architectural height of Oasia Downtown including the bower.
+ [393100847,190.9],
  // Small waterfront service pavilions with single-storey roofs.
  [182819156,4.801],[1097416995,4.692],
 ])

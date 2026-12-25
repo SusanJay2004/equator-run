@@ -23,6 +23,7 @@ import {lift,belvedere,skyDetail} from './skyPark'
 import {PhotoWindow} from '../photoWindow'
 import {marinaShow} from './marinaShow'
 import {mistJets} from './embankment'
+import {tropical} from './tropical'
 import {collyer} from './collyer'
 import {merlion} from './merlion'
 import {sentosa} from './sentosa'
@@ -66,7 +67,7 @@ export function signatureSites(m:Monuments){
  m.site(804,-15,693,garland)
  m.site(804,-15,246,exhibition)
  gardens(m,lift)
- merlion(m);marinaShow(m);collyer(m)
+ merlion(m);marinaShow(m);collyer(m);tropical(m)
  m.site(444,554,291,mistJets)
  sentosa(m)
  transit(m)

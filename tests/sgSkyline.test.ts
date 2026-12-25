@@ -10,6 +10,12 @@ import {allees,misters,onPromontory,quayEdge} from '../src/sg/quayGarden'
 import {inShape} from '../src/sg/atlas'
 import {edges} from '../src/sg/buildings'
 import {scheme,spireWall} from '../src/sg/spires'
+import {Monuments} from '../src/sg/atelier'
+import {tropical} from '../src/sg/tropical'
+import {springLot,greenLot,oasiaLot} from '../src/sg/gardenDeck'
+import {greenLevels} from '../src/sg/capitaSpring'
+import {petal,coolVoid} from '../src/sg/capitaGreen'
+import {bower,halfRun,terraces,bowerHeight} from '../src/sg/oasia'
 import {tenancies} from '../src/sg/windowField'
 
 const atlas=loadCity()
@@ -178,4 +184,64 @@ test('The three original lobby spans narrow northwards without a gap in the uppe
   }
  }
  assert.ok(links.every(id=>atlas.towers.some(t=>t.id===id&&t.h>=13)))
+})
+
+test('The harbour office terraces, rooftop wind scoop and Oasia bower follow the surveyed lots',()=>{
+ const [a,b]=greenLevels
+ assert.equal(a,100)
+ assert.equal(b-a,35)
+ for(let j=0;j<4;j++)for(let i=0;i<=16;i++){
+  const u=i/16,base=petal(j,u,0),lip=petal(j,u,1)
+  assert.ok(Math.hypot(base[0],base[2])<8.4)
+  assert.ok(Math.hypot(lip[0],lip[2])>10)
+  assert.ok(lip[1]>=220&&lip[1]<=coolVoid[1]+.01)
+ }
+ assert.equal(petal(0,.5,1)[1],242)
+ assert.equal(terraces.length,4)
+ assert.ok(Math.abs(bowerHeight-terraces[3]-42.9)<.001)
+ for(let i=0;i<101;i++){
+  const y=4+(bowerHeight-4)*i/100
+  const a=bower(halfRun,y),b=bower(-halfRun,y)
+  assert.ok(Math.abs(a[0]+b[2])<.001&&Math.abs(a[2]-b[0])<.001,'open corner at '+y)
+  assert.ok(-bower(0,y)[2]>=17.6)
+ }
+ for(const [id,height] of [[springLot,280],[greenLot,242],[oasiaLot,bowerHeight]]){
+  const entries=atlas.towers.filter(t=>t.id===id)
+  assert.ok(Math.abs(Math.max(...entries.map(e=>e.h))-height)<.1,String(id))
+ }
+})
+
+test('Garden towers export separate opaque, glazing, sign and foliage meshes with finite coordinates',()=>{
+ const seen:number[]=[]
+ const words={name(b:Batch,label:string,x:number,y:number,z:number,w:number,h:number,yaw:number,c:number){
+  assert.ok(label&&w>0&&h>0)
+  b.panel(x,y,z,w,h,yaw,c,140)
+ }}
+ const city=new Monuments({a:atlas} as never,{} as never,words as never,{put(){}} as never,{} as never)
+ city.omit=ids=>seen.push(...ids)
+ tropical(city)
+ assert.deepEqual(seen,[springLot-1,springLot,greenLot,oasiaLot])
+ assert.equal(city.acts.length,3)
+ for(const [index,site] of city.acts.entries()){
+  const room=city.stage({} as never)
+  site.draw(room)
+  const counts=[],key=site.job!.key
+  assert.equal(room.tick.length,0)
+  for(const batch of [room.b,room.g,room.sign,room.leaves]){
+   assert.ok(batch.count>0,key)
+   counts.push(batch.count)
+   const mesh=batch.pack(true)
+   assert.ok(mesh.coords.every(Number.isFinite),key)
+   assert.ok(mesh.indices.every(i=>i*5<mesh.coords.length),key)
+   for(let j=0;j<mesh.dirs.length;j+=3){
+    if(Math.hypot(mesh.dirs[j],mesh.dirs[j+1],mesh.dirs[j+2])<122)
+     assert.fail(key+' invalid normal at vertex '+j/3+': '+Array.from(mesh.coords.slice(j/3*5,j/3*5+3)))
+   }
+   if(batch===room.b){
+    const [lo,hi]=mesh.bounds!
+    assert.ok(lo[1]<0&&Math.abs(hi[1]-[280,242,190.9][index])<1.2,key+' height '+hi[1])
+   }
+  }
+  console.log(key,counts.join('/'))
+ }
 })

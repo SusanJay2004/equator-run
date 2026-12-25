@@ -6,6 +6,7 @@ import {mkdir} from 'node:fs/promises'
 const patch=`
  import {marinaShow,arena} from './src/sg/marinaShow'
  import {skyResort} from './src/sg/sands'
+ import {tropical} from './src/sg/tropical'
  import {collyer} from './src/sg/collyer'
  import {buildings,reliefModel} from './src/sg/buildings'
  import {Fabric} from './src/sg/fabric'
@@ -55,7 +56,18 @@ const patch=`
    city.acts.splice(j,1)
   }
   skyResort(city)
-  for(const id of reliefModel)window.lab.reliefModel.add(id)
+  for(const id of window.lab.reliefModel)reliefModel.add(id)
+ }
+ if(rebind.has('flora')){
+  const city=window.lab.landmarks
+  for(let j=city.acts.length-1;j>=0;j--){
+   const entry=city.acts[j]
+   if(!entry.job?.key.startsWith("site/flora-"))continue
+   entry.chunk?.dispose()
+   city.acts.splice(j,1)
+  }
+  tropical(city)
+  for(const id of window.lab.reliefModel)reliefModel.add(id)
  }
  const code=(mat,fragment)=>{
   if(mat.fragmentShader===fragment)return
