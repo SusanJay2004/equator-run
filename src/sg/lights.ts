@@ -3,7 +3,14 @@ import {P} from '../math'
 import {color} from '../geometry'
 import {Chunk} from './stream'
 import type {Optics} from './optics'
+
 export type Emitter={x:number,y:number,z:number,r:number,c:number,power:number}
+export const sources=5,side=28
+const stride=sources*8
+// Each slot includes the eight bits of its neighbourhood in the spare
+// colour channel. A fragment evaluates each emitter once. Where a light
+// drops out of an adjacent cluster its influence tapers to zero, and at
+// a shared corner the weight is agreed upon by all four clusters.
 export const lampLight=`
 uniform highp sampler2D lightTiles;
 uniform vec2 lightOrigin;
@@ -14,33 +21,61 @@ vec3 lamp(vec3 w,vec3 n,vec3 V,float rough,float gain){
  vec2 uv=(w.xz-lightOrigin)/224.;
  float lim=max(abs(uv.x-.5),abs(uv.y-.5));
  if(lim>=.5)return vec3(.0);
- ivec2 k=ivec2(floor(uv*28.))*ivec2(6,1);
+ vec2 which=uv*28.;
+ ivec2 k=ivec2(floor(which))*ivec2(${2*sources},1);
+ vec2 st=fract(which)-.5;
+ vec2 blend=smoothstep(vec2(.186),vec2(.5),abs(st));
+ int x=st.x<.0?0:1,y=st.y<.0?0:1;
  vec3 L=vec3(.0);
- for(int i=0;i<3;i++){
+ for(int i=0;i<${sources};i++){
   vec4 loc=texelFetch(lightTiles,k+ivec2(i*2,0),0);
   if(loc.w<=.01)break;
   vec3 q=loc.xyz-w;
   float d=length(q);
   if(d>=loc.w)continue;
-  vec3 c=texelFetch(lightTiles,k+ivec2(i*2+1,0),0).rgb;
+  vec4 c=texelFetch(lightTiles,k+ivec2(i*2+1,0),0);
+  int sides=int(c.a+.5);
+  float faceX=float((sides>>x)&1),faceY=float((sides>>(2+y))&1);
+  float corner=float((sides>>(4+x+y*2))&1)*faceX*faceY;
+  float mask=mix(mix(1.,faceX,blend.x),mix(faceY,corner,blend.x),blend.y);
   q/=max(.001,d);
   float nl=sat(dot(n,q));
   float u=1.-smoothstep(.13,1.,d/loc.w);
-  float falloff=u/(1.+.021*d*d);
+  float falloff=mask*u/(1.+.021*d*d);
   vec3 h=normalize(q+V);
   float gloss=pow(sat(dot(n,h)),mix(144.,6.,rough));
-  L+=c*(nl+.164+gloss*mix(3.72,.04,rough))*falloff;
+  L+=c.rgb*(nl+.164+gloss*mix(3.72,.04,rough))*falloff;
  }
  return L*min(1.,strength)*(1.-smoothstep(.36,.5,lim))*gain;
 }
 `
-// Each eight-metre cell holds the three lights with the highest estimated
-// irradiance. The fragment shader then evaluates the true angle, distance,
-// surface gloss and specular response for that shortlist.
+// Neighbour bits 0..3 are west/east/north/south. Bits 4..7 are the
+// corresponding diagonals, beginning in the north-west.
+const offsets=[-1,1,-side,side,-side-1,-side+1,side-1,side+1]
+export function linkSources(ids:Uint32Array,data:Float32Array){
+ for(let cell=0;cell<side*side;cell++){
+  const end=(cell+1)*sources,x=cell%side
+  for(let j=cell*sources;j<end&&ids[j];j++){
+   const id=ids[j]
+   let bits=0
+   for(let n=0;n<8;n++){
+    if(x===0&&(n===0||n===4||n===6)||x===side-1&&(n===1||n===5||n===7))continue
+    const row=cell+offsets[n]
+    if(row<0||row>=side*side)continue
+    for(let k=row*sources,limit=k+sources;k<limit&&ids[k];k++){
+     if(ids[k]===id){bits|=1<<n;break}
+    }
+   }
+   data[j*8+7]=bits
+  }
+ }
+}
 export class StreetLights{
  private texture:T.DataTexture
- private data=new Float32Array(28*28*24)
- private priority=new Float32Array(28*28*3)
+ private data=new Float32Array(side*side*stride)
+ private priority=new Float32Array(side*side*sources)
+ private ids=new Uint32Array(side*side*sources)
+ private level=0
  private emit=new Set<Emitter[]>()
  private order=new WeakMap<Chunk,Emitter[]>()
  private enabled=false
@@ -50,7 +85,7 @@ export class StreetLights{
  private dirty=false
  moving:Emitter[]=[]
  constructor(public d:Optics){
-  const t=this.texture=new T.DataTexture(this.data,28*6,28,T.RGBAFormat,T.FloatType)
+  const t=this.texture=new T.DataTexture(this.data,side*sources*2,side,T.RGBAFormat,T.FloatType)
   t.needsUpdate=true
   d.u.lightTiles.value=t
 
@@ -66,23 +101,30 @@ export class StreetLights{
   list.push({x,y,z,r,c,power})
   this.dirty=true
  }
- private insert(l:Emitter){
+ private insert(l:Emitter,id:number){
   const x=l.x-this.left,z=l.z-this.top,r=l.r
   if(x< -r||z< -r||x>224+r||z>224+r)return
   const ax=Math.max(0,Math.floor((x-r)*.125)),az=Math.max(0,Math.floor((z-r)*.125))
   const ex=Math.min(27,Math.floor((x+r)*.125)),ez=Math.min(27,Math.floor((z+r)*.125))
+  // Tall rooftop uplighters never steal a ground-level slot. The vertical
+  // allowance keeps both upper and lower levels lit on a gentle slope.
+  const dy=Math.max(0,Math.abs(l.y-this.level)-7)
+  if(dy>r+5)return
   const c=color(l.c),dst=this.data,scores=this.priority
   for(let j=az;j<=ez;j++)for(let i=ax;i<=ex;i++){
    const u=i*8+4-x,v=j*8+4-z,dist=u*u+v*v
-   if(dist>(r+3.2)**2)continue
-   const a=l.power/(1+.034*dist),cell=(28*j+i)*3
+   const d2=dist+dy*dy
+   if(d2>(r+5.654)**2)continue
+   const a=l.power/(1+.039*d2)
+   const cell=(side*j+i)*sources,end=cell+sources
    let h=cell
-   if(a<=scores[h]){h++;if(a<=scores[h])h++}
-   if(scores[h]>=a)continue
-   for(let k=cell+2;k>h;k--){
-    scores[k]=scores[k-1]
+   while(h<end&&a<=scores[h])h++
+   if(h===end)continue
+   for(let k=end-1;k>h;k--){
+    scores[k]=scores[k-1];this.ids[k]=this.ids[k-1]
     dst.copyWithin(k*8,k*8-8,k*8)
    }
+   this.ids[h]=id
    scores[h]=a
    const k=h*8
    dst[k]=l.x;dst[k+1]=l.y;dst[k+2]=l.z;dst[k+3]=l.r
@@ -92,13 +134,17 @@ export class StreetLights{
  private lastUpdate=-1
  update(p:P,force=false){
   const x=Math.floor(p.x*.125)*8-112,z=Math.floor(p.z*.125)*8-112
+  const y=this.d.camera?.position.y??0
+  if(Math.abs(y-this.level)>7){this.level=Math.round(y/8)*8;this.dirty=true}
   const changing=this.moving.length||this.size
   if(!force&&!this.dirty&&x===this.left&&z===this.top&&(!changing||this.d.time-this.lastUpdate<.032))return
   this.lastUpdate=this.d.time;this.left=x;this.top=z;this.dirty=false
   this.d.u.lightOrigin.value.set(x,z)
-  this.data.fill(0);this.priority.fill(0)
-  for(const list of this.emit)for(const l of list)this.insert(l)
-  for(const l of this.moving)this.insert(l)
+  this.data.fill(0);this.priority.fill(0);this.ids.fill(0)
+  let id=0
+  for(const list of this.emit)for(const l of list)this.insert(l,++id)
+  for(const l of this.moving)this.insert(l,++id)
+  linkSources(this.ids,this.data)
   this.size=this.moving.length;this.texture.needsUpdate=true
  }
  dispose(){this.texture.dispose();this.emit.clear()}

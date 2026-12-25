@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {arcadePlan,recess,duplicatePodium} from './shopPlan'
 import {houseKind} from './district'
 import {scheme,spireWall,skySign} from './spires'
 import type {Lettering} from './wordmarks'
@@ -69,7 +70,8 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
  const roof=r.pick(roofMat),high=form===3&&h>56
  const old=form===1,home=form===2
  const accent=r.pick(rims)
- let low=base+y
+ // The 176 m shaft shares an external wall with the 77 podium.
+ let low=(t.id===325793733&&t.arcade===2?88.282:base)+y
  if(!base){
   for(let i=0;i<t.points.length;i+=2)low=Math.min(low,a.height.y(t.points[i],t.points[i+1]))
   low-=2.34
@@ -91,9 +93,12 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
   const u=w<5?ofs:0
   // Inset supplementary volumes slightly where independent surveys share
   // a wall. Geometry, lintels and the depth pass obey the same setback.
-  const shift=t.part&&!t.arcade?.0053*(1+(t.seed%7)*.32):0
+  const display=arcadePlan(a,t,x,z,cx,sz,w,inner,ofs)
+  const shift=!display&&t.part&&!t.arcade?.0053*(1+(t.seed%7)*.32):0
   const dx=shift*(t.x-x),dz=shift*(t.z-z),dx1=shift*(t.x-x1),dz1=shift*(t.z-z1)
-  b.quad([x+dx,low,z+dz],[x1+dx1,low,z1+dz1],[x1+dx1,top,z1+dz1],[x+dx,top,z+dz],c,step,[u,low-y-base,u+w,span],n)
+  const bottom=display?display.y+display.height:low
+  if(display)recess(o,b,display,low)
+  b.quad([x+dx,bottom,z+dz],[x1+dx1,bottom,z1+dz1],[x1+dx1,top,z1+dz1],[x+dx,top,z+dz],c,step,[u,bottom-y-base,u+w,span],n)
   if(inner)return
   if(ring&&span>5){
    const edge=(height:number,v:number,protrude:number,col:number,code:number)=>{
@@ -222,7 +227,7 @@ function closeUp(a:Atlas,b:Batch,t:Tower,detailed:boolean){
     }
     return
    }
-   if(t.base||w<3.18||v<4.75)return
+   if(t.base||w<3.18||v<4.75||arcadePlan(a,t,ox,oz,c,s,w,inner,ofs))return
    const Y=a.height.y(corner,side)
    if(silk||form===5||heritage){
     const col=heritage?tone(clad,.88):0x34383a
@@ -251,7 +256,7 @@ function forBuildings(a:Atlas,tile:Sector,fn:(t:Tower)=>void){
   const id=cellId(x,z)
   const area=a.cells.get(id)
   if(!area)continue
-  for(const t of area.towers)if(id===cellId(t.x,t.z)&&!reliefModel.has(t.id))fn(t)
+  for(const t of area.towers)if(id===cellId(t.x,t.z)&&!reliefModel.has(t.id)&&!duplicatePodium(a,t))fn(t)
  }
 }
 export function buildings(stream:Streams,f:Fabric,a:Atlas,words?:Lettering){

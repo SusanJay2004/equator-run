@@ -59,7 +59,8 @@ const names=[
  'CLIFFORD  PIER','CUSTOMS   HOUSE','FULLERTON   BAY','LANTERN','THE  SHOPPES','SANDS   THEATRE','EXPO  &  CONVENTION','CRYSTAL   PAVILION','RED  DOT','DESIGN   MUSEUM','红点设计博物馆','MIST   WALK','OLYMPIC  WALK','THE  PROMONTORY','滨 海 湾',
  'S K Y L O O P','BAYFRONT    ARENA','BAYFRONT    LINK','海 湾 剧 场','GARDENS   →','←   THE   BAY',
  'TOWER   1','TOWER   2','TOWER   3','S A N D S','SANDS   ATRIUM',
- 'CapitaSpring','MARKET STREET','CapitaGreen','O A S I A'
+ 'CapitaSpring','MARKET STREET','CapitaGreen','O A S I A',
+ 'ROBINSON 77','71 ROBINSON','TAHIR BUILDING','SIF BUILDING','ROBINSON POINT','Robinson Rd','M C C A L L U M','GOLDEN SHOE','SEVENTY ONE'
 ]
 export const signText=Array.from(new Set([...merchants,...marques,...names]))
 export const deckLabel='EQUATOR   RUN'

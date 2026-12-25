@@ -160,7 +160,7 @@ void main(){
  vec3 light=hemi(normal)+sunDiffuse(normal,shade);
  vec3 linear=linearInk(base)*albedo*mix(.722,1.,arm.r)*(.939-.321*sheen);
  vec3 col=linear*(light+headlights(w,normal));
- col+=lamp(w,normal,V,rough,1.)*(linear+vec3(.012+.072*wet+.036*puddle));
+ col+=lamp(w,normal,V,rough,1.)*(linear*.739+vec3(.007+.022*wet+.012*puddle));
  vec3 R=reflect(-V,normal);
  float f=power5(1.-sat(dot(normal,V)));
  vec3 sky=reflectSky(R,.33);

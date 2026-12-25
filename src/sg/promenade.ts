@@ -1,4 +1,7 @@
 import * as T from 'three'
+import {shopWindows} from './displayCase'
+import {merchandise} from './merchandise'
+import {arcadePlan,retailSite} from './shopPlan'
 import {houseKind} from './district'
 import {shopFronts} from './shophouse'
 import {Batch,V,tone} from '../geometry'
@@ -21,6 +24,7 @@ const shell=[0x171a1c,0x363332,0x3a3330,0x292d34,0x151d2a,0x61676b,0x292928,0x19
 class Plaza{
  b=new Batch()
  t=new Batch()
+ panes=new Batch()
  leaves=new Batch()
  constructor(public a:Atlas,public room:Chunk,public words:Lettering,public lights:StreetLights){}
  storefront(tower:Tower,x:number,z:number,yaw:number,w:number,height:number,index:number,seed:number){
@@ -70,7 +74,7 @@ class Plaza{
   const lightPos=b.pos([0,3.336,-1.385])
   this.lights.put(this.room,...lightPos,7.4,ink,.624)
  }
- arcade(tower:Tower,x:number,y:number,z:number,yaw:number,w:number,seed:number){
+ arcade(tower:Tower,x:number,y:number,z:number,yaw:number,w:number,seed:number,recessed=false){
   const {b,t,words,leaves}=this
   const r=new RNG(seed),h=tower.h
   const frontage=tower.kind===6||Math.abs(x+2270)<778&&Math.abs(z+2140)<718
@@ -86,7 +90,7 @@ class Plaza{
   const vertical=ledge&&r.chance(.39)
   const wall=ledge&&r.chance(frontage?.813:streetCentre?.609:.232)
   b.place(x,y,z,yaw,()=>t.place(x,y,z,yaw,()=>{
-   for(let i=0;i<many;i++){
+   if(!recessed)for(let i=0;i<many;i++){
     const u=(i+.5)*unit-w*.5
     b.place(u,0,0,0,()=>t.place(u,0,0,0,()=>this.storefront(tower,x,z,yaw,unit,h,i,seed+i)))
    }
@@ -190,13 +194,21 @@ class Plaza{
    if(reliefModel.has(t.id)||cellId(t.x,t.z)!==id)continue
    const ward=houseKind(t)
    if(ward){shopFronts(this,t,ward);continue}
-   if(t.arcade||t.base||t.h<6.18)continue
+   if(t.arcade&&t.arcade!==1||t.base||!t.arcade&&t.h<6.18)continue
    const old=t.form===1
    if(old&&!((t.x< -461&&t.x> -1550&&t.z> -380&&t.z<951)||(t.x>33&&t.x<1715&&t.z< -943&&t.z> -3404)||(t.x>3940&&t.x<7100&&t.z< -1220&&t.z> -3390)))continue
    if(!old&&t.form!==3&&t.form!==6)continue
    let count=0
    edges(t,(u,v,c,d,w,inside,k)=>{
-    if(inside||w<(old?3.551:5.914)||count>(old?3:11))return
+    if(inside||w<(old?3.551:5.914))return
+    const retail=arcadePlan(a,t,u,v,c,d,w,inside,k)
+    if(retail){
+     shopWindows(this,retail)
+     if(!t.arcade)this.arcade(t,retail.x,retail.y,retail.z,retail.yaw,w,entropy(t.seed+Math.floor(k)),true)
+     count++
+     return
+    }
+    if(t.arcade||count>(old?3:11))return
     const x=u+c*w*.5,z=v+d*w*.5,probeX=x+d*3.1,probeZ=z-c*3.1
     const behind=a.cell(probeX,probeZ).towers.some(o=>o!==t&&o.base<4.2&&inShape(probeX,probeZ,o))
     if(behind)return
@@ -218,6 +230,26 @@ export function shopping(stream:Streams,a:Atlas,f:Fabric,w:Lettering,l:StreetLig
   p.shells(s)
   chunk.static(p.b,f.standard,L.small)
   chunk.static(p.t,f.standard,L.glass,4)
+  chunk.static(p.panes,f.laminate,L.glass,8,false,168)
   chunk.static(p.leaves,plant,L.garden,2)
  },1.1,'plaza')
+ // Select by the centre of each display, not the centroid of its tower.
+ // A long mall may span more than one display tile. Visiting only its
+ // owning cell here would leave the nearest row empty on approach.
+ stream.layer(cellSide*.5,[26,49,66,91],(chunk,s)=>{
+  const b=new Batch(),leaves=new Batch()
+  for(const t of a.cell(s.x,s.z).towers){
+   if(reliefModel.has(t.id)||!retailSite(t))continue
+   edges(t,(u,v,c,d,w,inside,k)=>{
+    const p=arcadePlan(a,t,u,v,c,d,w,inside,k)
+    if(!p)return
+    for(const unit of p.units){
+     const x=p.x+c*unit.x,z=p.z+d*unit.x
+     if(x>=s.x&&z>=s.z&&x<s.x+s.side&&z<s.z+s.side)merchandise(b,leaves,p,unit)
+    }
+   })
+  }
+  chunk.static(b,f.standard,L.glass,1,false,63)
+  chunk.static(leaves,plant,L.garden,2,false,63)
+ },1.63,'display')
 }

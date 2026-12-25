@@ -191,7 +191,11 @@ export class Atlas{
   const total=reader.u()
   for(let i=0;i<total;i++){
    const k=reader.u(),w=reader.u()*.1,f=reader.u(),name=this.names[reader.u()],a=reader.points(),b=bounds(a)
-   const p={index:i,kind:k,width:w,flags:f,name,points:a,left:b.left,top:b.top,right:b.right,bottom:b.bottom}
+   // The trunk fallback used for a five-lane, one-way OSM street
+   // gives 18.35 m. Apply the LTA major-road guide (3.2 m per lane)
+   // to the unmeasured central section, preserving its path and turns.
+   const width=name==='Robinson Road'&&(f&15)===13&&Math.abs(w-18.35)<.06?16:w
+   const p={index:i,kind:k,width,flags:f,name,points:a,left:b.left,top:b.top,right:b.right,bottom:b.bottom}
    this.streets.push(p)
    this.populate(p,c=>c.streets.push(p),w*.5+4.8)
   }
