@@ -1,7 +1,11 @@
 /** Local roof references in metres. Keep the upstream polygons and
  * building parts intact. A few heights in the source encode the highest
  * building in the complex rather than this particular roof. */
+import {louvers,agency,shaft,podium,crest,gallery,storey} from './robinsonPlan'
 const roofs=new Map<number,number>([
+ // CTBUH on 77's main roof. Its low blocks and the neighbour's lobby
+ // use the occupied levels in the design record, with estimated slabs.
+ [shaft,crest],[agency,podium],[louvers,gallery+14*storey],
  // Marina Bay Financial Centre. CTBUH complex 163. Tower III is composed
  // of four adjoining plates, each with a different plant room.
  [116905040,186.1],[116905042,245],[509003529,240],[116905045,222],

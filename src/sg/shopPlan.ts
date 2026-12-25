@@ -5,6 +5,7 @@ import {F} from './fabric'
 import {backWall} from './boutique'
 import {houseKind} from './district'
 import {arterial} from './roadbed'
+import {louvers} from './robinsonPlan'
 import {scheme} from './spires'
 
 // Retail in each actual footprint has to agree across the shell,
@@ -136,7 +137,7 @@ function create(a:Atlas,t:Tower,x:number,z:number,c:number,s:number,span:number,
   units.push({x:(i+.5)*unit-span*.5,width:unit,clearance:space,left:i===0?left:0,right:i===count-1?right:0,seed:entropy(seed+i*7713),brand,interior:trade(brand),title:central?title:undefined})
  }
  const height=near?Math.min(3.829,t.h-.876):3.771
- const soffit=near?t.h:5.669
+ const soffit=t.id===louvers?5.003:near?t.h:5.669
  const overhang=signSpace(clearance)
  return {x:u,y,z:v,yaw:Math.atan2(s,c),span,depth,height,soffit,overhang,seed,clearance,units}
 }

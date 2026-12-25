@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {shopWindows} from './displayCase'
+import {roofPlanting} from './robinson'
+import {agency,louvers} from './robinsonPlan'
 import {merchandise} from './merchandise'
 import {arcadePlan,retailSite} from './shopPlan'
 import {houseKind} from './district'
@@ -192,6 +194,13 @@ class Plaza{
   const a=this.a,id=cellId(s.x,s.z)
   for(const t of a.cells.get(id)?.towers||[]){
    if(reliefModel.has(t.id)||cellId(t.x,t.z)!==id)continue
+   if(t.arcade===2&&(t.id===agency||t.id===louvers)){
+    const y=a.height.y(t.x,t.z)
+    edges(t,(x,z,c,s,w,inner)=>{
+     if(!inner)roofPlanting(this,t,x+c*w*.5,z+s*w*.5,y,Math.atan2(s,c),w)
+    })
+    continue
+   }
    const ward=houseKind(t)
    if(ward){shopFronts(this,t,ward);continue}
    if(t.arcade&&t.arcade!==1||t.base||!t.arcade&&t.h<6.18)continue

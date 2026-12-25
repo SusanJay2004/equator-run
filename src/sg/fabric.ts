@@ -15,7 +15,7 @@ export const F={
  wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
- worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177,shell:178,trellis:179,enamel:180
+ worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177,shell:178,trellis:179,enamel:180,titanium:181
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
@@ -411,6 +411,24 @@ void main(){
   float level=pow(1.-fract(m.y/14.072),2.);
   em=coat*night*(.128+.482*highlight*level+.151*view)*crosshatch*(1.-.637*sep);
   metal=.297;rough=.41;trans=.137;
+ }
+ if(k==181){
+  // Rolled titanium soffits. A slow white tracer washes across the
+  // brushed surface between the warm rail and the cold inlaid strip.
+  float u=m.x*.577;
+  float fw=clamp(fwidth(u),.00001,.46);
+  float fade=1.-smoothstep(.084,.52,fw);
+  float joint=smoothstep(.493-fw,.497+fw,abs(fract(u)-.5))*fade;
+  float slot=smoothstep(.576,.601,m.y)-smoothstep(.813,.821,m.y);
+  float rib=(.5+.5*sin(153.*m.y))*(1.-smoothstep(.005,.039,fwidth(m.y)));
+  float sweep=fract(m.x*.013-clockTime*.095);
+  float light=pow(max(.0,1.-abs(sweep-.5)*2.),9.);
+  tint*=mix(vec3(.928,.901,.827),vec3(.48,.562,.714),m.y);
+  tint*=.94+.053*rib-.458*joint-.596*slot;
+  rough=.251+.139*joint+.109*slot;
+  metal=.571;
+  em=tint*(.089+.327*night+light*.67)*(1.-slot);
+  em+=vec3(.327,.756,1.)*light*night*.56;
  }
  if(k==180){
   // Curved ceramic intake cowls. Raked light runs from the base out to

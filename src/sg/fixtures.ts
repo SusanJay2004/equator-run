@@ -8,6 +8,7 @@ import {L} from './optics'
 import {F,Fabric} from './fabric'
 import {Roadbed,avenue,arterial,motorway} from './roadbed'
 import {onLane,postStreet,axisSignal} from './avenues'
+import {underBlade,agency,gallery} from './robinsonPlan'
 import {garden,streetPosts} from './trees'
 import {Lettering} from './wordmarks'
 import {Streams,Sector,Chunk} from './stream'
@@ -296,6 +297,20 @@ function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:St
   const tall=way.kind<=2
   const tx=x-2.43*side*cos(dir),tz=z-2.43*side*sin(dir)
   if(used.some(p=>hypot(x-p.x,z-p.z)<3.87))return
+  const shade=way.name==='Robinson Road'?underBlade(x,z):0
+  // Use the soffit for downlights where a pole would grow straight
+  // through a shop canopy or the illuminated street numbers.
+  if(shade){
+   if(shade!==agency){
+    const top=y+gallery-.608
+    b.place(x,top,z,dir,()=>{
+     b.box(0,0,0,.436,.197,2.238,gun,F.silver)
+     b.tile(0,-.124,0,.288,2.066,colour,F.whitebar)
+    })
+    l.put(chunk,x,top-.122,z,17.61,colour,1.624)
+   }
+   return
+  }
   b.place(x,height,z,dir,()=>lamp(b,dir,side,tall,colour))
   l.put(chunk,tx,height+(tall?9:6),tz,tall?21:15,colour,tall?1.532:.964)
  },'lamp')

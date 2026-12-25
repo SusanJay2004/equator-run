@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {arcadePlan,recess,duplicatePodium} from './shopPlan'
+import {isExchange,louvers} from './robinsonPlan'
+import {exchangeFrame,galleryWindows} from './robinson'
 import {houseKind} from './district'
 import {scheme,spireWall,skySign} from './spires'
 import type {Lettering} from './wordmarks'
@@ -70,8 +72,7 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
  const roof=r.pick(roofMat),high=form===3&&h>56
  const old=form===1,home=form===2
  const accent=r.pick(rims)
- // The 176 m shaft shares an external wall with the 77 podium.
- let low=(t.id===325793733&&t.arcade===2?88.282:base)+y
+ let low=base+y
  if(!base){
   for(let i=0;i<t.points.length;i+=2)low=Math.min(low,a.height.y(t.points[i],t.points[i+1]))
   low-=2.34
@@ -80,7 +81,7 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
  const variant=seed%12
  const span=t.h-base,step=home?160+variant+(base>1?12:0):
   form===3?184+variant+(base>1?12:0):(base>1?130:120)+form
- const ring=high||home&&h>28
+ const ring=(high||home&&h>28)&&!isExchange(t.id)
  const fin=seed%4,clad=r.pick(zinc)
  // The same perimeter as the wall triangles below. Skip shifted parts
  // and buildings with an open ground floor, including all porticoes.
@@ -97,7 +98,10 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
   const shift=!display&&t.part&&!t.arcade?.0053*(1+(t.seed%7)*.32):0
   const dx=shift*(t.x-x),dz=shift*(t.z-z),dx1=shift*(t.x-x1),dz1=shift*(t.z-z1)
   const bottom=display?display.y+display.height:low
-  if(display)recess(o,b,display,low)
+  if(display){
+   recess(o,b,display,low)
+   if(t.id===louvers)galleryWindows(b,o,display)
+  }
   b.quad([x+dx,bottom,z+dz],[x1+dx1,bottom,z1+dz1],[x1+dx1,top,z1+dz1],[x+dx,top,z+dz],c,step,[u,bottom-y-base,u+w,span],n)
   if(inner)return
   if(ring&&span>5){
@@ -156,6 +160,16 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
 }
 function closeUp(a:Atlas,b:Batch,t:Tower,detailed:boolean){
  if(t.arcade===1||houseKind(t)||!detailed&&scheme(t))return
+ if(isExchange(t.id)){
+  if(detailed)return
+  const h=a.height.y(t.x,t.z)+t.base
+  edges(t,(x,z,c,s,w,inner)=>{
+   if(inner)return
+   const yaw=Math.atan2(s,c)
+   b.place(x+c*w*.5,h,z+s*w*.5,yaw,()=>exchangeFrame(b,t,w,yaw))
+  })
+  return
+ }
  const {seed,x,z,form,h}=t
  const r=new RNG(seed),clad=r.pick(colour[form]),y=a.height.y(x,z),base=t.base+y
  const accent=r.pick(rims)
@@ -281,7 +295,7 @@ export function buildings(stream:Streams,f:Fabric,a:Atlas,words?:Lettering){
  shell(1,[499,746,1040,1310],0,24)
  stream.layer(cellSide,[298,517,783,1143],(set,tile)=>{
   const b=new Batch()
-  forBuildings(a,tile,t=>t.id!==103626737&&t.id!==44348658&&!scheme(t)&&furnishRoof(b,t,a.height.y(t.x,t.z)+t.h,rims[t.seed%rims.length]))
+  forBuildings(a,tile,t=>!isExchange(t.id)&&t.id!==103626737&&t.id!==44348658&&!scheme(t)&&furnishRoof(b,t,a.height.y(t.x,t.z)+t.h,rims[t.seed%rims.length]))
   set.static(b,f.standard,L.solid)
  },1.31,'roofs')
  for(const close of [false,true]){

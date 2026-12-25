@@ -8,6 +8,11 @@ import {arcadePlan,duplicatePodium,retailSite,signSpace,trade,type Front} from '
 import {merchandise} from '../src/sg/merchandise'
 import {linkSources,side,sources,StreetLights} from '../src/sg/lights'
 
+import {louvers,agency,shaft,stepBlock,gallery,podium,storey,underBlade} from '../src/sg/robinsonPlan'
+import {exchangeFrame,roofPlanting,fold} from '../src/sg/robinson'
+import {F} from '../src/sg/fabric'
+import type {V} from '../src/geometry'
+
 const a=loadCity()
 const rows:{t:Tower;p:Front}[]=[]
 for(const t of a.towers)if(retailSite(t)){
@@ -148,4 +153,60 @@ test('Incremental light clusters equal a complete sort during traffic, camera tr
   assert.ok(a.data.every((n,i)=>n===b.data[i]),'cluster mismatch at frame '+t)
  }
  a.lights.dispose();b.lights.dispose()
+})
+
+test('Raised five- and seven-storey roofs and the double-height arcade share their collision datum',()=>{
+ const block=(id:number)=>a.towers.find(t=>t.id===id&&t.base>0)!
+ const roof=block(stepBlock),office=block(agency),high=block(shaft),neighbour=block(louvers)
+ assert.equal(office.h,podium)
+ assert.equal(roof.h,podium+2*storey)
+ assert.ok(Math.abs(roof.base-office.h)<.031)
+ assert.ok(Math.abs(high.base-office.h)<.031)
+ assert.equal(high.h,175.6)
+ assert.equal(neighbour.base,gallery)
+ assert.equal(neighbour.h,gallery+storey*14)
+ assert.ok(a.towers.filter(t=>t.id===louvers&&t.arcade===1).every(t=>t.h===neighbour.base))
+ for(let i=0;i<roof.points.length;i+=2){
+  const x=roof.points[i],z=roof.points[i+1]
+  assert.ok(inShape(x,z,office)&&!inShape(x,z,high))
+  assert.ok(a.cell(x,z).towers.includes(roof))
+ }
+ for(const [v,id] of [[-14.7,0],[23,agency],[45,louvers],[104,0]]){
+  const s=Math.sin(.555),c=Math.cos(.555)
+  assert.equal(underBlade(-412.46+c*8.416+s*v,887.1+s*8.416-c*v),id)
+ }
+ for(let i=0;i<=52;i++){
+  const q=fold(i/26-1)
+  assert.ok(q.h>1&&q.h+q.y+office.base<podium)
+  assert.ok(q.y+office.base>5.254&&q.z<-.86)
+ }
+})
+test('Through the street camera, extruded 71 and 77 plates read left to right',()=>{
+ for(const id of [louvers,agency]){
+  const t=a.towers.find(t=>t.id===id&&t.arcade===2)!
+  const b=new Batch(),leaves=new Batch(),text=new Batch()
+  const exposed:[V,V][]=[]
+  const draw=b.beam.bind(b)
+  b.beam=(p,q,w,c,k,h)=>{
+   if(k===F.led&&p[2]<-1.7&&q[2]===p[2])exposed.push([p,q])
+   return draw(p,q,w,c,k,h)
+  }
+  const words={name(){}} as never
+  let front=0
+  edges(t,(x,z,c,s,w,inner)=>{
+   if(inner||Math.abs(Math.atan2(s,c)+1.014)>.085||w<41)return
+   front++
+   exchangeFrame(b,t,w,Math.atan2(s,c))
+   roofPlanting({b,leaves,t:text,words},t,x,z,0,Math.atan2(s,c),w)
+  })
+  assert.equal(front,1)
+  assert.ok(b.pack(true).coords.every(Number.isFinite))
+  assert.ok(leaves.pack(true).coords.every(Number.isFinite))
+  assert.equal(exposed.length,id===louvers?5:6)
+  // In front of a -Z panel, local X decreases from left to right.
+  assert.ok(exposed[0][0][0]>exposed[3][0][0])
+  assert.ok(exposed[1][0][0]<exposed[1][1][0])
+  if(id===louvers)assert.equal(exposed[3][0][0],exposed[3][1][0])
+  else assert.ok(exposed[4][0][0]<exposed[4][1][0])
+ }
 })

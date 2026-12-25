@@ -1,4 +1,5 @@
 import {projectedIR2} from './skyloopPlan'
+import {setbackRoof,arcadeLevel,shaft,podium} from './robinsonPlan'
 import {roofElevation} from './skylineData'
 import {alignEaves} from './gelamTiles'
 import {readProfiles} from './profiles'
@@ -207,7 +208,7 @@ export class Atlas{
   if(reader.offset!==reader.data.length)throw Error('Vector data mismatch')
   // Append authored 2070 volumes after the complete vector stream. Archive
   // references (including passage offsets) must retain their original index.
-  for(const part of projectedIR2()){
+  for(const part of [...projectedIR2(),setbackRoof()]){
    const b=bounds(part.points)
    const t:Tower={...part,...b,x:(b.left+b.right)*.5,z:(b.top+b.bottom)*.5,kind:3,form:3,seed:entropy(part.id),part:true,holes:null}
    this.towers.push(t)
@@ -225,13 +226,14 @@ export class Atlas{
   for(const [j,id,base,height,parts] of records){
    const t=this.towers[j]
    if(!t||t.id!==id||height<=base)throw Error('Mismatched Singapore passages at building '+id)
+   const sill=arcadeLevel(id,base*.1)
    for(const piece of parts){
-    const b:Tower={...t,part:false,points:unpack(piece[0]),holes:piece.length>1?piece.slice(1).map(unpack):null,h:base*.1,arcade:1}
+    const b:Tower={...t,part:false,points:unpack(piece[0]),holes:piece.length>1?piece.slice(1).map(unpack):null,h:sill,arcade:1}
     this.towers.push(b)
     this.populate(b,c=>c.towers.push(b),2)
    }
    t.arcade=parts.length?2:3
-   t.base=base*.1
+   t.base=id===shaft?podium-.028:sill
    t.h=roofElevation(id,height*.1)
   }
   for(const t of this.towers)if(t.x>=683&&t.x<=941)alignEaves(t)
