@@ -15,7 +15,7 @@ export const F={
  wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
- worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176
+ worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
@@ -379,6 +379,27 @@ void main(){
   em=tint*night*lamp*(.273+.727*blade);
   tint=tint*.302+vec3(.021,.035,.047);
   metal=.642;rough=.287;glass=.274;
+ }
+ if(k==177){
+  // Staggered, embossed scales. Keep the directional glint at skyline
+  // distances, then resolve the individual folded seams on approach.
+  vec2 p=m*vec2(.847,.938);
+  vec2 df=fwidth(p);
+  p.x+=.5*mod(floor(p.y),2.);
+  vec2 plate=fract(p)-.5;
+  float seam=max(.896*abs(plate.x),abs(plate.y-.506*plate.x*plate.x+.046));
+  float aa=clamp(.43*max(df.x,df.y),.003,.4);
+  float bands=1.-smoothstep(.432-aa,.458+aa,seam);
+  float f=1.-smoothstep(.33,.932,max(df.x,df.y));
+  float panel=hash21(floor(p));
+  float cell=clamp(bands*(.826+plate.y*.353+plate.x*.22+.26*panel),.03,1.14);
+  float flow=.5+.5*sin(.115*m.x-.46*m.y+clockTime*.176);
+  float edge=pow(1.-sat(dot(V,n)),3.);
+  float beam=pow(.5+.5*sin(m.x*.337+m.y+.65*dot(V,vec3(18.,4.,6.))),4.);
+  float lamp=.185+.151*edge+.313*flow+.277*beam;
+  em=tint*(.08+night*.822)*lamp*mix(.748,cell,f);
+  tint*=mix(.864,cell,f);
+  metal=.682;rough=.265;
  }
  if(k==176){
   float a=texture2D(words,m).a;

@@ -50,7 +50,7 @@ void main(){
  vec3 light=hemi(n)+sunDiffuse(n,shade);
  vec3 coat=vec3(0.);
  vec2 uv=coord;
- if(finishCode>247.5){
+ if(finishCode>247.5&&finishCode<249.5){
   // The integer portion selects a shop. Project the inner wall through
   // the opening when the geometry has collapsed to a distant flat pane.
   float theme=floor(coord.x);
@@ -83,7 +83,8 @@ void main(){
   vec2 local=fract(uv);
   vec2 id=floor(uv+.001);
   float night=1.-day,falloff=power5(1.-sat(dot(n,V)));
-  float useLight=finishCode>246.5?1.:.54+.46*occupied.y;
+  bool irHotel=finishCode>249.5;
+  float useLight=irHotel?.184+.816*step(.58,hash21(id+31.234)):finishCode>246.5?1.:.54+.46*occupied.y;
   float sun=shade*sat(dot(n,keyDir));
   vec3 v=reflect(-V,n);
   vec3 bounced=reflectSky(v,.163);
@@ -94,7 +95,7 @@ void main(){
   float high=smoothstep(.68,.98,local.y);
   float shadeBlind=smoothstep(.46,.5,abs(local.y-.5));
   float lamp=.187+.274*edge+.371*high;
-  if(finishCode<246.5)lamp*=.144+.729*step(.31,hash21(id+231.));
+  if(finishCode<246.5||irHotel)lamp*=.144+.729*step(.31,hash21(id+231.));
   vec3 room=mix(vec3(.93,.59,.31),ink,.58)*(.9+sun*.28);
   vec3 inside=(view*vec3(2.18,1.59,1.17)+lamp*room*(1.-.43*shadeBlind));
   // A recessed pane sees the reflected canopy and the pavement below.
@@ -103,6 +104,10 @@ void main(){
   float eave=(1.-smoothstep(.42,1.,local.y)*.62);
   float nearField=.738+.164*hash21(id+913.);
   bounced*=mix(vec3(.864,.915,.978),vec3(.32,.45,.56),day*(.926-.482*falloff));
+  if(irHotel){
+   bounced*=1.852;
+   inside*=.572+.126*hash21(id+47.213);
+  }
   coat=inside*(.166+.583*night)*useLight*(1.-.61*falloff)*eave;
   coat+=bounced*(.099+.556*falloff+.169*day)*nearField*eave;
   coat+=ink*light*.023+sunlight*shade*spec(n,V,.146,vec3(.049));

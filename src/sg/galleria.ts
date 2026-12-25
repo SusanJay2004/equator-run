@@ -7,6 +7,7 @@ import {L} from './optics'
 import {ceiling,edges} from './buildings'
 import {pi,lathe,pipe,smoothChain,changeY} from './loft'
 import {backWall,boutique} from './boutique'
+import {skyloop} from './skyloop'
 import {marques} from './wordmarks'
 import {garden,coconut} from './trees'
 
@@ -375,6 +376,7 @@ function arcade(q:Studio){
 }
 
 export function marinaShops(m:Monuments){
+ skyloop(m)
  m.omit([shoppingCentre,ball,facet,...expoLots])
  m.omitIn(t=>t.id>=827847245&&t.id<=827847307&&t.x>500&&t.x<960&&t.z>0)
  m.site(783,273,2514,podium,'sands-podium')

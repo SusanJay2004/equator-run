@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {Batch} from '../src/geometry'
 import {loadCity} from '../tools/sg/read'
+import {ir2,block,blade,horizon,hotelSection,roof,floors,towerPosition,projectedIR2} from '../src/sg/skyloopPlan'
 import {expoLots,pavilionPoint,vaultPoint} from '../src/sg/galleria'
 import {allees,misters,onPromontory,quayEdge} from '../src/sg/quayGarden'
 import {inShape} from '../src/sg/atlas'
@@ -116,5 +117,43 @@ test('Shop canopy and south glass pavilion keep their spans and do not fold over
   const all=atlas.towers.filter(t=>t.id===id)
   assert.ok(all.some(t=>t.arcade===2&&t.base===4&&t.h===25))
   assert.ok(all.some(t=>t.arcade===1&&!t.base&&t.h===4))
+ }
+})
+
+test('The 2070 resort projection leaves the east-west link and the surrounding roadways clear',()=>{
+ const shells=atlas.towers.filter(t=>t.id===ir2)
+ assert.equal(shells.length,projectedIR2().length)
+ const low=shells.filter(t=>t.base<2)
+ assert.equal(low.length,2)
+ for(const z of [-2,2,6])for(let u=-66;u<=66;u+=.5){
+  const [x,,v]=horizon(u,0,z,block)
+  assert.ok(!low.some(a=>inShape(x,v,a)))
+ }
+ for(const s of atlas.streets){
+  if(s.left>951||s.right<661||s.top>721||s.bottom<403||s.flags&32)continue
+  for(let j=2;j<s.points.length;j+=2){
+   const x=s.points[j-2],z=s.points[j-1],dx=s.points[j]-x,dz=s.points[j+1]-z
+   const d=Math.hypot(dx,dz)
+   if(!d)continue
+   for(const side of [-.5,0,.5])for(let i=0;i<=d;i+=2.13){
+    const u=x+dx*i/d+side*s.width*dz/d
+    const v=z+dz*i/d-side*s.width*dx/d
+    assert.ok(!low.some(a=>inShape(u,v,a)),s.name+' #'+s.index)
+   }
+  }
+ }
+ const [cx,,cz]=towerPosition(0,0,0)
+ assert.ok(low.some(a=>inShape(cx,cz,a)))
+ for(const top of [false,true])for(let j=0;j<72;j++){
+  const a=blade(j/72,top),b=blade(j/72+1,top)
+  assert.ok(a.every((n,i)=>Math.abs(n-b[i])<1e-9))
+  assert.ok(a[1]>roof&&a[1]<roof+25)
+ }
+ for(let k=0;k<floors;k++){
+  for(let i=0;i<=44;i++){
+   const [x,y,z]=hotelSection(i/44,k)
+   const [u,v,w]=hotelSection(i/44,k+1)
+   assert.ok(v>y+3.82&&Math.hypot(u-x,w-z)<.61)
+  }
  }
 })

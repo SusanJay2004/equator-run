@@ -56,7 +56,8 @@ const names=[
  '$ 2.50','$ 3.50','$ 4.80','$ 5.00','$ 6.50','$ 7.80','PAGODA  STREET','牛 车 水','BUSSORAH','HAJI LANE','ARAB STREET','甘榜格南','KERBAU','LITTLE  INDIA','C L A R K E   Q U A Y','NATIONAL STADIUM','秀  松',
  'F I N I S H','402.336 M','EQ  •  402',
  'MARINA  BAY  CRUISE  CENTRE','滨海湾邮轮中心','DEPARTURES','ARRIVALS','DROP  OFF','COACHES','TIDELINE','CHECK  IN','GATE   A','GATE   B',
- 'CLIFFORD  PIER','CUSTOMS   HOUSE','FULLERTON   BAY','LANTERN','THE  SHOPPES','SANDS   THEATRE','EXPO  &  CONVENTION','CRYSTAL   PAVILION','RED  DOT','DESIGN   MUSEUM','红点设计博物馆','MIST   WALK','OLYMPIC  WALK','THE  PROMONTORY','滨 海 湾'
+ 'CLIFFORD  PIER','CUSTOMS   HOUSE','FULLERTON   BAY','LANTERN','THE  SHOPPES','SANDS   THEATRE','EXPO  &  CONVENTION','CRYSTAL   PAVILION','RED  DOT','DESIGN   MUSEUM','红点设计博物馆','MIST   WALK','OLYMPIC  WALK','THE  PROMONTORY','滨 海 湾',
+ 'S K Y L O O P','BAYFRONT    ARENA','BAYFRONT    LINK','海 湾 剧 场','GARDENS   →','←   THE   BAY'
 ]
 export const signText=Array.from(new Set([...merchants,...marques,...names]))
 export const deckLabel='EQUATOR   RUN'

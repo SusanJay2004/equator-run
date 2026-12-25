@@ -1,3 +1,4 @@
+import {projectedIR2} from './skyloopPlan'
 import {roofElevation} from './skylineData'
 import {alignEaves} from './gelamTiles'
 import {readProfiles} from './profiles'
@@ -200,6 +201,14 @@ export class Atlas{
    this.make(cellId(p.x,p.z)).furniture.push(p)
   }
   if(reader.offset!==reader.data.length)throw Error('Vector data mismatch')
+  // Append authored 2070 volumes after the complete vector stream. Archive
+  // references (including passage offsets) must retain their original index.
+  for(const part of projectedIR2()){
+   const b=bounds(part.points)
+   const t:Tower={...part,...b,x:(b.left+b.right)*.5,z:(b.top+b.bottom)*.5,kind:3,form:3,seed:entropy(part.id),part:true,holes:null}
+   this.towers.push(t)
+   this.populate(t,c=>c.towers.push(t),2)
+  }
   this.prepareMask()
  }
  /** Apply precomputed arcade polygons before streaming buildings. Keep the
