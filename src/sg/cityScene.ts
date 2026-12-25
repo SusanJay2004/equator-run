@@ -29,6 +29,7 @@ import {StreetLights} from './lights'
 import {fixtures} from './fixtures'
 import {shopping} from './promenade'
 import {skywalks} from './walkways'
+import {LinkTraffic} from './linkTraffic'
 import {Flyers} from './flight'
 import {Monuments} from './atelier'
 import {deckVisit} from './baySpace'
@@ -62,6 +63,7 @@ export class CityScene{
  readonly spots:GroundContacts
  readonly forest:ReturnType<typeof flora>
  private queue:Walker[]=[]
+ private bridges:LinkTraffic
  readonly guests:TrafficPose[]=[]
  convoy?:import('./convoy').Convoy
  private cursor=-1
@@ -89,7 +91,7 @@ export class CityScene{
   fixtures(stream,r,f,words,w,green)
   shopping(stream,a,f,words,w,green)
   const bridges=Array.from(reliefModel)
-  skywalks(stream,a,r,f,words,green)
+  this.bridges=new LinkTraffic(skywalks(stream,a,r,f,words,green))
   this.landmarks=new Monuments(r,f,words,w,green)
   signatureSites(this.landmarks)
   const files=districtFiles.get(a)
@@ -100,6 +102,7 @@ export class CityScene{
    districtFiles.delete(a)
   }
   this.landmarks.hosts.add(this.queue)
+  this.landmarks.hosts.add(this.bridges.people)
   this.express=new ExpressFleet(d,f,words)
   this.landmarks.hosts.add(this.express.passengers)
   this.flights=new Flyers(a,f,words)
@@ -212,6 +215,7 @@ export class CityScene{
   this.props?.update()
   this.habitats.show()
   waitingLine(this.queue,d.camera.position,sim)
+  this.bridges.update(d.camera.position,sim.clock)
   this.pedestrian.show(this.landmarks.residents(d.camera.position,sim.crowd.people),spots,sim.clock)
   cars.finish();spots.finish()
   lights.update(point,fresh||jumped)

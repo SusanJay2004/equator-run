@@ -13,6 +13,7 @@ const patch=`
  import {Streams} from './src/sg/stream'
  import {shopping} from './src/sg/promenade'
  import {skywalks} from './src/sg/walkways'
+ import {LinkTraffic} from './src/sg/linkTraffic'
  import {fixtures} from './src/sg/fixtures'
  import {avenues} from './src/sg/avenues'
  import {wallProgram} from './src/sg/facade'
@@ -82,7 +83,10 @@ const patch=`
  code(d.sky.material,atmosphere)
  code(d.tone,finalGrade)
  dummy.dispose()
- if(rebind.has('bridge'))skywalks(passes,a,roadbed,f,words,greens)
+ if(rebind.has('bridge')){
+  const links=skywalks(passes,a,roadbed,f,words,greens)
+  if(window.lab.houses)Object.assign(window.lab.houses,new LinkTraffic(links))
+ }
  for(const layer of passes.list){
   if(!layer.group||!rebind.has('*')&&!rebind.has(layer.group))continue
   const i=stream.list.findIndex(s=>s.group===layer.group)

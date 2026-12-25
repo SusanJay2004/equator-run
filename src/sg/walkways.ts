@@ -8,9 +8,10 @@ import {L} from './optics'
 import {Lettering,marques} from './wordmarks'
 import {pipe,arc,up,xyz} from './loft'
 import {garden} from './trees'
+import {promenade} from './elevated'
 import {rims,reliefModel} from './buildings'
 import {avenue,Roadbed} from './roadbed'
-type Crossing={x:number,z:number,y:number,len:number,yaw:number,kind:number,colour:number}
+export type Crossing={x:number,z:number,y:number,len:number,yaw:number,kind:number,colour:number,anchors:[number,number]}
 const alloy=0x8c9190,coal=0x293134,sand=0xcfbb94,steel=0x464e4d,blue=0x212f3c,accent=0x8bffee
 // A fictional 2070 pedestrian concourse. Test actual opposite building
 // prisms at both ends; a low, narrow retail kiosk cannot anchor a sky park.
@@ -24,10 +25,27 @@ export function overwalks(a:Atlas,r:Roadbed){
     const xx=x+fx*u*side,zz=z+fz*u*side
     let roof=0,id=-1
     for(const t of a.cell(xx,zz).towers){
-     if(t.h<19||t.base>10||!inShape(xx,zz,t)||reliefModel.has(t.id))continue
+     if(t.h<19||!inShape(xx,zz,t)||reliefModel.has(t.id))continue
+     // A tower over a distinct podium can take a link where that
+     // specific upper volume meets the requested floor.
+     if(kind>=4?t.base>level-1.49||t.h<level+6.75:t.base>10)continue
      if(t.h>roof){roof=t.h;id=t.id}
     }
-    if(roof>0)return {roof:roof+a.height.y(xx,zz),id,d:u+1.22}
+    if(roof>0){
+     if(kind<4)return {roof:roof+a.height.y(xx,zz),id,d:u+1.22}
+     // One corner of a skew span may miss the wall even where its
+     // axis is well inside it. Try the full bearing width, including
+     // the two service housings, against this storey's floor plate.
+     for(let d=u+1.46;d<u+9.18;d+=.31){
+      let clear=true
+      for(let j=-5;j<=5;j++){
+       const px=x+fx*d*side-fz*j*.93,pz=z+fz*d*side+fx*j*.93
+       if(!a.cell(px,pz).towers.some(b=>b.id===id&&b.base<=level-1.49&&b.h>=level+6.75&&inShape(px,pz,b))){clear=false;break}
+      }
+      if(clear)return {roof:roof+a.height.y(xx,zz),id,d}
+     }
+     return
+    }
    }
   }
   const A=hit(-1),B=hit(1)
@@ -36,16 +54,16 @@ export function overwalks(a:Atlas,r:Roadbed){
   if(len>123||len<17)return
   const y=Math.min(level+a.height.y(x,z),A.roof-6.94,B.roof-6.94)
   if(y<a.height.y(x,z)+12.1)return
-  const q={x:x+fx*dx,z:z+fz*dx,y,len,yaw:rad,kind,colour:rims[entropy(Math.floor(x*10+z))%rims.length]}
+  const q:Crossing={x:x+fx*dx,z:z+fz*dx,y,len,yaw:rad,kind,anchors:[A.id,B.id],colour:rims[entropy(Math.floor(x*10+z))%rims.length]}
   if(result.some(p=>Math.hypot(p.x-q.x,p.z-q.z)<(flex?105:21)))return
   result.push(q)
  }
- across(-389,850,27,25.8,2)
- across(-367,815,41,16.4,0)
- across(-340,771,30,36.3,1)
- across(-311,727,17,17.7,3)
- across(-275,670,30,24.4,0)
- across(-430,911,30,17.92,1)
+ across(-389,850,27,27.363,4)
+ across(-372.939,823.357,32,15.971,5)
+ across(-342.903,774.913,32,35.99,6)
+ across(-303.91,712.021,14,16.3,7)
+ across(-286.52,683.97,64,43.72,5)
+ across(-424.58,906.648,31,13.18,7)
  across(-241,496,-59,27.33,1)
  across(-205,335,139,13.6,3)
  across(-171,392,169,20.68,0)
@@ -140,15 +158,19 @@ const gunMetal=0x313a3d
 export function skywalks(stream:Streams,a:Atlas,r:Roadbed,m:Fabric,word:Lettering,greens:T.ShaderMaterial){
  const list=overwalks(a,r)
  stream.layer(384,[337,556,723,1082],(chunk,s)=>{
-  const b=new Batch(),t=new Batch(),l=new Batch()
+  const b=new Batch(),t=new Batch(),l=new Batch(),g=new Batch()
   for(const c of list){
    if(c.x<s.x||c.z<s.z||c.x>=s.x+s.side||c.z>=s.z+s.side)continue
    const {x,y,z,yaw}=c
-   b.place(x,y,z,yaw,()=>t.place(x,y,z,yaw,()=>l.place(x,y,z,yaw,()=>tubeWalk(b,t,l,c,word))))
+   b.place(x,y,z,yaw,()=>t.place(x,y,z,yaw,()=>l.place(x,y,z,yaw,()=>{
+    if(c.kind<4)tubeWalk(b,t,l,c,word)
+    else g.place(x,y,z,yaw,()=>promenade(b,t,l,g,c,word))
+   })))
   }
   chunk.static(b,m.standard,L.solid)
   chunk.static(t,m.standard,L.glass)
   chunk.static(l,greens,L.garden,4)
+  chunk.static(g,m.laminate,L.glass,5)
  },1,'bridge')
  return list
 }

@@ -30,6 +30,7 @@ import {StreetLights} from '../../src/sg/lights'
 import {fixtures} from '../../src/sg/fixtures'
 import {shopping} from '../../src/sg/promenade'
 import {skywalks} from '../../src/sg/walkways'
+import {LinkTraffic} from '../../src/sg/linkTraffic'
 import {Flyers} from '../../src/sg/flight'
 import {Monuments} from '../../src/sg/atelier'
 import {signatureSites} from '../../src/sg/landmarks'
@@ -56,7 +57,8 @@ async function main(){
  const forest=flora(stream,roadbed,f,greens)
  fixtures(stream,roadbed,f,words,lighting,greens)
  shopping(stream,a,f,words,lighting,greens)
- console.log('Walkways',skywalks(stream,a,roadbed,f,words,greens).length)
+ const links=skywalks(stream,a,roadbed,f,words,greens),houses=new LinkTraffic(links)
+ console.log('Walkways',links.length)
  const landmarks=new Monuments(roadbed,f,words,lighting,greens)
  signatureSites(landmarks)
  const planes=new Flyers(a,f,words)
@@ -90,7 +92,8 @@ async function main(){
    }
    if(performer)performer.contact(spots,performer.group.position.y)
    if(publicStreet)walkers.update(dt,d.time,p,samples,d.quality,weather.rain)
-   crowd.show(publicStreet?walkers.people:people,spots,d.time)
+   if(publicStreet)houses.update(d.camera.position,d.time)
+   crowd.show(publicStreet?[...walkers.people,...houses.people]:people,spots,d.time)
    fleet.finish();spots.finish()
   }
   lighting.update(p)
@@ -267,7 +270,7 @@ async function main(){
  }
  // A local art bench can refresh just the curtain-wall programme and
  // city shell factories between shots without reloading the map.
- const lab={T,d,a,f,paint:()=>d.render(p,weather,mirrorY),stream,reliefModel,lighting,words,roadbed,greens,landmarks}
+ const lab={T,d,a,f,paint:()=>d.render(p,weather,mirrorY),stream,reliefModel,lighting,words,roadbed,greens,landmarks,houses}
  Object.assign(window,{view,bench,lab})
 }
 main().catch(e=>{console.error(e);(window as any).error=String(e)})
