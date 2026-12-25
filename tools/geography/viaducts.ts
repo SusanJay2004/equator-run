@@ -1,5 +1,5 @@
-import {gzipSync} from 'node:zlib'
-import {writeFileSync} from 'node:fs'
+import {gzipSync,gunzipSync} from 'node:zlib'
+import {writeFileSync,readFileSync} from 'node:fs'
 import {loadCity} from '../sg/read'
 import {crossings,type Crossing} from '../sg/headroom'
 import {Roadbed,positionKey} from '../../src/sg/roadbed'
@@ -11,7 +11,9 @@ import {lerp} from '../../src/math'
 // Solve minimum heights on the shared network, allowing approach ramps to
 // run beyond the end of a short mapped bridge. Do not connect two decks
 // merely because their plan projections intersect.
-const city=loadCity(true,false),r=new Roadbed(city)
+// Passage masks are a downstream product of these grades. Reading an
+// earlier generation here would make a fresh extraction depend on itself.
+const city=loadCity(false,false),r=new Roadbed(city)
 const spans=[...crossings(r)]
 type Node={s:number,h:number,i:number}
 const table=new Map<Street,Node[]>(),dirty=new Set<Street>()
@@ -124,4 +126,8 @@ const low=all.filter(x=>x.gap<(x.c.upper.kind<6?5.18:4.6))
 const out=gzipSync(bytes,{level:9})
 console.log(spans.length,'crossings,',low.length,'short,',city.profiles.size,'profiles,',out.length,'bytes')
 for(const {c,gap} of low.slice(0,17))console.log(gap.toFixed(2),c.upper.index,c.upper.name,c.lower.index,c.lower.name,c.x.toFixed(),c.z.toFixed(),c.upper.kind,c.lower.kind)
-writeFileSync('assets/grades.sgg',out)
+const file='assets/grades.sgg'
+if(process.argv.includes('--check')){
+ if(!gunzipSync(readFileSync(file)).equals(gunzipSync(out)))throw Error('Bridge profiles disagree with atlas')
+ console.log('Grade data verified')
+}else writeFileSync(file,out)
