@@ -1,3 +1,4 @@
+import {riady,graduation,poolUT} from './townPlan'
 import {interiors,pods} from './interiors'
 import {V,Batch,add,scale,unit,sub,between,cross,tone} from '../geometry'
 import {TAU,sin,cos,clamp,lerp,RNG,smooth} from '../math'
@@ -342,7 +343,211 @@ function createTower(q:Studio){
  w.name(sign,'UNIVERSITY  TOWN',...p2,25.167,1.94,.514,0xffdfab)
 }
 function normalizedHorizontal(a:V){return unit([a[0],0,a[2]])}
+// Town Green. OSM node 9166612277 locates the sculpture at the northwest
+// corner of the green. Each letter has a solid core, enamel and bevelled edges.
+function photoMark(q:Studio){
+ const {a,b,leaves}=q
+ const rng=new RNG(57582)
+ const {x,z,yaw}=graduation
+ q.place(x,a.height.y(x,z),z,yaw,()=>{
+  const orange=0xff6c06,navy=0x0065be
+  b.box(0,-.13,0,8.51,.754,1.257,0x626368,F.stone)
+  b.box(0,.243,0,8.534,.041,1.263,0xffb350,F.strip)
+  b.box(0,.318,0,8.654,.125,1.332,0xb7b4a7,F.slab)
+  const pen=(cx:number,c:number)=>{
+   const line=(path:(t:number)=>V,r:number,d:number,n:number,stop=true)=>{
+    const loop=[[-r+.021,-d],[r-.021,-d],[r,-d+.021],[r,-d+.044],[r,-d+.068],[r,d-.023],[r-.023,d],[-r+.023,d],[-r,d-.023],[-r,-d+.068],[-r,-d+.044],[-r,-d+.021]]
+    const edge=(t:number)=>{
+     const [u,v]=path(t),[du,dv]=unit(sub(path(t+.0001),path(t-.0001)))
+     return loop.map(([w,k]):V=>[cx-u+w*dv,.381+v+w*du,k])
+    }
+    let p=edge(0)
+    for(let j=1;j<=n;j++){
+     const h=edge(j/n)
+     for(let i=0;i<p.length;i++){
+      const k=(i+1)%p.length,rim=i===3||i===9
+      b.quad(p[i],h[i],h[k],p[k],rim?(c===orange?0xffc67f:0x91d6ff):c,rim?F.strip:F.paint)
+     }
+     if(stop&&j===1)b.quad(p[0],p[1],p[6],p[7],c,F.paint)
+     if(stop&&j===n)b.quad(h[0],h[7],h[6],h[1],c,F.paint)
+     p=h
+    }
+   }
+   return {
+    bar:(x:number,y:number,u:number,v:number,r=.17,d=.293)=>line(t=>[lerp(x,u,t),lerp(y,v,t),0],r,d,1),
+    loop:(a:number,b:number,c:number,d:number,e:number,f:number,g:number,h:number,r=.171)=>line(bezier([a,b,0],[c,d,0],[e,f,0],[g,h,0]),r,.296,17)
+   }
+  }
+  const hash=pen(3.084,navy),n=pen(1.02,orange),u=pen(-1.047,orange),s=pen(-3.093,orange)
+  for(const v of [-1,1]){
+   hash.bar(v*.391-.167,0,v*.391+.167,2.075,.144)
+   hash.bar(-.884+.066*v,1.044+.402*v,.884+.066*v,1.044+.402*v,.139,.301)
+   n.bar(v*.666,0,v*.666,2.088)
+   u.bar(v*.657,.777,v*.657,2.082)
+  }
+  n.bar(-.64,1.978,.64,.11,.178,.294)
+  u.loop(-.657,.777,-.657,-.026,.657,-.026,.657,.777)
+  s.loop(.639,1.457,.572,2.105,-.627,2.066,-.627,1.492,.168)
+  s.loop(-.627,1.492,-.627,.885,.65,1.197,.65,.648,.168)
+  s.loop(.65,.648,.65,.023,-.646,.006,-.68,.657,.168)
+  for(const k of [-1,1]){
+   q.light(2.68*k,.96,-1.053,4.7,k>0?0xbeeaff:0xffaf66,1.348)
+   planter(b,leaves,k*5.693,-.038,.159,0,2.653,rng,true)
+  }
+ })
+}
+// Above grade the long bend follows the lawn, framing it with horizontal
+// sun-fins, a double height gym and a planted pool terrace. Section datum
+// shared with the collision mesh so raised floors clear the through route.
+function stephenRiady(q:Studio){
+ const {a,b,g,sign,leaves,w}=q
+ const rng=new RNG(65741)
+ const datum=a.height.y(riady.x,riady.z),base=datum+riady.base,roof=datum+riady.h
+ const cream=0xffcea2,soffit=0xc9a479,ceramic=0xd1cfc2
+ ceiling(b,riady,base,0xa98c67,F.wood,true)
+ ceiling(b,riady,roof,0xa19789,F.slab)
+ const lip=roof-base
+ const accents=[0xc59646,0xca572e,0xe4a854,0x0b9897,0x278683,0x284864]
+ edges(riady,(x,z,c,s,len,inside,offset)=>{
+  const u=x+len*.5*c,v=z+len*.5*s,fill=Math.ceil(len/2.424),span=len/fill
+  const green=!inside&&u> -8861&&v< -2020&&(s>-.33||c>.48)
+  const decks=inside||green
+  q.place(u,base,v,Math.atan2(s,c),()=>{
+   g.quad([-len/2,0,0],[len/2,0,0],[len/2,lip,0],[-len/2,lip,0],
+    decks?0x6a8b91:0x65828f,133,[offset,0,offset+len,lip],[0,0,-1])
+   for(const k of [0,.463,1]){
+    const h=lip*k+.23
+    b.box(0,h,-.041,len+.116,k===.463?.427:.59,decks?1.869:.674,decks?ceramic:0xb5b9af,F.stone)
+    if(decks){
+     b.box(0,h+.243,-.984,len+.22,.167,.139,0xd9d5cb,F.silver)
+     b.box(0,h-.209,-.945,len+.126,.047,.096,k===.463?0xfdbc75:0xffe0b9,F.strip)
+    }
+   }
+   if(len>.937){
+    for(let i=0;i<fill;i++){
+     const p=span*i-len*.5
+     b.box(p,.5*lip,-.209,.149,lip,.392,0x485660,F.silver)
+     if(decks){
+      b.box(p,lip*.5,-.751,.101,lip,.587,rng.pick(accents),F.silver)
+      for(let j=0;j<4;j++)b.box(p+.5*span,lip-.471-j*.298,-.663,span+.019,.083,.729,0x968773,F.silver)
+      if(i%2===1||fill<3){
+       garden(leaves,p+.81,lip+.515,0,rng.range(1.521,2.39),rng)
+       garden(leaves,p+.19,lip+.656,.32,rng.range(.971,1.716),rng)
+      }
+     }else if(i%3!==0)b.box(p+span*.54,lip*.623,-.388,span*.782,lip*.734,.247,0x9a9689,F.perforated)
+    }
+   }
+   // At the arcade level widely spaced V piers keep the centre open.
+   if(len>3.81){
+    const count=Math.ceil(len/9.627)
+    for(let i=0;i<count;i++){
+     const pos=(i+.5)*len/count-len*.5
+     const [,y0]=b.pos([0,0,0])
+     const point=b.pos([pos,0,1.745])
+     const d=a.height.y(point[0],point[2])-y0-.685
+     b.cyl(pos,d*.5,1.745,.395,-d,0xb7ad98,F.stone,11,.505)
+     for(const side of [-1,1]){
+      const t=pos+Math.min(2.151,len/count*.39)*side
+      b.tube([pos,d*.83,1.745],[t,.127,.314],.247,ceramic,F.stone,8,.173)
+      if(decks)b.box(t*.435+pos*.565,-.077,2.367,1.992,.112,.153,cream,F.strip)
+     }
+     if(decks)q.light(pos,-1.275,-.781,13.515,0xffc78e,1.817)
+    }
+   }
+   if(decks&&len>2.2){
+    for(const k of [1.001,1.273])b.box(0,lip+k,-.704,len+.084,.053,.064,0x859198,F.silver)
+    b.box(0,lip+.561,.154,len+.026,.334,1.488,0x626a60,F.stone)
+    for(let i=0;i<=fill;i++)b.box(span*i-len*.5,lip+.687,-.69,.063,1.367,.054,0xe9ddc4,F.silver)
+   }
+  })
+ })
+ // Lengthwise amber spines and a dark glass blade above the main porch.
+ q.place(-8813.89,base,-2069.75,.659,()=>{
+  b.box(0,1.262,-1.063,29.137,2.553,.647,0x163c50,F.silver)
+  b.box(0,.114,-1.42,29.26,.078,.143,0xff9f3f,F.led)
+  for(const k of [-1,1]){
+   for(let j=0;j<6;j++)b.box(k*(10.821+.592*j),1.354,-1.42,.329,1.711,.239,accents[j],F.paint)
+  }
+  w.name(sign,'STEPHEN  RIADY  CENTRE',0,1.373,-1.407,19.772,1.288,0,0xffead9)
+ })
+ // Upper pool and canopy, with the mapped outline visible from the air.
+ ceiling(b,poolUT,roof-.436,0xb8af99,F.slab,true)
+ ceiling(b,poolUT,roof+.43,0x03a4bd,F.aqua)
+ edges(poolUT,(x,z,c,s,len)=>{
+  b.beam([x,roof+.046,z],[x+len*c,roof+.046,z+len*s],.541,ceramic,F.stone,.973)
+  if(len>3.1){
+   b.beam([x,roof+1.443,z],[x+len*c,roof+1.443,z+len*s],.073,shell,F.silver)
+   b.cyl(x,roof+.938,z,.072,1.206,shell,F.silver,6)
+  }
+ })
+ q.place(-8888.51,roof,-2117,-.087,()=>{
+  b.box(-2,.063,0,42.633,.122,26.83,0xcebf9b,F.wood)
+  for(let i=0;i<15;i++){
+   const p=i*2.645-20.318
+   b.box(p,4.26,0,2.542,.25,16.363,0x204257,F.solar)
+   b.box(p,4.173,0,.126,.257,16.851,shell,F.silver)
+   if(i%3===0){
+    for(const k of [-1,1]){
+     b.box(p,2,5.732*k,.171,4.286,.208,shell,F.silver)
+     b.box(p,1.967,10.533*k,3.468,3.793,.221,0x928a77,F.perforated)
+    }
+   }
+  }
+ })
+ // Separate roof gardens terminate on each side of the two recesses
+ // between the halls. No flat slabs across the slots.
+ for(const [x,z,theta,n] of [[-8842,-2029,.531,13],[-8799,-1996,.552,5],[-8820,-2053,.662,8],[-8898,-2070,1.009,6]]){
+  q.place(x,roof,z,theta,()=>{
+   const width=n*3.174
+   b.box(0,.307,0,width,.613,12.262,0xb0aa9d,F.stone)
+   b.box(0,.711,0,width-.749,.216,11.727,0x457242,F.leaf)
+   for(let j=0;j<n;j++){
+    const u=(j-(n-1)*.5)*3.152
+    for(const s of [-1,1]){
+     const p:V=[u,.707,s*rng.range(3.013,4.282)]
+     garden(leaves,...p,rng.range(2.771,4.347),rng)
+     if(s===1&&j%3===1)terracePalm(q,p,5.145+rng.range(-1,1),rng)
+    }
+    // Clerestory over each rooflight.
+    b.box(u,1.042,0,3.14,.601,5.231,0x4c5b68,F.steel)
+    for(const k of [-1,1] as const){
+     b.beam([u,1.246,2.699*k],[u,2.165,0],3.138,0x305977,F.darkGlass,.128)
+     b.beam([u+1.546,1.304,2.699*k],[u+1.546,2.241,0],.131,shell,F.silver)
+    }
+   }
+  })
+ }
+ // Social tables facing the green and west well. The centre aisle and
+ // both sides of the foyer stay clear.
+ for(const [x,z,theta] of [[-8836,-2072,.638],[-8823,-2064,.638],[-8808,-2052,.638],[-8791,-2037,.633],[-8862,-2087,-2.023],[-8873,-2094,-2.271]]){
+  q.place(x,a.height.y(x,z),z,theta,()=>{
+   b.box(0,.751,0,3.426,.123,1.106,0xc9955b,F.wood)
+   for(const j of [-1,1]){
+    b.box(j*1.223,.323,0,.143,.836,.812,0x535661,F.silver)
+    bench(b,0,.01,1.104*j,3.367,j>0?0:pi)
+    if(rng.chance(.86))q.guest(.661,.018,1.025*j,j>0?0:pi,rng.int(32114),.509)
+    b.cyl(j*.781,.907,.278*j,.061,.221,0xe3dcce,F.paint,10,.076)
+    b.cyl(j*.781,1.023,.278*j,.079,.021,0x3a4654,F.dark,10)
+   }
+   planter(b,leaves,2.961,.134,.095,pi*.5,3.696,rng)
+   q.light(0,4.197,0,9.137,0xffd09c,1.093)
+  })
+ }
+ // Linear pendants under the sheltered route. Each follows the underside
+ // datum, even where the ground rises unevenly beneath it.
+ for(let j=0;j<11;j++){
+  const x=-8846+j*7.451,z=-2078+j*5.762
+  q.place(x,base,z,.662,()=>{
+   for(const s of [-1,1]){
+    b.cyl(s*2.804,-.38,0,.017,.84,slate,F.silver,6)
+   }
+   b.box(0,-.816,0,6.641,.166,.182,slate,F.silver)
+   b.box(0,-.904,0,6.593,.058,.161,cream,F.strip)
+  })
+ }
+}
 function town(q:Studio){
+ photoMark(q)
  const {a,b,leaves,r,sign,w}=q
  const rng=new RNG(13101)
  const points:V[]=[[-8853,0,-2121],[-8823,0,-2087],[-8788,0,-2055],[-8761,0,-2035]]
@@ -382,6 +587,7 @@ function town(q:Studio){
  }
  for(const u of [0,1,2])ring(points[u],4.146)
  for(let j=0;j<9;j++){
+  if(j===3||j===4)continue
   const x=-8868+j*11.991,z=-2139.843+sin(j*.657)*3.15
   const y=a.height.y(x,z)
   bench(b,x,y+.016,z,3.691,pi-.092)
@@ -392,7 +598,7 @@ function town(q:Studio){
   b.box(0,4.913,0,58.64,1.22,10.785,0xb9b9ad,F.slab)
   b.box(0,5.97,0,59.847,1.42,9.647,0x253851,F.silver)
   b.box(0,5.389,4.984,56.33,.096,.167,sun,F.led)
-  w.name(sign,'UNIVERSITY  TOWN',-4.55,6.043,5.519,17.42,1.18,pi,0xf7e8cc)
+  w.name(sign,'EDUCATION  RESOURCE  CENTRE',1,6.043,5.519,28.92,1.094,pi,0xf7e8cc)
   for(let j=0;j<13;j++){
    b.cyl(-27.997+j*4.576,1.79,3.932,.175,6.629,0xdecfbb,F.stone,10)
    garden(leaves,-27.5+j*4.581,6.587,3.82,1.814,rng)
@@ -401,7 +607,8 @@ function town(q:Studio){
  insignia(q,-8797,-2135.144,pi-.106,false)
 }
 export function university(m:Monuments){
- m.omit([125842215])
+ m.omit([125842215,riady.id])
  m.site(-8728,-1974,1946,createTower)
  m.site(-8790,-2101,797,town)
+ m.site(riady.x,riady.z,1357,stephenRiady)
 }

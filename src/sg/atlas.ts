@@ -1,3 +1,4 @@
+import {riady} from './townPlan'
 import {projectedIR2} from './skyloopPlan'
 import {setbackRoof,arcadeLevel,shaft,podium} from './robinsonPlan'
 import {roofElevation} from './skylineData'
@@ -214,6 +215,11 @@ export class Atlas{
    this.towers.push(t)
    this.populate(t,c=>c.towers.push(t),2)
   }
+  // The split-level UTown sports centre has layer -1 in the source.
+  // Preserve its upper levels and the unobstructed pedestrian colonnade.
+  const centre:Tower={...riady,kind:3,form:3,seed:entropy(riady.id),part:true}
+  this.towers.push(centre)
+  this.populate(centre,c=>c.towers.push(centre),2)
   this.prepareMask()
  }
  /** Apply precomputed arcade polygons before streaming buildings. Keep the

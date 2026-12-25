@@ -7,6 +7,7 @@ import {V,UV,Batch,unit,cross,add,scale,tone,sub,between} from '../geometry'
 import {RNG,TAU,cos,sin,lerp,clamp,P} from '../math'
 import {Atlas,inShape,cellId,cellSide,unitHash,entropy,Street} from './atlas'
 import {underPorch} from './goldenMile'
+import {riady} from './townPlan'
 import {onPlinth} from './baySpace'
 import {onApron} from './incidentSites'
 import {underRoof} from './servicePads'
@@ -226,6 +227,7 @@ function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
  const addTree=(x:number,z:number,kind:number,height:number,seed:number,distance=6.68,placed=false)=>{
   if(!placed&&onPromontory(x,z))return
   if(onApron(x,z)||onPlinth(x,z))return
+  if(x< -8750&&x> -8940&&z> -2143&&z< -1975&&inShape(x,z,riady))return
   if(x>826&&x<921&&z< -1543&&z> -1631&&ladderSites.some(p=>(p.x-x)**2+(p.z-z)**2<7.28**2))return
   if(x>2905&&x<2960&&Math.hypot(x-2933,z+877)<26)return
   if(underPorch(x,z)||atPlatform(x,z,1.09)||underRoof(x,z,1.034))return

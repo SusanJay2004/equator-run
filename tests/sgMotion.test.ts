@@ -5,7 +5,9 @@ import {loadCity} from '../tools/sg/read'
 import {ThroughRoads} from '../src/sg/through'
 import {terraces} from '../src/sg/rack'
 import {inShape} from '../src/sg/atlas'
-import {Footing,invalidSpot} from '../src/sg/footing'
+import {byId} from '../src/sg/places'
+import {graduation,riady,photoBoard} from '../src/sg/townPlan'
+import {Footing,inside,invalidSpot} from '../src/sg/footing'
 import {AccessPoint,boundsOf} from '../src/sg/access'
 import {Network} from '../src/sg/network'
 import {Traveller,separation} from '../src/sg/traveller'
@@ -180,4 +182,45 @@ test('2070 / Read Bridge supports an unqualified spawn on deck while preserving 
  assert.ok(top.y>3&&top.y<4&&f.wet(top.x,top.z,-1.37,true))
  for(let x=-791;x< -744;x+=.52)assert.ok(f.wet(x,-352,-1.37,true))
  for(const [x,z] of landings)assert.equal(f.wet(x,z,.185),false)
+})
+
+test('UTown / the photo mark faces the new campus entrance, with no wall in the sightline',()=>{
+ const p=byId('nus')!
+ const dx=graduation.x-p.x,dz=graduation.z-p.z
+ assert.ok(Math.abs(Math.atan2(dx,-dz)-p.yaw!)<.03)
+ assert.ok(Math.abs(Math.PI+graduation.yaw-p.yaw!)<.1)
+ assert.ok(Math.hypot(dx,dz)>8&&Math.hypot(dx,dz)<12)
+ for(let j=-25;j<=87;j++){
+  const x=p.x+dx*j*.01,z=p.z+dz*j*.01
+  assert.equal(invalidSpot(a,x,a.height.y(x,z),z),false,'view obstructed at '+j)
+ }
+ const {x,z}=graduation
+ assert.ok(invalidSpot(a,x,a.height.y(x,z),z))
+ assert.ok(!invalidSpot(a,x,a.height.y(x,z)+4,z))
+ for(const s of [-1,1]){
+  assert.ok(photoBoard(x+3.84*s*Math.cos(graduation.yaw),z+3.84*s*Math.sin(graduation.yaw)))
+  assert.ok(!photoBoard(x+2*s*Math.sin(graduation.yaw),z-2*s*Math.cos(graduation.yaw)))
+ }
+})
+test('UTown / mapped colonnade is open at grade and solid at the upper storeys, except for the light well',()=>{
+ const flat=a.height.y(riady.x,riady.z)
+ const t=a.towers.filter(t=>t.id===riady.id)
+ assert.equal(t.length,1)
+ let seen=0,well=0
+ for(let x=-8931;x<-8759;x+=3.037)for(let z=-2142;z< -1975;z+=2.179){
+  if(!inShape(x,z,riady)){
+   if(inShape(x,z,{...riady,holes:null})){
+    assert.equal(inside(a,x,flat+10,z),false)
+    well++
+   }
+   continue
+  }
+  seen++
+  const ground=a.height.y(x,z)
+  assert.ok(flat+riady.base-ground>3.42)
+  assert.ok(!inside(a,x,ground,z))
+  assert.ok(inside(a,x,flat+riady.base+1,z))
+  assert.ok(!inside(a,x,flat+riady.h+.12,z))
+ }
+ assert.ok(seen>1200&&well>76)
 })

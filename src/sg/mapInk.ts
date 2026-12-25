@@ -1,3 +1,4 @@
+import {riady,graduation} from './townPlan'
 import {Area,Atlas,Bounds,cellRange,Street,Tower} from './atlas'
 import type {P} from '../math'
 import {mast,promenadeLine,ridges,wings,shopLots} from './resortPlan'
@@ -93,6 +94,13 @@ export function coverMap(c:Pen,a:Atlas,b:Bounds,local=true){
   for(const area of sites)if(area.kind===group&&near(b,area)&&!boardwalkFootprint(area)){
    c.beginPath();footprint(c,area);c.fill('evenodd')
   }
+ }
+ if(local&&near(b,riady)){
+  c.beginPath();poly(c,riady.points)
+  for(const p of riady.holes)poly(c,p)
+  c.fillStyle='#ff2000';c.fill('evenodd')
+  c.save();c.translate(graduation.x,graduation.z);c.rotate(graduation.yaw)
+  c.beginPath();c.roundRect(-6.862,-2.086,13.724,3.155,.918);c.fill();c.restore()
  }
  // Keep the lawn and underlying terrain masks clear of the waterfront steps.
  if(local&&b.left<300&&b.right>273&&b.top< -67&&b.bottom> -101){

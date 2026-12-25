@@ -1,4 +1,5 @@
 import {clamp,cos,sin,P} from '../math'
+import {photoBoard} from './townPlan'
 import {Atlas,Street,inRing,inShape,containsXY} from './atlas'
 import {Roadbed,motorway,closest,riverWalk,riverFloor} from './roadbed'
 import {hullBlock,terminalWall} from './port'
@@ -66,6 +67,7 @@ export function invalidSpot(a:Atlas,x:number,y:number,z:number){
  if(x>733&&x<758&&(x-745.501)**2+(z-229.488)**2<11.703**2&&y> -2&&y<1.04)return true
  if(x>260&&x<284&&Math.hypot(x-278.6,z+86.6)<3.197)return true
  if(x< -3380&&x> -3470&&Math.hypot(x+3427.16,z-3246.31)<10.221)return true
+ if(x< -8828&&x> -8840&&photoBoard(x,z)&&y<a.height.y(x,z)+2.49)return true
  if(x<-18802&&x>-18882&&z< -6290&&z> -6360){
   for(let i=0;i<pods.length;i++){
    const [px,pz,r]=pods[i]

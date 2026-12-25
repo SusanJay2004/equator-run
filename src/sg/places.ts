@@ -58,7 +58,7 @@ export const places:Waypoint[]=[
  site('beacon','滨水光雕 · 2070 构想','Tide 88 · Future Waterfront',-3248.3,3064.051,-85.46,18.41,'海岛'),
  site('trail','空中花园 · 2070 构想','Sentosa · Sky Gardens',-3350.55,3050.29,131,21,'海岛','foot',.14),
  site('uss','新加坡环球影城','Universal Studios Singapore',-3443.5,3231.6,153,7.3),
- site('nus','新加坡国立大学','NUS · University Town',-8797,-2102,142,18,'校园'),
+ site('nus','新加坡国立大学','NUS · University Town',-8839.94,-2152.79,146,8,'校园'),
  site('ntu','南洋理工大学','NTU · The Hive',-18821,-6287,-2,23,'校园'),
  site('tuas','大士港 · F2','Tuas Port',-25411.7,4254.51,0,10,'街区','car',.059),
  site('quayside','大士港 · 岸桥','Tuas · Berth 01',-25411.7,4450.45,146.7,17,'街区'),

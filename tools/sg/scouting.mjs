@@ -4,6 +4,11 @@ import {build} from 'esbuild'
 import {mkdir} from 'node:fs/promises'
 
 const patch=`
+ import {university,nanyang} from './src/sg/campus'
+ import {merlion} from './src/sg/merlion'
+ import {sentosa} from './src/sg/sentosa'
+ import {changi} from './src/sg/changi'
+ import {gardens} from './src/sg/gardens'
  import {marinaShow,arena} from './src/sg/marinaShow'
  import {skyResort} from './src/sg/sands'
  import {tropical} from './src/sg/tropical'
@@ -31,6 +36,21 @@ const patch=`
  fixtures(passes,roadbed,f,words,lighting,greens)
  const rebind=new Set(window.lab.reload)
  if(rebind.has('cast'))window.lab.recast(Performer,SuperSport,Portrait)
+ for(const [group,fn] of [['campus',university],['campus',nanyang],['park',merlion],['sentosa',sentosa],['jewel',changi],['gardens',gardens]]){
+  if(!rebind.has(group))continue
+  const city=window.lab.landmarks
+  const at=city.acts.length
+  fn(city)
+  const added=city.acts.splice(at)
+  for(const entry of added){
+   const i=city.acts.findIndex(t=>t.x===entry.x&&t.z===entry.z&&t.r===entry.r)
+   if(i<0)city.acts.push(entry)
+   else{
+    city.acts[i].chunk?.dispose()
+    city.acts[i]=entry
+   }
+  }
+ }
  if(rebind.has('show')){
   const city=window.lab.landmarks
   const j=city.acts.findIndex(entry=>entry.x===arena.x&&entry.z===arena.z&&entry.r===1375)
