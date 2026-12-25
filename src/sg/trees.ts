@@ -18,6 +18,7 @@ import {Fabric,F} from './fabric'
 import {ladderSites} from './gelamCourse'
 import {crownFrag,crownDepth} from './foliage'
 import {TreeBatch,type PlantCell} from './plantBatches'
+import {allees,onPromontory} from './quayGarden'
 import {DistantGreen} from './distantGreen'
 import {Streams,Chunk,Sector} from './stream'
 import {college} from './mapInk'
@@ -222,7 +223,8 @@ export function streetPosts(r:Roadbed,tile:Sector,each:(street:Street,x:number,y
 }
 function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
  const a=r.a
- const addTree=(x:number,z:number,kind:number,height:number,seed:number,distance=6.68)=>{
+ const addTree=(x:number,z:number,kind:number,height:number,seed:number,distance=6.68,placed=false)=>{
+  if(!placed&&onPromontory(x,z))return
   if(onApron(x,z)||onPlinth(x,z))return
   if(x>826&&x<921&&z< -1543&&z> -1631&&ladderSites.some(p=>(p.x-x)**2+(p.z-z)**2<7.28**2))return
   if(x>2905&&x<2960&&Math.hypot(x-2933,z+877)<26)return
@@ -266,6 +268,10 @@ function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
   }
   if(!clearRopeway(x,z,y)||!openApproach(x,z,y))return
   places.push({x,z,yaw:TAU*unitHash(seed*3),kind,y,height})
+ }
+ if(tile.x>=0&&tile.x<580&&tile.z>=230&&tile.z<710)for(let i=0;i<allees.length;i++){
+  const {x,z,family}=allees[i]
+  if(inSector(tile,x,z)&&vacant(r,x,z,.61))addTree(x,z,family,.814+.296*unitHash(37+i),entropy(1718+i),4.077,true)
  }
  const area=a.cell(tile.x,tile.z)
  for(const p of area.furniture)if(p.kind===4&&vacant(r,p.x,p.z,.36)){

@@ -22,6 +22,8 @@ import {gardens} from './gardens'
 import {lift} from './skyPark'
 import {PhotoWindow} from '../photoWindow'
 import {marinaShow} from './marinaShow'
+import {mistJets} from './embankment'
+import {collyer} from './collyer'
 import {merlion} from './merlion'
 import {sentosa} from './sentosa'
 import {transit} from './transit'
@@ -62,7 +64,8 @@ export function signatureSites(m:Monuments){
  m.site(804,-15,693,garland)
  m.site(804,-15,246,exhibition)
  gardens(m,lift)
- merlion(m);marinaShow(m)
+ merlion(m);marinaShow(m);collyer(m)
+ m.site(444,554,291,mistJets)
  sentosa(m)
  transit(m)
  nanyang(m)

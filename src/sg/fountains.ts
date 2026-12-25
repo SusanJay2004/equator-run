@@ -19,10 +19,18 @@ void main(){
  float t=fract(seed.x+clockTime/seed.y);
  vec3 p=position+impulse*t;
  p.y+=seed.z*t*(1.-t);
+ if(seed.w<.0){
+  float draft=clockTime*.838+position.x*.172;
+  p.xz+=t*t*vec2(.67+.634*sin(draft),.351*sin(1.437*draft)-.414);
+ }
  vec4 eye=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*eye;
- gl_PointSize=clamp(pixelRatio*seed.w*projectionMatrix[1][1]/max(.1,-eye.z),.75,71.);
+ gl_PointSize=clamp(pixelRatio*abs(seed.w)*projectionMatrix[1][1]/max(.1,-eye.z),.75,71.);
  opacity=smoothstep(.0,.061,t)*(1.-smoothstep(.78,1.,t))*(1.-smoothstep(61.,191.,-eye.z));
+ if(seed.w<.0){
+  opacity*=.134*(1.-smoothstep(.079,.749,rain));
+  gl_PointSize*=1.+2.16*t;
+ }
 }
 `
 const liquid=timeUniforms+`
@@ -60,12 +68,16 @@ export class Fountains{
    }
   }
  }
- finish(q:Studio,scalable=false){
+ finish(q:Studio,scalable=false,mist=false){
   if(!this.seed.length)return
   const shape=new T.BufferGeometry()
   shape.setAttribute('position',new T.Float32BufferAttribute(this.position,3))
   shape.setAttribute('impulse',new T.Float32BufferAttribute(this.vector,3))
-  shape.setAttribute('seed',new T.Float32BufferAttribute(this.seed,4))
+  // Keep a single shader program for fountains and the mist walk, even
+  // when entering the bay on the fastest car. Size magnitude is in pixels.
+  const seed=new T.Float32BufferAttribute(this.seed,4)
+  if(mist)for(let j=0;j<seed.count;j++)seed.setW(j,-seed.getW(j))
+  shape.setAttribute('seed',seed)
   // A particle's stored position is its nozzle, not its upper bound.
   // Include every possible parabolic flight in the culling volume.
   const box=new T.Box3(),p=new T.Vector3()
@@ -81,7 +93,7 @@ export class Fountains{
    p.y-=h
    box.expandByPoint(p)
   }
-  shape.boundingSphere=box.expandByScalar(1.5).getBoundingSphere(new T.Sphere())
+  shape.boundingSphere=box.expandByScalar(mist?3.1:1.5).getBoundingSphere(new T.Sphere())
   if(scalable){
    // Spread the first quarter over all jets, including impact spray.
    const order:number[]=[]

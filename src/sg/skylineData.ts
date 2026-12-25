@@ -7,6 +7,8 @@ const roofs=new Map<number,number>([
  [116905040,186.1],[116905042,245],[509003529,240],[116905045,222],
  // Clifford Pier and Change Alley. Avoid extruding a zero-height parent
  // around an existing gabled roof and the elevated revolving restaurant.
- [99348745,8.64],[986973996,3.92],
+ [99348745,8.64],[986973996,3.92],[986973998,23],
+ // Small waterfront service pavilions with single-storey roofs.
+ [182819156,4.801],[1097416995,4.692],
 ])
 export const roofElevation=(id:number,raw:number)=>roofs.get(id)??raw

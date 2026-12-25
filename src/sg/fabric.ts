@@ -153,8 +153,22 @@ void main(){
   tint*=.731+.36*fb(suv)+.12*fb(suv*3.1);
  }
  else if(k==45){
-  tint*=.788+.148*sin(m.x*29.);
-  rough=.411;
+  // Saw-cut blocks. Use the world plane so a paver never resets on
+  // tessellation boundaries, curved paths or triangular roof caps.
+  vec2 u=abs(n.y)>.68?mat2(.844,-.536,.536,.844)*w.xz:vec2(dot(w.xz,vec2(-n.z,n.x)),w.y);
+  vec2 block=u*vec2(1.248,2.496);
+  vec2 aa=clamp(fwidth(block),.001,.25);
+  block.x+=.5*mod(floor(block.y),2.);
+  vec2 dist2=.5-abs(fract(block)-.5);
+  vec2 grout=smoothstep(vec2(.005,.009)-aa,vec2(.005,.009)+aa,dist2);
+  float noise=hash21(floor(block));
+  float joint=1.-min(grout.x,grout.y);
+  float visibility=1.-smoothstep(.114,.241,max(aa.x,aa.y));
+  vec3 stone=texture2D(concrete,u*.664).rgb;
+  tint*=(.582+.581*stone)*(.86+visibility*(.237*(noise-.5)-.45*joint));
+  if(dist<79.&&planar<.5)n=normalMap(n,texture2D(rockMap,u*.664).xyz*2.-1.,u,.284);
+  rough=.662-.41*wet+.074*joint;
+  glass=wet*(.1+.061*noise);
  }
  else if(k==135||k==32){
   tint*=.937+.082*fb(m*318.);

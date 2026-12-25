@@ -4,6 +4,7 @@ import {build} from 'esbuild'
 import {mkdir} from 'node:fs/promises'
 
 const patch=`
+ import {collyer} from './src/sg/collyer'
  import {buildings,reliefModel} from './src/sg/buildings'
  import {Fabric} from './src/sg/fabric'
  import {Streams} from './src/sg/stream'
@@ -22,6 +23,19 @@ const patch=`
  shopping(passes,a,f,words,lighting,greens)
  fixtures(passes,roadbed,f,words,lighting,greens)
  const rebind=new Set(window.lab.reload)
+ if(rebind.has('waterline')){
+  const city=window.lab.landmarks
+  const seen=new Set()
+  for(let i=city.acts.length-1;i>=0;i--){
+   const t=city.acts[i]
+   if(!t.job?.key.startsWith('site/quay-'))continue
+   if(seen.has(t.job.key))throw Error('Duplicate site '+t.job.key)
+   seen.add(t.job.key)
+   t.chunk?.dispose()
+   city.acts.splice(i,1)
+  }
+  collyer(city)
+ }
  const code=(mat,fragment)=>{
   if(mat.fragmentShader===fragment)return
   mat.fragmentShader=fragment

@@ -3,6 +3,7 @@ import {Batch,unpack} from '../geometry'
 import {Atlas} from './atlas'
 import {gardens} from './gardens'
 import {marina} from './marina'
+import {collyer} from './collyer'
 import {quay} from './quay'
 import {Monuments} from './atelier'
 import {Roadbed} from './roadbed'
@@ -58,7 +59,7 @@ export function factory(a:Atlas,setup:Omit<DistrictSetup,'files'>){
  skywalks(stream,a,r,f,words,plant)
  for(const id of setup.custom)reliefModel.add(id)
  const city=new Monuments(r,f,words,lights,plant)
- gardens(city);marina(city);quay(city)
+ gardens(city);marina(city);quay(city);collyer(city)
  const ids=[f.standard,f.walls,plant,asphalt]
  const make=new Map(stream.list.map(l=>[l.group,l.build]))
  return (job:TileJob)=>{

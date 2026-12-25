@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {Batch} from '../src/geometry'
 import {loadCity} from '../tools/sg/read'
+import {allees,misters,onPromontory,quayEdge} from '../src/sg/quayGarden'
+import {inShape} from '../src/sg/atlas'
 import {edges} from '../src/sg/buildings'
 import {scheme,spireWall} from '../src/sg/spires'
 import {tenancies} from '../src/sg/windowField'
@@ -10,7 +12,7 @@ import {tenancies} from '../src/sg/windowField'
 const atlas=loadCity()
 
 test('Waterfront parent envelopes respect measured roofs instead of default commercial heights',()=>{
- for(const [id,h] of [[99348745,8.64],[986973996,3.92],[116905040,186.1],[116905042,245],[116905045,222],[509003529,240],[325793771,245],[325793747,215]]){
+ for(const [id,h] of [[99348745,8.64],[986973998,23],[182819156,4.801],[1097416995,4.692],[986973996,3.92],[116905040,186.1],[116905042,245],[116905045,222],[509003529,240],[325793771,245],[325793747,215]]){
   const heights=atlas.towers.filter(t=>t.id===id)
   assert.ok(heights.length>0)
   assert.ok(Math.abs(Math.max(...heights.map(t=>t.h))-h)<.01,String(id))
@@ -69,4 +71,27 @@ test('Remote windows retain bright sources, dark space and filtered transitions'
  }
  assert.notEqual(stats(office),stats(home))
  office.dispose();home.dispose()
+})
+
+test('Piers, mist towers and ordered tree rows follow the survey and leave the central lawn clear',()=>{
+ const posts=misters.map(([x,z])=>({x,z})).concat(...allees)
+ assert.ok(onPromontory(232,487))
+ assert.equal(onPromontory(214,392),false)
+ for(const {x,z} of posts){
+  const where=x+','+z
+  assert.equal(atlas.water(x,z),false,where+' in the reservoir')
+  assert.ok(!atlas.cell(x,z).towers.some(t=>t.base<3.5&&inShape(x,z,t)),where+' in a lobby')
+  const route=atlas.distanceToStreet(x,z,12,s=>s.kind>=6&&s.kind<=8)
+  assert.ok(route.d>1.92,where+' over a pedestrian centreline at '+route.d.toFixed(2))
+  const road=atlas.distanceToStreet(x,z,18)
+  if(road.road)assert.ok(road.d-road.road.width*.5>.84,where+' on the carriageway')
+ }
+ for(let j=1;j<quayEdge.length;j++){
+  const [x,z]=quayEdge[j-1],[u,v]=quayEdge[j]
+  const d=Math.hypot(u-x,v-z)
+  for(const t of [.22,.5,.78]){
+   const a=x+(u-x)*t,b=z+(v-z)*t,dx=.5*(v-z)/d,dz=.5*(x-u)/d
+   assert.ok(atlas.water(a+dx,b+dz)&&!atlas.water(a-dx,b-dz),'detached edge '+j)
+  }
+ }
 })

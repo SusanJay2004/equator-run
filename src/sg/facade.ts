@@ -50,6 +50,38 @@ void main(){
  vec3 light=hemi(n)+sunDiffuse(n,shade);
  vec3 coat=vec3(0.);
  vec2 uv=coord;
+ // A whole room sits behind each of the panes at water level. Their
+ // interior lights cast a much warmer band than the offices overhead.
+ if(finishCode>245.5){
+  vec2 local=fract(uv);
+  vec2 id=floor(uv+.001);
+  float night=1.-day,falloff=power5(1.-sat(dot(n,V)));
+  float useLight=finishCode>246.5?1.:.54+.46*occupied.y;
+  float sun=shade*sat(dot(n,keyDir));
+  vec3 v=reflect(-V,n);
+  vec3 bounced=reflectSky(v,.163);
+  if(dist<341.&&planar<.5&&v.y>-.2)bounced=highSky(v,2.13);
+  bounced=reflectedCity(w,v,.139,bounced,.873);
+  vec3 view=suite(local,id,V,n,37.,dist);
+  float edge=smoothstep(.34,.5,abs(local.x-.5));
+  float high=smoothstep(.68,.98,local.y);
+  float shadeBlind=smoothstep(.46,.5,abs(local.y-.5));
+  float lamp=.187+.274*edge+.371*high;
+  if(finishCode<246.5)lamp*=.144+.729*step(.31,hash21(id+231.));
+  vec3 room=mix(vec3(.93,.59,.31),ink,.58)*(.9+sun*.28);
+  vec3 inside=(view*vec3(2.18,1.59,1.17)+lamp*room*(1.-.43*shadeBlind));
+  // A recessed pane sees the reflected canopy and the pavement below.
+  // Keep low sun out of the interior layer to preserve variation across
+  // neighbouring rooms and shade the upper edge beneath the slab.
+  float eave=(1.-smoothstep(.42,1.,local.y)*.62);
+  float nearField=.738+.164*hash21(id+913.);
+  bounced*=mix(vec3(.864,.915,.978),vec3(.32,.45,.56),day*(.926-.482*falloff));
+  coat=inside*(.166+.583*night)*useLight*(1.-.61*falloff)*eave;
+  coat+=bounced*(.099+.556*falloff+.169*day)*nearField*eave;
+  coat+=ink*light*.023+sunlight*shade*spec(n,V,.146,vec3(.049));
+  gl_FragColor=vec4(fog(coat,-V,dist,w.y),1.);
+  return;
+ }
  if(kind>7.5||abs(n.y)>.52){
   vec2 p=w.xz*.124;
   vec2 edge=abs(fract(p)-.5);
