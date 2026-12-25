@@ -13,7 +13,19 @@ import {Roadbed} from './roadbed'
 
 import {openSites} from './interiors'
 export type Painter=(q:Studio)=>void
-type Act={x:number,z:number,r:number,draw:Painter,job?:TileJob,chunk?:Chunk,tick?:((elapsed:number,eye:P)=>void)[]}
+type Design={draw:Painter;job?:TileJob}
+type Alternative={design:Design,swapAt:number}
+type Act=Design&{x:number,z:number,r:number,chunk?:Chunk,tick?:((elapsed:number,eye:P)=>void)[],alternative?:Alternative,distant?:boolean}
+
+const swapDistance=(site:Act,quality:number)=>{
+ const d=site.alternative!.swapAt
+ const margin=!site.chunk?0:site.distant?-47:47
+ return d*[.571,.78,1,1.277][quality]+margin
+}
+const jobFor=(name:string,x:number,z:number,side:number):TileJob=>{
+ const key='site/'+name
+ return {x,z,side,group:key,key,weight:1}
+}
 export class Studio{
  b=new Batch()
  g=new Batch()
@@ -100,16 +112,31 @@ export class Monuments{
  stage(chunk:Chunk){return new Studio(this,chunk)}
  private spreading=false
  background?:Preparation
- site(x:number,z:number,r:number,draw:Painter,model?:string){
-  const key='site/'+model
-  const job=model?{x,z,side:r,group:key,key,weight:1}:undefined
-  this.acts.push({x,z,r,draw,job})
+ site(x:number,z:number,r:number,draw:Painter,model?:string,alternative?:{swapAt:number,draw:Painter}){
+  const item:Act={x,z,r,draw,job:model?jobFor(model,x,z,r):undefined}
+  if(alternative){
+   const {swapAt,draw}=alternative
+   item.alternative={swapAt,design:{draw,job:model?jobFor(model+'-distant',x,z,r):undefined}}
+  }
+  this.acts.push(item)
+ }
+ designs(){
+  return this.acts.flatMap<Design>(s=>s.alternative?[s,s.alternative.design]:[s])
  }
  reserve(p:P,queue:TileJob[]){
-  for(const {chunk,job,x,z,r} of this.acts){
-   if(chunk||!job)continue
-   const distance=Math.hypot(p.x-x,p.z-z)-r*(this.d.quality===0?.693:1)
-   if(distance<174)queue.push({...job,weight:distance<=0?1:2.1+distance*.34})
+  for(const a of this.acts){
+   const {chunk,job,x,z,r,alternative,distant}=a
+   if(!job||chunk&&!alternative)continue
+   const d=Math.hypot(p.x-x,p.z-z),limit=r*(this.d.quality===0?.693:1)
+   const queueAt=(job:TileJob,distance:number)=>{
+    if(distance<174)queue.push({...job,weight:distance<=0?1:2.1+distance*.34})
+   }
+   if(!alternative)queueAt(job,d-limit)
+   else{
+    const boundary=swapDistance(a,this.d.quality)
+    if(!chunk||distant)queueAt(job,d-boundary)
+    if(!chunk||!distant)queueAt(alternative.design.job!,Math.max(d-limit,boundary-d))
+   }
   }
  }
  update(p:P,allowDelay=false,extend=false){
@@ -121,18 +148,26 @@ export class Monuments{
    const r=item.r*(this.d.quality===0?.693:1)
    if(item.chunk&&dist>(r+161)**2){
     item.chunk.dispose();item.chunk=undefined;item.tick=undefined
+    item.distant=undefined
    }
-   if(!item.chunk&&dist<r*r){
-    // When coming up from the shortest view distance, stagger work in
-    // the newly exposed outer ring. Near sites and prints never wait.
-    const distant=staging&&dist>628**2&&dist>(r*.6)**2
-    if(distant&&(changed||extend)){
+   // Choose a complete envelope before submitting any surfaces. While
+   // the worker is making its replacement, keep the current one live.
+   // A 94 m hysteresis band prevents churn at an intersection.
+   const far=!!item.alternative&&dist>swapDistance(item,this.d.quality)**2
+   const replacing=item.chunk&&far!==item.distant
+   if((!item.chunk||replacing)&&dist<r*r){
+    const {draw,job}=far?item.alternative!.design:item
+    const postpone=staging&&!replacing&&dist>628**2&&dist>(r*.6)**2
+    if(postpone&&(changed||extend)){
      this.spreading=true
      continue
     }
     const chunk=new Chunk(this.d)
-    const state=item.job&&this.background?.take(item.job,chunk,!distant)
+    const canWait=postpone||allowDelay&&!!replacing&&dist>321**2
+    const state=job&&this.background?.take(job,chunk,!canWait)
     if(state==='later'){this.spreading=true;continue}
+    item.chunk?.dispose()
+    item.tick=undefined
     if(state==='ready'){
      const list=chunk.guests
      if(list?.length){
@@ -141,11 +176,12 @@ export class Monuments{
      }
     }else{
      const s=this.stage(chunk)
-     item.draw(s)
+     draw(s)
      s.finish()
      item.tick=s.tick
     }
     item.chunk=chunk
+    item.distant=far
     changed=true
     if(dist<144**2)close=true
    }

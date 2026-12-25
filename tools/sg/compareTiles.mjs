@@ -23,7 +23,7 @@ await inspection(label,async(page,shot,url)=>{
     found.add(key)
    }
   }
-  const sites=v.landmarks.acts.filter(a=>a.job)
+  const sites=v.landmarks.designs().filter(a=>a.job)
   for(const site of sites)jobs.push(site.job)
   q.plan(jobs.slice())
   const start=performance.now()

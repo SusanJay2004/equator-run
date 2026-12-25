@@ -11,6 +11,7 @@ import {ink,steel,bronze,aluminium,marble,granite,gold,pearl,oasiaLot,shape,tree
 // Oasia Hotel Downtown. Map one quarter of its rounded rectangular
 // perimeter into a quarter circle at the tip of the open steel bower.
 export const terraces=[23.94,53.792,103.46,148]
+const soffits=[34.126,67.827,118.73,165],rooms=[4,4,8,5]
 export const bowerHeight=190.9
 export const halfRun=21.223,rCorner=11.272,flat=halfRun-pi*rCorner*.25
 const crimson=0xcb352b,rust=0x8c342d,scarlet=0xff7547
@@ -241,8 +242,8 @@ export function oasia(q:Studio){
   for(let side=0;side<4;side++)q.place(0,0,0,side*pi*.5,()=>{
    let bottom=4
    for(let i=0;i<4;i++){
-    const y=terraces[i],h=[34.126,67.827,118.73,165][i]
-    roomBand(q,side,bottom,y,[4,4,8,5][i],r)
+    const y=terraces[i],h=soffits[i]
+    roomBand(q,side,bottom,y,rooms[i],r)
     veranda(q,side,y,h,r,i===3)
     bottom=h
    }
@@ -305,4 +306,40 @@ function islandRoof(q:Studio,r:RNG){
  for(let j=0;j<18;j++)garden(q.leaves,...arc([0,148.53,0],3.894,j*TAU/18),r.range(1.38,2.316),r)
  tree(q,[0,148.617,0],11.729,r,true)
  q.light(0,150.281,0,8.253,pearl,3.441)
+}
+
+export function oasiaSkyline(q:Studio){
+ const {b,g,leaves}=q,r=new RNG(182)
+ q.place(-852.331,0,1118.93,.161,()=>{
+  for(let side=0;side<4;side++)q.place(0,0,0,side*pi*.5,()=>{
+   let y=-1.882
+   for(let i=0;i<4;i++){
+    const h=terraces[i],hi=soffits[i]
+    for(const dir of [-1,1]){
+     trellis(b,side,y,hi,dir<0?-halfRun:13,dir<0?-13:halfRun,.007,4)
+     for(let j=y+4;j<hi;j+=5.226){
+      const u=dir*r.range(12.538,18.683)
+      spray(leaves,bower(u,j,.714),-pi*.5+u*.028,5.419,r.range(4.216,7.921),.267,0,0xadc394,true)
+     }
+    }
+    g.panel(0,(y+h)*.5,-22.48,26.4,h-y,0,0x93564d,223,[0,y,26.4,h])
+    const n=rooms[i]
+    for(let j=0;j<n;j++){
+     const level=lerp(y,h,j/n)
+     trellis(b,side,level,level+1.581,-13,13,0,1)
+     const a=r.range(-12.417,12.492)
+     spray(leaves,bower(a,level,.213),-pi*.5,4.762,4.859,.373,1,0xb2dc81,false)
+    }
+    for(const x of [-10,-5,0,5,10])b.panel(x,(y+h)*.5,-23.57,1.041,h-y,0,0xf3d19d,F.trellis,[x,y,x+1,h])
+    b.box(13.851,h*.5+hi*.5,-13.837,9.748,hi-h+.291,9.316,0x402b26,F.flute)
+    wreath(b,h,.713,.137,pearl,F.strip)
+    slab(b,h,0x998152,F.board)
+    slab(b,hi,0x604233,F.board,true)
+    for(let j=-2;j<=2;j++)spray(leaves,bower(j*5.129,h,-1.218),-pi*.5,7.16,r.range(3.28,5.94),.44,1,0xd2eaba,true)
+    y=hi
+   }
+   trellis(b,side,y,bowerHeight)
+   wreath(b,bowerHeight-.474,.266,.449,gold,F.strip)
+  })
+ })
 }

@@ -62,13 +62,14 @@ export function factory(a:Atlas,setup:Omit<DistrictSetup,'files'>){
  for(const id of setup.custom)reliefModel.add(id)
  const city=new Monuments(r,f,words,lights,plant)
  gardens(city);marina(city);quay(city);collyer(city);tropical(city);skyResort(city)
+ const designs=city.designs()
  const ids=[f.standard,f.walls,plant,asphalt,f.laminate]
  const make=new Map(stream.list.map(l=>[l.group,l.build]))
  return (job:TileJob)=>{
   const packet:TilePacket={key:job.key,surfaces:[],walls:[],bulbs:[]}
   const tile=new Capture(d,ids,packet)
   if(job.group.startsWith('site/')){
-   const site=city.acts.find(v=>v.job?.key===job.key)
+   const site=designs.find(v=>v.job?.key===job.key)
    if(!site)throw Error('Missing resident landmark '+job.key)
    const room=city.stage(tile)
    site.draw(room)

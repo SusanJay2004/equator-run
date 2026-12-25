@@ -156,6 +156,7 @@ function doubleSkin(q:Studio,t:Tower,low:number,top:number,r:RNG){
   })
  })
 }
+const gardenSections=[[21.41,29.974],[68.512,77.076],[128.46,137.024]]
 export function green(q:Studio){
  const r=new RNG(greenLot)
  for(const t of shape(q,greenLot,-214,464)){
@@ -164,7 +165,7 @@ export function green(q:Studio){
    continue
   }
   floor(q.b,t,4.003,steel,F.silver,1,true)
-  const terrace=[[21.41,29.974],[68.512,77.076],[128.46,137.024]]
+  const terrace=gardenSections
   let last=4
   for(const [y,end] of terrace){
    doubleSkin(q,t,last,y,r)
@@ -210,6 +211,52 @@ function roofPavilions(q:Studio,t:Tower,r:RNG){
     b.cyl(p[0],.495,p[2],.454,.338,steel,F.steel,8)
     b.cyl(p[0],.676,p[2],.411,.051,pearl,F.strip,8)
    }
+  }
+ })
+}
+
+// Share the four curved wind intakes with the close mesh. At skyline
+// scale a strip and leaf card represent an entire bank of planters.
+export function greenSkyline(q:Studio){
+ const {g,b}=q,r=new RNG(807)
+ const t=shape(q,greenLot,-214,464).find(t=>t.arcade!==1)
+ if(!t)return
+ let bottom=-2
+ for(const [lo,hi] of [...gardenSections,[coolVoid[0],0]]){
+  outline(g,t,bottom,lo,0x49837a,229,.998)
+  outline(b,t,lo-1,lo,aluminium,F.silver)
+  outline(b,t,lo-.44,lo-.128,pearl,F.strip,1.021)
+  floor(b,t,lo-.044,0x526437,F.lawn)
+  edges(t,(x,z,c,s,w)=>{
+   const a=Math.atan2(s,c)
+   q.place(x,0,z,a,()=>{
+    b.panel(.089,(lo+bottom)*.5,-.477,.254,lo-bottom,0,0x9bfff4,F.strip)
+    for(let i=2;i<w;i+=4.96){
+     spray(q.leaves,[i,lo-.031,-.037],-pi*.5,7.546,r.range(3.016,6.443),.291,2,0xd3e69c,r.chance(.5))
+    }
+    for(let y=Math.max(12,bottom);y<lo-3;y+=4.282){
+     const d=r.range(.21,.77)
+     const k=r.range(0,1-d)*w
+     b.panel(k+d*w*.5,y,-.651,w*d,.927,0,0x6d8791,F.silver)
+     for(let j=k+2;j<k+d*w;j+=5.571)spray(q.leaves,[j,y+.321,-.691],-pi*.5,7.466,r.range(1.369,3.206),.295,1,0xd6e4b1,true)
+    }
+   })
+  })
+  if(hi){
+   outline(g,t,lo-.158,hi+.023,0x687772,221,.71)
+   floor(b,t,hi-.1,0x745441,F.board,.999,true)
+   outline(b,t,hi-.27,hi+.39,pearl,F.strip)
+  }
+  bottom=hi
+ }
+ const [x,,z]=center(t)
+ b.cyl(x,coolVoid[0]+3.614,z,10.331,7.278,marble,F.silver,15,8.04)
+ b.cyl(x,coolVoid[0]+4.277,z,9.641,.317,pearl,F.strip,15)
+ q.place(x,0,z,-.216,()=>{
+  for(let j=0;j<4;j++){
+   sculpt(b,(u,v)=>petal(j,u,v),9,5,0xda2021,F.enamel)
+   sculpt(b,(u,v)=>petal(j,u,v,-.268),9,5,j%2?0xb5ccce:0xcd291b,F.enamel,true)
+   sculpt(b,(u,v)=>petal(j,u,.984+v*.021,-.214),9,1,0xff694b,F.strip,true)
   }
  })
 }

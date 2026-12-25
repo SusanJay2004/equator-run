@@ -67,7 +67,7 @@ export const greenLevels=[100,135]
 const springHeight=[26.83,39.011,69.913,84,94,100,105,111,119,125,131,139,149,168,206,242,259,271,276,280]
 // Splayed silver blades. The curving leading edge and the darker rear face
 // share the same conic cut so both sets of seams stay continuous.
-function pleats(q:Studio,t:Tower){
+function pleats(q:Studio,t:Tower,distant=false){
  const {b}=q
  edges(t,(x,z,c,s,w,inner,j)=>{
   const n=Math.max(6,Math.round(w/2.374))
@@ -84,7 +84,7 @@ function pleats(q:Studio,t:Tower){
      const dist=p+side*a*split
      return [w*dist,y,-.168-1.964*split*lift-.046*a-1.431*flare*a]
     }
-    const line=springHeight.map(section)
+    const line=(distant?[26.83,69.913,94,111,119,139,168,242,271,280]:springHeight).map(section)
     const edge=(v:V,k:number):V=>[v[0]+k*.133,v[1],v[2]+Math.abs(k)*.047]
     const toe=(v:V,d:number):V=>[v[0]+side*.062,v[1],v[2]+d]
     const front=side>0?0xcdd4cd:0xb8c8c5
@@ -96,6 +96,7 @@ function pleats(q:Studio,t:Tower){
      const light=i===0||i===n-1||lift>.923&&Math.abs(lo[1]-116)<29
      const colour=light?(lift>.92?0xffdea1:0xa9eeed):front
      b.quad(f,u,v,k,colour,light?F.strip:F.silver,[seed,lo[1],seed+.266,hi[1]])
+     if(distant)continue
      b.quad(f,k,h,g,0x6a7878,F.silver)
      b.quad(u,g,h,v,0x526265,F.silver)
     }
@@ -103,7 +104,7 @@ function pleats(q:Studio,t:Tower){
   })
  })
 }
-function gardenPromenade(q:Studio,t:Tower,r:RNG){
+function gardenPromenade(q:Studio,t:Tower,r:RNG,distant=false){
  const {b,g,leaves}=q,[x,,z]=center(t)
  // Rounded swept perimeter. Shrink the outer vertices first, then smooth
  // the bends and climb exactly one level per revolution.
@@ -121,6 +122,15 @@ function gardenPromenade(q:Studio,t:Tower,r:RNG){
  const land=(f:number,wide:number,h:number):V=>{
   const d=2.82*f-.013,s=between(ring(d),between(ring(d-.058),ring(d+.058),.5),.562)
   return changeY(between(hub,s,wide*(.968+.042*cos(6*TAU*f))),100.319+28.67*f+h)
+ }
+ if(distant){
+  sculpt(b,(u,v)=>land(u,.936,lerp(-.697,.051,v)),83,1,pearl,F.strip,true)
+  sculpt(b,(u,v)=>land(u,lerp(.407,.938,v),-.39),83,1,0x566134,F.board,true)
+  for(let j=0;j<77;j++){
+   const p=land(j/77,.833,.029)
+   spray(leaves,p,Math.atan2(p[2]-z,p[0]-x),6.284,r.range(2.197,4.317),1.267,1,0xbccf9c,r.chance(.5))
+  }
+  return
  }
  const top=greenLevels[1]
  outline(g,t,100,top,0x756657,231,.424)
@@ -218,4 +228,36 @@ export function spring(q:Studio){
  gardenPromenade(q,t,r)
  roofGarden(q,t,r,273.731)
  beacon(b,t,279.996)
+}
+
+// Preserve the gap, slope of the promenade and separation of the fins.
+// At this distance each folded blade projects to a single highlight.
+export function springSkyline(q:Studio){
+ const {b,g}=q,t=shape(q,springLot,-222,235)[0]
+ if(!t)return
+ for(const base of shape(q,springLot-1,-218,202))if(base.arcade!==1){
+  outline(g,base,-2.24,26.89,0x41525b,221)
+  ceiling(b,base,26.88,0x696d61,F.deck)
+ }
+ outline(g,t,26.872,99.218,0x688482,229,.994)
+ outline(g,t,135.612,272.22,0x617982,229,.994)
+ outline(g,t,99.16,136.02,0x756657,231,.434)
+ for(const [h,c] of [[99,mint],[135,mint],[272,pearl]]){
+  outline(b,t,h-.911,h+.737,aluminium,F.silver)
+  outline(b,t,h-.266,h+.259,c,F.strip,1.022)
+  floor(b,t,h+.665,0x55712d,F.lawn)
+  floor(b,t,h-.921,0x635242,F.board,.996,true)
+ }
+ const origin=center(t)
+ const r=new RNG(683)
+ edges(t,(x,z,c,s,w,inner,j)=>{
+  for(let i=0;i<w;i+=4.881){
+   for(const h of [100,273]){
+    const p=between(origin,[x+c*i,0,z+s*i],.912)
+    spray(q.leaves,changeY(p,h),Math.atan2(s,c)-pi*.5,8.18,r.range(3.27,6.187),2.386,2,0xc9e8aa,r.chance(.5))
+   }
+  }
+ })
+ pleats(q,t,true)
+ gardenPromenade(q,t,r,true)
 }

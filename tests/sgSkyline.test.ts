@@ -242,6 +242,65 @@ test('Garden towers export separate opaque, glazing, sign and foliage meshes wit
     assert.ok(lo[1]<0&&Math.abs(hi[1]-[280,242,190.9][index])<1.2,key+' height '+hi[1])
    }
   }
-  console.log(key,counts.join('/'))
+  const full=counts.reduce((a,b)=>a+b,0)
+  const simple=city.stage({} as never)
+  site.alternative!.design.draw(simple)
+  const out=[simple.b,simple.g,simple.leaves].map(b=>b.pack(true))
+  const reduced=out.reduce((a,b)=>a+b.indices.length/3,0)
+  console.log(key,full,'->',reduced)
+  for(const b of out){
+   assert.ok(b.coords.length>0&&b.coords.every(Number.isFinite))
+   assert.ok(b.indices.every(i=>i*5<b.coords.length))
+  }
+  assert.ok(reduced<full*.14,key+' distant detail')
+  const [lo,hi]=out[0].bounds!
+  assert.ok(lo[1]<30&&Math.abs(hi[1]-[280,242,190.9][index])<1.2,key+' distant bounds')
  }
+})
+
+test('The skyline mesh stays visible during delayed swaps and avoids churn next to a boundary',()=>{
+ let resets=0
+ const d={quality:2,invalidate(){resets++}}
+ const city=new Monuments({a:atlas} as never,{d} as never,{} as never,{} as never,{} as never)
+ const live=new Set<string>()
+ const draw=(name:string)=>(s:ReturnType<Monuments['stage']>)=>{
+  assert.equal(live.size,0)
+  live.add(name)
+  s.chunk.cleanup(()=>live.delete(name))
+ }
+ city.site(0,0,4100,draw('near'),'proof',{swapAt:750,draw:draw('far')})
+ let wait=false
+ city.background={
+  take:(_,c,force)=>wait&&!force?'later':'local',
+  close(){},plan(){}
+ }
+ const step=(x:number,want:string)=>{
+  city.update({x,z:0},true)
+  assert.deepEqual([...live],want?[want]:[],'at '+x)
+ }
+ step(1400,'far')
+ const jobs:Parameters<Monuments['reserve']>[1]=[]
+ city.reserve({x:831,z:0},jobs)
+ assert.deepEqual(jobs.map(j=>j.key),['site/proof'])
+ step(722,'far')
+ wait=true
+ step(551,'far')
+ wait=false
+ step(595,'near')
+ for(const d of [759,723,779,704,759])step(d,'near')
+ wait=true
+ step(948,'near')
+ wait=false
+ step(973,'far')
+ d.quality=0
+ step(522,'far')
+ wait=true
+ step(108,'near')
+ wait=false
+ step(503,'far')
+ step(4707,'')
+ step(141,'near')
+ assert.equal(resets,2)
+ city.dispose()
+ assert.equal(live.size,0)
 })
