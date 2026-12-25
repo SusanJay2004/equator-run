@@ -38,6 +38,7 @@
   "dependencies": {
     "@fontsource/barlow-condensed": "5.2.6",
     "@fontsource/space-grotesk": "5.2.6",
+    "astronomy-engine": "2.1.19",
     "mediabunny": "1.66.8",
     "three": "0.180.0"
   },

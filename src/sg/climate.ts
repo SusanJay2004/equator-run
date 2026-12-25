@@ -154,7 +154,9 @@ export type ClockMode='sg'|'hold'|'cycle'
 export class Atmosphere{
  mode:ClockMode='sg'
  weather:WeatherKind='live'
- hour=singapore().hour
+ epoch=Date.now()
+ hour=singapore(this.epoch).hour
+ private cycleDay?:number
  sun=solar(this.hour)
  feed=new WeatherFeed()
  snap:Snapshot=sampleWeather({x:0,z:0},[],[],Date.now())
@@ -165,14 +167,21 @@ export class Atmosphere{
  private lastKind:WeatherKind='live'
  private lastGauge=0
  setTime(mode:ClockMode,h=this.hour){
+  if(mode!=='cycle')this.cycleDay=undefined
   this.mode=mode
   this.hour=mode==='sg'?singapore().hour:mod(h,24)
  }
  step(p:P,dt:number,now=Date.now(),force=false){
   const date=singapore(now)
   if(this.mode==='sg')this.hour=date.hour
-  if(this.mode==='cycle')this.hour=mod(this.hour+dt*.021,24)
-  this.sun=solar(this.hour,p,date)
+  const midnight=now-date.hour*hourMs
+  if(this.mode==='cycle'){
+   const advance=this.hour+dt*.021
+   this.cycleDay=(this.cycleDay??midnight)+Math.floor(advance/24)*dayMs
+   this.hour=mod(advance,24)
+  }
+  this.epoch=this.mode==='sg'?now:(this.cycleDay??midnight)+Math.round(this.hour*hourMs)
+  this.sun=solar(this.hour,p,this.mode==='cycle'?singapore(this.epoch):date)
   const fresh=this.weather!==this.lastKind
   const live=this.weather==='live'
   if(live){

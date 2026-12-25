@@ -39,6 +39,8 @@ export async function cityPage(dev=false,offline=false){
  }
  const program=client.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
  const licenses=await Promise.all(['three','@fontsource/barlow-condensed','@fontsource/space-grotesk'].map(async p=>p+'\n'+await read('node_modules/'+p+'/LICENSE')))
+ const astro=await read('node_modules/astronomy-engine/esm/astronomy.js')
+ licenses.push(astro.slice(0,astro.indexOf('*/')+2))
  return html.replace('/*SKIN*/',()=>style).replace('<!--BRAND-->',()=>svg).replace('@@VERSION@@',version)
   .replace('<!--CARGO-->',()=>cargo).replace('/*CLIENT*/',()=>program).replace('<!--LICENCES-->',()=>'<!--\n'+licenses.join('\n').replaceAll('-->','—>')+'\n-->')
 }

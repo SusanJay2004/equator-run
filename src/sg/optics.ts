@@ -1,3 +1,4 @@
+import {Almanac} from './ephemeris'
 import {Visibility} from './sight'
 import {tenancies} from './windowField'
 import type {Pavement} from './pavement'
@@ -86,6 +87,7 @@ export class Optics{
  stock=0
  focus:Lens={focal:0,aperture:0}
  time=0
+ readonly almanac=new Almanac()
  private count=0
  private mirrorFrame=-100
  private look=vec()
@@ -112,6 +114,7 @@ export class Optics{
    workplaces:value(tenancies(false)),apartments:value(tenancies(true)),occupied:value(new T.Vector2(1,1)),
    poolGuest:value(new T.Vector4()),uLaneTrail:value(Array.from({length:6},()=>new T.Vector4(0,0,0,0))),
    focusAt:value(new T.Vector4(0,0,0,0)),litRoom:value(0),lightTiles:value(null),lightOrigin:value(new T.Vector2()),clockTime:value(0),solarHorizon:value(vec()),keyDir:value(vec()),sunlight:value(vec()),ambient:value(vec()),deckLight:value(vec()),aerial:value(vec()),zenith:value(vec()),
+   moonOrb:value(this.almanac.moon),moonPole:value(this.almanac.pole),libration:value(this.almanac.libration),planet:value(this.almanac.wandering),maria:value(maps.moon),
    conditions:value(new T.Vector4()),weather:value(new T.Vector4()),domeDay:value(maps.sky),domeDawn:value(maps.dawn),
    nearDepth:value(this.unlit),farDepth:value(this.unlit),streetMirror:value(null),mirrorDepth:value(null),mirrorDrift:value(new T.Vector4()),shadows:value(new T.Vector4()),
    nearSun:value(this.near.transform),farSun:value(this.far.transform),mirrorClip:value(new T.Matrix4()),mirrorState:value(new T.Vector4()),
@@ -156,6 +159,7 @@ export class Optics{
   this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.tone.uniforms.invSize.value.set(1/W,1/H)
  }
  private adjust(s:Atmosphere,p:ViewState){
+  this.almanac.update(s.epoch,p)
   const a=s.sun,u=this.u,m=this.tone.uniforms
   const f=smooth(-.154,.114,a.y),amber=(1-smooth(.043,.327,Math.abs(a.y)))*smooth(-.17,-.034,a.y)
   const strength=1-smooth(.18,1.,s.cloud)*.638

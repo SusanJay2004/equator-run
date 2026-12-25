@@ -42,7 +42,11 @@ export class SkySettings{
   const {i:{sky:s},panel}=this.a
   if(panel!=='sky')return
   ink('env-hour',hhmm(s.hour,true))
-  ink('env-day',singapore().date+'  ·  '+(s.mode==='sg'?'SGT':s.mode==='hold'?'定时':'循环'))
+  ink('env-day',singapore(s.epoch).date+'  ·  '+(s.mode==='sg'?'SGT':s.mode==='hold'?'定时':'循环'))
+  const sky=this.a.r.d.almanac
+  sky.update(s.epoch,this.a.point)
+  const height=Math.asin(sky.moon.y)*180/Math.PI
+  ink('env-moon',sky.name+'  ·  亮面 '+(sky.pole.w*100).toFixed(1)+'%  ·  '+(height<0?'月亮在地平线下':'月高 '+height.toFixed(1)+'°'))
   ink('env-source',current(s));ink('env-kind',s.snap.label)
   const h=this.describe()
   if(el('env-line').innerHTML!==h)fill('env-line',h)
@@ -50,7 +54,7 @@ export class SkySettings{
  sky(scroll=0){
   const a=this.a,g=a.g,t=a.i.sky
   this.preview(true)
-  const s=solar(t.hour,a.point)
+  const s=solar(t.hour,a.point,singapore(t.epoch))
   const samples=[['up','日出 '+hhmm(s.sunrise)],['day','正午 '+hhmm(s.noon)],['set','日落 '+hhmm(s.sunset)],['lights','蓝调'],['night','深夜']]
   const controls=choice('cl',modes,g.clock,'seg mode')
   const weather=choice('wx',Object.entries(skies),g.weather,'weather')
@@ -59,7 +63,7 @@ export class SkySettings{
   const bar=slide('hour','当地时间',t.hour*60,0,1439,1,hhmm(t.hour))
   drawer('时间与天气','SINGAPORE   /   UTC + 08',subline+controls+bar+
    '<div class="moments">'+samples.map(([id,title])=>slim('day|'+id,title)).join('')+'</div>'+
-   sub('天气')+weather+'<p class="origin" id="env-line"></p>'+
+   '<p class="fine" id="env-moon"></p>'+sub('天气')+weather+'<p class="origin" id="env-line"></p>'+
    '<p class="fine">实况取自 '+link(live+'d_6580738cdd7db79374ed3152159fbd69/view','新加坡雨量站')+' 与 '+link(live+'d_3f9e064e25005b0e42969944ccaf2e7a/view','两小时预报')+'。按游戏内位置匹配，每五分钟刷新。'+
    (g.clock==='cycle'?'循环约 19 分钟走完一天。':'')+'</p>',
    slim('sync','恢复实时时间和天气','globe')+primary('close','完成','check'))

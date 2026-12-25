@@ -1,3 +1,4 @@
+import {firmament} from './firmament'
 import {cityReflection} from './probe'
 import {lampLight} from './lights'
 // All lighting calculations below use linear HDR scene values. Only the
@@ -87,19 +88,14 @@ void main(){
  ray=position;
  gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;
 }`
-export const atmosphere=timeUniforms+`
+export const atmosphere=timeUniforms+firmament+`
 varying vec3 ray;
 void main(){
  vec3 v=normalize(ray);
  vec3 sky=highSky(v,0.);
- float darkness=(1.-day)*(1.-rain)*smoothstep(.013,.24,v.y);
- vec2 z=v.xz*442./(1.+v.y);
- float pix=hash21(floor(z));
- float star=smoothstep(.988,1.,pix)*(1.-smoothstep(.015,.146,length(fract(z)-.5)));
- sky+=vec3(.41,.59,.9)*darkness*star;
- vec3 lunar=normalize(vec3(-solarHorizon.x,.31-.62*solarHorizon.y,-solarHorizon.z*.68+.3));
- float m=sat(dot(lunar,v));
- sky+=vec3(.56,.715,1.)*(.14*pow(m,215.)+1.86*smoothstep(.99989,.999938,m))*darkness;
+ float clouds=sat(cloud*.417+rain*.619);
+ sky+=nightField(v,clouds);
+ sky=moonLight(v,sky,1.-clouds);
  gl_FragColor=vec4(sky,1.);
 }`
 export const streetVertex=`
