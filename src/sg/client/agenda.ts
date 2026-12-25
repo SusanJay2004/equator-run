@@ -12,6 +12,8 @@ import {ParkwayView} from '../life/parkwayView'
 import {AirRescue,Strait} from '../life/strait'
 import {HoistView,RegattaView} from '../life/marineView'
 import {ChaseDrive} from '../life/chaseDrive'
+import {WestPort} from '../life/yard'
+import {YardView} from '../life/yardView'
 import {Run,type Ticket,type WorkHost,type Activity} from '../life/run'
 import {calendar,circuit} from '../life/courses'
 import {displayTime} from '../life/career'
@@ -45,6 +47,7 @@ export class Agenda{
   const {i,nav,db}=this.a,h:WorkHost={i,nav,db,note:(s,t)=>this.a.hud.note(s,t)}
   switch(ticket.kind){
    case 'cab':return new NightCab(h,ticket)
+   case 'yard':return new WestPort(h,ticket)
    case 'race':return new Race(h,ticket)
    case 'bike':return new Flyover(h,ticket)
    case 'sea':return new Strait(h,ticket)
@@ -72,7 +75,7 @@ export class Agenda{
  }
  hash(){
   const hash=location.hash
-  const m=/^#(race|taxi|bus|drift|courier|chase|cab)(?:=(\d+))?$/.exec(hash)
+  const m=/^#(race|taxi|bus|drift|courier|chase|cab|yard)(?:=(\d+))?$/.exec(hash)
   if(hash.startsWith('#lap=')){
    const code=hash.slice(5)
    if(!isEcho(code)||!this.accept(code))toast('赛道战书损坏或版本不符，请检查链接。')
@@ -80,6 +83,7 @@ export class Agenda{
    if(m[1]==='race')this.setPage('race',calendar[+m[2]]?+m[2]:0)
    else if(m[1]==='cab'){
     if(+m[2]>0&&+m[2]<7)this.start({kind:'cab',id:+m[2]-1})
+   else if(m[1]==='yard')this.start({kind:'yard',id:0})
     else this.setPage('cab')
    }else if(m[1]==='chase')this.setPage('hunt')
    else this.setPage('all')
@@ -224,6 +228,7 @@ export class Agenda{
  }
  handle(op:string,v:string,b:string){
   if(op==='jobs'){this.open();return true}
+   entry(cmd('yard'),'star','西港暗线','大士港 · 三件证物与追逐　·　'+(db.yardBest?'最快 '+stamp(db.yardBest):'4 分 30 秒'))+
   if(op==='event'){
    this.start({kind:v as Activity,id:+b})
    return true
@@ -275,6 +280,7 @@ export class Agenda{
   const r=this.run
   if(!r||r.report)return
   r.step(dt,k)
+  if(r instanceof WestPort)v.props=new YardView(v,r)
   if(r instanceof NightCab&&r.trip.choosing){this.setPage('choice');return}
   if(r.report){
    this.a.log.check();this.a.save();this.setPage('result')

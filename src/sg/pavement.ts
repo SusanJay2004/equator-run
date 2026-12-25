@@ -9,7 +9,7 @@ import {clamp} from '../math'
  */
 type Geo={
  a:Float32Array,index:Uint16Array|Uint32Array,tag:Uint8Array,
- x0:number,z0:number,x1:number,z1:number,road:boolean,
+ x0:number,z0:number,x1:number,z1:number,road:boolean,custom:boolean,
  pages?:Map<number,Page>
 }
 type Page={geo:Geo,list:number[]}
@@ -35,6 +35,9 @@ function ignored(code:number){
  return code===13||code===14||code===23||code===33||code===39||code===41||code===136||code>=138&&code<=149||code===152
 }
 function step(g:Geo,i:number){
+ // Custom shaders may pack IDs, palette indices or animation data in the
+ // fourth byte. Only standard surface tags have non-solid material IDs.
+ if(g.custom)return true
  const tag=g.tag[g.index[i]*4+3]
  if(g.road)return tag<20
  return !ignored(tag)
@@ -66,13 +69,13 @@ export class Pavement{
    }
   }
  }
- register(g:T.BufferGeometry,road=false){
+ register(g:T.BufferGeometry,road=false,custom=false){
   const v=g.getAttribute('position') as T.InterleavedBufferAttribute
   const tag=g.getAttribute('surface') as T.InterleavedBufferAttribute
   if(!g.index||!g.boundingBox||v.data?.stride!==5||tag.data?.stride!==4)throw Error('Unexpected static layout')
   const {min,max}=g.boundingBox
   const source:Geo={x0:min.x,z0:min.z,x1:max.x,z1:max.z,
-   a:v.data.array as Float32Array,index:g.index.array as Uint16Array|Uint32Array,tag:tag.data.array as Uint8Array,road}
+   a:v.data.array as Float32Array,index:g.index.array as Uint16Array|Uint32Array,tag:tag.data.array as Uint8Array,road,custom}
   this.sources.add(source)
   this.dirty=true
   return ()=>{this.forget(source);this.sources.delete(source)}

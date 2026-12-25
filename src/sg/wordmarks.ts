@@ -27,6 +27,7 @@ export const marques=[
  'PACIFIC','MERIDIAN','N E X T','O V E R T U R E','STRATOS','R I S E','I O N I C','L U M E N'
 ]
 const names=[
+ 'T U A S   /   0 1','M E R I D I A N','A R C H I P E L','TUAS PORT','F2','F3','EAST GATE','A 01','B 02','C 03',
  'QUAY   96.2','不 眠 仓 库','LIVE','A/V',
  ...railSigns,...kungLetters,'TOA PAYOH','ANG MO KIO','MARINE PARADE',
  ...booths.flatMap(q=>[q.title,q.item,q.english,'S$ '+q.price]),

@@ -178,7 +178,7 @@ export class Session implements Handler{
   visible('panel',!!this.panel)
   visible('play',play&&this.g.screen.hud)
   if(!play||!this.g.screen.hud)this.trace.run(false)
-  this.controls.show(this.point.mode,play&&touch,false,this.point.bike,!!this.career?.patrol.heat)
+  this.controls.show(this.point.mode,play&&touch,false,this.point.bike,!!this.career?.patrol.heat,this.agenda.run?.ticket.kind==='yard')
  }
  private release(){
   if(this.photo.active)this.photo.close()
@@ -405,7 +405,7 @@ export class Session implements Handler{
    return
   }
   if(code.match(/^Digit[1-4]$/)){this.actor(+code.slice(-1)-1);return}
-  const cmd:Record<string,string>={Escape:'pause',KeyP:'camera',KeyH:'hud',KeyT:'sky',KeyV:'view',KeyC:'actor',KeyG:'garage',KeyF:'toggle',KeyR:'recall',KeyE:'use',KeyJ:'pulse',KeyO:'mouse',F3:'counter'}
+  const cmd:Record<string,string>={Escape:'pause',KeyP:'camera',KeyH:'hud',KeyT:'sky',KeyV:'view',KeyC:'actor',KeyG:'garage',KeyF:'toggle',KeyR:'recall',KeyE:'use',KeyJ:'pulse',KeyX:'crouch',KeyO:'mouse',F3:'counter'}
   this.command(cmd[code]||'',e)
  }
  drag(x:number,y:number){
@@ -458,7 +458,7 @@ export class Session implements Handler{
    if(!u.echo)i.others.push(u)
    r.v.guests.push(u)
   }
-  if(this.touch)this.controls.show(p.mode,true,false,p.bike,!!(this.career.patrol.heat||job?.ticket.kind==='heat'))
+  if(this.touch)this.controls.show(p.mode,true,false,p.bike,!!(this.career.patrol.heat||job?.ticket.kind==='heat'),job?.ticket.kind==='yard')
   this.trace.run(g.screen.hud,this.log.tape)
   r.render(dt,{rear:!!k.has('KeyZ'),steady:g.reduced||!g.screen.shake})
   r.observe(now)

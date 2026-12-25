@@ -74,6 +74,7 @@ export class HUD{
   }
   const near=places.reduce((a,b)=>dist2(p,a)<dist2(p,b)?a:b)
   const close=dist2(p,near)<(p.mode==='foot'?94:197)**2
+  if(!road&&p.x< -24018&&p.x> -26018&&p.z>=4150&&p.z<4600)road='Tuas Port'
   if(!road&&close)road=near.title
   if(p.mode==='foot'&&close&&dist2(p,near)<20**2&&near.mode==='foot')road=near.title
   ink('road',road?roadLabel(road):p.mode==='boat'?'新加坡水域':i.sky.snap.area||'SINGAPORE')
@@ -92,7 +93,7 @@ export class HUD{
  }
  private guide(){
   const n=this.n,d=n.goal,p=n.i.p
-  visible('nav',!!d);visible('way',!!d)
+  visible('nav',!!d);visible('way',!!d&&dist2(p,d)>=49)
   if(!d)return
   const mag=Math.sqrt(dist2(p,d)),f=n.i.follow
   const off=wrap(bearing(p,d)-f.yaw-(p.mode==='foot'?0:f.pan))

@@ -1,6 +1,6 @@
 import {abs,along,at,clamp,cos,dist,dist2,heading,max,min,mod,offset,P,polyLength,Pose,sin,turn,wrap} from './math'
-import type {World} from './world'
-import type {Driver} from './vehicles'
+type YardBody=P&{air:boolean;mode:string;speed:number;crouch:boolean}
+type Cargo={style:string;x:number;z:number;w:number;d:number}
 
 // All positions are in the same space as the container stacks. The yard has its own
 // walkable lanes. Sending a pedestrian through the outer road graph here was a long detour.
@@ -67,7 +67,7 @@ export class Infiltration{
  tuned=0
  exposure=0;alarms=0;cooldown=0;copy=0;copying=false;spotted=false
  recovery=0;wave:P={...entry};waveAge=1
- constructor(w:World){
+ constructor(w:{buildings:readonly Cargo[]}){
   this.walls=w.buildings.filter(b=>b.style==='container'&&b.z>465).map(b=>({
    left:b.x-b.w/2,right:b.x+b.w/2,top:b.z-b.d/2,bottom:b.z+b.d/2
   }))
@@ -124,7 +124,7 @@ export class Infiltration{
   return out
  }
  canScan(index:number,p:P){const a=exhibits[index];return !!a&&dist2(p,a)<scanRadius**2&&this.clear(p,a)}
- begin(index:number,p:Driver){
+ begin(index:number,p:YardBody){
   if(this.copying||p.mode!=='foot'||p.air||!this.canScan(index,p))return false
   this.copying=true;this.copy=0;return true
  }
@@ -137,7 +137,7 @@ export class Infiltration{
   }
   this.exposure=max(0,this.exposure-.63);return count
  }
- update(dt:number,t:number,index:number,p:Driver){
+ update(dt:number,t:number,index:number,p:YardBody){
   this.cooldown=max(0,this.cooldown-dt)
   this.recovery=max(0,this.recovery-dt)
   this.waveAge=min(1,this.waveAge+dt*1.37)

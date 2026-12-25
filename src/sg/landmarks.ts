@@ -37,6 +37,8 @@ import {gelamTops} from './gelamTops'
 import {sultan} from './sultan'
 import {lanterns} from './lanterns'
 import {kerbau} from './kerbau'
+import {tuas} from './tuas'
+import {berths} from './berth'
 import {quay} from './quay'
 import {roadside} from './speedSign'
 import {nationalStadium} from './stadium'
@@ -77,6 +79,7 @@ export function signatureSites(m:Monuments){
  sultan(m);gelamTops(m)
  lanterns(m)
  kerbau(m)
+ berths(m);tuas(m)
  quay(m)
  riverBridges(m)
  nationalStadium(m)

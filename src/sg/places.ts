@@ -60,6 +60,8 @@ export const places:Waypoint[]=[
  site('uss','新加坡环球影城','Universal Studios Singapore',-3443.5,3231.6,153,7.3),
  site('nus','新加坡国立大学','NUS · University Town',-8797,-2102,142,18,'校园'),
  site('ntu','南洋理工大学','NTU · The Hive',-18821,-6287,-2,23,'校园'),
+ site('tuas','大士港 · F2','Tuas Port',-25411.7,4254.51,0,10,'街区','car',.059),
+ site('quayside','大士港 · 岸桥','Tuas · Berth 01',-25411.7,4450.45,146.7,17,'街区'),
  site('jewel','星耀樟宜','Jewel Changi Airport',15326,-8177,18,21),
  site('concert','雨幕合奏','Jewel · Rain Vortex',15325.8,-8182.163,2,27,'生活','foot',.189),
  site('helix','螺旋桥','The Helix',958,-187,174,7,'海湾','foot',12.46),

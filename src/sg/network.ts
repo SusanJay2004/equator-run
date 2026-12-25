@@ -1,4 +1,5 @@
-import {P,clamp,cos,wrap,dist2} from '../math'
+import {serviceRoad,f2Exit} from './tuasPlan'
+import {P,clamp,cos,wrap,dist,dist2} from '../math'
 import {Street,distanceToBox2,cellRange} from './atlas'
 import {Roadbed,positionKey,motorway,closest} from './roadbed'
 
@@ -20,6 +21,8 @@ export interface Route{
  end:P
  walkIn:number
  walkOut:number
+ accessIn?:number
+ accessOut?:number
 }
 type Dock={e:number;chain:number;distance:number;cost:number;point:P}
 type DockOptions={heading?:number,tunnel?:boolean,avoidService?:boolean,radius?:number}
@@ -202,7 +205,29 @@ export class Network{
   return found.slice(0,14)
  }
  private solver?:Directions
- route(start:P,goal:P,options:DockOptions={}){
+ route(start:P,goal:P,options:DockOptions={}):Route|undefined{
+  const enter=serviceRoad(start),leave=serviceRoad(goal)
+  if(!enter&&!leave)return this.directions(start,goal,options)
+  if(enter&&leave){
+   const length=dist(enter,leave)
+   return {legs:[],path:[enter,leave],length,seconds:length/9,start:enter,end:leave,
+    walkIn:dist(start,enter),walkOut:dist(goal,leave)}
+  }
+  const r=this.directions(enter?f2Exit:start,leave?f2Exit:goal,enter?{...options,heading:-Math.PI/2}:options)
+  if(!r)return
+  if(enter){
+   r.accessIn=dist(enter,r.start)
+   r.path.unshift(enter);r.start=enter;r.walkIn=dist(enter,start)
+  }
+  if(leave){
+   r.accessOut=dist(leave,r.end)
+   r.path.push(leave);r.end=leave;r.walkOut=dist(leave,goal)
+  }
+  const extra=(r.accessIn||0)+(r.accessOut||0)
+  r.length+=extra;r.seconds+=extra/9
+  return r
+ }
+ private directions(start:P,goal:P,options:DockOptions){
   this.solver??=new Directions(this)
   const out=this.near(start,options)
   // Driving checkpoints carry an exact height and road heading. An adjacent

@@ -1,3 +1,4 @@
+import type {P} from '../../math'
 import {line36 as service,stationTitles as names,stationIds as ids} from '../busLine'
 import type {Island} from '../island'
 import {modeLabel,type Waypoint} from '../places'
@@ -16,7 +17,7 @@ export const calendar:Circuit[]=[
  {name:'西岸闪电',en:'WESTERN FLASH',route:'南大艺术学院 → 泛岛快速公路 → 乌节路',km:24.63,pay:2200,par:854,
   access:[[-18684.69,-6949.81,50,19.78],[-18210.63,-6509.53,47,14.78],[-17771.17,-6862.44,43,14],[-15938,-8422.16,126,12.04],[-13615.31,-7474.89,122,1.39],[-11468.16,-6154.32,118,0.14],[-9141.14,-5188.71,68,31.04],[-7098.61,-6615.88,30,33.26],[-5109.29,-5949.68,134,16.37],[-2942.6,-4566.8,104,7.4],[-2471.89,-2973.41,-129,5.79],[-2056.21,-2004.73,117,6.58],[-1009.86,-1553.45,108,0.13]],cuts:[1,1,2,2,2,2,2,2,2,4,2,3]}
 ]
-export interface Stop extends Waypoint{radius:number;street?:string;code?:string;direct?:boolean}
+export interface Stop extends Waypoint{radius:number;street?:string;code?:string;direct?:boolean;walk?:()=>P[]}
 export const stop=(p:Fix,title:string,code='',mode:Mode='car',radius=16):Stop=>
  ({...marks(p),title,mode,radius,code,group:'活动',id:'task-'+p[0]+'-'+p[1],en:code||modeLabel[mode]})
 export const raceStart=(id:number)=>{

@@ -23,3 +23,12 @@
  #transmission{bottom:32%;font-size:.98em;max-width:91vw}
  body.hand #transmission{bottom:29%}
 }
+
+@media(max-width:612px){
+ body.hand #play:has(#brief:not([hidden])) #way{top:max(27%,21em)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ /* Both the GPS tile and the world marker carry distance on desktop.
+    Leave the space between the mission card and the rider clear. */
+ body.hand #play:has(#brief:not([hidden])) #way{display:none}
+}

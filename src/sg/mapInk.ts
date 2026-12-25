@@ -1,6 +1,7 @@
 import {Area,Atlas,Bounds,cellRange,Street,Tower} from './atlas'
 import type {P} from '../math'
 import {mast,promenadeLine,ridges,wings,shopLots} from './resortPlan'
+import {containers,berthPoint,eastGate} from './tuasPlan'
 import {boardwalkFootprint} from './gatewayRoute'
 type Pen=CanvasRenderingContext2D
 export function poly(c:Pen,a:Float32Array,loop=true){
@@ -166,6 +167,17 @@ export function drawChart(c:Pen,a:Atlas,b:Bounds,options:{names?:boolean;grid?:b
    c.lineWidth=4.7;c.strokeStyle='#59788a'
    c.beginPath();poly(c,promenadeLine,false);c.stroke()
    c.beginPath();c.moveTo(-3373,3140);c.lineTo(-3409,3145);c.lineTo(-3441,3158);c.lineTo(-3462,3169);c.stroke()
+  }
+  if(b.left<eastGate.x+15&&b.right>eastGate.x-158&&b.top<4455&&b.bottom>4061){
+   c.fillStyle='#354d5f';c.fillRect(eastGate.x-7.9,4061,15.8,388)
+   c.fillStyle='#d3be84';c.fillRect(eastGate.x-8.6,4061,.72,388);c.fillRect(eastGate.x+7.88,4061,.72,388)
+   c.strokeStyle='#91a5ad';c.lineWidth=.7/s
+   for(const row of containers){
+    const {x,z}=berthPoint(row)
+    c.fillStyle=row.levels>3?'#69849a':'#465f72'
+    c.fillRect(x-row.w/2,z-row.d/2,row.w,row.d)
+    c.strokeRect(x-row.w/2,z-row.d/2,row.w,row.d)
+   }
   }
   for(const block of local.towers){
    if(block.id===165365230||shopLots.has(block.id))continue

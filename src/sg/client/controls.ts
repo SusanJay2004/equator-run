@@ -172,10 +172,10 @@ export class Controls{
    jump:!!act,fire:!!k('KeyQ')
   }
  }
- show(mode:Mode,on:boolean,photo=false,bike=false,heat=false){
+ show(mode:Mode,on:boolean,photo=false,bike=false,heat=false,yard=false){
   visible('touch',on)
   if(!on)return
-  const id=mode+(photo?'lens':'')+(bike?'bike':'')+(heat?'heat':'')
+  const id=mode+(photo?'lens':'')+(bike?'bike':'')+(heat?'heat':'')+(yard?'yard':'')
   if(id===this.mode)return
   this.mode=id
   const held=(key:string,body:string,c='')=>'<button class="'+c+'" data-hold="'+key+'">'+body+'</button>'
@@ -185,8 +185,8 @@ export class Controls{
    fill('touch',steer+'<div class="thumb action">'+held('KeyQ','下降')+held('KeyE','上升')+tap('capture',icon('camera'),'accent')+tap('close','返回')+'</div>');return
   }
   const up=mode==='heli',onFoot=mode==='foot'
-  fill('touch',steer+'<div class="thumb side">'+tap('view',icon('camera'))+tap('recall','叫车')+tap('actor','角色')+'</div><div class="thumb action">'+
+  fill('touch',steer+'<div class="thumb side">'+tap('view',icon('camera'))+(yard?tap('recall','重试')+(onFoot?tap('crouch','蹲行'):tap('actor','角色')):tap('recall','叫车')+tap('actor','角色'))+'</div><div class="thumb action">'+
    (up?held('KeyX','下降'):held('ShiftLeft',onFoot?'跑':'加速'))+held('Space',up?'上升':onFoot?'跳跃':'手刹')+
-   (bike?held('KeyX','特技'):heat?tap('pulse','残影'):tap('toggle',onFoot?'上车':'离开'))+tap('use','互动','accent')+'</div>')
+   (yard?tap('pulse',onFoot?'脉冲':'残影'):bike?held('KeyX','特技'):heat?tap('pulse','残影'):tap('toggle',onFoot?'上车':'离开'))+tap('use','互动','accent')+'</div>')
  }
 }

@@ -3014,6 +3014,88 @@ await inspection(name,async(p,shot,base)=>{
   console.log('replay',stats,await p.evaluate(()=>[er.rooms.near?.id,er.r.d.u.litRoom.value]))
   if(stats[0]!==tally[1])throw Error('unexpected payment')
 
+ }else if(script==='west-port'||script==='yard-hand'){
+  await p.evaluate(hand=>{er.g.clock='hold';er.g.hour=hand?22.25:17.91;er.g.weather=hand?'clear':'after';er.r.apply(false,true)},hand)
+  await visit('yard')
+  const state=()=>p.evaluate(()=>{const r=er.agenda.run,p=er.i.p;return [r?.gate,p.mode,+p.x.toFixed(2),+p.z.toFixed(2),r?.yard.alarms,r?.watch.heat,r?.report?.win,er.db.vaults,er.db.quiet,er.db.money]})
+  console.log('initial',await state())
+  await snap('gate',14)
+  const input=async (keyName,cmd)=>hand?await p.locator('#touch [data-cmd="'+cmd+'"]').tap():await key(keyName)
+  await input('x','crouch');await snap('duck',15)
+  if(!await p.evaluate(()=>er.i.p.crouch))throw Error('cannot crouch')
+  await input('j','pulse');await snap('wave',5)
+  if(!await p.evaluate(()=>er.agenda.run.yard.cooldown>0))throw Error('no pulse')
+  const walk=async stop=>p.evaluate(([stop,hand])=>{
+   const r=er.agenda.run,i=er.i,p=i.p
+   const path=r.route(),log=[]
+   if(path.length<2)throw Error('missing path')
+   const tick=(gas,view,boost)=>{
+    const k={...i.input,gas,view,boost,steer:0,jump:false,lift:0,brake:false}
+    p.travel(k,i.sky.wet,1/60,i.trafficNow)
+    i.mesh.update(p);er.agenda.step(1/60,k)
+   }
+   for(let j=1;j<path.length;j++){
+    const z=path[j],last=j===path.length-1,to=last?(r.gate===3?4.64:2.24):.271
+    for(let n=0;n<2300;n++){
+     const d=Math.hypot(p.x-z.x,p.z-z.z)
+     if(d<to)break
+     tick(Math.min(1,d*.9),Math.atan2(z.x-p.x,p.z-z.z),d>1.28)
+     if(!hand&&r.yard.spotted&&r.yard.cooldown<=0)r.act('pulse')
+     if(r.report||n>=2299||(p.speed<.041&&n>33))throw Error('no motion at '+[p.x,p.z]+' toward '+JSON.stringify(path))
+    }
+    log.push([+p.x.toFixed(1),+p.z.toFixed(1)])
+   }
+   for(let j=0;j<18;j++)tick(0,p.yaw,false)
+   i.follow.set(p.yaw)
+   if(!r.close||r.gate!==stop)throw Error('did not arrive '+stop)
+   return log
+  },[stop,hand])
+  for(let i=0;i<4;i++){
+   if(hand&&i===2)await p.setViewportSize({width:844,height:390})
+   const trace=await walk(i)
+   console.log('leg',i,trace,await state())
+   await snap('box'+i,12)
+   if(i<3){
+    await input('e','use')
+    await snap('copy'+i,7)
+    await p.waitForFunction(i=>er.agenda.run.gate>i,i,{timeout:13000})
+   }
+  }
+  if(hand)await input('e','use');else await key('f')
+  await snap('ride',14)
+  console.log('ride',await state())
+  if(!await p.evaluate(()=>er.i.p.mode==='car'&&er.agenda.run.moving&&er.agenda.run.watch.heat>0))throw Error('getaway')
+  const lane=[[-25411.7,4140,33],[-25411.7,4061.5,13],[-25477,4061.27,33],[-25839,4059.74,35],[-26261,4058,27],[-26356,4057.6,13],
+   [-26355.84,3983,28],[-26360.27,3948.65,31],[-26394.9,3818.2,28],[-26409,3730,37],[-26410,3570,41],[-26408,3150,41],[-26408,2658,23]]
+  for(let j=0;j<lane.length;j++){
+   const trace=await p.evaluate(([lane,j])=>{
+    const r=er.agenda.run,p=er.point,i=er.i
+    r.freeze=true
+    const [x,z,speed]=lane[j]
+    const clamp=(x,a=-1,b=1)=>Math.max(a,Math.min(b,x))
+    let d=1e4,slowed=0,last=Infinity
+    for(let k=0;k<2500;k++){
+     d=Math.hypot(x-p.x,z-p.z)
+     if(d<Math.min(11,3+.32*p.speed)||r.report)break
+     const target=Math.atan2(x-p.x,p.z-z),y=target-p.yaw
+     const offset=Math.atan2(Math.sin(y),Math.cos(y))
+     const limit=Math.min(37,Math.sqrt(speed*speed+22*d),Math.max(10,41-38*Math.abs(offset)))
+     const input={...i.input,gas:clamp((limit-p.speed)*.216),steer:clamp(offset*2.65),brake:false,boost:false,jump:false,lift:0,view:p.yaw}
+     p.travel(input,i.sky.wet,1/60,[])
+     i.mesh.update(p);er.agenda.step(1/60,input)
+     slowed=d>=last-.003?slowed+1:0;last=d
+     if(slowed>78||k===2499||p.drowned||p.durability<=0)throw Error('pilot stalled: '+[j,p.x,p.y,p.z,p.yaw,p.speed,d,x,z])
+    }
+    i.follow.set(p.yaw)
+    return [r.gate,+p.x.toFixed(2),+p.z.toFixed(2),p.kmh,r.watch.cars.length,r.watch.heat,r.yard.tuned]
+   },[lane,j])
+   console.log('lane',j,trace.join('/'))
+   if([0,2,4,7,8,10,11].includes(j))await snap('run'+j,9)
+  }
+  await snap('done',7)
+  const result=await state()
+  console.log('delivered',result)
+  if(!result[6]||result[7]!==1||result[9]<3800)throw Error('failed delivery')
  }else if(hand){
   await cmd('go');await city()
   await snap('street',31)

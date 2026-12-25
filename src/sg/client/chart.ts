@@ -30,11 +30,17 @@ export function marker(c:Brush,x:number,y:number,col:string,r=5,hot=false){
   c.fillStyle='#061524';c.beginPath();c.arc(x,y,.51*r,0,Math.PI*2);c.fill()
  }
 }
-export function trail(c:Brush,p:P,goal:P,route:Route|undefined,scale:number,index=0,snap?:P){
+export function trail(c:Brush,p:P,goal:P&Pick<Marker,'walk'>,route:Route|undefined,scale:number,index=0,snap?:P){
  const line=(width:number,color:string,pattern:number[]=[])=>{
   c.setLineDash(pattern.map(a=>a/scale));c.lineWidth=width/scale;c.strokeStyle=color;c.stroke()
  }
  c.save();c.beginPath();c.moveTo(p.x,p.z)
+ const sketch=goal.walk?.()
+ if(sketch){
+  for(const q of sketch)c.lineTo(q.x,q.z)
+  c.lineCap=c.lineJoin='round';line(5.4,'#07162c');line(2.85,signal)
+  c.restore();return
+ }
  if(route){
   c.lineTo((snap??route.start).x,(snap??route.start).z)
   for(let j=index+1;j<route.path.length;j++){
@@ -112,6 +118,14 @@ export class Radar{
    c.scale(golden.scale,golden.scale);c.translate(-amber.x,-amber.z)
    mallInk(c,deckOf(p.y/golden.height),false)
    c.restore()
+  }
+  for(const pin of extras){
+   if(!pin.fan||dist2(pin,p)>(r+35)**2)continue
+   const [first,...rays]=pin.fan()
+   c.beginPath();c.moveTo(first.x,first.z)
+   for(const q of rays)c.lineTo(q.x,q.z)
+   c.closePath();c.fillStyle='rgba(255,71,43,.43)';c.fill()
+   c.lineWidth=1.68/scale;c.strokeStyle='#ff9974';c.stroke()
   }
   if(n.goal)trail(c,p,n.goal,n.final?undefined:n.route,scale*.598,n.index,n.snap)
   c.restore()

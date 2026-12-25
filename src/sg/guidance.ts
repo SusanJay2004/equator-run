@@ -3,7 +3,7 @@ import {Island} from './island'
 import {Waypoint,metres} from './places'
 import type {Route} from './network'
 
-export type Marker=P&{title:string,id:string,icon?:string,color?:string,direct?:boolean}
+export type Marker=P&{title:string,id:string,icon?:string,color?:string,direct?:boolean,fan?:()=>P[],walk?:()=>P[]}
 export const bearing=(from:P,to:P)=>Math.atan2(to.x-from.x,from.z-to.z)
 export function visualDistance(i:Island,at:P){
  const d=dist(i.p,at)
@@ -98,7 +98,9 @@ export class Guidance{
    if(dist2(p,path[j])>11.2**2){this.course=bearing(p,path[j]);break}
   }
   const n=i.n,legs=r.legs,len=(j:number)=>Math.abs(legs[j].end-legs[j].start)
-  if(this.stage>cur+.4){this.leg=this.stage=0}
+  const entry=r.accessIn??0,exit=r.length-(r.accessOut??0)
+  if(cur<entry-.4){this.cue=entry-cur;this.turn=-Math.PI/2;this.next='Tuas F2 Avenue';return}
+  if(this.stage<entry||this.stage>cur+.4){this.leg=0;this.stage=entry}
   while(this.leg<legs.length&&cur+.4>this.stage+len(this.leg))this.stage+=len(this.leg++)
   let d=this.stage-cur
   for(let j=this.leg;j<legs.length-1&&d<1300;j++){
@@ -112,7 +114,12 @@ export class Guidance{
    if(Math.abs(angle)<.49||(a===b||a.name&&a.name===b.name)&&Math.abs(angle)<1.179)continue
    this.turn=angle;this.cue=d
    this.next=b.name||'前方路口'
-   break
+   return
+  }
+  if(r.accessOut&&exit>cur+.5&&exit-cur<1300){
+   const e=legs.at(-1)?.e
+   const approach=e===undefined?-Math.PI/2:n.exit[e]
+   this.cue=exit-cur;this.turn=wrap(Math.PI-approach);this.next='Tuas Port · 东门'
   }
  }
 }

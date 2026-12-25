@@ -33,7 +33,7 @@ export class Patrol{
  private visible=false
  get cars(){return this.units.map(u=>u.car)}
  get trackers():Marker[]{return this.units.map(({car:c})=>({id:'pursuit'+c.id,title:'巡逻车',x:c.x,z:c.z,color:'#ff647d'}))}
- constructor(private i:Island){}
+ constructor(private i:Island,private strip?:(p:Pose)=>Pose|undefined){}
  clear(){
   this.heat=this.hide=this.sight=this.lock=this.tick=this.tail=this.sampleAt=0
   this.units.length=this.path.length=0
@@ -61,7 +61,7 @@ export class Patrol{
   let near:Pose=p
   for(let d=5;d<148;d+=5){
    const point=offset(near,near.yaw,-5)
-   const q=access.lane(point,{heading:near.yaw,model:6,radius:28,freeway:true,tunnel:near.y<this.i.atlas.height.y(near.x,near.z)-.97})
+   const q=this.strip?.({...point,y:near.y,yaw:near.yaw})??access.lane(point,{heading:near.yaw,model:6,radius:28,freeway:true,tunnel:near.y<this.i.atlas.height.y(near.x,near.z)-.97})
    if(!q||dist(near,q)>10.7||dist(near,q)<2.91||Math.abs(wrap(q.yaw-near.yaw))>.88||Math.abs(q.y-near.y)>2.99)break
    seeds.push(q);near=q
   }
@@ -165,7 +165,7 @@ export class Patrol{
    this.reinforce()
    if(this.lost>0)this.visible=false
    else this.test()
-   this.lockedRoad=p.mode==='car'&&!p.air&&!currentStreet(this.i.r,p).offroad
+   this.lockedRoad=p.mode==='car'&&!p.air&&(!!this.strip?.(p)||!currentStreet(this.i.r,p).offroad)
    if(this.visible&&this.lockedRoad&&dist(this.path.at(-1)!,p)<8)this.extend=true
   }
   this.sight=this.visible?1.72:Math.max(0,this.sight-dt)

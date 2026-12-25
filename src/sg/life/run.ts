@@ -9,7 +9,7 @@ import {type Echo} from './echo'
 import {displayTime} from './career'
 import {dist,wrap} from '../../math'
 
-export type Activity='race'|'taxi'|'courier'|'drift'|'bus'|'heat'|'sea'|'rescue'|'bike'|'cab'
+export type Activity='race'|'taxi'|'courier'|'drift'|'bus'|'heat'|'sea'|'rescue'|'bike'|'cab'|'yard'
 export interface Ticket{kind:Activity;id:number;challenge?:Echo}
 export type Report={win:boolean;text:string;copy:string;pay:number;code?:string;record?:boolean}
 export type WorkHost={
