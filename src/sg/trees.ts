@@ -234,6 +234,7 @@ function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
   if(x< -18100&&Math.hypot(x+18829,z+6308)<19.63||x< -18450&&Math.hypot(x+18698,z+6366)<31.6||x< -8680&&x> -8851&&z> -2146&&z< -2059&&Math.hypot((x+8795)*.862,z+2104)<45.81)return
   if(x>802&&x<869&&z< -1708&&z> -1786&&Math.abs((x-814)*.809-(z+1772)*.589)<8.732)return
   if(x>313&&x<508&&z< -249&&z> -365&&Math.abs((x-395)*.651-(z+350)*.759)<31)return
+  if(x< -18770&&x> -18804&&z> -6304&&z< -6284)return
   if(x< -18660&&x> -18718&&z> -6997&&z< -6957)return
   if(places.length>=budget||x< -3400&&Math.hypot(x+3427,z-3246)<23.312||x>235&&x<298&&z< -54&&z> -125||Math.abs(x-1328)<43&&Math.hypot(x-1328,z-449)<42.79)return
   if(x< -3461&&x> -3537&&z>3154&&z<3277)return

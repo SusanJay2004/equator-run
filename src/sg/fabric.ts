@@ -16,7 +16,7 @@ export const F={
  wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
- worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177,shell:178,trellis:179,enamel:180,titanium:181,transitTap:182,curbA:183,curbB:184
+ worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177,shell:178,trellis:179,enamel:180,titanium:181,transitTap:182,curbA:183,curbB:184,reliefs:185
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
@@ -251,12 +251,42 @@ void main(){
   em=mix(tint,spectral*spectral,.60)*(.27+night*(1.311+2.688*wave));
   rough=.236;
  }
+ // Each lift core carries an original set of abstract reliefs. Cut lines
+ // follow the cylinder in metres, without pinching toward the back seam.
+ if(k==185){
+  float turn=atan(n.z,n.x)/6.283185307;
+  float waves=turn*7.+w.y*.445;
+  vec2 z=vec2(turn*13.,w.y*1.128);
+  float phase=sin(waves*6.2831853+2.448*fb(w.yz*.491));
+  vec2 uv=fract(z)-.5;
+  vec2 aa=clamp(fwidth(z),.001,.33);
+  float tile=hash21(floor(z)+floor(w.xz*.0431));
+  float l=length(uv*vec2(1.,1.407));
+  float groove=abs(l-.31-.049*phase);
+  float echo=abs(abs(uv.x)*.831+abs(uv.y)-.312);
+  float s=mix(groove,echo,step(.498,tile));
+  float a=.5*length(aa);
+  float mark=(1.-smoothstep(.019-a,.025+a,s))*(1.-smoothstep(.044,.148,a));
+  float eye=1.-smoothstep(.006,.058+a,abs(l-.082));
+  vec3 t=vec3(-n.z,0.,n.x);
+  n=normalize(n+mark*.269*(t*uv.x+vec3(0.,uv.y*.913,0.))*sign(l-.31));
+  tint*=.747+.371*texture2D(concrete,vec2(turn*4.,w.y*.481)).r;
+  tint*=1.+(tile-.5)*.093-.451*mark-.338*eye;
+  em=vec3(.73,.291,.092)*night*step(.853,tile)*(.641*eye+.216*mark);
+  rough=.562;
+ }
  if(k==153){
   float p=w.y*10.83+fb(w.xz*.27)*2.41+fb(w.xz*1.439)*.396;
   float v=smoothstep(.11,.42,fract(p))*(1.-smoothstep(.42,1.,fract(p)));
   float aa=1.-smoothstep(.146,.587,fwidth(p));
   tint*=.827+.159*fb(w.xz*.476)+(v-.337)*.247*aa;
   n=normalize(n+vec3(0.,sin(6.2831853*p)*.311*aa,0.));
+  if(w.x< -18760.&&w.z< -6298.&&abs(n.y)<.73){
+   float x=atan(n.z,n.x)*2.546479;
+   float dia=min(.5,.52*fwidth(x));
+   float seam=1.-smoothstep(.0002,.009+dia,abs(fract(x+.5)-.5));
+   tint*=.916+.213*texture2D(concrete,vec2(x*.652,w.y*.192)).r-.313*seam*(1.-smoothstep(.011,.12,dia));
+  }
   rough=.674;
  }
  if(k==154){

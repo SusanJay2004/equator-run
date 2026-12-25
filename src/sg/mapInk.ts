@@ -102,6 +102,11 @@ export function coverMap(c:Pen,a:Atlas,b:Bounds,local=true){
   c.save();c.translate(graduation.x,graduation.z);c.rotate(graduation.yaw)
   c.beginPath();c.roundRect(-6.862,-2.086,13.724,3.155,.918);c.fill();c.restore()
  }
+ if(local&&b.left< -18763&&b.right> -18806&&b.top< -6271&&b.bottom> -6308){
+  c.fillStyle='#ff2000'
+  c.beginPath()
+  c.roundRect(-18797,-6306,20,31,3.3);c.fill()
+ }
  // Keep the lawn and underlying terrain masks clear of the waterfront steps.
  if(local&&b.left<300&&b.right>273&&b.top< -67&&b.bottom> -101){
   c.fillStyle='#000'

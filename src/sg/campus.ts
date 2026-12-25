@@ -26,7 +26,7 @@ function hive(q:Studio){
    const taper=(k:number)=>r*(.694+.345*Math.pow(k/floors,.613))
    const opened=id===3||id===5||id===6||id===9||id===0
    if(opened){
-    b.cyl(0,.153,0,.891,8.532,0x756557,F.stone,13,1.265)
+    b.cyl(0,.153,0,.891,8.532,0xb79880,F.reliefs,27,1.265)
     b.cyl(0,3.94,0,r*.817,.37,0xd6b99c,F.stone,19)
     for(let k=0;k<5;k++){
      const angle=TAU*k/5
@@ -34,12 +34,23 @@ function hive(q:Studio){
      b.cyl(...arc([0,3.648,0],r*.533,angle),.379,.047,cream,F.bulb,12)
     }
     q.light(0,3.441,0,11.972,0xffba80,1.468)
-   }else b.cyl(0,-1,0,r*.624,6.62,0x767166,F.stone,21,r*.537)
+   }else b.cyl(0,-1,0,r*.624,6.62,0xab896d,F.reliefs,37,r*.537)
    for(let k=opened?1:0;k<floors;k++){
     const h=k*rise,R=taper(k),r1=taper(k+1)
     const band=k===0?1.17:0.
     // Dark slots are set back behind a continuous rounded lip.
-    b.cyl(0,h+rise*.42,0,R*.918,rise*.996,0x263d43,F.darkGlass,n,r1*.976)
+    // Glazed band recessed behind the fired-clay lip. Use the same
+    // parallax room projection as the offices, wrapped per tutorial pod.
+    for(let j=0;j<n;j++){
+     const t=j*TAU/n,u=(j+1)*TAU/n
+     const bottom=h-.132,top=h+4.01
+     const l=R*.953,v=r1*.971
+     const pos=(a:number,base:boolean):V=>arc([0,base?bottom:top,0],base?l:v,a)
+     const normal=(a:number):V=>unit([cos(a),(l-v)/rise,sin(a)])
+     const nt=normal(t),nu=normal(u),y=k*4.09+2.821
+     q.g.quad(pos(t,true),pos(u,true),pos(u,false),pos(t,false),0x53666b,133,
+      [l*t,y,l*u,y+4.09],[nt,nu,nu,nt])
+    }
     lathe(b,[0,h,0],[
      [.34+band,R*.935],[.542+band,R*.971],[1.21+band,R*.999],[2.683,r1*1.008],[2.918,r1*1.005],
      [3.026,r1*.995],[3.115,r1*.945]
@@ -48,6 +59,15 @@ function hive(q:Studio){
      const t=j*TAU/12
      b.cyl(...arc([0,h+3.328,0],r1*.975,t),.083,1.119,0x413d3a,F.steel,5)
      if((j+k+id)%4===1)pipe(b,v=>arc([0,h+3.913,0],r1*.991,t+v*TAU/12),3,.046,cream,F.strip,4)
+    }
+    const curved=(height:number,rOffset:number,from:number,to:number)=> (u:number)=>arc([0,height,0],r1+rOffset,lerp(from,to,u))
+    // Section joints and a row of downlights embedded in the outer lip.
+    pipe(b,curved(h+3.057,-.197,-pi+.041,-.041),16,.038,0x6f5134,F.brass,4)
+    if(k%3===1){
+     const origin=(id*29+k)%3*.514-2.335
+     const end=origin+.832
+     pipe(b,curved(h+3.113,-.171,origin,end),7,.039,0xffc280,F.strip,5)
+     for(let j=0;j<7;j++)garden(leaves,...curved(h+3.041,-.148,origin,end)((j+.5)/7),rng.range(.337,.831),rng,11)
     }
     if(k===floors-1||k===5&&id%3===0){
      b.cyl(0,h+4.157,0,r1*1.011,.429,0xbb9c85,F.ceramic,n)
@@ -89,6 +109,16 @@ function hive(q:Studio){
   b.cyl(0,.543,0,3.643,.574,0x8e775e,F.stone,34)
   b.cyl(0,.871,0,3.27,.143,0x2f856b,F.aqua,32)
   for(let j=0;j<6;j++)garden(leaves,...path(j/6,3.056,.871),1.819,rng)
+  // Curved seating bays look inward toward the planted light well.
+  for(let j=0;j<8;j++){
+   const angle=(j+.5)*TAU/8
+   const p=arc([0,.174,0],7.994,angle,6.731)
+   const yaw=Math.atan2(-p[0],p[2])
+   bench(b,...p,2.917,yaw)
+   if(j!==1&&j!==5)q.guest(p[0],p[1],p[2],yaw,90203+j*117,.516)
+   const v=arc([0,1.6,0],7.569,angle,6.085)
+   if(j%2===1)q.light(...v,7.467,0xffbc7d,.991)
+  }
   for(let j=0;j<3;j++)terracePalm(q,path(j/3,1.871,.879),6.617+j*2.153,rng)
  })
  const sx=-18825.42,sz=-6310.323
@@ -121,7 +151,7 @@ function gaia(q:Studio){
    const h=step*i
    for(const s of [-1,1]){
     const face=(u:number,v:number)=>edge(u,s*5.017,h+(v-.988)*step+.994*step-(i===0?(1-v)*4.335:0))
-    sculpt(b,face,56,1,glass,F.darkGlass,side!==s)
+    sculpt(q.g,face,56,1,0x678187,133,side===s,[0,h-(i===0?4.335:0),219.42,h+4.121])
     const band=(v:number,k:number)=>edge(v,s*(5.3+1.367*k),h+4.179)
     sculpt(b,band,49,1,0xe4c599,F.wood,s!==side)
     for(let j=0;j<33;j++){
@@ -156,6 +186,40 @@ function gaia(q:Studio){
    }
    if(j%3===0)garden(leaves,...edge(t,4.868,24.99),2.69,rng)
   }
+ }
+ // Deep laminated fins terminate each classroom bar. The open timber
+ // portico frames the real north-south spine, leaving the centre free.
+ for(const u of [0,1]){
+  const f=u===0?-1:1
+  for(const side of [-1,1]){
+   const outer=(d:number,h:number)=>line(u+f*d/220,side*16.841,h)
+   for(let j=-7;j<=7;j++){
+    const end=(d:number,h:number)=>line(u+f*d/220,side*16.841+.844*j,h)
+    b.beam(end(.503,-.682),end(.503,25.297),.156,0xc38b56,F.wood,.376)
+    for(let i=1;i<=6;i++){
+     b.beam(end(.051,i*4.121-.346),end(1.68,i*4.121-.346),.187,0xac7040,F.wood,.247)
+    }
+   }
+   for(let j=-1;j<=1;j++)for(let i=0;i<4;i++){
+    const beam=(k:number)=>line(u+f*1.573/220,side*16.841+j*4.21+k,(i+2)*4.121-.045)
+    b.beam(beam(-2.11),beam(2.11),.178,0xb57f52,F.wood,.172)
+    if(i%2===1)garden(leaves,...beam(0),1.589,rng)
+   }
+   for(const k of [1,4])q.light(...outer(1.451,k*4.12+.511),10.556,0xffce89,1.018)
+  }
+ }
+ for(let j=-7;j<=7;j++){
+  const p=j*1.515
+  b.beam(line(.0004,p,8.679),line(.082,p,8.679),.187,0x91552d,F.wood,.293)
+  if(j%3===0)b.beam(line(.004,p,8.481),line(.078,p,8.481),.066,cream,F.strip,.076)
+ }
+ for(let j=0;j<4;j++)for(const s of [-1,1]){
+  const t=j*.022
+  const p=line(t,s*9.926,0)
+  p[1]=a.height.y(p[0],p[2])-.586
+  b.beam(p,line(t,s*9.926,8.821),.386,0xa36335,F.wood,.477)
+  b.beam(changeY(p,3.716),line(t+.0187,s*9.926,8.677),.282,0xc48956,F.wood,.295)
+  if(j===2)q.light(...line(t,s*5.26,6.971),14.371,0xffd297,1.519)
  }
  const p=line(0,0,9.71)
  b.box(...p,25.05,2.391,1.172,0x855636,F.wood,-.021)
@@ -221,7 +285,7 @@ function school(q:Studio){
    const hot=(sin(pi*v)**1.423)
    return [x,lerp(y0+.331,y+h,hot)+offset,z]
   }
-  sculpt(b,(u,v)=>foot(u,v-.5,0),54,9,(u,v)=>tone(0x608644,1-.101*v+.061*cos(u*17.52)),F.leaf)
+  sculpt(b,(u,v)=>foot(u,v-.5,0),54,9,(u,v)=>tone(0x638038,1-.101*v+.061*cos(u*17.52)),F.lawn,true)
   for(const s of [-.5,.5]){
    sculpt(b,(u,v)=>{
     const p=foot(u,s,-.313)
@@ -245,7 +309,19 @@ function school(q:Studio){
  form([[-18766,0,-7022],[-18758,0,-6996],[-18722,0,-6984],[-18694,0,-6987],[-18674,0,-7019]],14.33,15.486)
  form([[-18731,0,-6963],[-18740,0,-7008],[-18729,0,-7041],[-18709,0,-7050]],12.131,14.53)
  b.cyl(-18701,y+.131,-7011,12.39,.63,0x05717f,F.aqua,37)
- q.w.name(q.sign,'ART • DESIGN • MEDIA',-18709,y+2.9,-6976.34,15.816,1.385,-3.071,cream)
+ // Free-standing front marker, kept clear of the sloping glazed envelope.
+ const cx=-18703,cz=-6964.7
+ const rng=new RNG(3588)
+ q.place(cx,a.height.y(cx,cz),cz,pi-.115,()=>{
+  b.box(0,.343,0,17.484,1.692,.881,0x173237,F.silver)
+  b.box(0,1.218,0,17.64,.072,.975,0xa6f9ec,F.strip)
+  b.box(0,1.311,0,17.693,.112,1.03,0xb5b9b6,F.silver)
+  q.w.name(q.sign,'ART • DESIGN • MEDIA',0,.672,-.456,15.41,.794,0,cream)
+  for(const k of [-1,1]){
+   planter(b,leaves,10.694*k,-.021,0,0,3.63,rng,true)
+   q.light(5.712*k,1.791,-.987,7.641,0xaefbfb,1.449)
+  }
+ })
 }
 function insignia(q:Studio,x:number,z:number,yaw:number,ntu:boolean){
  const {b,a,sign,w}=q
@@ -269,11 +345,11 @@ function insignia(q:Studio,x:number,z:number,yaw:number,ntu:boolean){
 export function nanyang(m:Monuments){
  m.omit(interiors.campus)
  m.omit([49968763])
- m.site(-18843,-6328,1218,hive)
- m.site(-18768,-6192,1347,gaia)
- m.site(-18698,-6390,1301,heritage)
- m.site(-18696,-6998,1214,school)
- m.site(-18711,-6364,652,q=>insignia(q,-18711,-6364,pi-.666,true))
+ m.site(-18843,-6328,1218,hive,'campus-hive')
+ m.site(-18768,-6192,1347,gaia,'campus-gaia')
+ m.site(-18698,-6390,1301,heritage,'campus-heritage')
+ m.site(-18696,-6998,1214,school,'campus-school')
+ m.site(-18711,-6364,652,q=>insignia(q,-18711,-6364,pi-.666,true),'campus-markers')
 }
 
 function createTower(q:Studio){
@@ -598,17 +674,36 @@ function town(q:Studio){
   b.box(0,4.913,0,58.64,1.22,10.785,0xb9b9ad,F.slab)
   b.box(0,5.97,0,59.847,1.42,9.647,0x253851,F.silver)
   b.box(0,5.389,4.984,56.33,.096,.167,sun,F.led)
-  w.name(sign,'EDUCATION  RESOURCE  CENTRE',1,6.043,5.519,28.92,1.094,pi,0xf7e8cc)
   for(let j=0;j<13;j++){
    b.cyl(-27.997+j*4.576,1.79,3.932,.175,6.629,0xdecfbb,F.stone,10)
    garden(leaves,-27.5+j*4.581,6.587,3.82,1.814,rng)
   }
  })
+ // The roof sign sits above the parapet, so the lower campus wordmark
+ // cannot obscure it from the lawn or on the approach from the CREATE hub.
+ const erc=q.tower(124549217)!
+ const top=a.height.y(erc.x,erc.z)+erc.h
+ q.place(-8809.477,top,-2156.315,pi+.187,()=>{
+  b.box(0,.856,0,31.63,2.145,.482,0x183849,F.silver)
+  b.box(0,-.141,0,31.735,.117,.584,0xf4a64e,F.led)
+  for(let j=-2;j<=2;j++){
+   b.beam([j*6.781,-.383,2.91],[j*6.781,1.767,.168],.157,0x606663,F.steel)
+   b.box(j*6.781,.633,.349,.187,2.073,.166,0xb7bfbf,F.silver)
+  }
+  for(let j=-4;j<=4;j++){
+   const p=j*3.141
+   b.box(p,-4.694,.016,.173,8.797,.37,0xbdbeb0,F.silver)
+   b.box(p,-4.694,-.18,.041,8.439,.079,0xfbbd7b,F.strip)
+   b.box(p,-7.694,-.091,3.129,.463,1.11,0xbdbeb0,F.silver)
+   garden(leaves,p,-7.491,-.147,2.191,rng)
+  }
+  w.name(sign,'EDUCATION  RESOURCE  CENTRE',0,.911,-.286,28.92,1.41,0,0xf7e8cc)
+ })
  insignia(q,-8797,-2135.144,pi-.106,false)
 }
 export function university(m:Monuments){
  m.omit([125842215,riady.id])
- m.site(-8728,-1974,1946,createTower)
- m.site(-8790,-2101,797,town)
- m.site(riady.x,riady.z,1357,stephenRiady)
+ m.site(-8728,-1974,1946,createTower,'campus-create')
+ m.site(-8790,-2101,797,town,'campus-town')
+ m.site(riady.x,riady.z,1357,stephenRiady,'campus-riady')
 }
