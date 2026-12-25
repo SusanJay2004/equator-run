@@ -20,7 +20,7 @@ import {Atmosphere} from '../../src/sg/climate'
 import {islandData,paintSet} from '../../src/sg/media'
 import {Terrain} from '../../src/sg/ground'
 import {Fabric} from '../../src/sg/fabric'
-import {buildings} from '../../src/sg/buildings'
+import {buildings,reliefModel} from '../../src/sg/buildings'
 import {Streams} from '../../src/sg/stream'
 import {avenues} from '../../src/sg/avenues'
 import {Roadbed} from '../../src/sg/roadbed'
@@ -49,7 +49,7 @@ async function main(){
  const f=new Fabric(d)
  const words=new Lettering(a,f)
  const stream=new Streams(d)
- buildings(stream,f,a)
+ buildings(stream,f,a,words)
  console.log('Intersections',roadbed.degrees.size,'Overpasses',roadbed.raise.size)
  avenues(stream,f,roadbed)
  const greens=plantMaterials(f)
@@ -265,6 +265,9 @@ async function main(){
   values.sort((x,y)=>x-y)
   return JSON.stringify({fps:n*1000/sum,cpu:Math.round(100*wall/n)/100,avgTris:Math.round(tris/n),avgCalls:Math.round(calls/n),p50:values[n>>1],p95:values[Math.floor(n*.95)],stats:d.stats})
  }
- Object.assign(window,{view,bench})
+ // A local art bench can refresh just the curtain-wall programme and
+ // city shell factories between shots without reloading the map.
+ const lab={T,d,a,f,stream,reliefModel,lighting,words,roadbed,greens,landmarks}
+ Object.assign(window,{view,bench,lab})
 }
 main().catch(e=>{console.error(e);(window as any).error=String(e)})

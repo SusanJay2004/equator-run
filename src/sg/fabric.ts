@@ -14,7 +14,7 @@ export const F={
  wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
- worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173
+ worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
@@ -342,6 +342,36 @@ void main(){
    rough=.331;
   }
   tint=mix(tint,vec3(.064,.058,.041),scale*border*.92);
+ }
+ if(k==174){
+  float chase=.4+.6*smoothstep(.63,.994,sin(m.x*.07+m.y*.036+clockTime*.51));
+  metal=.38;rough=.22;
+  em=tint*(.202+(2.047+.646*chase)*night);
+ }
+ if(k==175){
+  int typ=int(floor(m.y));
+  float height=fract(m.y);
+  float aa=clamp(fwidth(m.x)*.091,.006,.468);
+  float curtain=abs(fract(m.x*.243)-.5);
+  float blade=1.-smoothstep(.382-aa,.382+aa,curtain);
+  float strip=.5+.5*sin(m.x*.244-height*3.);
+  float leak=pow(1.-height,3.)+pow(height,8.);
+  float lamp=.042+leak*.25;
+  if(typ==1||typ==4||typ==7)lamp=.189+strip*.234+leak*.27;
+  if(typ==3||typ==8||typ==11)lamp=.063+.271*strip;
+  if(typ==2||typ==5)lamp=.003+.079*step(.542,strip);
+  if(typ==9)lamp=.021+leak*.129;
+  em=tint*night*lamp*(.273+.727*blade);
+  tint=tint*.302+vec3(.021,.035,.047);
+  metal=.642;rough=.287;glass=.274;
+ }
+ if(k==176){
+  float a=texture2D(words,m).a;
+  float coverage=smoothstep(.036,.71,a);
+  if(a<.035)discard;
+  em=tint*coverage*(.313+1.838*night);
+  tint*=coverage;
+  rough=.227;
  }
  if(k==167){
   float angle=atan(w.x-2481.2,w.z+2037.9);

@@ -81,7 +81,7 @@ export class CityScene{
   const f=this.f=new Fabric(d)
   const words=this.words=new Lettering(a,f)
   const stream=this.stream=new Streams(d)
-  buildings(stream,f,a)
+  buildings(stream,f,a,words)
   const asphalt=this.asphalt=avenues(stream,f,r)
   jetties(stream,f,a)
   const green=this.green=plantMaterials(f)

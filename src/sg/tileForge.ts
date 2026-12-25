@@ -47,7 +47,7 @@ export function factory(a:Atlas,setup:Omit<DistrictSetup,'files'>){
   const {bulbs}=(chunk as Capture).packet
   bulbs.push({x,y,z,r,c,power})
  }} as StreetLights
- buildings(stream,f,a)
+ buildings(stream,f,a,words)
  const asphalt=avenues(stream,f,r)
  jetties(stream,f,a)
  fixtures(stream,r,f,words,lights,plant)

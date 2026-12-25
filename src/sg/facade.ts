@@ -3,7 +3,8 @@ import {streetFunctions} from './helios'
 // Curtain wall units are metres, not normalized lot UVs. Storeys meet at
 // shared heights even on bays narrower than a single window.
 export const wallProgram=streetFunctions+`
-uniform sampler2D skylineRooms,windows,concrete;
+uniform sampler2D skylineRooms,windows,concrete,workplaces,apartments;
+uniform vec2 occupied;
 float cutLine(float q,float width,float dd){return 1.-smoothstep(width-dd,width+dd,abs(fract(q+.5)-.5));}
 vec3 suite(vec2 cell,vec2 id,vec3 v,vec3 n,float seed,float dist){
  // Project onto the inner back wall, ceiling, floor and two jambs.
@@ -30,6 +31,7 @@ void main(){
  vec3 w=worldPoint,V=cameraPosition-w;float dist=length(V);V/=dist;
  vec3 n=normalize(worldNormal);
  float kind=floor(finishCode+.5)-120.;
+ bool landmark=finishCode>207.5;
  float profile=0.;
  bool upper=kind>9.;
  if(kind>=40.){
@@ -38,7 +40,10 @@ void main(){
   kind=packedType>=24.?3.:2.;
   profile=mod(packedType,12.);
  }else if(upper)kind-=10.;
- float seed=dot(pigment,vec3(21.21,41.64,67.93))+profile*27.473;
+ // Recover the exact byte palette before hashing. Tiny interpolation
+ // errors on tall, oblique panes otherwise make the lamps shimmer.
+ vec3 key=floor(pigment*255.+.5)/255.;
+ float seed=floor((dot(key,vec3(21.21,41.64,67.93))+profile*27.473)*512.+.5)/512.;
  vec3 ink=linearInk(pigment);
  float shade=shadeAt(w,n);
  float sunNL=sat(dot(n,keyDir));
@@ -61,10 +66,19 @@ void main(){
   float plant=1.-step(.47,abs(kind-4.));
   float shop=1.-step(.47,abs(kind-6.));
   float civic=1.-step(.47,abs(kind-5.));
-  float height=max(.0,coord.y);
+  float height=max(.0,landmark?w.y:coord.y);
   float storey=mix(3.77,3.176,home)+.24*shop+.56*plant+.13*heritage;
   float width=2.38+fract(seed)*.82+home*.49+heritage*.28+plant*1.28;
+  bool apartment=landmark&&(profile==3.||profile==4.);
+  if(landmark){
+   width=apartment?2.28:2.76;
+   storey=apartment?3.31:profile==0.?5.08:profile==1.?4.607:profile==7.?4.39:4.282;
+  }
   vec2 unit=vec2(uv.x/width,height/storey);
+  vec2 block=vec2(floor(fract(seed*.3916)*64.),floor(fract(seed*.743)*64.));
+  vec2 facadeUV=(unit+block)/64.;
+  vec4 tenant=home>.5||apartment?texture2D(apartments,facadeUV):texture2D(workplaces,facadeUV);
+  float coarse=smoothstep(.106,.586,max(fwidth(unit).x*.682,fwidth(unit).y));
   vec2 id=floor(unit),cell=fract(unit);
   vec2 fw=clamp(fwidth(unit)*.69,.0007,.376);
   float perRow=hash21(vec2(id.y,seed)),rnd=hash21(id+vec2(seed,434.83));
@@ -97,6 +111,21 @@ void main(){
    span*=1.-pillars*pick*.85;
    span*=1.-band*step(7.5,profile)*.79;
   }
+  if(landmark){
+   float frame=cutLine(unit.x,.022,fw.x);
+   float mullion=cutLine(unit.y,.027,fw.y);
+   float stack=cutLine(unit.x*.5,.016,fw.x*.49);
+   float bands=cutLine(unit.y+.092,.075,fw.y);
+   span=(1.-frame*.96)*(1.-mullion);
+   sill=bands;
+   if(profile==1.||profile==4.)span*=1.-.383*bands;
+   if(profile==3.||profile==5.||profile==8.)span*=1.-.726*stack;
+   if(profile==7.)span*=1.-.86*cutLine(unit.x,.173,fw.x);
+   if(profile==9.||profile==11.)span*=1.-.723*cutLine(unit.x,.061,fw.x);
+  }
+  // At sub-pixel size the prefiltered atlas contains its own mullions.
+  span=mix(span,mix(.81,.468,home),coarse*(commercial+home)*.816);
+  if(landmark&&profile==7.)span*=.82;
   float frame=1.-span;
   float wetGlass=.24+.75*commercial+.52*shop;
   float bias=smoothstep(-.15,8.,height);
@@ -132,20 +161,28 @@ void main(){
   vec3 base=lowTint*light*ao*1.41;
   float hue=fract(seed*.353);
   reflected*=mix(vec3(.647,.775,.886),vec3(1.,.92,.728),hue);
-  float transmission=(.064+.257*wetGlass+.27*f)*(.72+.19*rnd)*(.252+.836*fract(seed));
+  float transmission=(.071+.26*wetGlass+.27*f)*(.701+.298*tenant.a)*(.282+.82*fract(seed));
   vec3 inside=vec3(0.);
   float night=1.-day;
   if(dist<183.&&planar<.5){
    inside=suite(cell,id,V,n,seed,dist)*(.925-.498*day);
   }
-  float bright=step(.533,rnd*.6+perRow*.49);
-  if(home>.5)bright=step(.61,rnd*.84+perRow*.24);
-  vec3 warm=mix(vec3(1.,.665,.324),vec3(.591,.808,1.),step(.438,perRow));
-  float radiance=bright*(.077+.283*rnd);
-  if(home>.5)radiance*=.792;
-  float blind=step(.926,hash21(id+121.918+seed));
-  vec3 distant=warm*(night+.023)*radiance+blind*vec3(.18,.142,.111)*(.073+.51*day);
+  float operating=apartment?occupied.y:mix(occupied.x,occupied.y,home);
+  float bank=mix(.24,1.,smoothstep(perRow-.11,perRow+.11,operating));
+  float awake=mix(bank,operating,coarse);
+  float mixRoom=fract(seed*.349);
+  vec3 lampTone=mix(vec3(1.21,.655,.453),vec3(.592,.946,1.219),mixRoom);
+  lampTone=mix(lampTone,vec3(.811,1.163,1.),step(.806,marker)*commercial);
+  vec3 artificial=tenant.rgb*lampTone*(.918+.978*fract(seed*.2334));
+  float blind=smoothstep(.791,.97,tenant.a);
+  vec3 distant=artificial*(night+.071)*awake+blind*vec3(.091,.087,.073)*(.038+.613*day);
   inside=mix(inside,distant,planar>.5?1.:smoothstep(79.,183.,dist));
+  if(landmark){
+   vec3 tone=profile==11.?vec3(1.14,.91,.708):(profile==2.||profile==8.?vec3(.669,.80,1.013):vec3(.571,.957,.99));
+   transmission=.27+.53*f+.064*tenant.a;
+   reflected*=tone;
+   inside*=1.236;
+  }
   vec3 glass=base+reflected*transmission*ao+inside*(1.-f)*.704+specular;
   glass*=1.-.436*sill;
   if(home>.5){
@@ -172,7 +209,7 @@ void main(){
   }
   coat=mix(coat,glass,span);
   coat+=sunlight*shade*spec(n,V,.424,vec3(.08))*frame;
-  float led=step(.917,perRow)*cutLine(unit.y-.13,.007,fw.y*.37);
+  float led=step(.952,perRow)*cutLine(unit.y-.13,.007,fw.y*.37);
   coat+=led*(commercial+shop+civic)*mix(vec3(.1,1.04,1.23),vec3(1.41,.82,.328),step(.53,rnd))*(.13+1.79*night)*fade;
   coat+=(headlights(w,n)*.69+lamp(w,n,V,.34,.27))*ink;
  }

@@ -1,3 +1,4 @@
+import {roofElevation} from './skylineData'
 import {alignEaves} from './gelamTiles'
 import {readProfiles} from './profiles'
 import {CoverField} from './coverField'
@@ -118,6 +119,7 @@ export function unitHash(n:number){return entropy(n)/4294967296}
 // Where OSM has no height/levels, use a district-specific envelope. Do not
 // interpret a low historic shop as a podium for a procedural supertall.
 export function massing(id:number,x:number,z:number,area:number,k:number,h:number){
+ h=roofElevation(id,h)
  const r=unitHash(id)
  if(area<116&&k===0&&!h)h=3.75
  const old=(x> -1420&&x< -400&&z> -250&&z<1290)||(x>310&&x<1390&&z> -2230&&z< -1340)||(x>3900&&x<7200&&z> -3800&&z< -1500)
@@ -217,7 +219,7 @@ export class Atlas{
    }
    t.arcade=parts.length?2:3
    t.base=base*.1
-   t.h=height*.1
+   t.h=roofElevation(id,height*.1)
   }
   for(const t of this.towers)if(t.x>=683&&t.x<=941)alignEaves(t)
   return this

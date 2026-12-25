@@ -1,4 +1,5 @@
 import {Visibility} from './sight'
+import {tenancies} from './windowField'
 import type {Pavement} from './pavement'
 import {Temporal} from './temporal'
 import {Surround} from './probe'
@@ -107,6 +108,7 @@ export class Optics{
   this.medium=rt();this.small=rt();this.haze=rt()
   this.camera.layers.enableAll();this.camera.layers.disable(L.onlyShadow)
   const u=this.u={
+   workplaces:value(tenancies(false)),apartments:value(tenancies(true)),occupied:value(new T.Vector2(1,1)),
    poolGuest:value(new T.Vector4()),uLaneTrail:value(Array.from({length:6},()=>new T.Vector4(0,0,0,0))),
    focusAt:value(new T.Vector4(0,0,0,0)),litRoom:value(0),lightTiles:value(null),lightOrigin:value(new T.Vector2()),clockTime:value(0),solarHorizon:value(vec()),keyDir:value(vec()),sunlight:value(vec()),ambient:value(vec()),deckLight:value(vec()),aerial:value(vec()),zenith:value(vec()),
    conditions:value(new T.Vector4()),weather:value(new T.Vector4()),domeDay:value(maps.sky),domeDawn:value(maps.dawn),
@@ -164,6 +166,9 @@ export class Optics{
   u.clockTime.value=this.time;u.solarHorizon.value.set(a.x,a.y,a.z)
   u.keyDir.value.set(a.x,Math.max(.069,a.y),a.z).normalize()
   u.weather.value.set(f,amber,s.wet,s.rain)
+  const hour=s.hour<4?s.hour+24:s.hour
+  u.occupied.value.set(.16+.84*smooth(5.23,8.57,hour)*(1-smooth(20.37,24.6,hour)),
+   .26+.74*smooth(4.48,6.92,hour)*(1-smooth(22.04,26.44,hour)))
   u.conditions.value.set(s.cloud,s.haze,s.flash,0)
   const direct=(.31+smooth(-.122,.26,a.y)*1.236)*smooth(-.081,.035,a.y)*dim
   u.sunlight.value.set(1.25+amber*.603,1.11-.524*amber,.947-.765*amber).multiplyScalar(direct)
@@ -427,6 +432,7 @@ export class Optics{
   const sky=this.sky.material as T.ShaderMaterial
   sky.dispose()
   for(const map of Object.values(this.maps))map.dispose()
+  this.u.workplaces.value.dispose();this.u.apartments.value.dispose()
   this.history.dispose();this.surround.dispose();this.r.dispose()
  }
 }

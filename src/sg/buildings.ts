@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {houseKind} from './district'
+import {scheme,spireWall,skySign} from './spires'
+import type {Lettering} from './wordmarks'
 import {furnishRoof} from './rooftops'
 import {closest} from './roadbed'
 import {Batch,V,tone} from '../geometry'
@@ -80,8 +82,10 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
  const fin=seed%4,clad=r.pick(zinc)
  // The same perimeter as the wall triangles below. Skip shifted parts
  // and buildings with an open ground floor, including all porticoes.
- if(!t.base&&!t.arcade&&!t.part&&h>5.1)blockers.push(shell(t.points,low,top))
- edges(t,(x,z,cx,sz,w,inner,ofs)=>{
+ const crown=scheme(t)
+ if(!t.base&&!t.arcade&&!t.part&&h>5.1&&!crown?.bow)blockers.push(shell(t.points,low,top-(crown?.slope||0)))
+ if(crown)edges(t,spireWall(b,o,t,crown,y,low))
+ else edges(t,(x,z,cx,sz,w,inner,ofs)=>{
   const x1=x+cx*w,z1=z+sz*w
   const n:V=[sz,0,-cx]
   const u=w<5?ofs:0
@@ -106,7 +110,7 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
    }
   }
  })
- ceiling(b,t,top,old?0xae6d51:roof)
+ if(!crown)ceiling(b,t,top,old?0xae6d51:roof)
  if(base>1.2){
   ceiling(b,t,low,0x545557,128,true)
   if((!t.part&&!t.arcade&&base<39&&h>base+8.7)||t.arcade===3&&!houseKind(t)){
@@ -146,7 +150,7 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
 
 }
 function closeUp(a:Atlas,b:Batch,t:Tower,detailed:boolean){
- if(t.arcade===1||houseKind(t))return
+ if(t.arcade===1||houseKind(t)||!detailed&&scheme(t))return
  const {seed,x,z,form,h}=t
  const r=new RNG(seed),clad=r.pick(colour[form]),y=a.height.y(x,z),base=t.base+y
  const accent=r.pick(rims)
@@ -250,14 +254,18 @@ function forBuildings(a:Atlas,tile:Sector,fn:(t:Tower)=>void){
   for(const t of area.towers)if(id===cellId(t.x,t.z)&&!reliefModel.has(t.id))fn(t)
  }
 }
-export function buildings(stream:Streams,f:Fabric,a:Atlas){
+export function buildings(stream:Streams,f:Fabric,a:Atlas,words?:Lettering){
  // Each full shell belongs to exactly one band. Extra fins, balconies and
  // entrances stream independently, never leaving a hole in the skyline.
  const shell=(n:number,range:number[],bottom:number,top:number)=>{
   stream.layer(n*cellSide,range,(set,tile)=>{
    const b=new Batch(),o=new Batch()
    const blocks:Shell[]=[]
-   forBuildings(a,tile,t=>{if(t.h>=bottom&&t.h<top)tower(a,b,o,t,blocks)})
+   forBuildings(a,tile,t=>{
+    if(t.h<bottom||t.h>=top)return
+    tower(a,b,o,t,blocks)
+    if(words&&t.h>137)skySign(o,t,words,a.height.y(t.x,t.z))
+   })
    if(blocks.length)set.blockers(blocks)
    set.static(b,f.walls,L.solid)
    set.static(o,f.standard,L.solid)
@@ -268,7 +276,7 @@ export function buildings(stream:Streams,f:Fabric,a:Atlas){
  shell(1,[499,746,1040,1310],0,24)
  stream.layer(cellSide,[298,517,783,1143],(set,tile)=>{
   const b=new Batch()
-  forBuildings(a,tile,t=>t.id!==103626737&&t.id!==44348658&&furnishRoof(b,t,a.height.y(t.x,t.z)+t.h,rims[t.seed%rims.length]))
+  forBuildings(a,tile,t=>t.id!==103626737&&t.id!==44348658&&!scheme(t)&&furnishRoof(b,t,a.height.y(t.x,t.z)+t.h,rims[t.seed%rims.length]))
   set.static(b,f.standard,L.solid)
  },1.31,'roofs')
  for(const close of [false,true]){
