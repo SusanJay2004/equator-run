@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {Batch} from '../src/geometry'
+import {reliefGrid} from '../src/sg/reliefMesh'
 import {Horizon,shell,orderSurfaces,surfaceCount} from '../src/sg/sight'
 
 const eye=new T.Vector3(0,1.7,0)
@@ -60,5 +61,30 @@ test('Nested mesh ranges never drop a vertex or a collision triangle from the so
   if(idx[i]!==idx[i+3]||idx[i+2]!==idx[i+4]){i-=3;continue}
   assert.ok(!counts.includes(i+3))
  }
+ g.dispose()
+})
+
+test('Terrain rings have one connected edge at each resolution transition and no hidden holes',()=>{
+ const g=reliefGrid(),a=g.getAttribute('position'),idx=g.getIndex()!.array
+ const edges=new Map<number,number>(),span=512*9.5
+ let area=0
+ for(let i=0;i<idx.length;i+=3){
+  const x=idx[i],y=idx[i+1],z=idx[i+2]
+  const d=(a.getZ(y)-a.getZ(x))*(a.getX(z)-a.getX(x))-(a.getX(y)-a.getX(x))*(a.getZ(z)-a.getZ(x))
+  assert.ok(d>0)
+  area+=d*.5
+  for(let j=0;j<3;j++){
+   const s=idx[i+j],t=idx[i+(j+1)%3],k=Math.max(s,t)*a.count+Math.min(s,t)
+   edges.set(k,(edges.get(k)||0)+1)
+  }
+ }
+ assert.equal(area,(2*span)**2)
+ for(const [k,n] of edges){
+  if(n===2)continue
+  assert.equal(n,1)
+  const x=Math.floor(k/a.count),y=k%a.count
+  assert.ok(a.getX(x)===a.getX(y)&&Math.abs(a.getX(x))===span||a.getZ(x)===a.getZ(y)&&Math.abs(a.getZ(x))===span)
+ }
+ assert.ok(a.count<65536)
  g.dispose()
 })

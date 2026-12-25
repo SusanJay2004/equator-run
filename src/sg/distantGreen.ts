@@ -3,6 +3,7 @@ import {Atlas,unitHash,entropy,cellSide} from './atlas'
 import {coverStep,westEdge,northEdge} from './coverField'
 import {L,Optics,value} from './optics'
 import {timeUniforms} from './helios'
+import {TreeLine} from './plantBatches'
 import {Streams} from './stream'
 
 const sheet=`
@@ -52,10 +53,12 @@ void main(){
 // They come from a 14m sampling grid, never from rendered map imagery.
 export class DistantGreen{
  private readonly sheets:T.ShaderMaterial
+ private readonly line:TreeLine
  private readonly ranges=new T.Vector2()
  constructor(private d:Optics,a:Atlas,stream:Streams){
   this.sheets=new T.ShaderMaterial({vertexShader:sheet,fragmentShader:fragment,
    uniforms:{...d.u,pixels:value(720),ranges:value(this.ranges)}})
+  const line=this.line=new TreeLine(d,this.sheets)
   const land=a.vegetation
   const far=[1730,2340,3180,4026]
   if(land)stream.layer(cellSide*3,far,(chunk,tile)=>{
@@ -77,13 +80,10 @@ export class DistantGreen{
     }
    }
    if(!inks.length)return
-   const g=new T.BufferGeometry()
-   g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
-   g.setAttribute('shade',new T.Float32BufferAttribute(inks,4))
-   g.computeBoundingSphere();g.boundingSphere!.radius+=22
-   const set=new T.Points(g,this.sheets)
-   set.renderOrder=43
-   chunk.add(set,L.ghost,()=>g.dispose())
+   const data=Float32Array.from(positions)
+   const item={box:new T.Box3().setFromArray(data).expandByScalar(23),data,count:data.length/3,inks:Float32Array.from(inks)}
+   line.add(item)
+   chunk.cleanup(()=>line.remove(item))
   },1.189)
   this.far=far
  }
@@ -93,5 +93,5 @@ export class DistantGreen{
   this.ranges.set([246,355,512,648][q],this.far[q])
   this.sheets.uniforms.pixels.value=this.d.stats.height
  }
- dispose(){this.sheets.dispose()}
+ dispose(){this.line.close();this.sheets.dispose()}
 }

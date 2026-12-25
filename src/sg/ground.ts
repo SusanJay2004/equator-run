@@ -7,6 +7,7 @@ import {SeaState} from './seaState'
 import {Banks} from './banks'
 import {seaSurface,shoreSide} from './coastline'
 import {Lawn} from './lawn'
+import {ReliefMesh} from './reliefMesh'
 import {P} from '../math'
 
 const groundVertex=`
@@ -212,7 +213,7 @@ export class Terrain{
  private centre:ReturnType<typeof setCover>
  private maskX=0;private maskZ=0
  private tx=Infinity;private tz=Infinity
- private active=new Map<number,T.Mesh>()
+ private relief:ReliefMesh
  readonly ocean:SeaState
  private banks:Banks
  constructor(public d:Optics,public a:Atlas,p:P){
@@ -220,34 +221,21 @@ export class Terrain{
   this.far=setCover(a,4096,2560,mapBox(0,-4352,57344,35840),false)
   this.centre=setCover(a,2048,2048,mapBox(this.maskX,this.maskZ,1024,1024),true)
   const u={...d.u,grass:value(d.maps.grass),turf:value(d.maps.turf),sand:value(d.maps.sand),shore:value(d.maps.shore),islandColour:value(this.far.tex),islandBox:value(this.far.size),blockColour:value(this.centre.tex),blockBox:value(this.centre.size)}
-  this.lawn=new Lawn(d,a.height,u)
+  this.lawn=new Lawn(d,a,u)
   this.banks=new Banks(d,a)
   this.ground=new T.ShaderMaterial({vertexShader:groundVertex,fragmentShader:groundFrag,uniforms:u,side:T.DoubleSide})
+  this.relief=new ReliefMesh(a.height,this.ground,L.ground)
+  d.scene.add(this.relief.mesh)
   this.ocean=new SeaState(d.scene,u,seaFrag,d.quality<2)
   this.ocean.move(p.x,p.z)
  }
  dispose(){
   this.lawn.dispose();this.banks.dispose()
-  for(const m of this.active.values()){m.geometry.dispose();m.removeFromParent()}
-  this.active.clear()
+  this.relief.dispose()
   this.centre.tex.dispose()
   this.far.tex.dispose()
   this.ocean.dispose()
   this.ground.dispose()
- }
- private mesh(x:number,z:number,steps:number){
-  const g=new T.PlaneGeometry(tile,tile,steps,steps)
-  g.rotateX(-Math.PI/2)
-  const pt=g.attributes.position
-  for(let i=0;i<pt.count;i++){
-   const u=pt.getX(i)+x,w=pt.getZ(i)+z
-   pt.setXYZ(i,u,this.a.height.y(u,w),w)
-  }
-  g.computeVertexNormals();g.computeBoundingSphere()
-  const m=new T.Mesh(g,this.ground)
-  m.renderOrder=44;m.layers.set(L.ground);m.matrixAutoUpdate=false
-  this.d.scene.add(m)
-  return m
  }
  update(p:P){
   const x=Math.floor(p.x/tile),z=Math.floor(p.z/tile)
@@ -261,22 +249,7 @@ export class Terrain{
   this.lawn.update()
   if(x===this.tx&&z===this.tz)return
   this.tx=x;this.tz=z;this.banks.update(x,z)
-  const alive=new Set<number>()
   this.ocean.move(p.x,p.z)
-  for(let dz=-9;dz<=9;dz++)for(let dx=-9;dx<=9;dx++){
-   const u=x+dx,v=z+dz,id=v*512+u,r=Math.max(Math.abs(dx),Math.abs(dz))
-   const n=r>4?4:r>1?16:32
-   if(Math.hypot(dx,dz)>9.78)continue
-   alive.add(id)
-   const prev=this.active.get(id)
-   if(prev){
-    if(prev.userData.steps===n)continue
-    this.d.scene.remove(prev);prev.geometry.dispose()
-   }
-   const mesh=this.mesh((u+.5)*tile,(v+.5)*tile,n);mesh.userData.steps=n;this.active.set(id,mesh)
-  }
-  for(const [id,t] of this.active)if(!alive.has(id)){
-   this.d.scene.remove(t);t.geometry.dispose();this.active.delete(id)
-  }
+  this.relief.move((x+.5)*tile,(z+.5)*tile)
  }
 }

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import type {Elevation} from './atlas'
+import {Atlas,cellRange} from './atlas'
+import {gardenDistricts} from './mapInk'
 import {timeUniforms,sunlightFunctions} from './helios'
 import {L,Optics,Uniforms,value} from './optics'
 
@@ -58,7 +59,11 @@ void main(){
 export class Lawn{
  private mesh:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>
  private elevation:T.DataTexture
- constructor(private d:Optics,map:Elevation,u:Uniforms){
+ private x=Infinity
+ private z=Infinity
+ private covered=true
+ constructor(private d:Optics,private atlas:Atlas,u:Uniforms){
+  const map=atlas.height
   const f=new Uint16Array(map.v.length)
   for(let i=0;i<f.length;i++)f[i]=T.DataUtils.toHalfFloat(map.v[i]/32)
   const tex=this.elevation=new T.DataTexture(f,map.w,map.h,T.RedFormat,T.HalfFloatType)
@@ -78,6 +83,23 @@ export class Lawn{
   const pos=d.camera.position,field=u.blockBox.value as T.Vector4
   mesh.visible=amount>0&&Math.abs((pos.x-field.x)*field.z-.5)<.457&&Math.abs((pos.z-field.y)*field.w-.5)<.457
   if(!mesh.visible)return
+  // Only parks, natural cover and the mapped campus/resort masks can
+  // produce a blade. Use a padded broad phase, retaining the full field
+  // shader at boundaries instead of sampling a canvas back from the GPU.
+  if(Math.abs(pos.x-this.x)>3||Math.abs(pos.z-this.z)>3){
+   const x=this.x=pos.x,z=this.z=pos.z,reach=14
+   this.covered=gardenDistricts.some(([l,a,r,b])=>x>=l-reach&&x<=r+reach&&z>=a-reach&&z<=b+reach)
+   if(!this.covered)cellRange(x-reach,z-reach,x+reach,z+reach,key=>{
+    if(this.covered)return
+    const lots=this.atlas.cells.get(key)?.areas
+    if(!lots)return
+    for(const t of lots){
+     if(t.kind<2||t.kind>4||t.right<x-reach||t.left>x+reach||t.top>z+reach||t.bottom<z-reach)continue
+     this.covered=true;break
+    }
+   })
+  }
+  if(!this.covered||pos.y-this.atlas.height.y(pos.x,pos.z)>72){mesh.visible=false;return}
   u.spacing.value.set(d.quality===3?.067:.076,amount)
   mesh.geometry.instanceCount=amount*amount
  }

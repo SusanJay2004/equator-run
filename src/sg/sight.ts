@@ -141,6 +141,7 @@ const identity=new T.Matrix4()
 const clip=new T.Matrix4(),frustum=new T.Frustum()
 export class Visibility{
  readonly horizon=new Horizon()
+ readonly collectors=new Set<(mask:number,view:T.Frustum,horizon?:Horizon)=>void>()
  private pieces=new Set<Piece>()
  private culled:T.Mesh[]=[]
  private short:T.BufferGeometry[]=[]
@@ -209,6 +210,7 @@ export class Visibility{
   const skyline=mirror?this.reflected:this.horizon
   if(test)skyline.build(cam.position,this.frame,mirror?this.plane:-Infinity)
   frustum.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+  for(const collect of this.collectors)collect(mask,frustum,test?skyline:undefined)
   const h=target?.height||720
   const pixel=2/(Math.abs(cam.projectionMatrix.elements[5])*h)
   const k=shadow?1.25:main?1.15*this.detail:mirror?1.38:1.87

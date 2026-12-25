@@ -17,6 +17,7 @@ import {L,Optics} from './optics'
 import {Fabric,F} from './fabric'
 import {ladderSites} from './gelamCourse'
 import {crownFrag,crownDepth} from './foliage'
+import {TreeBatch,type PlantCell} from './plantBatches'
 import {DistantGreen} from './distantGreen'
 import {Streams,Chunk,Sector} from './stream'
 import {college} from './mapInk'
@@ -370,38 +371,49 @@ export function flora(stream:Streams,r:Roadbed,f:Fabric,material:T.ShaderMateria
   groups.set(id,region)
   return region
  }
- // Clone-free LOD. Instances in one cell share four prototypes. Shadows use
- // the same leaf cutouts as the camera, including the holes in palm fronds.
- const live=new Set<{tile:Sector,level:number,draw:(level:number)=>void}>()
+ const batches=new Map<number,TreeBatch>()
+ const bucket=(kind:number,level:number)=>{
+  const key=kind*10+level
+  let set=batches.get(key)
+  if(!set){
+   const {b,g}=treeAt(kind,level)
+   batches.set(key,set=new TreeBatch(f.d,level,b,g,f.standard,material))
+  }
+  return set
+ }
+ // Trunk, leaf and shadow draws share the very same matrices. The stream
+ // owns the placements, while the batches compact only visible sectors.
+ const live=new Set<{tile:Sector,level:number,draw:(depth:number)=>void}>()
  stream.layer(cellSide,[286,422,632,817],(chunk,s)=>{
   const samples=positions(s)
   if(!samples.size)return
-  const meshes:{kind:number,tree:T.InstancedMesh,canopy:T.InstancedMesh}[]=[]
+  const grove:{kind:number,cell:PlantCell,set?:TreeBatch}[]=[]
   const field={tile:s,level:-1,draw(depth:number){
    field.level=depth
-   for(const {kind,tree,canopy} of meshes){
-    const {b,g}=treeAt(kind,depth)
-    tree.geometry=b;canopy.geometry=g
-    tree.layers.set(depth===2?L.ghost:L.solid)
-    canopy.layers.set(depth===2?L.ghost:L.garden)
-    canopy.computeBoundingSphere();tree.computeBoundingSphere()
+   for(const item of grove){
+    item.set?.remove(item.cell)
+    item.set=bucket(item.kind,depth)
+    item.set.add(item.cell)
    }
   }}
   for(const [kind,units] of samples){
    if(f.d.pavement)chunk.cleanup(f.d.pavement.vegetation(units))
-   const {g,b}=treeAt(kind,2)
-   const t=new T.InstancedMesh(b,f.standard,units.length),c=new T.InstancedMesh(g,material,units.length)
-   c.renderOrder=21
+   const data=new Float32Array(units.length*16)
+   const box=new T.Box3(),point=new T.Vector3()
    for(let i=0;i<units.length;i++){
-    const q=units[i]
-    place.position.set(q.x,q.y-.04,q.z);place.rotation.set(0,-q.yaw,0);place.scale.setScalar(q.height);place.updateMatrix()
-    t.setMatrixAt(i,place.matrix);c.setMatrixAt(i,place.matrix)
+    const q=units[i],r=q.height*14
+    place.position.set(q.x,q.y-.04,q.z);place.rotation.set(0,-q.yaw,0);place.scale.setScalar(q.height)
+    place.updateMatrix();place.matrix.toArray(data,i*16)
+    box.expandByPoint(point.set(q.x-r,q.y-1,q.z-r))
+    box.expandByPoint(point.set(q.x+r,q.y+q.height*30,q.z+r))
    }
-   chunk.add(t,L.solid,()=>{t.dispose();live.delete(field)})
-   chunk.add(c,L.garden,()=>c.dispose())
-   meshes.push({kind,tree:t,canopy:c})
+   grove.push({kind,cell:{box,count:units.length,data}})
   }
   live.add(field)
+  chunk.cleanup(()=>{
+   for(const item of grove)item.set?.remove(item.cell)
+   live.delete(field)
+  })
  },1.13)
  return {update(p:P){
   band.update()
@@ -412,5 +424,5 @@ export function flora(stream:Streams,r:Roadbed,f:Fabric,material:T.ShaderMateria
    const level=delta>[116,194,282,375][q]?2:delta>[.0,27,48,92][q]?1:0
    if(level!==field.level)field.draw(level)
   }
- },dispose(){band.dispose();for(const {b,g} of library.values()){b.dispose();g.dispose()}live.clear();library.clear()}}
+ },dispose(){band.dispose();for(const family of batches.values())family.close();batches.clear();for(const {b,g} of library.values()){b.dispose();g.dispose()}live.clear();library.clear()}}
 }
