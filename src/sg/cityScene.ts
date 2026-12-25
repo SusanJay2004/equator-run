@@ -66,6 +66,7 @@ export class CityScene{
  convoy?:import('./convoy').Convoy
  private cursor=-1
  private readonly green
+ private readonly asphalt
  private readonly cameraPoint:ViewState={x:0,y:0,z:0,yaw:0}
  private prepared={x:Infinity,z:Infinity}
  private level:Fidelity=2
@@ -81,7 +82,7 @@ export class CityScene{
   const words=this.words=new Lettering(a,f)
   const stream=this.stream=new Streams(d)
   buildings(stream,f,a)
-  const asphalt=avenues(stream,f,r)
+  const asphalt=this.asphalt=avenues(stream,f,r)
   jetties(stream,f,a)
   const green=this.green=plantMaterials(f)
   this.forest=flora(stream,r,f,green)
@@ -140,6 +141,10 @@ export class CityScene{
  resize(q:Fidelity=this.d.quality,scale=this.d.scale){
   this.d.resize(q,scale)
   this.sim.quality=q
+ }
+ link(){
+  this.cars.prepare()
+  this.d.submit([this.f.standard,this.f.walls,this.green,this.asphalt])
  }
  async warm(){
   this.assemble(1/60,{})

@@ -59,6 +59,7 @@ export class Runtime{
   r.apply(false)
   progress(71,'铺设罗敏申路')
   await soon()
+  v.link()
   poseTitle(i)
   v.cast.portrait=1
   progress(82,'预热着色器')

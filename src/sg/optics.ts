@@ -283,6 +283,20 @@ export class Optics{
   r.render(this.scene,m)
   u.conditions.value.w=0;u.streetMirror.value=this.reflected.texture
  }
+ // Submit the shaders available without terrain geometry while the CPU
+ // constructs the near blocks. The full compile below still checks all
+ // variants, including the override and instance programs.
+ submit(solids:T.Material[]){
+  const r=this.r,filters=new T.Scene()
+  for(const mat of [...solids,this.bloom,this.history.material])filters.add(new T.Mesh(this.fullscreen.geometry,mat))
+  r.setRenderTarget(this.colour)
+  r.compile(filters,this.screenCam)
+  r.compile(this.scene,this.camera)
+  r.setRenderTarget(null)
+  this.fullscreen.material=this.tone
+  r.compile(this.fullscreen,this.screenCam)
+  ;(r.getContext() as WebGL2RenderingContext).flush()
+ }
  // Queue all visible material variants together. On drivers supporting
  // KHR_parallel_shader_compile the browser can display progress and respond
  // to input while the driver links programs. Use the final framebuffer's
@@ -313,6 +327,18 @@ export class Optics{
   batch.push(r.compileAsync(this.fullscreen,this.screenCam))
   await Promise.all(batch)
   for(const obj of variants)obj.dispose()
+  // ANGLE may specialise a render target pipeline on its first actual
+  // draw. Do this on a tiny buffer for a later quality upgrade.
+  if(this.hdr&&(!this.temporal||this.quality<2)){
+   const test=new T.WebGLRenderTarget(8,8,{type:T.HalfFloatType,depthBuffer:true,depthTexture:new T.DepthTexture(8,8)})
+   r.setRenderTarget(test);r.clear()
+   this.history.begin(this.camera,test)
+   this.history.resolve(r,this.camera,test,this.fullscreen,this.screenCam)
+   this.history.shrink()
+   this.fullscreen.material=this.tone
+   r.setRenderTarget(null)
+   test.dispose()
+  }
  }
  render(p:ViewState,sky:Atmosphere,mirrorY=0,framing?:T.Matrix4,sectionY?:number){
   const r=this.r,cam=this.camera,u=this.u,q=this.quality
