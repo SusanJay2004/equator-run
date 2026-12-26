@@ -82,7 +82,7 @@ export class ThroughRoads{
    }
   })
  }
- emit(p:P,t:number,q:number,draw:Fleck,visible?:(x:number,z:number,r:number)=>boolean){
+ emit(p:P,t:number,q:number,draw:Fleck,visible?:(x:number,z:number,r:number)=>boolean,density=1){
   const low=[181,226,289,363][q],high=[457,718,986,1360][q]
   if(q!==this.quality||dist2(p,this.centre)>68**2)this.collect(p,q,high+76)
   const n=this.n
@@ -99,13 +99,16 @@ export class ThroughRoads{
    for(let k=first;k*spacing+scroll<end;k++){
     const d=k*spacing+scroll
     if(d<2.4||d>tail-2.4)continue
+    // Thin by a stable vehicle ID, not by frame or streamed sector.
+    const code=entropy((id+k*23571)|0)
+    if(density<1&&unitHash(code+79229)>=density)continue
     const pose=n.position(e,d-offset,lane)
     const dx=pose.x-p.x,dz=pose.z-p.z,d2=dx*dx+dz*dz
     if(d2<low*low||d2>high*high)continue
     const near=Math.sqrt(d2)
     const size=smooth(low,low+42,near)*(1-smooth(high*.835,high,near))*smooth(2.4,10.4,min(d,tail-d))
     if(size<.09)continue
-    draw(pose,size,entropy((id+k*23571)|0))
+    draw(pose,size,code)
     count++
    }
   }

@@ -7,7 +7,7 @@ import {Atlas,Street,cellId,cellSide,unitHash,entropy} from './atlas'
 import {L} from './optics'
 import {F,Fabric} from './fabric'
 import {Roadbed,motorway} from './roadbed'
-import {onLane,postStreet,axisSignal,signalized} from './avenues'
+import {onLane,postStreet,stopPlan,axisSignal,signalized} from './avenues'
 import {approaches,plateAt} from './junctions'
 import {signalHead,pedestrianConsole,curbStrip,plateFrame,mastSensor} from './beacons'
 import {underBlade,agency,gallery} from './robinsonPlan'
@@ -101,6 +101,22 @@ function signal(b:Batch,t:Batch,word:Lettering,x:number,y:number,z:number,yaw:nu
   }
  }
  b.place(x,y,z,yaw+PI,()=>t.place(x,y,z,yaw+PI,draw))
+}
+function boardingPole(b:Batch,t:Batch,w:Lettering,x:number,y:number,z:number,yaw:number,name:string){
+ b.place(x,y,z,yaw,()=>t.place(x,y,z,yaw,()=>{
+  b.cyl(0,.1,0,.194,.24,iron,F.steel,10)
+  b.cyl(0,1.536,0,.069,3.07,alloy,F.silver,9)
+  b.box(0,2.532,0,.79,.956,.148,0x185a43,F.paint)
+  b.box(0,2.335,0,.73,.465,.173,0x0a181b,F.darkGlass)
+  b.box(0,2.983,0,.811,.048,.165,0x70ff95,F.led)
+  for(const side of [-1,1]){
+   const q=side<0?0:PI
+   w.name(t,'BUS',0,2.768,side*.083,.622,.229,q)
+   w.road(t,name,0,2.357,side*.094,.659,.167,q)
+  }
+  b.box(0,1.363,0,.394,.623,.175,iron,F.silver)
+  for(let j=0;j<9;j++)b.box(0,1.542-j*.051,-.092,j===0?.284:.217,j? .008:.034,.011,j?cream:aqua,j?F.paint:F.led)
+ }))
 }
 function shelter(b:Batch,txt:Batch,word:Lettering,x:number,y:number,z:number,yaw:number,name:string,v:number){
  b.place(x,y,z,yaw,()=>txt.place(x,y,z,yaw,()=>{
@@ -236,12 +252,13 @@ function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:St
    }
   }
   if(f.kind===2){
-   const side=cos(q)*(f.x-x)+sin(q)*(f.z-z)<0?-1:1
-   const k=side*(w2+2.243),u=x+cos(q)*k,v=z+sin(q)*k
-   if(onLane(r,u,v,1.26,road))continue
+   const site=stopPlan(r,f,j)
+   if(!site)continue
+   const {x:u,z:v,yaw,compact}=site
    const ground=a.height.y(u,v)+r.level(road)+.065
-   shelter(b,t,w,u,ground,v,q-side*PI*.5,road.name,road.index%8)
-   l.put(chunk,u,ground+2.9,v,9,0xa7f4ff,.77)
+   if(compact)boardingPole(b,t,w,u,ground,v,yaw,road.name)
+   else shelter(b,t,w,u,ground,v,yaw,road.name,road.index%8)
+   l.put(chunk,u,ground+2.9,v,compact?3:9,0xa7f4ff,compact?.218:.77)
    continue
   }
  }
@@ -301,7 +318,7 @@ function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:St
    }
   }
  },'bench')
- chunk.static(b,m.standard,L.small)
+ chunk.district(b,m.standard,L.small)
  chunk.static(t,m.standard,L.glass)
  chunk.static(plants,greens,L.garden,3)
 }

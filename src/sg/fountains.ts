@@ -4,7 +4,7 @@ import {TAU,cos,sin,RNG} from '../math'
 import {Studio} from './atelier'
 import {pipe} from './loft'
 import {F} from './fabric'
-import {L} from './optics'
+import {L,type Optics} from './optics'
 import {timeUniforms} from './helios'
 
 // One vertex per droplet. Position is the source, impulse is the end-to-end
@@ -41,6 +41,18 @@ void main(){
  gl_FragColor=vec4(vec3(.72,.95,1.12)*(.719+.675*day),opacity*t*.617);
 }
 `
+// A new set of jets can enter the view from any district. The vertex
+// attributes contain all nozzle variation, so the program and uniforms can
+// stay alive between sites instead of waiting for a new link on arrival.
+const sprays=new WeakMap<Optics,T.ShaderMaterial>()
+export function waterDrops(d:Optics){
+ let mat=sprays.get(d)
+ if(!mat){
+  mat=new T.ShaderMaterial({vertexShader:sprayShader,fragmentShader:liquid,uniforms:d.u,transparent:true,depthWrite:false})
+  sprays.set(d,mat)
+ }
+ return mat
+}
 export class Fountains{
  private position:number[]=[]
  private vector:number[]=[]
@@ -101,8 +113,8 @@ export class Fountains{
    shape.setIndex(order)
    q.tick.push(()=>shape.setDrawRange(0,q.d.quality===0?Math.floor(count*.25):count))
   }
-  const mat=new T.ShaderMaterial({vertexShader:sprayShader,fragmentShader:liquid,uniforms:q.d.u,transparent:true,depthWrite:false})
-  const drops=q.chunk.add(new T.Points(shape,mat),L.halo,()=>{mat.dispose();shape.dispose()})
+  const mat=waterDrops(q.d)
+  const drops=q.chunk.add(new T.Points(shape,mat),L.halo,()=>shape.dispose())
   drops.renderOrder=43
  }
 }

@@ -13,25 +13,23 @@ const yaw=heading(apron,{x:949,z:254})
 const span=2.164
 export const arena={...offset(apron,yaw,177.16),y:seaLevel+1.327*span,yaw,span}
 export function marinaShow(m:Monuments){
+ // This is the same 28,196 fountain particles and 32,000 light slots
+ // every time the driver approaches the bay. Keep one hidden group in
+ // the initial shader batch. Leaving the district only stops its ticks.
+ const d=m.d
+ const lanterns=m.bayLights??=new LightLetters({scene:d.scene,camera:d.camera,get height(){return d.stats.height},get quality(){return d.quality}},arena)
+ lanterns.basin(.77,.61,.632)
+ lanterns.group.traverse(o=>o.layers.set(L.far))
+ lanterns.group.visible=false
  m.site(arena.x,arena.z,1375,q=>{
-  let lanterns:LightLetters|undefined
-  q.chunk.cleanup(()=>{m.clearSky=0;lanterns?.dispose()})
+  q.chunk.cleanup(()=>{m.clearSky=0;lanterns.group.visible=false})
   q.tick.push((t,p)=>{
    const show=m.letters,time=show?.t??mod(t+21,214)
    const nearby=dist(p,arena)
    const evening=(m.hour>=19.83||m.hour<5.4)&&m.rain<.66&&m.interior!=='boat'
    m.clearSky=show?1:evening?clamp((94-time)/14)+clamp((time-200)/14):0
    const active=show||time<80&&nearby<1050&&evening
-   if(!active){
-    if(lanterns)lanterns.group.visible=false
-    return
-   }
-   if(!lanterns){
-    const d=q.d
-    lanterns=new LightLetters({scene:d.scene,camera:d.camera,get height(){return d.stats.height},get quality(){return d.quality}},arena)
-    lanterns.basin(.77,.61,.632)
-    lanterns.group.traverse(o=>o.layers.set(L.far))
-   }
+   if(!active){lanterns.group.visible=false;return}
    lanterns.draw(time,show,!show,show?1:1-smooth(890,1050,nearby))
   })
  })

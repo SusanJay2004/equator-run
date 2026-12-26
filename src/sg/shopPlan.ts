@@ -1,9 +1,12 @@
 import {Batch,V} from '../geometry'
-import {clamp,lerp,RNG} from '../math'
+import {clamp,lerp,RNG,type Pose} from '../math'
 import {Atlas,entropy,inShape,Tower} from './atlas'
 import {F} from './fabric'
+import {dryLanding} from './forecourt'
+import {edges,sharedWall,reliefModel} from './perimeter'
+import {displayCell} from './tenants'
 import {backWall} from './boutique'
-import {houseKind} from './district'
+import {houseKind,oldStreet} from './district'
 import {arterial} from './roadbed'
 import {louvers} from './robinsonPlan'
 import {scheme} from './spires'
@@ -13,15 +16,17 @@ import {scheme} from './spires'
 export interface Front{
  x:number;z:number;y:number;yaw:number;span:number;depth:number
  height:number;soffit:number;seed:number;overhang:number;clearance:number
- units:Unit[]
+ units:Unit[];shared?:boolean
 }
 export interface Unit{
- x:number;width:number;left:number;right:number;clearance:number;seed:number;brand:number;interior:number;title?:string
+ x:number;width:number;left:number;right:number;clearance:number;seed:number;brand:number;interior:number;title?:string;reverse?:boolean
 }
+export const displaySide=(u:Unit)=>(u.seed%3?1:-1)*(u.reverse?-1:1)
+export const displayEntry=(u:Unit)=>-u.width*.226*displaySide(u)
 const cache=new WeakMap<Tower,Map<number,Front|null>>()
 
-// Indices in the three local sheets. A tenant always has the same trade.
-// Ticket desks and baggage collection are reserved for the airport.
+// Stable palette slots for the row generator. Keep these independent
+// of the products on display so a new collection cannot move tenants.
 const interiors=[
  14,10,13,5,2,3,22,15,10,0,1,6,13,3,14,11,
  15,10,16,3,11,2,18,14,16,22,1,13,17,15,12,1,
@@ -134,19 +139,31 @@ function create(a:Atlas,t:Tower,x:number,z:number,c:number,s:number,span:number,
   const endGap=roadGap((i+1)*unit-.098)
   const space=Math.min(startGap,roadGap((i+.5)*unit),endGap)
   startGap=endGap
-  units.push({x:(i+.5)*unit-span*.5,width:unit,clearance:space,left:i===0?left:0,right:i===count-1?right:0,seed:entropy(seed+i*7713),brand,interior:trade(brand),title:central?title:undefined})
+  const bay:Unit={x:(i+.5)*unit-span*.5,width:unit,clearance:space,left:i===0?left:0,right:i===count-1?right:0,seed:entropy(seed+i*7713),brand,interior:trade(brand),title:central?title:undefined}
+  const fits=(along:number)=>dryLanding(a,{x:u+c*along+s*.123,z:v+s*along-c*.123,y,yaw:Math.atan2(s,c)})
+  if(!fits(bay.x+displayEntry(bay))&&fits(bay.x-displayEntry(bay)))bay.reverse=true
+  units.push(bay)
  }
  const height=near?Math.min(3.829,t.h-.876):3.771
  const soffit=t.id===louvers?5.003:near?t.h:5.669
  const overhang=signSpace(clearance)
  return {x:u,y,z:v,yaw:Math.atan2(s,c),span,depth,height,soffit,overhang,seed,clearance,units}
 }
-export function arcadePlan(a:Atlas,t:Tower,x:number,z:number,c:number,s:number,w:number,inner:boolean,offset:number){
+function layout(a:Atlas,t:Tower,x:number,z:number,c:number,s:number,w:number,inner:boolean,offset:number){
  if(inner||w<5.915||w>176||!retailSite(t)||duplicatePodium(a,t))return
+ // Some mapped arcades split the ground floor from the shophouse
+ // whose original doors and signs extend all the way to street level.
+ if(t.arcade===1&&t.ceilingIndex!=null&&houseKind(a.towers[t.ceilingIndex]))return
  let byEdge=cache.get(t)
  if(!byEdge){byEdge=new Map();cache.set(t,byEdge)}
  if(!byEdge.has(offset))byEdge.set(offset,create(a,t,x,z,c,s,w,offset))
  return byEdge.get(offset)??undefined
+}
+export function arcadePlan(a:Atlas,t:Tower,x:number,z:number,c:number,s:number,w:number,inner:boolean,offset:number){
+ const row=layout(a,t,x,z,c,s,w,inner,offset)
+ if(row&&row.shared===undefined)row.shared=sharedWall(a,t,x,z,c,s,w,(p,k,priority,u,v,f,g,width)=>
+  priority&&!!layout(a,p,u,v,f,g,width,false,k))
+ return row
 }
 const bronze=0x5b4837,brass=0xc7a87d,wall=0x332d29
 export function recess(b:Batch,g:Batch,p:Front,low:number){
@@ -154,7 +171,8 @@ export function recess(b:Batch,g:Batch,p:Front,low:number){
  b.place(x,y,z,yaw,()=>g.place(x,y,z,yaw,()=>{
   const below=low-y
   b.panel(0,(.187+below)*.5,.005,span,.187-below,0,0x45423c,F.stone)
-  for(const {x:u,width:w,interior:k,left,right} of p.units){
+  for(const {x:u,width:w,brand,title,left,right} of p.units){
+   const k=displayCell(brand,title)
    const a=u-w*.5,d=u+w*.5,l=a+left,r=d-right
    // The rear image is not painted on the street wall. Window returns,
    // the floor, ceiling and the shop's own display occupy the near volume.
@@ -212,4 +230,52 @@ export function duplicatePodium(a:Atlas,t:Tower){
  })
  enclosed.set(t,value)
  return value
+}
+// The renderer and entry test visit exactly the same edges, including
+// chamfered corners and gaps left for walk-through public arcades.
+type Row=Pose&{edge:number;w:number;seed:number;display?:Front;old:boolean}
+function surveyRows(a:Atlas,t:Tower,visit:(r:Row)=>void){
+ if(t.arcade&&t.arcade!==1||t.base||!t.arcade&&t.h<6.18)return
+ const old=oldStreet(t)
+ if(!old&&t.form!==3&&t.form!==6)return
+ let count=0
+ edges(t,(u,v,c,d,w,inside,k)=>{
+  if(inside||w<(old?3.551:5.914))return
+  const display=arcadePlan(a,t,u,v,c,d,w,inside,k)
+  const seed=entropy(t.seed+Math.floor(k))
+  if(display){
+   if(display.shared)return
+   visit({edge:k,x:display.x,y:display.y,z:display.z,yaw:display.yaw,w,seed,display,old})
+   count++
+   return
+  }
+  if(t.arcade||count>(old?3:11))return
+  const x=u+c*w*.5,z=v+d*w*.5,probeX=x+d*3.1,probeZ=z-c*3.1
+  const behind=a.cell(probeX,probeZ).towers.some(o=>o!==t&&o.base<4.2&&inShape(probeX,probeZ,o))
+  if(behind)return
+  const road=a.distanceToStreet(x+d*11,z-c*11,39,arterial)
+  const foot=a.distanceToStreet(x+d*4,z-c*4,9.4,s=>s.kind===6||s.kind===7)
+  if(!road.road&&!foot.road)return
+  if(sharedWall(a,t,u,v,c,d,w,(p,k,priority,x0,z0,f,g,width)=>{
+   if(arcadePlan(a,p,x0,z0,f,g,width,false,k))return true
+   return priority&&!p.arcade&&p.h>=6.18&&p.form===t.form&&!houseKind(p)&&!reliefModel.has(p.id)
+  },true))return
+  visit({edge:k,x,y:a.height.y(x,z),z,yaw:Math.atan2(d,c),seed,w,old})
+  count++
+ })
+}
+const rowCache=new WeakMap<Tower,Row[]>()
+const empty:Row[]=[]
+function fronts(a:Atlas,t:Tower){
+ const cached=rowCache.get(t)
+ if(cached)return cached
+ const rows:Row[]=[]
+ surveyRows(a,t,r=>rows.push(r))
+ const value=rows.length?rows:empty
+ rowCache.set(t,value)
+ return value
+}
+export function hasFront(a:Atlas,t:Tower,k:number){return fronts(a,t).some(r=>r.edge===k)}
+export function shopLines(a:Atlas,t:Tower,visit:(r:Row)=>void){
+ for(const r of fronts(a,t))visit(r)
 }

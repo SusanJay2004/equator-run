@@ -69,26 +69,37 @@ float ambientContact(vec3 p){
  return 1.-ao*mix(.343,1.,smoothstep(.614,2.87,d))*(1.-smoothstep(109.,210.,d))*min(.62,sum*.244);
 }
 float luma(vec3 c){return sqrt(max(0.,dot(c,vec3(.21,.68,.11))));}
-// Edge-direction resolve. Preserve high frequency detail on a road or a
-// facade but avoid the distant diagonal crawl caused by isotropic blur.
+// Estimate coverage locally instead of projecting long taps across a
+// window or a letter. Flat surfaces take only the four axial samples.
 vec3 edges(vec2 p,vec3 centre){
  vec2 px=invSize;
+ vec3 e=texture2D(source,p+vec2(px.x,0.)).rgb;
+ vec3 w=texture2D(source,p-vec2(px.x,0.)).rgb;
+ vec3 n=texture2D(source,p+vec2(0.,px.y)).rgb;
+ vec3 s=texture2D(source,p-vec2(0.,px.y)).rgb;
+ vec4 side=vec4(luma(e),luma(w),luma(n),luma(s));
+ float M=luma(centre);
+ float low=min(M,min(min(side.x,side.y),min(side.z,side.w)));
+ float mx=max(M,max(max(side.x,side.y),max(side.z,side.w)));
+ vec3 crossDelta=e+w+n+s-4.*centre;
+ if(mx-low<.084*mx+.036)return centre-clamp(crossDelta*(sharpness*1.41),vec3(-.08),vec3(.043));
  vec3 a=texture2D(source,p+vec2(-px.x,px.y)).rgb;
  vec3 b=texture2D(source,p+px).rgb;
  vec3 c=texture2D(source,p-px).rgb;
  vec3 d=texture2D(source,p+vec2(px.x,-px.y)).rgb;
- float A=luma(a),B=luma(b),C=luma(c),D=luma(d),M=luma(centre);
- float low=min(M,min(min(A,B),min(C,D))),mx=max(M,max(max(A,B),max(C,D)));
- vec3 k=centre*4.-a-b-c-d;
- vec3 bright=centre+clamp(k*sharpness,vec3(-.043),vec3(.08));
- if(mx-low<.093*mx+.036)return bright;
- vec2 dir=vec2(C+D-A-B,A+C-B-D);
- float rcp=1./(min(abs(dir.x),abs(dir.y))+.047*(A+B+C+D)+.02);
- dir=clamp(dir*rcp,vec2(-4.1),vec2(4.1))*px;
- vec3 mid=(texture2D(source,p-dir*(1./6.)).rgb+texture2D(source,p+dir*(1./6.)).rgb)*.5;
- vec3 edge=mid*.5+(texture2D(source,p-dir*.5).rgb+texture2D(source,p+dir*.5).rgb)*.25;
- float l=luma(edge);
- return mix(bright,l<low||l>mx?mid:edge,sharpness>.052?.36:.763);
+ float A=luma(a),B=luma(b),C=luma(c),D=luma(d);
+ low=min(low,min(min(A,B),min(C,D)));
+ mx=max(mx,max(max(A,B),max(C,D)));
+ float span=1./(mx-low);
+ vec4 diff=abs(side-M)*span;
+ vec4 diag=abs(vec4(A,B,C,D)-M)*span;
+ // A stair step changes colour along both axes. Diagonal neighbours
+ // tell a real step from a small detail. Keep the total weight < 1 and
+ // bound bright spill onto an unlit plate or the inside of a car.
+ float support=clamp(dot(diag,vec4(1.))-1.,0.,1.);
+ float turn=min(abs(diff.x-diff.y),abs(diff.z-diff.w));
+ float gain=(.013+.083*support+.091*turn)/max(1.,mx-M);
+ return centre+gain*crossDelta*(sharpness>.052?.11:1.);
 }
 vec3 curve(vec3 x){
  // Highlight desaturation with an extended shoulder, then a small cyan

@@ -1,9 +1,11 @@
 import * as T from 'three'
 import {Batch} from '../geometry'
 import {hinge} from './hinge'
-import {coachwork} from '../coachwork'
-import type {Spec} from '../steel'
-import {pilotSeat} from '../saloon'
+import {bintang,roadsterPane} from '../bintang'
+import {pedals} from './cabin'
+import {Wipers} from './blades'
+import {cityShell} from './streetBody'
+import {placement,roadCabin} from './roadCabin'
 import {decodeFinish} from '../finish'
 import {clamp,cos,sin} from '../math'
 import {Lacquer,K} from './lacquer'
@@ -11,6 +13,7 @@ import {polished} from './workshop'
 import {Console} from './console'
 import {actorLayers} from './costume'
 import {grip} from './grip'
+import {footwell} from './shoeRig'
 import type {Lettering} from './wordmarks'
 import type {StreetLights} from './lights'
 import type {Performer} from './performer'
@@ -35,10 +38,18 @@ export class Touring implements PilotRig{
  readonly group=new T.Group()
  readonly shape=new T.Group()
  readonly wheels:Wheel[]=[]
- readonly m:Spec
+ readonly m:{front:number;back:number;r:number;track:number;length:number}
+ readonly wipers?:Wipers
+ private pilot?:ReturnType<typeof placement>
+ private liner?:T.Mesh
+ private opened=0
+ private wing=vec()
+ private rear=vec()
  readonly helm:T.Mesh
  readonly glass:T.Mesh
- private shell:T.Mesh
+ readonly shell:T.Mesh
+ readonly cabin:T.Mesh
+ get wheelStyle(){return this.rim}
  private swing?:(amount:number)=>void
  private centre=vec()
  private yaw=new T.Quaternion()
@@ -51,47 +62,61 @@ export class Touring implements PilotRig{
  private active=false
  private dashboard=vec()
  constructor(private d:Optics,words:Lettering,readonly id:number,colour:number,finish=0){
-  const wheel=new Batch()
-  const b=coachwork(id,wheel)
-  const m=this.m=b.spec
   const base=this.paintwork=new Lacquer(d)
   const ink=base.enamel
-  const plate=id===6?'SP 7070':id===7?'SGB 510':id===12?'EQR 6':id===5?'SJR 214':'SLX 8723'
-  const shell=this.shell=polished(b.shell,ink,words,plate)
-  const glass=this.glass=polished(b.glass,base.screen)
-  const seat=polished(b.cabin,ink,words)
-  const helm=this.helm=polished(wheel,ink)
-  const [x,y,z]=pilotSeat(m)
-  const wh=id===12?1.023:y-.027,wz=id===12?-.264:z-.344
-  helm.position.set(x,wh,wz)
-  helm.geometry.translate(-x,-wh,-wz)
-  this.eye.set(x,id===12?1.263:m.van?1.622:Math.min(y+.196,m.roof-.22),z+.119)
-  this.dashboard.set(0,m.belt+(m.van?.176:.06),m.front+.527)
-  if(id===12)this.dashboard.set(0,.898,-.409)
-  if(m.van){
-   this.dashboard.set(-.037,1.449,-1.326)
-   const frame=new Batch()
-   frame.box(-.037,1.408,-1.376,.289,.243,.091,0x172535,K.black)
-   this.shape.add(frame.mesh(ink,true))
+  if(id===12){
+   const wheel=new Batch()
+   const b=bintang(id,wheel,true),c=b.spec
+   const {length,track,r,spacing}=c
+   this.m={length,track,r,front:-spacing,back:spacing}
+   this.shell=polished(b.shell,ink,words,'EQR 6')
+   this.glass=polished(b.glass,base.screen)
+   const tag=this.glass.geometry.getAttribute('surface')
+   for(let j=0;j<tag.count;j++)tag.setX(j,K.screen)
+   this.wipers=new Wipers({pane:roadsterPane},ink,K.black,K.alloy)
+   this.shape.add(this.wipers.mesh)
+   this.helm=polished(wheel,ink)
+   this.helm.position.set(.391,1.023,-.264)
+   this.helm.geometry.translate(-.391,-1.023,.264)
+   this.eye.set(.391,1.202,.206)
+   this.dashboard.set(0,.898,-.409)
+   this.wing.set(1.073,1.028,-.477)
+   this.rear.set(0,1.258,-.381)
+   pedals(b.cabin,.391,.146,.287,.714)
+   this.shape.add(this.cabin=polished(b.cabin,ink,words))
+  }else{
+   const {spec,body,glass,wing,screen}=cityShell(id,words)
+   const {half:length,track,radius:r,front,back}=spec
+   this.m={length,track,r,front,back}
+   const seat=this.pilot=placement(spec)
+   base.lining.set(spec.beam+.022,spec.glass0-.017)
+   const {cabin,wheel,trim}=roadCabin(spec,words)
+   this.shell=new T.Mesh(body,ink)
+   this.glass=new T.Mesh(glass,base.screen)
+   this.glass.renderOrder=9
+   this.helm=new T.Mesh(wheel,ink)
+   this.helm.position.fromArray(seat.wheel)
+   this.eye.fromArray(seat.eye)
+   this.wing.fromArray(wing)
+   this.rear.fromArray(seat.rear)
+   this.dashboard.fromArray(seat.cluster)
+   this.wipers=new Wipers(screen,ink,K.black,K.alloy)
+   this.shape.add(this.cabin=new T.Mesh(cabin,ink),this.wipers.mesh)
+   if(trim)this.shape.add(this.liner=new T.Mesh(trim,ink))
   }
   this.group.add(this.shape)
-  this.shape.add(shell,glass,seat,helm)
-  if(id===6){
-   const bar=new Batch()
-   bar.box(0,m.roof+.024,.21,1.14,.065,.254,0x13171f,K.black)
-   for(let i=-4;i<=4;i++){
-    bar.box(.122*i,m.roof+.082,.21,.112,.056,.224,i<0?0xff2d21:0x2951ff,i<0?K.policeR:K.policeB)
-   }
-   this.shape.add(bar.mesh(ink,true))
-  }
+  this.shape.add(this.shell,this.glass,this.helm)
   actorLayers(this.group)
   this.paint(colour,finish)
   this.pose({steering:0,wheel:0,speed:0})
  }
  doorsOpen(amount:number){
   if(this.id!==5)return
-  if(!this.swing&&(this.active||amount>.001))this.swing=hinge(this.shell,this.glass)
-  this.swing?.(amount)
+  if(!this.swing&&(this.active||amount>.001)){
+   this.swing=hinge(this.shell,this.glass,this.liner!)
+   this.liner=undefined
+  }
+  this.swing?.(this.opened=amount)
  }
  private dropWheels(){
   for(const w of this.wheels){
@@ -104,10 +129,10 @@ export class Touring implements PilotRig{
   const {rim}=decodeFinish(finish)
   if(this.rim===rim)return
   this.rim=rim;this.dropWheels()
-  const {spacing,r,track,tall}=this.m,material=this.paintwork.rolling
+  const {r,track}=this.m,material=this.paintwork.rolling
   for(const front of [true,false])for(const side of [-1,1]){
-   const z=front?-spacing:spacing
-   const {rim,caliper}=forging({r,z,track,width:tall?.242:.212,arch:r+.07},side,this.rim,false)
+   const z=front?this.m.front:this.m.back
+   const {rim,caliper}=forging({r,z,track,width:this.pilot?.219:.212,arch:r+.07},side,this.rim,false)
    const pivot=new T.Group(),hub=new T.Mesh(rim,material),brake=new T.Mesh(caliper,material)
    pivot.position.set(track*side,r,z)
    pivot.add(hub,brake);actorLayers(pivot)
@@ -121,7 +146,8 @@ export class Touring implements PilotRig{
   if(p.dents)this.paintwork.damage.set(...p.dents)
   else this.paintwork.damage.set(0,0,0,0)
   const steer=clamp(p.steering,-1,1)
-  this.helm.rotation.z=-steer*1.172
+  this.helm.rotation.set(this.pilot?-.235:0,0,-steer*1.172,'XYZ')
+  this.paintwork.washer.z=Math.abs(p.speed)
   this.shape.rotation.set(p.pitch||0,0,p.roll||0,'ZXY')
   for(const w of this.wheels){
    w.pivot.rotation.y=w.front?-steer*(.399+w.side*steer*.034):0
@@ -134,10 +160,11 @@ export class Touring implements PilotRig{
   if(group.parent!==this.shape)this.shape.add(group)
   this.inside(interior)
   face.group.visible=!interior
-  const [x,y,z]=pilotSeat(this.m)
-  const fit=(this.m.tall?.964:.935)*(1-driver.cut.male*.024)
+  const pilot=this.pilot
+  const fit=(pilot?.fit??.935)*(1-driver.cut.male*.024)
   group.scale.setScalar(fit)
-  group.position.set(x,this.id===12?.23:y-.808,z+.059)
+  if(pilot)group.position.set(pilot.x,pilot.hip-fit*.357,pilot.z)
+  else group.position.set(.391,.23,.146)
   group.rotation.set(0,0,0)
   driver.pose({clock:t,phase:0,speed:0,seated:1,look:steer*.136})
   flex[0].position.set(0,.357,0)
@@ -146,23 +173,26 @@ export class Touring implements PilotRig{
   flex[2].rotation.x=.071
   flex[3].rotation.x=-.096
   flex[4].rotation.x=-.086
-  for(let i=0;i<2;i++){
-   const a=13+3*i,k=i?1:-1
-   flex[a].rotation.set(1.43+.044*k,0,.106*k)
-   flex[a+1].rotation.set(-1.177+.067*k,0,0)
-   flex[a+2].rotation.set(-.328,0,-.056*k)
-  }
-  grip(driver,this.helm)
+  footwell(driver,pilot?.floor??.287,pilot?.ahead??.714,this.posture?.brake)
+  if(pilot)grip(driver,this.helm)
+  else grip(driver,this.helm,.188,.033)
+ }
+ sweep(t:number,rain:number){
+  if(!this.wipers)return
+  this.paintwork.washer.x=this.wipers.move(t,rain)
+  this.paintwork.washer.w=rain
+  this.glass.visible=!this.active||rain>.012
+  this.swing?.(this.opened)
  }
  inside(active:boolean){
   this.active=active
-  this.glass.visible=!active
+  this.paintwork.washer.y=+active
+  this.glass.visible=!active||this.paintwork.washer.w>.012
   if(active&&this.id===5&&!this.swing)this.doorsOpen(0)
+  else this.swing?.(this.opened)
   if(active&&!this.display&&typeof document!=='undefined'){
-   const m=this.m,z=m.front+(m.van?.319:.389),open=this.id===12
-   const wing=open?vec(1.073,1.028,-.477):vec(m.waist+.314,m.skin(m.waist,z)+.031+(m.van?.305:.137),z+.103)
-   this.display=new Console(this.d,this.group,this.shape,false,{id:this.id,cluster:this.dashboard,wing,
-    rear:open?1.258:m.van?1.799:m.roof-.122,z:open?-.381:m.front+.591})
+   this.display=new Console(this.d,this.group,this.shape,false,{id:this.id,cluster:this.dashboard,wing:this.wing,
+    rear:this.rear.y,z:this.rear.z,dials:this.pilot?new T.Vector3().fromArray(this.pilot.dials):undefined})
    this.display.read(this.posture)
   }
   this.display?.active(active)

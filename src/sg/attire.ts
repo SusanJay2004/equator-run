@@ -27,7 +27,7 @@ export function tailoring(c:Cut,data:Faces,style:Passenger){
  // Limit the lining to the opening. A coarse extra cylinder under the
  // entire shirt pierced the outer folds at the belt during a shoulder turn.
  piece(b,form,-1.12,1.12,open?975:1399,1557,inner,tee||open?C.knit:C.skin,-12.81,22,24)
- skirt(b,form,1529,1556,inner,C.knit,-5.28,35,6)
+ skirt(b,form,1529,1556,inner,tee||open?C.knit:C.skin,-5.28,35,6)
  piece(b,form,front,h=>TAU-front(h),981,1554,cloth,C.knit,0,38,42)
  tape(b,form,991,1.71,tone(cloth,.87),C.web,1.9)
  if(kopi||flower){
@@ -114,22 +114,22 @@ export function tailoring(c:Cut,data:Faces,style:Passenger){
    b.tube(q,add(q,[k*.011,0,-.003]),.035,smoke,C.ceramic,14)
   }
  }
- const neckline=drape([[1481,64,62,1],[1566,53,57,4],[1631,49,53,4]])
- skirt(neck,neckline,1478,1623,skin,C.skin,0,21,7)
+ const neckline=drape([[1478,61,59,1],[1517,51,54,3],[1559,38,43,1]])
+ skirt(neck,neckline,1478,1559,skin,C.skin,0,32,8)
  if(!tee){
   const rim=drape([[1515,88,82],[1545,75,74,4],[1571,73,71,7]])
-  piece(b,rim,.361,TAU-.361,1517,1567,collar,C.knit,0,24,6)
-  pipe(b,t=>rim(.366+t*(TAU-.732),1567,0),31,.00175,tone(collar,1.134),C.knit,6)
+  const openEdge=(y:number)=>.524+.592*(1-smooth(1517,1566,y))
+  piece(b,rim,openEdge,y=>TAU-openEdge(y),1517,1567,collar,C.knit,0,32,11)
+  pipe(b,t=>rim(.524+t*(TAU-1.048),1567,0),31,.00175,tone(collar,1.134),C.knit,6)
  }
  c.add(B.neck,neck)
  c.add('shirt',b)
  for(const dir of [-1,1]){
   const ax=c.ax*1000*dir
   const shirt=!open&&!film
-  const m=drape([[879,29,32],[930,32,39],[1012,44,54],[1093,49,53],[1174,44,48,7],[1253,53,58,5],[1331,56,62],[1419,63,69],[1477,67,73,0,-dir*6],[1512,56,65,0,-dir*21],[1531,31,43,3,-dir*48],[1541,3,6,4,-dir*67]],
+  const m=drape([[879,17,21],[926,16+3*c.male,19+4*c.male,-2],[956,22+3*c.male,27+4*c.male,0],[1012,32+4*c.male,39+5*c.male,3],[1093,42+4*c.male,46+5*c.male,3],[1174,39+3*c.male,41+5*c.male,7],[1253,49+4*c.male,53+5*c.male,5],[1331,56,62],[1419,63,69],[1477,67,73,0,-dir*6],[1512,56,65,0,-dir*21],[1531,31,43,3,-dir*48],[1541,3,6,4,-dir*67]],
     ax,(u,y)=>shirt?0:folds(u,y,969,1.05)+folds(u,y,1174)+1.6*sin(y*.036+4*u)*softGroove(y,1320,71))
   const short=shirt?1266:film?1082:908
-  skirt(arm,m,882,short+24,skin,C.skin,0,21,20)
   skirt(arm,m,short,1545,cloth,C.knit,4.16,22,26)
   skirt(arm,m,short,short+28,tone(cloth,.881),C.knit,6.4,20,4)
   tape(arm,m,short+6,1.46,tone(cloth,.713),C.knit,7.4)
@@ -139,7 +139,7 @@ export function tailoring(c:Cut,data:Faces,style:Passenger){
    arm.tube(v,add(v,[.008,0,0]),.016,gold,C.chrome,14)
    arm.tube(v,add(v,[.01,0,0]),.012,accent,C.ceramic,14)
   }
-  const hand=glove(data,!!c.male,dir,skin,C.skin)
+  const hand=glove(data,!!c.male,dir,skin,C.skin,{axis:ax*.001,upper:Math.max(short+24,942),shape:m})
   hand.translate(.001*ax,.90,0)
   c.add('glove',hand)
  }

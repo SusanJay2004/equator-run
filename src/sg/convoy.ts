@@ -1,3 +1,6 @@
+import {wheelR} from '../pedals'
+import {wheelRadius} from '../line'
+import {tyre} from '../swiftRig'
 import {Vector3} from 'three'
 import {blend,badges,label,type Member} from '../link'
 import {clamp,dist2,wrap} from '../math'
@@ -50,7 +53,9 @@ class Companion{
   p.finish=m.finish??0;p.dents=m.dents??neutral
   p.pitch=m.pitch||0;p.roll=m.roll||0;p.wheelie=m.wheelie||0
   p.steering=m.steer||0;p.stopping=m.stop||0;p.grade=m.grade||0;p.bank=m.bank||0
-  p.sideWheel=p.frontWheel=p.wheel=wrap(p.wheel+dt*p.speed/(p.large?.497:.341))
+  const radius=p.bike?.338:p.bicycle?wheelR:p.sidecar?.238:p.large?(p.model===8?wheelRadius:tyre):.35
+  p.sideWheel=p.wheel+=dt*p.speed/radius
+  p.frontWheel+=dt*p.speed/(p.bike?.323:radius)
   p.legs.angle=wrap(p.legs.angle+dt*p.speed*1.238)
   this.rig.greeting=m.emote
   this.rig.routine=m.dance||0

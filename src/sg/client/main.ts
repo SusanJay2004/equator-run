@@ -1,6 +1,9 @@
+import {StreetAudio} from '../streetAudio'
+import {rememberGuest} from '../inbetween'
 import {Team} from './team'
 import {icons} from './icons'
 import {Album} from './album'
+import {bikeModel} from '../../motion'
 import {Photograph} from './photograph'
 import {Gallery} from './gallery'
 import {SkySettings} from './settings'
@@ -13,6 +16,7 @@ import {HUD} from './hud'
 import {IslandMap} from './map'
 import {castStyles} from '../costume'
 import {Waypoint,landing,byId,entryFrame} from '../places'
+import {readAddress,locateAddress} from '../street/address'
 import {goldenShoe} from '../island'
 import {Guidance} from '../guidance'
 import {cameraLabels} from '../follow'
@@ -35,6 +39,7 @@ const frequency=1/60
 type Panel=''|'pause'|'map'|'more'|'credits'|'settings'|'sky'|'story'|'help'|'garage'|'actor'|'camera'|'records'|'online'|'album'|'jobs'|'rooms'
 export class Session implements Handler{
  readonly book=new Journal()
+ readonly sound=new StreetAudio(this)
  readonly controls=new Controls(this)
  readonly options=new SkySettings(this)
  readonly gallery=new Gallery(this)
@@ -68,6 +73,9 @@ export class Session implements Handler{
  get title(){return !this.ready||this.r.titleMode}
  get touch(){return automatic()||this.book.visual.screen.touch}
  get playing(){return !this.busy&&!this.title&&!this.panel}
+ get streetInput(){return this.freeLook&&!this.rooms.active&&!this.career?.playing&&!this.agenda?.active&&this.point.swim<=.1}
+ get armed(){return !!this.i?.street.hands.drawn}
+ get freeLook(){return this.playing&&(!this.rooms.active||this.rooms.active.id==='street')&&this.point.mode==='foot'&&el('dialog').hidden}
  get i(){return this.r.i}
  get g(){return this.book.visual}
  get db(){return this.book.profile}
@@ -92,7 +100,7 @@ export class Session implements Handler{
   addEventListener('hashchange',()=>{if(!this.ready)return;const t=this.link();if(t)void this.go(t);else if(!this.rooms.active)this.agenda.hash()})
   el('view').addEventListener('webglcontextlost',e=>{
    e.preventDefault();this.save()
-   this.crashed=true
+   this.crashed=true;this.sound.quiet()
    fault('显卡连接中断。请关闭其他高负载应用再重新载入。')
   })
  }
@@ -101,13 +109,21 @@ export class Session implements Handler{
   this.selection=(index+this.tabs.length)%this.tabs.length
   this.tabs.forEach((n,j)=>n.classList.toggle('chosen',this.selection===j))
  }
- private link(){if(location.hash.startsWith('#mix='))return byId('mix');if(location.hash.startsWith('#bay='))return byId('letters');if(location.hash.startsWith('#dash='))return byId('dash');if(location.hash.startsWith('#ride='))return byId('wake');return chessLink()??byId(location.hash.slice(1).toLowerCase())}
+ private link(){
+  if(location.hash.startsWith('#mix='))return byId('mix')
+  if(location.hash.startsWith('#bay='))return byId('letters')
+  if(location.hash.startsWith('#dash='))return byId('dash')
+  if(location.hash.startsWith('#ride='))return byId('wake')
+  const id=location.hash.slice(1).toLowerCase()
+  return chessLink()??readAddress(id)??byId(id)
+ }
  async launch(){
   progress(2,'检查图形设备')
   const direct=this.link()
   this.r=await Runtime.create(this.book,direct?landing(direct):undefined)
   if(this.queued||!this.link())this.r.ensureTitle()
   const r=this.r,i=r.i
+  this.sound.bind(i)
   this.nav=r.navigation
   this.log=new DriveLog(i,this.db,this.nav,()=>this.save())
   this.trace=r.trace
@@ -180,6 +196,7 @@ export class Session implements Handler{
  refresh(){this.visibility()}
  private visibility(){
   const play=this.playing&&!this.rooms.active,touch=this.touch
+  if(!this.freeLook)this.controls.releaseAuto()
   document.body.dataset.stage=this.title?'title':'city'
   document.body.classList.toggle('hand',touch)
   if(!this.ready)return
@@ -242,6 +259,11 @@ export class Session implements Handler{
   const from=this.panel
   try{
    this.busy=true
+   if(jump&&!route&&t?.id.startsWith('inside-')){
+    const door=locateAddress(this.i.atlas,t)
+    t=door?this.rooms.doors.destination(door):byId('street')
+    if(!door)toast('这处门牌已变更，已改到罗敏申路。',4300)
+   }
    if(jump){
     busy(t&&!route?t.title:this.book.run.last?'返回上次位置':'罗敏申路')
     await painted()
@@ -263,6 +285,7 @@ export class Session implements Handler{
     r.d.invalidate()
     r.render(0)
     await painted()
+    if(t&&!route&&t.id.startsWith('walkin-'))await this.rooms.doors.showcase.arriving(t.id)
     if(initial)this.alerts()
    }
    this.career.stop()
@@ -339,6 +362,24 @@ export class Session implements Handler{
   const p=i.p
   if(cmd==='toggle'&&this.rooms.near?.id==='liner'&&this.rooms.use())return
   if(cmd==='use'&&(this.career.use()||this.rooms.use()))return
+  if(cmd==='equip'&&this.streetInput){
+   i.street.hands.toggle()
+   this.hud.note(this.armed?this.touch?'雨燕 P9':'雨燕 P9   ·   右键瞄准   左键射击   Q 收枪':this.touch?'已收起':'徒手   ·   左键出拳',2.4)
+   return
+  }
+  if(cmd==='bike'){
+   if(p.mode==='heli'||p.mode==='boat')return
+   if(this.career.live||this.agenda.active||this.career.patrol.heat||this.rooms.active){
+    toast('在自由探索时叫摩托');return
+   }
+   const q=i.recall(bikeModel)
+   if(q.effect){
+    this.r.d.invalidate()
+    this.hud.note('Kite 900R   ·   '+(this.touch?'轻按下车可步行':'F 下车   R 叫回座驾'),2.65)
+    this.save();this.visibility()
+   }else if(q.message)toast(q.message)
+   return
+  }
   if(cmd==='toggle'||cmd==='recall'){
    if(cmd==='recall'&&(this.career.recall()||this.rooms.descend()))return
    const s=this.career.stage
@@ -347,7 +388,10 @@ export class Session implements Handler{
     if(p.mode==='boat'||p.mode==='heli'){toast('前往接驳点，或在主线菜单重新就位');return}
    }
    const q=cmd==='recall'?i.recall():i.toggle()
-   if(q.hot)this.career.patrol.start(1)
+   if(q.hot){
+    if(this.career.playing)this.career.patrol.start(1)
+    else this.career.patrol.alert(p.model===6?3:1,'patrol')
+   }
    if(q.effect){
     this.hud.note(q.vehicle||castStyles[i.active].name+' · 步行',2.18)
     this.save()
@@ -423,7 +467,7 @@ export class Session implements Handler{
    return
   }
   if(code.match(/^Digit[1-4]$/)){this.actor(+code.slice(-1)-1);return}
-  const cmd:Record<string,string>={Escape:'pause',KeyP:'camera',KeyH:'hud',KeyT:'sky',KeyV:'view',KeyC:'actor',KeyG:'garage',KeyF:'toggle',KeyR:'recall',KeyE:'use',KeyJ:'pulse',KeyX:'crouch',KeyO:'mouse',F3:'counter'}
+  const cmd:Record<string,string>={Escape:'pause',KeyP:'camera',KeyH:'hud',KeyT:'sky',KeyV:'view',KeyC:'actor',KeyG:'garage',KeyF:'toggle',KeyR:'recall',KeyB:'bike',KeyQ:'equip',KeyE:'use',KeyJ:'pulse',KeyX:'crouch',KeyO:'mouse',F3:'counter'}
   this.command(cmd[code]||'',e)
  }
  drag(x:number,y:number){
@@ -453,17 +497,22 @@ export class Session implements Handler{
     i.advance(input,frequency,false)
     this.db.time+=frequency
     room.tick(input,frequency)
+    if(this.rooms.active===room)this.sound.physics()
    }
-   if(this.rooms.active===room)room.draw(dt)
+   if(this.rooms.active===room)room.draw(dt,this.run/frequency)
    r.observe(now)
    if(now>this.saveAt)this.save()
    return
   }
+  if(!this.freeLook)k.releaseAuto()
   const a=k.sample(p.mode,i.follow.yaw),job=this.agenda.run
   while(this.run>=frequency&&this.playing){
    this.run-=frequency
    const before=p.odometer
-   i.advance(job?job.control(a):a,frequency,!job?.locked)
+   k.takeAttack()
+   for(const c of job?.cars??this.career.patrol.cars)rememberGuest(c,i.clock+frequency)
+   i.advance(job?job.control(a):a,frequency,!job?.locked,!job&&!this.career.playing)
+   this.sound.physics()
    if(this.rooms.nourished>0&&!job&&!this.career.live&&p.mode==='car'&&!a.boost)p.boost=Math.min(100,p.boost+5.6*frequency)
    this.log.step(frequency,p.odometer-before,job?.locked,!job&&!this.career.live)
    if(job)this.agenda.step(frequency,a)
@@ -478,7 +527,8 @@ export class Session implements Handler{
   }
   if(this.touch)this.controls.show(p.mode,true,false,p.bike,!!(this.career.patrol.heat||job?.ticket.kind==='heat'),job?.ticket.kind==='yard')
   this.trace.run(g.screen.hud,this.log.tape)
-  r.render(dt,{rear:!!k.has('KeyZ'),steady:g.reduced||!g.screen.shake})
+  this.rooms.doors.track(now)
+  r.render(dt,{fraction:this.run/frequency,rear:!!k.has('KeyZ'),steady:g.reduced||!g.screen.shake})
   r.observe(now)
   if(g.screen.hud&&this.playing)this.hud.update(now,dt,this.touch,this.team.amend(this.rooms.hint(this.log.apply(job?.status()??this.career.status(this.touch)))))
   if(now>this.saveAt)this.save()
@@ -491,7 +541,7 @@ export class Session implements Handler{
    if(!document.hidden&&!this.busy){
     const r=this.r
     this.team.frame(now,dt)
-    if(this.busy){requestAnimationFrame(this.draw);return}
+    if(this.busy){this.sound.quiet();requestAnimationFrame(this.draw);return}
     this.controls.poll(dt,this.playing)
     if(this.panel==='sky'){
      this.options.refresh(now)
@@ -511,8 +561,9 @@ export class Session implements Handler{
     }
     this.team.labels()
    }
+   this.sound.frame(now)
   }catch(e){
-   this.save();this.crashed=true
+   this.sound.quiet();this.save();this.crashed=true
    fault(e,'场景更新失败')
   }
   requestAnimationFrame(this.draw)

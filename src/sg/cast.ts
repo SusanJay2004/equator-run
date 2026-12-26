@@ -1,9 +1,11 @@
 import {clamp,abs,lerp,offset,dist2,wrap,cos,sin,smooth} from '../math'
-import {Planted} from './stride'
+import {showDetail,drawLevel} from './screenDetail'
+import {Planted,JumpTrack} from './stride'
 import {Mode} from '../motion'
 import {Island,Parked,avatarPaint} from './island'
 import {TrafficPose} from './traffic'
 import {Performer} from './performer'
+import {readyLead} from './street/fittingRoom'
 import {Faces} from './facialMesh'
 import {Fabric} from './fabric'
 import {Lettering} from './wordmarks'
@@ -23,6 +25,10 @@ import {StreetLights} from './lights'
 import {FleetView} from './fleet'
 import {boundsOf} from './access'
 
+export function vehicleRig(d:Optics,w:Lettering,id:number,paint:number,finish:number,data:Faces){
+ return id===8?new Heavy(d,w,id,paint,finish,data):new (frameFor(id))(d,w,id,paint,finish)
+}
+
 export interface ActorState extends TrafficPose{
  mode:Exclude<Mode,'foot'>;parked:boolean;finish:number
 }
@@ -31,12 +37,16 @@ function stationary(u:Parked):ActorState{
   wheel:0,steering:0,pitch:0,roll:0,brake:0,indicate:0,lights:0,siren:false,mode:u.mode,finish:u.finish||0,parked:true}
 }
 export type StageBody=Pick<Island,'active'|'p'|'pavement'|'parked'|'sky'|'atlas'|'door'>&{
+ street?:Pick<Island['street'],'waveSide'|'gaze'|'conversation'>
  paintCode:number
  profile:Pick<Island['profile'],'kit'>
  follow:Pick<Island['follow'],'yaw'|'inside'|'tilt'>
 }
 export class Cast{
  greeting=0
+ streetWave=0
+ eye?:import('three').PerspectiveCamera
+ gesture?:import('./streetHands').Gesture
  routine=0
  private actors=new Map<number,Performer>()
  private coupe?:PilotRig
@@ -47,6 +57,7 @@ export class Cast{
  private old=new Set<number>()
  private supports=new Planted()
  private air=0
+ private jump=new JumpTrack()
  portrait=0
  previewKit?:number
  dispatch?:{tint:number,shift:import('../fireShift').FireShift}
@@ -56,16 +67,18 @@ export class Cast{
  actor(id=this.sim.active){
   let c=this.actors.get(id)
   if(!c){
-   c=new Performer(id,this.f,this.words,this.data)
+   const fit=readyLead(this.words,id)
+   c=new Performer(id,this.f,this.words,this.data,true,undefined,undefined,fit)
    this.actors.set(id,c)
   }
   return c
  }
  get driver(){return this.pilot}
- show(stamp:number,dt:number,spots:GroundContacts,light:StreetLights,remote=false,removed=false){
-  const sim=this.sim,p=sim.p
+ show(stamp:number,dt:number,spots:GroundContacts,light:StreetLights,remote=false,removed=false,p=this.sim.p){
+  const sim=this.sim
   if(!remote)this.d.u.poolGuest.value.set(p.x,p.z,!removed&&p.mode==='foot'?p.swim:0,p.yaw)
   const actor=this.actor()
+  actor.material.uniforms.armsOnly.value=0
   actor.wear(this.previewKit??sim.profile.kit??0,this.words,this.data)
   for(const a of this.actors.values())a.group.visible=a===actor
   const model=rideId(p.mode,p.model)
@@ -94,13 +107,14 @@ export class Cast{
    const l=delta(-1),r=delta(1)
    this.air=lerp(this.air,p.air?1:0,1-Math.exp(-17*dt))
    const angle=wrap(sim.follow.yaw-p.yaw)
-   actor.pose({street:true,feet,greeting:this.greeting,routine:this.routine,portrait:this.portrait,clock:stamp,speed:p.stride,phase:p.step,air:this.air,crouch:p.duck,swim:p.swim,
-    left:l,right:r,lean:p.lean,look:clamp(angle,-1,1)*.551*(1-smooth(1.5,2.62,abs(angle))),
+   actor.pose({street:true,gesture:this.gesture,eye:this.eye,feet,axisX:p.axisX,axisF:p.axisF,greeting:this.greeting||this.streetWave,waveSide:this.streetWave&&sim.street?sim.street.waveSide:1,routine:this.routine,portrait:this.portrait,clock:stamp,speed:p.stride,phase:p.step,air:this.air,flight:this.jump.sample(p,stamp),crouch:p.duck,swim:p.swim,
+    left:l,right:r,lean:p.lean,look:lerp(clamp(angle,-1,1)*.551*(1-smooth(1.5,2.62,abs(angle))),sim.street?.gaze??0,abs(sim.street?.conversation??0)),
     pitch:.346*sim.follow.tilt})
    if(!removed)actor.contact(spots,floor,1-p.swim,l,r)
    return
   }
   this.supports.reset()
+  this.jump.reset()
   this.air=0
   const sky=sim.sky
   const lights=sky.sun.alt<9||sky.rain>.2||p.y<sim.atlas.height.y(p.x,p.z)-1.6?1:.093
@@ -109,7 +123,7 @@ export class Cast{
    let car=this.coupe
    if(!car||car.id!==model){
     car?.dispose()
-    car=this.coupe=new (frameFor(model))(this.d,this.words,model,tone,finish)
+    car=this.coupe=vehicleRig(this.d,this.words,model,tone,finish,this.data)
     this.d.scene.add(car.group)
     this.paintId=tone;this.recipe=finish
    }else if(this.paintId!==tone||this.recipe!==finish){
@@ -126,6 +140,11 @@ export class Cast{
     car.elevate(a.rig,a.gate)
    }
    if(car instanceof Heavy||car instanceof Touring)car.doorsOpen(sim.door)
+   const surface=car instanceof Touring?car.paintwork:car instanceof SuperSport||car instanceof TwoWheels?car.lacquer:undefined
+   if(surface){
+    car.group.updateMatrix()
+    surface.frameCode.value=this.d.rigid?.mark(car,car.group.matrix)??1
+   }
    car.seat(actor,stamp,p.steering,sim.follow.inside)
    if(!removed&&!p.air)car.floor(spots,light)
    this.seated=actor;this.pilot=car
@@ -136,10 +155,37 @@ export class Cast{
     siren:p.siren,indicate:0,mode:p.mode,parked:false,finish:p.finish}
   }
  }
- present(g:GroundContacts,glow:StreetLights,crowd:FleetView,hide:boolean){
-  const sim=this.sim,p=sim.p
+ present(g:GroundContacts,glow:StreetLights,crowd:FleetView,hide:boolean,p=this.sim.p){
+  const sim=this.sim
   if(p.mode==='foot')this.actor().group.visible=!hide
   if(this.pilot)this.pilot.group.visible=!hide
+  const {camera,stats,quality,printing}=this.d
+  const pixels=(at:{x:number;y:number;z:number})=>{
+   const {x,y,z}=camera.position
+   const d=Math.max(.23,Math.hypot(at.x-x,at.y+1.01-y,at.z-z))
+   return stats.height*.5*Math.abs(camera.projectionMatrix.elements[5])/d
+  }
+  const density=pixels(p)
+  const a=this.actor(),row=a.id*4
+  if(a.group.visible){
+   const compact=!printing&&density<[256,226,163,111][quality]
+   showDetail(a.body.geometry,row,compact)
+   const small=!printing&&density<[357,304,272,133][quality]
+   showDetail(a.face.meshes[0].geometry,row+1,small)
+   showDetail(a.face.meshes[1].geometry,row+2,small)
+  }
+  const carDetail=(car:PilotRig,density:number)=>{
+   if(!(car instanceof SuperSport||car instanceof Touring))return
+   const street=car instanceof Touring
+   const code=(street?42:20)+car.id*2
+   const scale=printing?Infinity:density
+   if(car.id!==5)drawLevel(car.shell.geometry,code,scale,[182,168,125,66][quality])
+   drawLevel(car.cabin.geometry,code+1,scale,[304,250,202,106][quality])
+   if(car.id!==12)drawLevel(street?car.helm.geometry:car.control.geometry,72,scale,[474,382,309,153][quality])
+   const style=90+car.wheelStyle*2
+   for(const {hub,side} of car.wheels)drawLevel(hub.geometry,style+(side>0?1:0),scale,[254,217,182,98][quality])
+  }
+  if(this.pilot)carDetail(this.pilot,density)
   if(!hide&&this.frame)crowd.add(this.frame,p,g,glow)
   const stored=this.old
   stored.clear()
@@ -152,7 +198,7 @@ export class Cast{
     stored.add(u.id)
     let car=this.parked.get(u.id)
     if(!car){
-     car=new (frameFor(model))(this.d,this.words,model,bodyFinish(model,snap.color),model<0?0:snap.finish)
+     car=vehicleRig(this.d,this.words,model,bodyFinish(model,snap.color),model<0?0:snap.finish,this.data)
      this.parked.set(u.id,car)
      this.d.scene.add(car.group)
      car.group.position.set(u.x,u.y,u.z)
@@ -163,6 +209,7 @@ export class Cast{
      car.group.rotation.set(model<0?0:Math.atan2(h(1.33)-h(-1.33),2.66),-u.yaw,0,'YXZ')
      car.pose({speed:0,wheel:0,steering:0,dents:u.dents,lights:u.runningLights})
     }
+    carDetail(car,pixels(u))
     car.floor(g)
    }else crowd.add(snap,p,g,glow)
   }

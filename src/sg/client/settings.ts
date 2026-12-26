@@ -7,7 +7,7 @@ import {el,fill,ink,escape,toast,saveFile} from './dom'
 import {feedTexts} from './hud'
 import {choice,drawer,entry,fold,link,percent,primary,segmented,setFlag,slide,slideAction,slim,sub} from './ui'
 const modes:[ClockMode,string][]=[['sg','新加坡时间'],['hold','固定'],['cycle','循环']]
-const gLabels=['画面','控制','存档']
+const gLabels=['画面','控制与声音','存档']
 const current=(s:Atmosphere)=>s.snap.source==='offline'&&s.feed.fetching?'同步中':feedTexts[s.snap.source]
 const live='https://data.gov.sg/datasets/'
 export class SkySettings{
@@ -105,11 +105,12 @@ export class SkySettings{
    content=entry('sky','sun','时间与天气',skies[g.weather]+'  /  '+modes.find(pair=>pair[0]===g.clock)?.[1],'T')+
     sub('画质',meta())+segmented('level',[...qualityTitles,'自动'],g.level)+
     percentValue('resolution','渲染比例',64,138)+percentValue('exposure','曝光',63,155)+percentValue('saturation','饱和度',48,158)+
-    setFlag('taa','时域抗锯齿 · 高画质及以上',g.taa)+setFlag('reduced','减少动态效果',g.reduced)+
+    setFlag('taa','时域抗锯齿 · 高画质及以上',g.taa)+setFlag('reduced','减少动态效果',g.reduced)+setFlag('blood','显示血迹',g.blood)+
     setFlag('counter','帧率与渲染统计  F3',g.counter)+
     '<p class="fine">自动模式会根据帧率调整细节和分辨率。超清档适合独立显卡，采用更精细的阴影和倒影。</p>'
   }else if(tab===1){
-   content=sub('镜头')+percentValue('look','转向灵敏度',27,246)+setFlag('mirrorY','反转垂直视角',g.mirrorY)+setFlag('shake','动态镜头',p.shake)+
+   content=sub('声音')+slide('volume','音效音量',p.volume*100,0,100,1,percent(p.volume))+
+    sub('镜头')+percentValue('look','转向灵敏度',27,246)+setFlag('mirrorY','反转垂直视角',g.mirrorY)+setFlag('shake','动态镜头',p.shake)+
     sub('操作与提示')+setFlag('hud','显示界面  H',p.hud)+setFlag('touch','总是显示触控按键',p.touch)+entry('help','gamepad','操作说明','键盘、手柄与触屏')+entry('screen','expand','切换全屏','','F9')
   }else{
    const info=a.book.run.updated?new Date(a.book.run.updated).toLocaleString('zh-CN',{timeZone:'Asia/Singapore',hour12:false}):'尚未保存'
@@ -122,6 +123,7 @@ export class SkySettings{
   }
   drawer('设置','SYSTEM   /   2070',content,(tab===2?slim('credits','查看许可'):slim('reset-g','恢复本页默认值'))+primary('close','完成','check'),segmented('prefs',gLabels,tab))
   el('sheet').scrollTop=scroll
+  if(tab===1)slideAction('volume',value=>{p.volume=value/100;return percent(p.volume)},()=>a.book.config())
   if(tab===2){
    const picker=el<HTMLInputElement>('import-file')
    picker.onchange=()=>{if(picker.files?.length)void this.import(picker.files[0]);picker.value=''}
@@ -159,15 +161,15 @@ export class SkySettings{
    case 'prefs':this.tab=+b;this.settings();return true
    case 'level':g.level=+b;break
    case 'flag':
-    if(b==='taa'||b==='reduced'||b==='counter'||b==='mirrorY')g[b]=!g[b]
+    if(b==='taa'||b==='reduced'||b==='counter'||b==='mirrorY'||b==='blood')g[b]=!g[b]
     if(b==='shake'||b==='hud'||b==='touch')p[b]=!p[b]
     break
    case 'reset-g':{
     const base=preferences()
     if(this.tab===0){
      for(const k of ['level','resolution','exposure','saturation'] as const)g[k]=base[k]
-     g.reduced=base.reduced;g.taa=true;g.counter=false
-    }else{g.look=base.look;g.mirrorY=false;p.shake=true;p.hud=true;p.touch=false}
+     g.reduced=base.reduced;g.taa=true;g.counter=false;g.blood=base.blood
+    }else{g.look=base.look;g.mirrorY=false;p.shake=true;p.hud=true;p.touch=false;p.volume=base.screen.volume}
     break
    }
    case 'import':el<HTMLInputElement>('import-file').click();return true

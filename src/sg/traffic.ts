@@ -1,4 +1,6 @@
 import {P,Pose,RNG,clamp,cos,sin,lerp,smooth,wrap,decay,turn,dist,heading,dist2,mod,TAU} from '../math'
+import {footprint,streetRadius} from './vehicleSize'
+export {footprint} from './vehicleSize'
 import {cellRange,Street,unitHash,distanceToBox2} from './atlas'
 import {Network,laneCount,oneWay,laneOffset,express,cruiseRate} from './network'
 import {positionKey,closest,arterial,motorway} from './roadbed'
@@ -208,7 +210,6 @@ export interface TrafficPose extends Body{
  echo?:boolean
  model:number;color:number;id:number;wheel:number;steering:number;pitch:number;roll:number;brake:number;indicate:number;lights:number;siren:boolean
 }
-export const footprint=(model:number)=>model===8?[5.94,1.272]:model===7?[2.78,.998]:model===2?[2.056,.866]:model===1?[2.37,.986]:[2.316,.938]
 const loc=()=>({x:0,y:0,z:0})
 function apart(a:Body,b:Body,x:number,z:number,c:number,s:number,m:number){
  const si=sin(a.yaw),co=cos(a.yaw)
@@ -286,6 +287,20 @@ export class Commuter implements TrafficPose{
   this.desired=Math.min(this.desired,Math.sqrt(space*6.032+leaderSpeed*leaderSpeed),space*1.085+leaderSpeed*.636)
  }
  old=bound();arrival=bound();travel=0
+ private lastWheel=0;private lastPitch=0;private lastSteer=0;private lastRoll=0
+ private display?:TrafficPose
+ // One reusable view for rendering. Only interpolated channels are local,
+ // all other properties follow this car, even across a change in detail.
+ samplePose(alpha:number):TrafficPose{
+  const p=this.display??=Object.create(this) as TrafficPose
+  const t=this.lifetime>0?clamp(alpha):1,a=this.old
+  p.x=lerp(a.x,this.x,t);p.y=lerp(a.y,this.y,t);p.z=lerp(a.z,this.z,t)
+  p.yaw=a.yaw+t*wrap(this.yaw-a.yaw)
+  p.wheel=this.lastWheel+t*wrap(this.wheel-this.lastWheel)
+  p.pitch=lerp(this.lastPitch,this.pitch,t);p.roll=lerp(this.lastRoll,this.roll,t)
+  p.steering=lerp(this.lastSteer,this.steering,t)
+  return p
+ }
  private vx=loc();private vz=loc()
  forecast(){
   const v=this.arrival
@@ -296,6 +311,7 @@ export class Commuter implements TrafficPose{
   v.half=this.half;v.width=this.width;v.speed=this.speed
  }
  propose(dt:number){
+  this.lastWheel=this.wheel;this.lastPitch=this.pitch;this.lastRoll=this.roll;this.lastSteer=this.steering
   const a=this.old
   a.x=this.x;a.y=this.y;a.z=this.z;a.yaw=this.yaw;a.half=this.half;a.width=this.width;a.speed=this.speed
   const prev=this.speed
@@ -309,12 +325,13 @@ export class Commuter implements TrafficPose{
  yield(){
   const a=this.old
   this.x=a.x;this.y=a.y;this.z=a.z;this.yaw=a.yaw
+  this.pitch=this.lastPitch;this.roll=this.lastRoll;this.steering=this.lastSteer
   this.speed=this.travel=0
   this.desired=0
  }
  commit(dt:number){
   this.brake=decay(this.brake,this.old.speed-this.speed>dt*.714||this.desired<.35?1:0,8,dt)
-  this.wheel=mod(this.wheel+this.travel/(this.model===8?.497:.341),TAU)
+  this.wheel=mod(this.wheel+this.travel/streetRadius(this.model),TAU)
   this.route.advance(this.travel)
   this.idle=this.speed<.21?this.idle+dt:0
   this.lifetime+=dt
@@ -461,9 +478,29 @@ export class Traffic{
    if(d>(r+32)**2||d>62**2&&(c.idle>43||c.route.done)||d>95**2&&list.length>max)
     list.splice(j,1)
   }
+  const before=list.length
   if(list.length<this.max){
-   const count=this.fresh?Math.min(280,this.max*6):8
+   const count=this.fresh?Math.min(280,this.max*6):Math.ceil(dt*240)
    for(let j=0;j<count&&list.length<this.max;j++)this.add(p,obstacles)
+  }
+  // Assign livery only at spawn, never change a passing vehicle in view.
+  // A patrol car takes an ordinary slot at least as long as the cruiser.
+  if(before<list.length){
+   let open=Math.max(1,Math.floor(this.max/27))
+   for(let j=0;j<before;j++)if(list[j].model===6)open--
+   for(let j=0;j<open;j++){
+    let best=Infinity,chosen:Commuter|undefined
+    for(let k=before;k<list.length;k++){
+     const c=list[k]
+     if(c.model!==5&&c.model!==14&&c.model!==15&&c.model!==17)continue
+     const d=dist(c,p),score=Math.abs(d-(j?119:38))+Math.abs(c.y-p.y)*3
+     if(score<best){best=score;chosen=c}
+    }
+    if(chosen){
+     chosen.model=6;chosen.color=0xf6ffff
+     ;[chosen.half,chosen.width]=footprint(6)
+    }
+   }
   }
   this.fresh=false
   const pairs=this.gatherPairs(false)

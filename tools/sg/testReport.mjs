@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {auditFrames} from './frameAudit.mjs'
+import {captureKeys} from './capturePlan.mjs'
 const read=file=>readFile(file,'utf8')
 const version=JSON.parse(await read('package.json')).version
 // Optionally include a full run from the same release line when checking a
@@ -82,7 +83,9 @@ const survey=async key=>{
 }
 const overview=async key=>{
  const row=JSON.parse(await read(base+data[key].label+'-'+key+'/report.json'))[key]
- return {frameChecks:Object.keys(row.frames).length,requests:row.requests.length,timeSource:'System clock converted to UTC+8',weatherSource:row.source,photo:row.download.slice(0,2),portrait:row.portrait.slice(0,2),touch:row.touch&&{scenes:Object.keys(row.touch.frames),photo:row.touch.portrait.slice(0,2)}}
+ assert.ok(row.street?.reentered&&row.street.aim&&row.street.holstered&&row.street.bike==='Kite 900R')
+ assert.notEqual(row.street.bearing[0],row.street.bearing[1])
+ return {frameChecks:Object.keys(row.frames).length,street:row.street,requests:row.requests.length,timeSource:'System clock converted to UTC+8',weatherSource:row.source,photo:row.download.slice(0,2),portrait:row.portrait.slice(0,2),touch:row.touch&&{scenes:Object.keys(row.touch.frames),photo:row.touch.portrait.slice(0,2)}}
 }
 const tiles=JSON.parse(await get('tiles','Foreground and worker '))
 const roadSigns=JSON.parse(await get('midnight','atlas occupancy '))
@@ -108,12 +111,66 @@ const margins=async key=>{
  return out
 }
 const framing={wide:await margins('framing'),portrait:await margins('framing-hand')}
-const captured=['atlas','mobile-atlas','framing','framing-hand','story',...plan.desktop,...plan.mobile]
+const captured=captureKeys(plan.desktop,plan.mobile)
 const screenSurvey=await auditFrames(Object.fromEntries(captured.map(key=>[key,data[key].label])))
+const mapEntries=JSON.parse(await log('door-count'))
+const surveyEntrances=JSON.parse(await get('street-doors','Survey '))
+const curbStats=/^Curb crossings (\d+) in (\d+) districts\s*$/m.exec(await log('kerb'))
+assert.ok(curbStats)
+const fleetAtBoot=JSON.parse(await get('preflight','Traffic buffers at boot '))
+if(!fleetAtBoot.limited)assert.equal(fleetAtBoot.pending,0)
+const visits=JSON.parse(await read(base+data.revisit.label+'-revisit/result.json'))
+assert.equal(visits.version,version)
+assert.equal(visits.runs.length,7)
+const revisit=visits.runs.map(({lap,visits,bytes,dom,live},i)=>{
+ assert.equal(lap,i+1)
+ assert.equal(visits,lap*20)
+ assert.ok(live.Buffer>0&&live.Texture>0&&live.Program>0)
+ return {lap,visits,bytes,dom,live}
+})
+const pools=JSON.parse(await get('preflight','Pool surfaces ready at boot '))
+const bayDisplay=JSON.parse(await get('preflight','Bay display at boot and after streaming '))
+assert.equal(bayDisplay.length,3)
+for(const view of bayDisplay)assert.deepEqual(view,[['sparks',true],['spray',true]])
+const movement=JSON.parse(await get('motion','Moving edge mean absolute error '))
+const passing=JSON.parse(await get('passing','Passing traffic '))
+assert.deepEqual(passing.map(p=>[p.weather,p.cameraSpeed]),[['clear',0],['rain',0],['clear',6],['rain',6]])
+for(const row of passing){
+ assert.equal(row.frames,42)
+ for(const key of ['body','window']){
+  const q=row.metrics[key]
+  assert.ok(q.pixels>1000&&q.current<q.camera)
+ }
+}
+const edgeCoverage=JSON.parse(await get('motion','Line coverage RMS '))
+const streets={
+ revisit,catalogue:mapEntries,proximitySurvey:surveyEntrances,
+ curbCrossings:{passed:+curbStats[1],districts:+curbStats[2]},
+ difficultFronts:+await get('street-sills','Sills '),
+ directLinks:{
+  keyboard:parseInt(await get('street-links','Address book '),10),
+  touch:parseInt(await get('street-mobile-links','Address book '),10)
+ },
+ ambientLoops:+await get('street-audio','Ambient loops ')
+}
+assert.equal(mapEntries.doors,Object.values(mapEntries.rooms).reduce((a,b)=>a+b,0))
+assert.equal(surveyEntrances.roundTrips.length,streets.curbCrossings.districts)
+assert.ok(streets.difficultFronts>=7&&streets.ambientLoops>=14)
+assert.ok(streets.directLinks.touch===10&&streets.directLinks.keyboard===10)
+assert.ok(movement.trail<movement.ghost&&movement.rigid<movement.camera)
+assert.ok(pools.length===2&&pools.every(v=>v.found.length>=2&&v.found.every(([,ready])=>ready)))
+const warmedPoolSurfaces=Object.fromEntries(pools.map(v=>[v.id,v.found.length]))
+const party=JSON.parse(await get('room-capacity','PARTY '))
+assert.equal(party.peers,8)
+assert.equal(party.poses,480)
+assert.equal(party.snapshots.length,8)
+assert.ok(party.snapshots.every(n=>n>0))
+assert.equal(party.successor,1)
+assert.equal(party.phase,'live')
 const report={
- version,checkedUTC:new Date().toISOString(),runtime:{node:process.version,platform:process.platform,arch:process.arch,browser:'Chrome / Playwright / WebGL 2',mobile:'Desktop touch emulation',multiplayer:'Two contexts on loopback'},
- artifacts,unitTests,stages:stages.length,stagesByVersion:{[version]:fresh.length,...(previous?{[previous]:stages.length-fresh.length}:{})},
- graphics:{roadSigns,phoneSigns,framing,worker:{jobs:tiles.jobs,draws:tiles.draws,triangles:tiles.triangles,bytes:tiles.bytes},
+ version,checkedUTC:new Date().toISOString(),runtime:{node:process.version,platform:process.platform,arch:process.arch,browser:'Chrome / Playwright / WebGL 2',mobile:'Desktop touch emulation',multiplayer:'Two browser contexts and a separate eight-client WebSocket run on loopback',party},
+ artifacts,unitTests,streets,stages:stages.length,stagesByVersion:{[version]:fresh.length,...(previous?{[previous]:stages.length-fresh.length}:{})},
+ graphics:{movement,passing,edgeCoverage,fleetAtBoot,warmedPoolSurfaces,bayDisplay,roadSigns,phoneSigns,framing,worker:{jobs:tiles.jobs,draws:tiles.draws,triangles:tiles.triangles,bytes:tiles.bytes},
   shaders:await get('shaders','GLSL '),fixtures:await get('signals','PASS '),reflections:JSON.parse(await get('reflection','DISTORTION ')),occlusion:JSON.parse(await get('occlusion','AUDIT '))},
  island:await survey('atlas'),touch:await survey('mobile-atlas'),web:await overview('web'),offline:await overview('offline'),
  screenSurvey,results:outcomes}

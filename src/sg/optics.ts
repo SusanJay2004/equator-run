@@ -9,10 +9,10 @@ import * as T from 'three'
 import type {Atmosphere} from './climate'
 import type {Materials} from './media'
 import {at,clamp,cos,lerp,P,sin,smooth} from '../math'
-import {celestial,atmosphere} from './helios'
+import {celestial,atmosphere,streetVertex} from './helios'
 import {fullVertex,scatter,finalGrade} from './film'
 
-export const L={solid:0,ground:1,road:2,shade:3,halo:4,sky:5,people:6,far:7,small:8,glass:9,ghost:10,sea:11,garden:12,ui:13,onlyShadow:14,crowd:15,cover:16,cabin:17}
+export const L={solid:0,ground:1,road:2,shade:3,halo:4,sky:5,people:6,far:7,small:8,glass:9,ghost:10,sea:11,garden:12,ui:13,onlyShadow:14,crowd:15,cover:16,cabin:17,opaque:18}
 export const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 export const value=<T>(v:T)=>({value:v})
 export type Uniforms=Record<string,T.IUniform>
@@ -42,6 +42,7 @@ export class Optics{
  camera=new T.PerspectiveCamera(61,1,.115,6500)
  sky:T.Mesh
  private history=new Temporal()
+ get rigid(){return this.temporal&&this.hdr&&this.quality>1?this.history.rigid:undefined}
  temporal=true
  private surround:Surround
  private colour:T.WebGLRenderTarget
@@ -50,6 +51,10 @@ export class Optics{
  private small:T.WebGLRenderTarget
  private haze:T.WebGLRenderTarget
  rearView?:{render:()=>void}
+ // A storefront replaces only the opaque view. Keep the city's physical
+ // exposure, bloom and temporal history for both sides of the window.
+ storefront?:{render():void}
+ interior?:{outdoors:boolean;compose:(camera:T.PerspectiveCamera,target:T.WebGLRenderTarget)=>void}
  private mirror=new T.PerspectiveCamera()
  // A disabled light still needs an initialized comparison texture.
  // Some WebGL drivers validate the sampler even if the shader branch skips it.
@@ -67,6 +72,12 @@ export class Optics{
  private previousEye=vec()
  private far=lightPass(507,1580)
  private depth=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
+ prepass=true
+ private coverage=new T.ShaderMaterial({
+  defines:{COVERAGE_ONLY:1},vertexShader:streetVertex,
+  fragmentShader:'void main(){gl_FragColor=vec4(0.);}',
+  side:T.DoubleSide,colorWrite:false
+ })
  private bloom:T.ShaderMaterial
  private tone:T.ShaderMaterial
  private screenCam=new T.OrthographicCamera(-1,1,1,-1,0,1)
@@ -80,6 +91,7 @@ export class Optics{
  quality:Fidelity=2
  printing=false
  scale=1
+ displayScale=1
  exposure=1
  saturation=1.006
  nightBoost=1
@@ -140,15 +152,21 @@ export class Optics{
   })
   this.resize()
  }
- resize(q:Fidelity=this.quality,scale=this.scale,w=innerWidth,h=innerHeight,print=false){
-  this.quality=q;this.scale=scale;this.printing=print
+ resize(q:Fidelity=this.quality,scale=this.scale,w=innerWidth,h=innerHeight,print=false,display=scale){
+  this.quality=q;this.scale=scale;this.printing=print;this.displayScale=display
   this.history.reset()
   if(q<2)this.history.shrink()
   this.mirrorFrame=this.near.last=this.far.last=-100
-  const ratio=print?1:Math.min(devicePixelRatio*(q===3?1.21:1),Math.sqrt([.88,1.7,3.43,8.4][q]*1e6/(w*h)))*scale
+  const base=print?1:Math.min(devicePixelRatio*(q===3?1.21:1),Math.sqrt([.88,1.7,3.43,8.4][q]*1e6/(w*h)))
+  const ratio=print?1:base*scale
   const W=Math.max(12,Math.round(w*ratio)),H=Math.max(12,Math.round(h*ratio))
   this.stats.width=W;this.stats.height=H
-  this.r.setSize(W,H,false);this.u.pixelRatio.value=ratio
+  // Resizing the drawing buffer forces Chromium to drain its GPU queue.
+  // The final colour grade can upscale directly into a stable drawing buffer.
+  const outW=display===scale||print?W:Math.max(12,Math.round(w*base*display))
+  const outH=display===scale||print?H:Math.max(12,Math.round(h*base*display))
+  if(outW!==this.canvas.width||outH!==this.canvas.height)this.r.setSize(outW,outH,false)
+  this.u.pixelRatio.value=ratio
   const sizes=[512,1024,2048,3072],far=[256,1024,2048,3072]
   this.u.nearDepth.value=this.u.farDepth.value=this.unlit;this.u.streetMirror.value=this.u.mirrorDepth.value=null
   const width=sizes[q],widthFar=far[q]
@@ -197,7 +215,9 @@ export class Optics{
   u.headOn.value=(p.headlamps||0)*(1-.84*f+.52*s.rain)
   m.vivid.value=this.saturation;m.ao.value=[.0,.64,.99,1.074][this.quality];m.bloom.value=(.206+.128*(1.-f)-.037*amber)*(this.hdr?1:.63)
   m.flicker.value=this.exposure*lerp(1.412*this.nightBoost,.822,f)*(1-.179*amber)
-  m.downpour.value=this.glassWet
+  // A shop renders the street through its portal, but the final lens is
+  // indoors. Keep the outdoor wetness for the moment the player exits.
+  m.downpour.value=this.interior?0:this.glassWet
   this.lastPhase=f*this.cloudShade.rows.elements[4]
  }
  private occlusion(pass:ReturnType<typeof lightPass>,p:ViewState,high:boolean){
@@ -335,11 +355,11 @@ export class Optics{
  // KHR_parallel_shader_compile the browser can display progress and respond
  // to input while the driver links programs. Use the final framebuffer's
  // linear colour space for exactly the variants we draw.
- async compile(points:T.Material[]=[]){
+ async compile(points:T.Material[]=[],meshes:T.Material[]=[]){
   const r=this.r
   this.scene.updateMatrixWorld()
   const filters=new T.Scene()
-  for(const m of [this.bloom,this.history.material,this.depth,this.canopyDepth,this.crowdDepth]){
+  for(const m of [this.bloom,this.history.material,this.depth,this.coverage,this.canopyDepth,this.crowdDepth,...meshes]){
    if(m)filters.add(new T.Mesh(this.fullscreen.geometry,m))
   }
   for(const m of points)filters.add(new T.Points(this.fullscreen.geometry,m))
@@ -360,6 +380,13 @@ export class Optics{
   this.fullscreen.material=this.tone
   batch.push(r.compileAsync(this.fullscreen,this.screenCam))
   await Promise.all(batch)
+  // compileAsync waits for linking. Three still defers uniform and attribute
+  // reflection until first use. Do that before a moving GPU queue can stall
+  // on the first gl.getProgramInfoLog for a fountain or traffic material.
+  for(const program of r.info.programs??[]){
+   program.getUniforms()
+   program.getAttributes()
+  }
   for(const obj of variants)obj.dispose()
   // ANGLE may specialise a render target pipeline on its first actual
   // draw. Do this on a tiny buffer for a later quality upgrade.
@@ -391,7 +418,8 @@ export class Optics{
   this.visibility.begin(cam,this.mirror,mirrorY,q)
   this.adjust(sky,p)
   r.info.reset()
-  const shadows=this.stats.shadow=q>0&&sky.sun.alt> -2&&u.sunlight.value.x>.084
+  const outside=!this.interior||this.interior.outdoors
+  const shadows=this.stats.shadow=outside&&q>0&&sky.sun.alt> -2&&u.sunlight.value.x>.084
   const cascade=shadows&&q>=2
   if(shadows){
    this.occlusion(this.near,p,false)
@@ -399,16 +427,37 @@ export class Optics{
   }
   u.nearDepth.value=shadows?this.near.map.depthTexture:this.unlit;u.farDepth.value=cascade?this.far.map.depthTexture:this.unlit
   u.shadows.value.set(+shadows,+cascade,1/this.near.map.width,1/this.far.map.width)
-  const mirror=this.stats.mirror=q>0&&cam.position.y>mirrorY+.066&&cam.position.y-mirrorY<193&&(sky.wet>.07||q>1||mirrorY<-.32)
+  const mirror=this.stats.mirror=!this.interior&&q>0&&cam.position.y>mirrorY+.066&&cam.position.y-mirrorY<193&&(sky.wet>.07||q>1||mirrorY<-.32)
   // Interleave expensive probe faces with full planar reflection frames.
   const reserve=mirror&&this.count-this.mirrorFrame>=2&&!this.printing
-  this.surround.render(r,this.scene,p,q,this.time,reserve)
+  this.storefront?.render()
+  if(outside)this.surround.render(r,this.scene,p,q,this.time,reserve)
   if(mirror)this.reflect(p,mirrorY)
   u.mirrorState.value.x=+mirror
   this.rearView?.render()
   const antialias=this.temporal&&q>1&&this.hdr
   if(antialias)this.history.begin(cam,this.colour)
-  r.setRenderTarget(this.colour);r.render(this.scene,cam)
+  r.setRenderTarget(this.colour)
+  if(this.interior)this.interior.compose(cam,this.colour)
+  else if(this.prepass&&q<=1&&cam.layers.isEnabled(L.opaque)&&!this.scene.overrideMaterial){
+   // Hidden windows/street furniture are expensive on integrated GPUs.
+   // Use the *same* vertex transform and LOD selection for both passes.
+   const mask=cam.layers.mask,clear=r.autoClear
+   try{
+    cam.layers.set(L.opaque)
+    if(mask&(1<<L.road))cam.layers.enable(L.road)
+    this.scene.overrideMaterial=this.coverage
+    r.render(this.scene,cam)
+    this.scene.overrideMaterial=null
+    cam.layers.mask=mask
+    r.autoClear=false
+    r.render(this.scene,cam)
+   }finally{
+    cam.layers.mask=mask
+    this.scene.overrideMaterial=null
+    r.autoClear=clear
+   }
+  }else r.render(this.scene,cam)
   const resolved=antialias?this.history.resolve(r,cam,this.colour,this.fullscreen,this.screenCam):this.colour
   this.tone.uniforms.source.value=resolved.texture
   this.tone.uniforms.sharpness.value=antialias?.068:.023
@@ -424,7 +473,7 @@ export class Optics{
   out.stock.value=this.stock
   out.focus.value.set(this.focus.focal,this.focus.aperture)
   const s=this.solarScreen.copy(this.u.solarHorizon.value).multiplyScalar(1525).add(cam.position).project(cam)
-  out.sunSpot.value.set(.5+s.x*.5,.5+s.y*.5,s.z<1&&Math.abs(s.x)<1.35&&Math.abs(s.y)<1.25?this.lastPhase*(1-sky.rain):0)
+  out.sunSpot.value.set(.5+s.x*.5,.5+s.y*.5,!this.interior&&s.z<1&&Math.abs(s.x)<1.35&&Math.abs(s.y)<1.25?this.lastPhase*(1-sky.rain):0)
   this.fullscreen.material=this.tone
   r.setRenderTarget(null);r.render(this.fullscreen,this.screenCam)
   this.stats.tris=r.info.render.triangles;this.stats.calls=r.info.render.calls
@@ -458,7 +507,7 @@ export class Optics{
  dispose(){
   for(const target of [this.reflected,this.colour,this.shadowCache,this.near.map,this.far.map,this.medium,this.small,this.haze])target.dispose()
   this.rangefinder?.dispose();this.distanceBuffer?.dispose()
-  this.unlit.dispose();this.canopyDepth?.dispose();this.bloom.dispose();this.tone.dispose();this.depth.dispose();this.fullscreen.geometry.dispose()
+  this.unlit.dispose();this.canopyDepth?.dispose();this.bloom.dispose();this.tone.dispose();this.depth.dispose();this.coverage.dispose();this.fullscreen.geometry.dispose()
   this.sky.geometry.dispose()
   const sky=this.sky.material as T.ShaderMaterial
   sky.dispose()

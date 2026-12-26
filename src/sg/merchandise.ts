@@ -4,7 +4,8 @@
 import {Batch,V} from '../geometry'
 import {RNG,cos,sin,TAU} from '../math'
 import {F} from './fabric'
-import type {Unit,Front} from './shopPlan'
+import {displaySide,type Unit,type Front} from './shopPlan'
+import {displayCell} from './tenants'
 import {garden} from './trees'
 
 const white=0xeee5ce,amber=0xffca7a,ice=0xa8eeff,onyx=0x24222a,brass=0xc69151
@@ -96,11 +97,11 @@ function bottle(b:Batch,x:number,y:number,z:number,c:number,id:number){
 }
 const porcelainColour=[white,ivory,onyx]
 function display(b:Batch,leaves:Batch,p:Front,u:Unit){
- const h=p.height-.168,k=u.interior,r=new RNG(u.seed+124)
+ const h=p.height-.168,k=displayCell(u.brand,u.title),r=new RNG(u.seed+124)
  const w=Math.min(4.178,u.width*.37)
  const cd=k===12||k===14||k===15||k===3
  const d=Math.min(.91,p.depth*.474)
- const anchor=(u.seed%3?1:-1)*u.width*.184
+ const anchor=displaySide(u)*u.width*.184
  const front=Math.max(-u.width*.5+u.left*.82+w*.5+.186,Math.min(anchor,u.width*.5-u.right*.82-w*.5-.186))
  // A horizontal seam, mounting rails and the store's access panel.
  b.box(-front*.65,h-.182,p.depth*.5,.079,.128,p.depth*.876,onyx,F.silver)
@@ -118,7 +119,7 @@ function display(b:Batch,leaves:Batch,p:Front,u:Unit){
   const high=k===1||k===11?.225:k===12?.926:.689
   const tint=k===12?brass:k===4?0xf3e8cd:k===3?0x432120:r.pick([oak,dark,0x192b34,white])
   const y=plinth(b,w,high,d,tint,cd?brass:silver,k===13?ice:amber)
-  if(k===0||k===6||k===16||k===19||k===23||k===7)counter(b,y,w,h,r)
+  if(k===0||k===6||k===16||k===19||k===23||k===7||k===20||k===21)counter(b,y,w,h,r)
   else if(k===1||k===11||k===13||k===5||k===18)tech(b,y,w,k)
   else if(k===12){
    lamp(b,0,h-.91,.414,brass,h)

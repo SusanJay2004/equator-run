@@ -2,7 +2,7 @@ import {Batch,V,add,unit,sub,scale,tone,between,cross} from '../geometry'
 import {smooth,sin,cos,TAU,clamp,lerp} from '../math'
 import {Coach,Axis,sq,bell,offset,band,form,sgn,black,satin,carbon,chalk,alloy,red,sky,daylight,amber} from './coach'
 import {K} from './lacquer'
-import {pipe,arc,sculpt,bezier,changeY,xyz,smoothChain,pi,up} from './loft'
+import {archLiner,pipe,arc,sculpt,bezier,changeY,xyz,smoothChain,pi,up} from './loft'
 export function shell(c:Coach){
  const {b,fast,hero,spec}=c
  const lo=c.nose(1),hi=c.stern(1)
@@ -87,7 +87,7 @@ function arch(c:Coach,s:number,ax:Axis){
   pipe(b,t=>path(t,.029,.0079),n,.00331,chalk,K.coat,6)
   pipe(b,t=>path(t,.002,.0042),n,.0031,satin,K.gloss,4)
  }
- b.tube([s*.578,ax.r,ax.z],[s*.63,ax.r,ax.z],ax.arch,black,K.liner,26)
+ archLiner(b,s*.578,s*.63,ax.r,ax.z,ax.arch,black,K.liner,26)
  for(const dir of [-1,1]){
   const edge=(t:number)=>{
    const z=ax.z+dir*(ax.arch+t*.026),y=c.lip(z)

@@ -1,5 +1,6 @@
 import {clamp,cos,decay,dist,dist2,heading,sin,turn,wrap} from '../math'
 import type {Island} from './island'
+import {wheelRadius} from '../line'
 import {RoadLine} from './life/roadLine'
 import {busStops,depot} from './life/courses'
 import {aspect,footprint,overlapVehicles,type Body,type Stop} from './traffic'
@@ -81,7 +82,7 @@ export class UpperDeck{
   const key=(x:number,z:number)=>Math.floor(x/16)+65536*Math.floor(z/16)
   for(let s=0;s<this.line.length+1.58;s+=1.58){
    const p=this.line.sample(s)
-   const yaw=heading(this.line.sample(s-3.18),this.line.sample(s+3.18))
+   const yaw=this.bearing(s)
    const sample={...p,station:s,yaw,speed:0,half:half+.83,width:width+.136}
    const id=key(p.x,p.z)
    for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){
@@ -119,15 +120,19 @@ export class UpperDeck{
   this.sync(0,0)
   if(jump){i.sync();i.populate()}
  }
+ // Use the same wheelbase for lane reservation, braking probes and the
+ // actual bus. A centreline tangent can point across the next lane on bends.
+ private bearing(at:number){
+  return heading(this.line.sample(at-3.18,this.tail),this.line.sample(at+3.18,this.head))
+ }
  private sync(dt:number,delta:number){
   const i=this.i,p=i.p,v=this.speed,a=this.line
-  const f=a.sample(this.at+3.18,this.head),b=a.sample(this.at-3.18,this.tail)
+  const aim=this.bearing(this.at),f=this.head,b=this.tail
   const prior=p.yaw
   a.sample(this.at,p)
-  const aim=heading(b,f)
   p.yaw=dt?turn(prior,aim,21,dt):aim
   p.speed=v;p.vx=sin(p.yaw)*v;p.vz=-cos(p.yaw)*v
-  p.wheel+=delta/.497
+  p.wheel+=delta/wheelRadius
   p.stopping=decay(p.stopping,this.acceleration<-.488||v<.3?1:0,13,dt||1)
   p.steering=decay(p.steering,clamp(wrap(f.yaw-b.yaw)*1.62,-1,1),8,dt||1)
   p.grade=decay(p.grade,Math.atan2(f.y-b.y,dist(f,b)),11,dt||1)
@@ -142,7 +147,9 @@ export class UpperDeck{
    if(Math.abs(car.y-p.y)>3||dist2(p,car)>(reach+14)**2)continue
    for(let s=0;s<reach;s+=2.25){
     this.line.sample(this.at+s,probe)
-    if(dist2(probe,car)>16**2||!overlapVehicles(car,probe,.139))continue
+    if(dist2(probe,car)>16**2)continue
+    probe.yaw=this.bearing(this.at+s)
+    if(!overlapVehicles(car,probe,.139))continue
     const lead=Math.max(0,cos(car.yaw-probe.yaw)*car.speed)
     const space=Math.max(0,s-1.72)
     limit=Math.min(limit,Math.sqrt(5.44*space+lead*lead),space*1.144+lead*.786)
@@ -183,7 +190,7 @@ export class UpperDeck{
   if(delta>0){
    const b=this.nose
    this.line.sample(this.at+delta,b)
-   b.yaw=turn(i.p.yaw,heading(this.line.sample(this.at+delta-3.18,this.tail),this.line.sample(this.at+delta+3.18,this.head)),21,dt)
+   b.yaw=turn(i.p.yaw,this.bearing(this.at+delta),21,dt)
    for(const car of i.traffic.cars){
     if(!overlapVehicles(car,b,.085))continue
     if(dist2(car,i.p)<dist2(car,b))continue

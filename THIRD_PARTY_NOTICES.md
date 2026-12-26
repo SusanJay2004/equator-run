@@ -27,12 +27,25 @@ Contains information from [Rainfall across Singapore](https://data.gov.sg/datase
 - [Kloppenheim 03 Pure Sky](https://polyhaven.com/a/kloppenheim_03_puresky) and [Kloppenheim 06 Pure Sky](https://polyhaven.com/a/kloppenheim_06_puresky)
 - [Asphalt 02](https://polyhaven.com/a/asphalt_02), [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) and [Concrete Wall 007](https://polyhaven.com/a/concrete_wall_007)
 - [Leafy Grass](https://polyhaven.com/a/leafy_grass) and [Coast Sand 04](https://polyhaven.com/a/coast_sand_04)
+- [Wood Floor](https://polyhaven.com/a/wood_floor), [Fine Grained Wood](https://polyhaven.com/a/fine_grained_wood), [Terrazzo Tiles](https://polyhaven.com/a/terrazzo_tiles) and [White Marble](https://polyhaven.com/a/white_marble)
+- [Beige Wall 002](https://polyhaven.com/a/beige_wall_002), [Rough Linen](https://polyhaven.com/a/rough_linen), [Book Pattern](https://polyhaven.com/a/book_pattern) and [Tatami Mat Borderless](https://polyhaven.com/a/tatami_mat_borderless)
 
-The face and glove meshes use the hm08 base mesh and target data in MPFB2 by the MakeHuman team, Data Collection AB, Joel Palmius, Jonas Hauquier and contributors. The asset data is [CC0 1.0](https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/LICENSE.ASSETS.md), as set out in [section C](https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/LICENSE.md). The bundled game contains the processed face and hand geometry only. It includes no Blender plug-in code.
+The last eight materials are packed by `tools/sg/roomMaterials.mjs` into two texture arrays for the walk-in shops and apartments. The offline and hosted builds contain the same material data.
+
+The build tool `tools/sg/distance.ts` uses [meshoptimizer](https://github.com/zeux/meshoptimizer), © Arseny Kapoulkine, under its [MIT license](https://github.com/zeux/meshoptimizer/blob/master/LICENSE.md). The runtime loads precomputed triangle indices.
+
+The face and glove meshes use the hm08 base mesh and target data in MPFB2 by the MakeHuman team, Data Collection AB, Joel Palmius, Jonas Hauquier and contributors. The asset data is [CC0 1.0](https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/LICENSE.ASSETS.md), as set out in [section C](https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/LICENSE.md). The game includes processed face and hand geometry with the exterior head UVs and baked self-shadowing. No Blender plug-in code is included.
+
+The four facial albedos in `assets/sg/complexions.webp` use the head islands of the following CC0 textures. Only head regions are packed. The build inputs and hashes are recorded in `tools/sg/faceAtlas.mjs`.
+
+* OnlyTheGhosts, *Young Eurasian Female*, and CallHarvey3D, *Midtoned Female*, from [MakeHuman Skins 01](https://static.makehumancommunity.org/assets/assetpacks/skins01.html).
+* Margaret Toigo, *Light Skin Male Bronze* and *Light Skin Male Freckles*, from [MakeHuman Skins 02](https://static.makehumancommunity.org/assets/assetpacks/skins02.html).
 
 Natural-colour lunar surface from the [NASA Scientific Visualization Studio CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/), Ernie Wright (USRA), Noah Petro (NASA Goddard) and Arizona State University LROC WAC team. The packaged file is **lroc_color_poles_1k.jpg**. See [NASA media usage](https://www.nasa.gov/nasa-brand-center/images-and-media/). Solar positions use [NOAA approximate equations](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF). The Moon is visibly enlarged. The star field is illustrative.
 
 Some storefront, foliage, poster and interior textures were made with OpenAI image generation tools. Details and visual references are in the [art notes](https://github.com/SusanJay2004/equator-run/blob/main/docs/art-direction.md).
+
+The sound effects and ambiences in `assets/sg/foley.mp3` use original non-musical takes created with OpenAI Sound. The edits and loop points are in `tools/sg/foley.py` and `src/sg/soundCues.ts`. The real-time siren and rotor use Web Audio synthesis. The film soundtrack is mixed from the game effects.
 
 ## Astronomy Engine 2.1.19
 

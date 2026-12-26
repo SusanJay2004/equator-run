@@ -1,4 +1,4 @@
-import {clamp} from '../../math'
+import {adapt,devicePreset} from '../adapter'
 import {Optics,Fidelity,qualityTitles} from '../optics'
 import {Island,Visit,goldenShoe} from '../island'
 import {CityScene,ViewOptions} from '../cityScene'
@@ -6,23 +6,26 @@ import {Journal} from '../book'
 import {Guidance} from '../guidance'
 import {Trace} from '../life/trace'
 import {poseTitle,titleLens,tableau} from '../titleLens'
-import {islandData,paintSet,report} from '../media'
+import {detailTable} from '../screenDetail'
+import {binary,islandData,paintSet,report} from '../media'
 import {portraits} from '../facialMesh'
 import {el,progress,soon} from './dom'
 
-const hardware=()=>{
+const hardware=(d:Optics,auto:boolean)=>{
  const m=navigator as Navigator&{deviceMemory?:number}
  const mobile=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<930
  const saved=(m.deviceMemory||8)<=4||(m.hardwareConcurrency||8)<=4
- return {mobile,saved,q:(mobile&&saved?0:mobile||saved?1:2) as Fidelity}
+ const gl=d.r.getContext()
+ const type=auto&&gl.getExtension('WEBGL_debug_renderer_info')
+ const preset=devicePreset(mobile,saved,type?String(gl.getParameter(type.UNMASKED_RENDERER_WEBGL)):'')
+ return {...preset,uploadFleet:!mobile&&!saved}
 }
 export type Rate={fps:number;low:number;high:number;last:number;count:number}
 export const baseRate=():Rate=>({fps:0,low:0,high:0,last:0,count:0})
 export class Runtime{
  readonly rate=baseRate()
- private auto=hardware()
- private grade=this.auto.q
- private scale=this.auto.mobile?.85:1
+ private displayScale:number
+ private auto:ReturnType<typeof devicePreset>
  private dirty=false
  private start=0
  private titleTime=0
@@ -31,7 +34,9 @@ export class Runtime{
  private staticFrames=0
  readonly navigation:Guidance
  readonly trace:Trace
- constructor(readonly book:Journal,readonly i:Island,readonly d:Optics,readonly v:CityScene){
+ constructor(readonly book:Journal,readonly i:Island,readonly d:Optics,readonly v:CityScene,preset=hardware(d,book.visual.level===4)){
+  this.auto=preset
+  this.displayScale=preset.scale
   this.navigation=new Guidance(i)
   this.trace=new Trace(d,this.navigation)
  }
@@ -44,9 +49,9 @@ export class Runtime{
   let loaded=0
   report((key,retry)=>{
    if(!retry)loaded++
-   progress(3+Math.min(50,50*loaded/31),retry?'网络波动，正在重试 '+retry+'/2':key.startsWith('sg/')?'载入场景材质':'读取地形与道路')
+   progress(3+Math.min(50,50*loaded/32),retry?'网络波动，正在重试 '+retry+'/2':key.startsWith('sg/')?'载入场景材质':'读取地形与道路')
   })
-  const [a,paint,faces]=await Promise.all([islandData(),paintSet(),portraits()])
+  const [a,paint,faces]=await Promise.all([islandData(),paintSet(),portraits(),binary('sg/distance.mesh').then(detailTable)])
   report()
   progress(55,'连接岛上道路')
   await soon()
@@ -54,13 +59,13 @@ export class Runtime{
   progress(62,'创建光照与水面')
   await soon()
   const d=new Optics(view,paint)
-  const q=hardware()
-  d.resize(book.visual.level===4?q.q:book.visual.level as Fidelity,book.visual.resolution*(q.mobile?.85:1))
+  const q=hardware(d,book.visual.level===4)
+  d.resize(book.visual.level===4?q.q:book.visual.level as Fidelity,book.visual.resolution*(book.visual.level===4?q.scale:1))
   i.quality=d.quality
   const v=new CityScene(d,i,faces)
   v.landmarks.album=book.profile.river
   v.landmarks.prints=()=>({photos:book.profile.pictures,archive:book.run.vintage||0})
-  const r=new Runtime(book,i,d,v)
+  const r=new Runtime(book,i,d,v,q)
   r.apply(false)
   progress(67,'准备实时光照')
   await soon()
@@ -82,6 +87,7 @@ export class Runtime{
   progress(86,'预热着色器')
   await soon()
   await v.warm()
+  if(q.uploadFleet)v.cars.upload()
   progress(93,'合成第一帧')
   await soon()
   if(!r.landingOnly)r.title(0)
@@ -102,9 +108,12 @@ export class Runtime{
  apply(resize=true,forceWeather=false,resizeOnly=false){
   const {i,d,book:{visual:g}}=this
   d.saturation=g.saturation;d.exposure=g.exposure;d.temporal=g.taa
+  this.v.fx.blood=g.blood;this.v.fx.reduced=g.reduced
   if(resize){
    const auto=g.level===4
-   this.v.resize(auto?this.grade:g.level as Fidelity,g.resolution*(auto?this.scale:1))
+   const scale=g.resolution*(auto?this.auto.scale:1)
+   if(auto)this.displayScale=Math.max(this.displayScale,this.auto.scale)
+   this.v.resize(auto?this.auto.q:g.level as Fidelity,scale,auto?g.resolution*this.displayScale:scale)
    this.dirty=false
   }
   if(!this.cover&&!resizeOnly){
@@ -173,15 +182,6 @@ export class Runtime{
   r.fps=Math.round(r.count*1000/(now-r.last));r.count=0;r.last=now
   if(g.level!==4)return
   if(this.warm>0){this.warm-=1;return}
-  r.low=r.fps<32?r.low+(r.fps<19?2:1):0
-  r.high=r.fps>=55?r.high+1:0
-  if(r.low>=3){
-   if(this.scale>.751)this.scale=clamp(this.scale-.124,.69,1)
-   else if(this.grade){this.grade--;this.scale=.86}
-   else return
-   r.low=0;this.markResize()
-  }else if(r.high>=13&&this.scale<.987){
-   this.scale=Math.min(1,this.scale+.093);r.high=0;this.markResize()
-  }
+  if(adapt(this.auto,r))this.markResize()
  }
 }

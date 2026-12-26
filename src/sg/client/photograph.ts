@@ -323,7 +323,7 @@ export class Photograph{
   const a=this.a,d=a.r.d
   if(this.snap)return
   this.snap=a.busy=true
-  const q=this.crop(),old=d.quality,scale=d.scale,temporal=d.temporal
+  const q=this.crop(),old=d.quality,scale=d.scale,display=d.displayScale,temporal=d.temporal
   const base=q.aspect>=1?d.stats.width*q.w:d.stats.height*q.h
   const large=this.size===0?base:this.size===1?2048:3840
   const cap=8.36e6
@@ -363,7 +363,7 @@ export class Photograph{
    console.warn(e)
   }finally{
    d.camera.clearViewOffset();d.temporal=temporal
-   scene.resize(old,scale);d.invalidate()
+   scene.resize(old,scale,display);d.invalidate()
    busy('');a.busy=this.snap=false
    this.request()
   }

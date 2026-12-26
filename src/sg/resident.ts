@@ -5,39 +5,35 @@ import {Variant,material as M,tailor,lining,belt,shell,piping,skin,lip,shoe,hair
 import {tailoring} from '../tailor'
 import {streetwear} from '../streetwear'
 import {npcLook,design,Garment} from '../silhouette'
-import {Faces,conform,surfaceMesh} from './facialMesh'
+import {M as faceCode} from './costume'
+import {eyes,faceCoordinates} from './portrait'
+import {incisors,jawWeights} from './jaw'
+import {drape,piece,skirt,seam,tape,pocket} from './garment'
+import {streetHair} from './streetHair'
+import {cityWear} from './cityWear'
+import {shareSeams} from './shareSeams'
+import {Faces,conform,surfaceMesh,refine} from './facialMesh'
 import {offset} from './coach'
 import {pi,pipe,sculpt,bezier,arc,changeY,smoothChain} from './loft'
 const ink=0x19171d
-export function residentFace(id:number,faces:Faces){
- const {points,quads,rims}=faces.heads,v=points[id],man=id%2>0
- const neck=v.map(([x,y,z]):V=>{
-  const m=smooth(-.039,.016,y)
-  return [x*(.47+.53*m),y-.037*(1-m),z*(.324+.676*m)+(1-m)*.015]
- })
- const skinMesh=surfaceMesh(neck,quads,skin,21)
- const pc=skinMesh.getAttribute('position')
- const uv=skinMesh.getAttribute('uv')
- for(let i=0;i<pc.count;i++)uv.setXY(i,pc.getX(i),pc.getY(i))
- const b=new Batch(),surface=conform(v,quads)
- for(const k of [-1,1]){
-  const [top,lower]=rims.map(q=>smoothChain(q.slice(k>0?0:q.length>>1,k>0?q.length>>1:q.length).map(j=>v[j])))
-  sculpt(b,(s,t)=>{
-   const q=between(lower(s),top(s),t)
-   return offset(q,0,0,-.00067-.00131*sin(pi*s)*sin(pi*t))
-  },10,5,0x5a3b2e,22,k>0)
-  pipe(b,t=>offset(top(t),0,.00038,-.00068),12,man?.001:.00135,ink,M.brow,4)
-  pipe(b,t=>offset(lower(t),0,0,-.000321),10,.00039,0x643a33,M.brow,4)
-  const brow=(s:number,t:number):V=>{
-   const x=k*(.013+.046*s)
-   const h=(man?.00666:.0051)*(.43+.57*(1-s**5))
-   const y=.128+(t-.5)*h+.0063*sin(s*pi*.9)-.003*(s+.025)-(man?.002:0)
-   return [x,y,surface(x,y)-.00064]
-  }
-  sculpt(b,brow,11,2,hair,M.brow,k>0)
- }
- b.oval(0,[.048,.045,.048,.046][id],-.078,.027,.011,.012,0x281620,M.shade,9,5)
- return join([[1,skinMesh],[1,b.geometry()]])
+export function residentFace(id:number,data:Faces,close=false){
+ const {points:base,quads,rims}=data.heads
+ const {points,faces}=close?refine(base[id],quads):{points:base[id],faces:quads}
+ const coord=faceCoordinates(data,id,close)
+ const skinMesh=surfaceMesh(points,faces,skin,faceCode.face,coord)
+ // The skin swatch lives in the pose texture. Pack cavity, jaw and
+ // oral lining into the three otherwise unused tint components.
+ const tint=skinMesh.getAttribute('tint')
+ const weights=jawWeights(data,id,close)
+ for(let i=0;i<coord.length;i++)tint.setXYZ(i,coord[i][2],weights[i][1],weights[i][2])
+ const b=new Batch()
+ const attach=eyes(b,id,points,rims,conform(points,faces),close)
+ incisors(b,base[id])
+ b.oval(0,[.048,.045,.048,.046][id],-.078,.027,.011,.012,0x281620,M.shade,12,6)
+ const details=b.geometry()
+ attach(details)
+ shareSeams(details)
+ return join([[1,skinMesh],[1,details]])
 }
 function join(parts:[number,T.BufferGeometry][]){
  const geom=new T.InstancedBufferGeometry()
@@ -210,9 +206,16 @@ function office(q:Variant){
  b.oval(...offset(pin,0,0,-.005),.006,.007,.003,piping,M.glow,8,5)
  return b
 }
-export function streetDress(index:number,lod:number){
+export function streetDress(index:number,lod:number,faces?:Faces){
  const q=npcLook(index,lod)
- q.player=lod===2
+ if(lod===2){
+  const head=new Batch()
+  streetHair(head,q)
+  const mesh=join(cityWear(q,head,faces))
+  shareSeams(mesh)
+  return mesh
+ }
+ q.player=false
  const model=lod===0?streetwear(q):{...tailoring(q),head:new Batch()}
  if(lod>0&&q.top===7)model.body=office(q)
  const {head,body,legs,arms}=model
@@ -236,6 +239,62 @@ export function streetDress(index:number,lod:number){
  }
  const layers=[body,head,legs[0][0],legs[0][1],arms[0][0],arms[0][1],legs[1][0],legs[1][1],arms[1][0],arms[1][1],legs[0][2],legs[1][2]]
  return join(layers.map((b,i)=>[i,b.geometry()]))
+}
+
+// A shaped carrier worn over the civilian skeleton, including a body
+// camera and reflective lettering which follows the curve of the back.
+export function officerKit(){
+ const b=new Batch(),cap=new Batch()
+ const cloth=0x122237,plate=0x1a3247,rim=0x405d6b,brite=0xcfebef,tag=0x75cef6
+ const vest=drape([[45,172,129,7],[119,171,124,2],[182,162,119,-1],[241,166,127,-4],
+  [321,184,148,-5],[356,191,141,-4],[409,192,127,2],[432,190,108,3],
+  [451,170,97,3],[473,138,81,4],[482,99,76,3]],0,()=>0,.844)
+ const edge=(h:number)=>1.383-.54*smooth(298,391,h)
+ skirt(b,vest,87,253,cloth,31,0,26,8)
+ for(const a of [0,pi]){
+  const front=a===0
+  piece(b,vest,h=>a-edge(h),h=>a+edge(h),229,427,plate,31,1.41,19,11)
+  for(const side of [-1,1]){
+   const strap=(h:number)=>a+side*(.627+.43*smooth(352,477,h))
+   piece(b,vest,h=>strap(h)-.172,h=>strap(h)+.172,285,472,cloth,35,5.12,6,8)
+   piece(b,vest,h=>strap(h)-.141,h=>strap(h)+.141,396,407,brite,M.thread,6.72,6,1)
+   seam(b,vest,strap,417,472,2.37,tag,M.glow,7.45,8)
+  }
+  for(const y of [158,194,230]){
+   piece(b,vest,a-1.36,a+1.36,y,y+20,plate,36,3.71,17,2)
+   for(let j=-5;j<=5;j++)piece(b,vest,a+j*.245-.009,a+j*.245+.008,y,y+20,cloth,35,5.9,1,1)
+  }
+  const f=front?.54:.61
+  piece(b,vest,a-f,a+f,326,394,0x0d1925,35,8.41,12,4)
+  piece(b,vest,a-f,a+f,311,321,tag,M.glow,8.41,13,1)
+  const glyphs=[[6,5,6,4,4],[2,5,5,5,2],[4,4,4,4,7],[7,2,2,2,7],[3,4,4,4,3],[7,4,6,4,7]]
+  for(let j=0;j<6;j++)for(let y=0;y<5;y++)for(let x=0;x<3;x++){
+   if(glyphs[j][y]&(4>>x)){
+    const u=a-(j*4+x-11)*.037
+    const h=376-9*y
+    piece(b,vest,u-.0187,u+.0187,h,h+9.34,brite,M.thread,10.42,1,1)
+   }
+  }
+ }
+ for(const h of [62,94,123])tape(b,vest,h,3.4,plate,35,5.42,27)
+ skirt(b,vest,61,95,cloth,M.rubber,5.57,29,3)
+ b.box(0,.078,-.134,.072,.042,.018,rim,M.metal)
+ b.box(0,.078,-.144,.051,.029,.009,cloth,35)
+ for(const k of [-1,1]){
+  pocket(b,vest,65,153,.744*k,.194,plate,31,22)
+  pocket(b,vest,126,223,2.034*k,.223,plate,31,17)
+  piece(b,vest,.744*k-.179,.744*k+.179,130,155,cloth,35,24,6,2)
+ }
+ b.box(-.039,.272,-.156,.046,.064,.03,0x09151d,M.rubber)
+ b.box(-.039,.259,-.172,.042,.022,.004,rim,M.metal)
+ b.oval(-.039,.284,-.172,.013,.013,.006,0x163755,M.glass,10,5)
+ b.oval(-.026,.268,-.176,.002,.002,.002,0xff6731,M.glow,6,4)
+ b.box(.052,.273,-.154,.084,.028,.009,rim,M.metal)
+ for(let j=0;j<4;j++)b.box(.029+.016*j,.273,-.16,.009,.018,.004,j<2?tag:cloth,M.thread)
+ cap.oval(0,.191,-.106,.015,.018,.004,0xefbd5f,M.metal,10,6)
+ cap.oval(0,.191,-.109,.011,.014,.004,plate,M.metal,9,6)
+ for(const k of [-1,1])cap.tube([.008*k,.194,-.113],[0,.184,-.114],.0027,brite,M.thread,5)
+ return join([[0,b.geometry()],[1,cap.geometry()]])
 }
 export function parasol(){
  const b=new Batch(),h=.814

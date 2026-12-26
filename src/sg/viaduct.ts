@@ -2,7 +2,7 @@ import {Batch,type V} from '../geometry'
 import {halfGauge,routeColors,trackHeight} from '../rail'
 import {canopy,platform} from '../railDecor'
 import {sin,cos} from '../math'
-import {inShape} from './atlas'
+import {nearBuilding} from './atlas'
 import type {Lettering} from './wordmarks'
 import {F} from './fabric'
 import {L} from './optics'
@@ -155,7 +155,8 @@ function stanchion(q:Studio,line:Alignment,d:number,ink:number){
   if(s<8||s>line.length-8||line.stops.some(v=>Math.abs(s-v)<39))continue
   const {x,y,z,angle}=line.at(s,k)
   if(!pierClear(line,{x,y,z})||!pierClear(line,line.at(s,k*.5),1.25))continue
-  if(a.water(x,z)||a.cell(x,z).towers.some(t=>inShape(x,z,t)))continue
+  // 1.31 m fluted plinth, a sheltered walkway and a shallow shopfront.
+  if(a.water(x,z)||nearBuilding(a,x,z,3.618))continue
   const street=a.distanceToStreet(x,z,22,s=>s.kind<7&&!(s.flags&32))
   if(street.road&&street.d<street.road.width*.5+1.84)continue
   const floor=q.r.floor(x,z),height=y-floor

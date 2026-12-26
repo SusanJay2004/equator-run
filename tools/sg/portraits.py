@@ -1,5 +1,5 @@
 """Build the face and glove meshes only. Data from MPFB2 (CC0-1.0).
-Usage: python tools/sg/portraits.py [mpfb.zip]
+Usage: python tools/sg/portraits.py [mpfb.zip] [output.mesh]
 The Blender plug-in is never imported or redistributed.
 """
 import sys
@@ -26,12 +26,16 @@ read=lambda p:f.read(root+p)
 obj=read('3dobjs/base.obj').decode().splitlines()
 target=lambda p:gzip.decompress(read('targets/'+p+'.target.gz')).decode()
 V=np.array([list(map(float,s.split()[1:])) for s in obj if s.startswith('v ')])
+uv=np.array([list(map(float,s.split()[1:3])) for s in obj if s.startswith('vt ')])
 groups={}
+body_uv=[]
 for line in obj:
  if line.startswith('g '):
   name=line[2:]
   groups[name]=[]
- elif line.startswith('f '): groups[name].append([int(s.split('/')[0])-1 for s in line.split()[1:]])
+ elif line.startswith('f '):
+  groups[name].append([int(s.split('/')[0])-1 for s in line.split()[1:]])
+  if name=='body':body_uv.append([int(s.split('/')[1])-1 for s in line.split()[1:]])
 G={k:np.unique(np.ravel(v)).astype(int) for k,v in groups.items() if k.startswith('joint')}
 def off(q,p,k=1):
  t=np.fromstring(target(p), dtype=float, sep=' ').reshape(-1,4)
@@ -92,6 +96,54 @@ def smooth(y):
     t=np.clip(y,0,1)
     return t*t*(3-2*t)
 
+def surface_uv(ix,faces):
+    # The visible scalp, ears, lips and outer eyelids form one unbroken
+    # island. Carry boundary UVs inward on the concealed socket, throat
+    # and back of the collar to avoid duplicate normals at UV seams.
+    outer=np.zeros((len(V),2))
+    coords=uv[np.array(body_uv)].reshape(-1,2)
+    select=(coords[:,0]>.63)&(coords[:,1]>.14)&(coords[:,1]<.83)
+    outer[F.ravel()[select]]=coords[select]
+    dst=outer[ix]
+    for _ in range(32):
+        empty=dst[:,0]==0
+        if not empty.any():break
+        n=np.zeros(len(dst))
+        total=np.zeros_like(dst)
+        for a,b in [(faces,np.roll(faces,1,axis=1)),(faces,np.roll(faces,-1,axis=1))]:
+            np.add.at(total,a,dst[b])
+            np.add.at(n,a,dst[b,0]>0)
+        ok=empty&(n>0)
+        dst[ok]=total[ok]/n[ok,None]
+    assert not np.any(dst[:,0]==0)
+    st=(dst*2048-[1280,256])/[768,1472]
+    assert np.all(st>0) and np.all(st<1)
+    return np.round(st*65535).astype('<u2')
+
+def cavity(v,faces):
+    """Cosine-weighted form factors between vertices and oriented surface
+    disks. Work in millimetres. The outer kernel catches cast shadow from
+    the bridge, the inner one picks up the lip seam and nostrils."""
+    pos=v[faces]
+    centre=pos.mean(axis=1)
+    discs=np.cross(pos[:,2]-pos[:,0],pos[:,3]-pos[:,1])*.5
+    area=np.linalg.norm(discs,axis=1)
+    normals=np.zeros_like(v)
+    for col in faces.T:np.add.at(normals,col,discs)
+    normals/=np.maximum(np.linalg.norm(normals,axis=1)[:,None],.0001)
+    shadow=np.zeros(len(v))
+    for i in range(0,len(v),128):
+        span=slice(i,i+128)
+        d=centre[None,:,:]-v[span,None,:]
+        d2=np.einsum('ijk,ijk->ij',d,d)
+        valid=d2<48.**2
+        receive=np.maximum(0,np.einsum('ijk,ik->ij',d,normals[span])-.025)
+        onto=np.maximum(0,-np.einsum('ijk,jk->ij',d,discs))
+        obscured=receive*onto/((.021+d2)*(np.pi*d2+.71*area+.017))
+        obscured*=valid*(1.-np.minimum(1,d2/(48.**2)))**2
+        shadow[span]=obscured.sum(axis=1)
+    return np.round((1.-np.exp(-2.2*shadow))*65535).astype('<u2')
+
 def head(v,i):
     # Rotation by pi around +Y (MPFB has its front at +Z).
     male=i%2
@@ -103,9 +155,37 @@ def head(v,i):
     q=(v-anchor)*[-sx,sy,-sz]
     # Shape eyelids with a localized falloff. Keep the corners aligned.
     x,y,z=q.T.copy()
-    near=np.exp(-((np.abs(x)-31)/19.6)**4-(y/15.4)**4)*smooth((-z-68)/14)
-    q[:,0]+=(x-(30.8+male*.88)*np.sign(x))*near*(.191-.07*male)
-    q[:,1]+=near*(y*(.157-.084*male)+.086*(np.abs(x)-30))
+    # z is still relative to the eye centre at this stage.
+    across=np.abs(x)-(30.85+male*.79)
+    near=np.exp(-(across/20.2)**4-(y/16.2)**4)*smooth((28-z)/14)
+    q[:,0]+=across*np.sign(x)*near*[.061,.072,.046,.099][i]
+    # Resting lids sit across the iris. Preserve a hint of sclera at the
+    # outer corner and soften the inner canthus for a level gaze.
+    q[:,1]+=near*(y*[-.165,-.064,-.183,-.064][i]+.024*across-.45)
+    # The upper eyelid follows the peak of the cornea. Keep both canthi
+    # in place while opening the centre under the liner on a smile.
+    over=np.exp(-((across+1.31)/9.76)**2-(y/9.22)**4)*near
+    arch=smooth((y+2.8)/5.83)
+    q[:,1]+=over*(arch*[.59,.51,.41,.65][i]-(1.-arch)*[.186,.233,.08,.265][i])
+    q[:,2]-=.186*over
+    bridge=np.exp(-((across+12)/4.87)**2-((y+2.84)/4.16)**2)*smooth((22-z)/14)
+    q[:,1]+=bridge*1.4
+    q[:,0]+=bridge*np.sign(x)*(.92-.26*male)
+    q[:,2]+=bridge*.43
+    q[:,2]-=near*(1.12-.13*male)*np.exp(-(across/9.17)**2-(y/9.)**2)
+    # Compress the aperture around the actual oral fissure. Do not use
+    # the same mouth plane for all four profiles.
+    mid=(q[520,1]+q[523,1])*.5
+    line=mid+1.33*(x/22)**2
+    lip=y-line
+    tissue=np.exp(-(x/20.4)**4-(lip/6.72)**2)*smooth((27-z)/17)
+    q[:,1]-=lip*tissue*[.462,.347,.374,.417][i]
+    q[:,1]-=np.exp(-((np.abs(x)-20)/6.4)**2-(lip/11.2)**2)*smooth((32-z)/16)*[.63,1.01,.22,1.33][i]
+    q[:,1]+=np.exp(-((np.abs(x)-11)/6.8)**2-(lip/7.62)**2)*smooth((28-z)/18)*[.32,.27,.48,.07][i]
+    q[:,2]-=tissue*(.86+.29*male)
+    # Change in plane from zygoma to mandibular angle.
+    outline=smooth((np.abs(x)-31)/37)*smooth((38-z)/42)
+    q[:,0]-=np.sign(x)*outline*np.exp(-((y+66)/31)**2)*[2.91,.2,1.8,1.29][i]
     # Convert the remainder to canonical crown / jaw heights.
     q[:,1]*=1+smooth((y-16)/52)*((101+4*male)/q[882,1]-1)
     q[:,1]+=113.
@@ -144,16 +224,44 @@ def main():
     raw=[sculpt(i) for i in range(4)]
     heads=[head(v,i) for i,v in enumerate(raw)]
     ix,faces=select(heads[0],lambda q:q[:,1]>-22)
+    # Keep the same seam topology for all profiles. Bring the open neck
+    # edge inside the collar even when the crown is turned and tilted.
+    for i,q in enumerate(heads):
+        male=i%2
+        x,y,z=q[ix].T
+        h=smooth((18-y)/29)
+        span=np.hypot(x/(43+male*6),(z-16)/(51+male*6))
+        ratio=1-h+h/np.maximum(.959,span)
+        x=x*ratio
+        z=16+(z-16)*ratio
+        y=y+np.minimum(y+4,0)*1.72
+        # Follow the throat up from the clavicles. Use the same azimuth
+        # along each section and leave the mandible / lip rims untouched.
+        w=smooth((54-y)/52)*smooth((z+68)/38)
+        flare=smooth((-y+5)/49)
+        twist=smooth((y+46)/99)
+        angle=np.arctan2(x/(43+male*6),(16-z)/(51+male*6))
+        scm=np.exp(-((np.abs(angle)-(.461+1.42*twist))/.238)**2)
+        tendon=(1.81+.48*male)*scm
+        larynx=(1.73+1.51*male)*np.exp(-((y+14)/12)**2-(angle/.276)**2)
+        rx=38.62+male*5.81+11.84*flare+2.13*smooth((y+5)/35)
+        rz=43.44+male*5.68+8.47*flare
+        q[ix,0]=x*(1-w)+w*(rx+tendon)*np.sin(angle)
+        q[ix,2]=z*(1-w)+w*(14.6+3.51*flare-(rz+tendon+larynx)*np.cos(angle))
+        q[ix,1]=y
     hands=[glove(v) for v in raw[:2]]
     jx,palm=select(hands[0],lambda q:(q[:,1]<23)&(q[:,1]>-234)&(np.abs(q[:,0])<145)&(np.abs(q[:,2])<122))
     print('head and glove vertices',len(ix),len(jx))
     for h in hands:
         print('Glove range',h[jx].min(0).round(),h[jx].max(0).round())
-    data=Path('assets/sg/portraits.mesh')
+    data=Path(sys.argv[2]) if len(sys.argv)>2 else Path('assets/sg/portraits.mesh')
     with data.open('wb') as out:
-        out.write(b'MH08')
+        out.write(b'ER05')
         compact(out,ix,faces,heads,[rimU,rimD])
         compact(out,jx,palm,hands)
+        out.write(surface_uv(ix,faces).tobytes())
+        for q in heads:
+            out.write(cavity(q[ix],faces).tobytes())
     print(data, data.stat().st_size)
 if __name__=='__main__':
     main()

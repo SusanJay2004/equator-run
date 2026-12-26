@@ -279,7 +279,7 @@ async function main(){
  }
  // A local art bench can refresh just the curtain-wall programme and
  // city shell factories between shots without reloading the map.
- const lab={T,d,a,f,recast,paint:()=>d.render(p,weather,mirrorY),stream,reliefModel,lighting,words,roadbed,greens,landmarks,houses}
+ const lab={T,d,a,f,recast,stills,update,paint:()=>d.render(p,weather,mirrorY),stream,reliefModel,lighting,words,roadbed,greens,landmarks,houses}
  Object.assign(window,{view,bench,lab})
 }
 main().catch(e=>{console.error(e);(window as any).error=String(e)})

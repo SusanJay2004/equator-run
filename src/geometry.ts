@@ -2,6 +2,7 @@ import * as T from 'three'
 import {cos,sin,TAU,hypot,lerp,abs} from './math'
 
 export type V=[number,number,number]
+export type SurfacePoint={p:V,n:V,c:V,u:number,v:number}
 export type UV=[number,number,number,number]
 export type Ink=number|string
 export const S={
@@ -50,7 +51,7 @@ export type BatchData={
 // Three's static bounds use the midpoint of the box, then the greatest
 // vertex distance from that point. Compute in the worker on the exact same
 // 32-bit values that will reach the GPU.
-function sectorBounds(a:Float32Array):[V,V,number]{
+export function sectorBounds(a:Float32Array):[V,V,number]{
  let l=Infinity,b=l,f=l,r=-l,t=r,k=r
  for(let i=0;i<a.length;i+=5){
   const x=a[i],y=a[i+1],z=a[i+2]
@@ -145,6 +146,16 @@ export class Batch {
   if(this.size+36>this.a.length)this.grow()
   const k=this.size/12,col=color(ink)
   this.vertex(a,n,col,s,0,0);this.vertex(b,n,col,s,1,0);this.vertex(c,n,col,s,.5,1)
+  const j=this.used;this.idx[j]=k;this.idx[j+1]=k+1;this.idx[j+2]=k+2;this.used=j+3
+ }
+ // A UV triangle rather than a rectangular atlas swatch. Keep both the
+ // sculpted normals and the per-corner tint when merging a mesh into a batch.
+ patch(a:SurfacePoint,b:SurfacePoint,c:SurfacePoint,s:number){
+  if(this.size+36>this.a.length)this.grow()
+  const k=this.size/12
+  this.vertex(a.p,a.n,a.c,s,a.u,a.v)
+  this.vertex(b.p,b.n,b.c,s,b.u,b.v)
+  this.vertex(c.p,c.n,c.c,s,c.u,c.v)
   const j=this.used;this.idx[j]=k;this.idx[j+1]=k+1;this.idx[j+2]=k+2;this.used=j+3
  }
  // The local -Z axis is forward. Positive yaw turns right.

@@ -2,7 +2,8 @@ import {poseTitle,titleLens,type Shot} from '../../src/sg/titleLens'
 import {Island,Visit} from '../../src/sg/island'
 import {CityScene} from '../../src/sg/cityScene'
 import {Optics} from '../../src/sg/optics'
-import {islandData,paintSet} from '../../src/sg/media'
+import {islandData,paintSet,binary} from '../../src/sg/media'
+import {detailTable} from '../../src/sg/screenDetail'
 import {portraits} from '../../src/sg/facialMesh'
 import {neutral,Input} from '../../src/motion'
 const next=()=>new Promise<number>(r=>requestAnimationFrame(r))
@@ -45,9 +46,11 @@ function timing(d:Optics){
  }
 }
 async function init(){
- const [island,textures,faces]=await Promise.all([islandData(),paintSet(),portraits()])
+ const [island,textures,faces]=await Promise.all([islandData(),paintSet(),portraits(),binary('sg/distance.mesh').then(detailTable)])
  console.log('Media',now())
  const d=new Optics(document.querySelector('canvas')!,textures)
+ const context=d.r.getContext(),model=context.getExtension('WEBGL_debug_renderer_info')
+ console.log('Renderer',context.getParameter(model?.UNMASKED_RENDERER_WEBGL??context.RENDERER))
  d.resize(2,1)
  const i=new Island(island)
  console.log('World',now())

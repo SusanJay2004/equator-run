@@ -34,6 +34,9 @@ export class Career{
  private brokeAway=false
  constructor(readonly i:Island,private getProfile:()=>Profile,readonly nav:Guidance,readonly send:Events){
   this.patrol=new Patrol(i)
+  i.street.report=(n,cause)=>{
+   if(!this.playing)this.patrol.alert(n,cause)
+  }
  }
  get db(){return this.getProfile()}
  get stage(){return this.playing?this.chapter?.stages[this.db.stage]:undefined}
@@ -131,6 +134,7 @@ export class Career{
   return true
  }
  recall(){
+  if(!this.playing&&this.patrol.heat){this.send.note('先摆脱追踪再叫车');return true}
   if(!this.playing)return false
   if(this.patrol.heat||this.timer||this.stage?.mode==='boat'||this.stage?.mode==='heli'||this.stage?.trigger==='escape'){
    this.send.note('从当前路段起点重试')
@@ -196,7 +200,9 @@ export class Career{
   if(heat){
    const close=patrol.lock>.24,f=patrol.losing
    if(!s){m.header='追踪中';m.label='避开巡逻队'}
-   m.detail=close?'正在被截停，尽快驶离':f?'失去视线   ·   '+(patrol.goal-patrol.hide).toFixed(1)+' s':'拉开距离或转入支路'
+   m.detail=close?p.mode==='foot'?'巡逻员正在截停你，快跑':'正在被截停，尽快驶离':
+    f?'失去视线   ·   '+(patrol.goal-patrol.hide).toFixed(1)+' s':
+    p.mode==='foot'&&isFinite(patrol.officer)?'步巡员   ·   '+Math.ceil(patrol.officer)+' m   ·   找遮挡':'拉开距离或转入支路'
    m.meter=close?patrol.lock/4.3:patrol.hide/patrol.goal
   }
   return m

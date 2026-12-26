@@ -1,7 +1,8 @@
-import {Batch,tone} from '../geometry'
+import {Batch,tone,between} from '../geometry'
 import {sin,cos,TAU,smooth} from '../math'
 import {C,B,Cut} from './cut'
-import {drape,skirt,piece,tape,seam} from './garment'
+import {gusset,trouserSide,waist} from './waistband'
+import {drape,skirt,piece,tape,seam,type Sample} from './garment'
 import {glove,type Faces} from './facialMesh'
 import {sculpt,pi,pipe} from './loft'
 import {footwear} from './trousers'
@@ -50,7 +51,7 @@ export function swimmingCap(b:Batch,team:Team){
  b.tube([-.014,.117,-.113],[.014,.117,-.113],.0047,ink,F.rubber,7)
 }
 export function teamKit(c:Cut,data:Faces,team:Team){
- const {cfg,male,fine}=c
+ const {cfg,male}=c
  const {stripe,kit}=team,base=team.second??ink
  const pool=kit==='pool',box=kit==='boxing'
  const shell=new Batch(),arms=new Batch(),legs=new Batch(),collar=new Batch()
@@ -60,7 +61,7 @@ export function teamKit(c:Cut,data:Faces,team:Team){
   [1092,137+male*12,102,3],[1155,122+male*19,92,0],[1244,132+male*17,98,0],
   [1328,150+male*12,111,-4],[1387,161+male*7,114,-1],[1452,179,106,3],[1498,194,86,5],
   [1522,144,72,5],[1549,72,69,5],[1551,59,63,3]].map(([y,x,z,d])=>[y,x*width,z,d]))
- skirt(shell,s,865,1551,base,pool?C.leather:C.mesh,0,fine?40:24,33)
+ skirt(shell,s,978,1551,base,pool?C.leather:C.mesh,0,40,33)
  skirt(shell,s,1512,1551,stripe,C.crest,1.16,26,6)
  seam(shell,s,pi,998,1548,2.4,ink,C.knit,2.714,21)
  tape(shell,s,1549,3.31,bone,C.web,3,28)
@@ -73,26 +74,33 @@ export function teamKit(c:Cut,data:Faces,team:Team){
    if(m===0)seam(shell,s,y=>guide(y)-side*.065,1287,1519,1.843,stripe,C.glow,2.115,25)
   }
   const sideLine=(y:number)=>side*(1.63+.48*sin((y-989)*.0081))
-  piece(shell,s,y=>sideLine(y)-.193,y=>sideLine(y)+.193,972,1395,tone(stripe,.587),C.mesh,1.52,6,17)
-  seam(shell,s,sideLine,959,1452,1.65,stripe,C.crest,3,22)
+  piece(shell,s,y=>sideLine(y)-.193,y=>sideLine(y)+.193,980,1395,tone(stripe,.587),C.mesh,1.52,6,17)
+  seam(shell,s,sideLine,979,1452,1.65,stripe,C.crest,3,22)
  }
  if(!pool){
   skirt(shell,s,1009,1037,stripe,C.web,2.147,27,4)
   tape(shell,s,1021,2.726,ink,C.knit,4.681,34)
  }
- const neck=drape([[1494,56,55,0],[1560,53,58,4],[1600,49,55,6],[1634,47,52,2]])
- skirt(collar,neck,1508,1626,cfg.skin,C.skin,0,18,7)
+ const neck=drape([[1494,56,55,0],[1527,49,51,3],[1559,38,43,1]])
+ skirt(collar,neck,1508,1559,cfg.skin,C.skin,0,32,8)
  c.add(B.neck,collar)
  c.add('shirt',shell)
+ const hip=waist(!!male,false)
+ // Share the shirt's last ring, including the thickness of the shorts.
+ const band:Sample=(a,y,depth=0)=>between(hip(a,y,depth),s(a,y,depth-(pool?0:12)),smooth(889,965,y))
  const toneSkin=cfg.skin
  for(const side of [-1,1]){
   const x=c.ax*1000*side
   const g=side*pi*.5
-  const a=drape([[883,24,29],[927,25,33,0],[1014,34,39,4],[1089,43+male*5,47,5],
+  const covered=pool||box
+  const a=drape([[883,covered?24:15,covered?29:20,-1.5],
+   [928,covered?25:16+3*male,covered?33:20+4*male,-2],
+   [969,covered?29:23+3*male,covered?36:28+4*male,0],
+   [1014,32+3*male,37+3*male,4],[1089,43+male*5,47,5],
    [1168,37,37,3],[1239,47+male*6,49+male*6,3],[1315,51+male*7,57+male*6,0],[1411,56+male*6,61+male*4,0],
    [1464,64,67,0,-8*side],[1496,59,65,0,-17*side],[1528,25,31,0,-28*side],[1535,1,2,0,-32*side]],x)
   const style=pool?C.leather:C.nylon
-  skirt(arms,a,883,pool?1535:1310,pool?base:toneSkin,pool?style:C.skin,0,16,26)
+  if(pool||box)skirt(arms,a,883,pool?1535:1310,pool?base:toneSkin,pool?style:C.skin,0,16,26)
   if(!pool)skirt(arms,a,1286,1535,base,style,4,18,16)
   const lo=pool?893:1287
   piece(arms,a,g-.516,g+.516,lo+44,1509,stripe,C.crest,5.341,7,21)
@@ -107,24 +115,32 @@ export function teamKit(c:Cut,data:Faces,team:Team){
    tape(mitt,a,954,8,stripe,C.crest,19.81,21)
    c.add(side>0?B.wristR:B.wristL,mitt)
   }else{
-   const hands=glove(data,!!male,side,toneSkin,C.skin)
+   const hands=glove(data,!!male,side,toneSkin,C.skin,pool?undefined:{axis:x*.001,upper:1310,shape:a})
    hands.translate(x*.001,.9,0)
    c.add('glove',hands)
-   arms.oval(x*.001,.889,0,.022,.033,.026,toneSkin,C.skin,12,6)
+   if(pool)arms.oval(x*.001,.889,0,.022,.033,.026,toneSkin,C.skin,12,6)
   }
   const legX=c.hip*1000*side
-  const d=drape([[91,32,42,4],[171,36,42,6],[226,39,46,8],[356,58+male*6,63,8],[444,54,63,0],
+  const leg=drape([[91,32,42,4],[171,36,42,6],[226,39,46,8],[356,58+male*6,63,8],[444,54,63,0],
    [518,51,60,-16],[606,57+male*6,69,-8],[692,68+male*6,81,-1],[800,81+male*4,87,1],
    [880,87,104,3,-13*side],[938,93,111,6,-23*side],[989,66,86,4,-26*side]],legX)
-  skirt(legs,d,91,988,ink,pool?C.leather:C.knit,0,18,31)
-  if(!pool){
-   skirt(legs,d,672,986,base,C.nylon,12,21,15)
+  const d=trouserSide(side,leg,band)
+  function pattern(y0:number,y1:number,colour:number,mat:number,offset:number,n:number){
+   // The split and shared sections must have the same vertex count.
+   piece(legs,d,g-pi,g+pi,y0,gusset,colour,mat,offset,20,n)
+   piece(legs,d,g-pi,g+pi,gusset,y1,colour,mat,offset,20,13)
+  }
+  if(pool)pattern(91,978,ink,C.leather,0,28)
+  else{
+   skirt(legs,d,91,714,ink,C.knit,0,18,24)
+   pattern(672,978,base,C.nylon,12,9)
    tape(legs,d,676,5,stripe,C.trim,12,22)
    skirt(legs,d,109,351,bone,C.knit,4,17,9)
    tape(legs,d,332,7,stripe,C.web,6,21)
    tape(legs,d,313,3,ink,C.web,6,21)
    footwear(c,side)
-  }else{
+  }
+  if(pool){
    // Flexible toe box and a split heel on the hydrophobic training boot.
    const foot=new Batch(),h=legX*.001
    foot.oval(h,.081,.009,.042,.067,.053,base,C.leather,13,8)
@@ -141,6 +157,6 @@ export function teamKit(c:Cut,data:Faces,team:Team){
   piece(legs,d,g-.177,g+.177,h,933,stripe,C.trim,pool?2.2:14,4,16)
   seam(legs,d,g+side*.236,h,935,1.79,bone,C.trim,pool?2.31:14,17)
  }
- c.add('leg',legs)
+ c.add('trouser',legs)
  c.add('sleeve',arms)
 }

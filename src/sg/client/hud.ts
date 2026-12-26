@@ -42,7 +42,7 @@ export class HUD{
    '<em id="weather"></em></button><span id="data-source"></span></div>'+
    '<div class="wheel-menu row">'+tap('map','全岛地图','map','M')+tap('camera','拍照','camera','P')+tap('more','菜单','tab','Tab')+'</div>'+
    '<div id="brief" hidden><small id="brief-title"></small><b id="brief-label"></b><span id="brief-text"></span><div id="brief-track"><i></i></div></div>'+
-   '<div id="wanted" hidden></div><b id="prize" role="status" hidden></b><div id="transmission"></div>'+
+   '<div id="reticle" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div><div id="wanted" hidden></div><b id="prize" role="status" hidden></b><div id="transmission"></div>'+
    '<div id="radar"><button data-cmd="map" aria-label="打开地图"><span class="dial"><canvas width="368" height="308" id="plot"></canvas></span>'+
    '<span class="street"><em id="bearing"></em><b id="road"></b></span></button><button class="survey" data-cmd="credits">© OpenStreetMap contributors</button></div>'+
    '<button class="nav-mini" id="nav" hidden data-cmd="map"><i id="cue"></i><span><b id="remaining"></b><small id="destination"></small></span></button>'+
@@ -130,6 +130,11 @@ export class HUD{
    ink('condition',air?Math.round(p.y)+' m':p.durability<99?Math.ceil(p.durability)+'%':'')
   }
   const prompt=m.prompt
+  if(touch){
+   const interact=document.querySelector<HTMLElement>('#touch [data-cmd="use"]')
+   const caption=m.action||'互动'
+   if(interact&&interact.textContent!==caption)interact.textContent=caption
+  }
   const show=!!prompt&&!touch
   if(show&&prompt!==this.lastLabel){this.lastLabel=prompt;fill('talk','<kbd>E</kbd>'+escape(prompt))}
   visible('talk',show)
@@ -150,7 +155,12 @@ export class HUD{
   visible('prize',!!m.award)
   if(m.award)ink('prize',m.award)
   visible('wanted',!!m.heat)
-  if(m.heat)ink('wanted','★'.repeat(Math.floor(m.heat)))
+  if(m.heat){
+   const level=Math.floor(m.heat)
+   ink('wanted','★'.repeat(level)+'☆'.repeat(5-level))
+   const title='通缉等级 '+level+' / 5'
+   if(el('wanted').getAttribute('aria-label')!==title)el('wanted').setAttribute('aria-label',title)
+  }
   visible('counters',book.visual.counter)
   if(book.visual.counter)ink('counters',metrics)
   let tip=''
@@ -159,11 +169,21 @@ export class HUD{
    const move=mode==='foot'?'移动':air?'飞行':ship?'航行':'驾驶'
    tip='<span><kbd>WASD</kbd>'+move+'</span>'+
     (mode==='foot'?'<span><kbd>R</kbd>叫车</span>':car?'<span><kbd>F</kbd>下车</span>':air?'<span><kbd>空格 / X</kbd>升降</span>':'')+
+    ((mode==='foot'||car)&&!p.bike?'<span><kbd>B</kbd>摩托</span>':'')+
+    (mode==='foot'?'<span><kbd>Q</kbd>装备</span>':'')+
     '<span><kbd>V</kbd>视角</span><span><kbd>M</kbd>地图</span><span><kbd>Tab</kbd>菜单</span>'
   }
   if(tip!==this.haveTip){this.haveTip=tip;fill('shortcut',tip)}
  }
  update(now:number,frame:number,touch:boolean,msg:Moment={}){
+  const h=this.r.i.street.hands
+  visible('reticle',h.drawn||h.hit>0)
+  if(h.drawn||h.hit){
+   const cross=el('reticle')
+   cross.classList.toggle('hit',h.hit>0)
+   cross.classList.toggle('tight',h.aiming)
+   cross.classList.toggle('fired',h.recoil>.25)
+  }
   if(now>=this.ticks){this.n.update(this.ticks?Math.max(0,(now+145-this.ticks)*.001):frame);this.ticks=now+145}
   if(now>=this.metric){this.metric=now+41;this.display(now,msg,touch);this.guide()}
   if(now>=this.refresh){this.refresh=now+251;this.sky()}

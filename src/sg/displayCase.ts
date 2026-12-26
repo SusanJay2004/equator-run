@@ -3,8 +3,9 @@ import {clamp,cos,sin,lerp,RNG} from '../math'
 import {F} from './fabric'
 import {garden} from './trees'
 import type {Lettering} from './wordmarks'
+import {displayCell} from './tenants'
 import {merchants} from './wordmarks'
-import {type Front,type Unit,signSpace} from './shopPlan'
+import {type Front,type Unit,signSpace,displayEntry,displaySide} from './shopPlan'
 import type {Chunk} from './stream'
 import type {StreetLights} from './lights'
 
@@ -30,7 +31,7 @@ const neons=[
  [0xaceedd,0xf8dc99,0xc1f8ff],
 ]
 const chosen=(d:Unit)=>{
- const h=theme(d.interior),r=new RNG(d.seed+323)
+ const h=theme(displayCell(d.brand,d.title)),r=new RNG(d.seed+323)
  return {h,ink:r.pick(neons[h]),colour:r.pick(palettes[h]),trim:h===1?satin:h===3?copper:0xc9a778}
 }
 // A chamfered light box with ribs on both sides. Readable without the
@@ -101,7 +102,7 @@ function marquee(b:Batch,t:Batch,words:Lettering,unit:Unit,p:Front){
 function windowFrame(row:Row,p:Front,u:Unit){
  const {b,t,leaves,panes}=row,{h,ink,colour,trim}=chosen(u)
  const H=p.height-.213,w=u.width,edge=w*.5-.124
- const dir=u.seed%3?1:-1,door=-w*.226*dir,opening=clamp(.114*w,.883,1.206)
+ const dir=displaySide(u),door=displayEntry(u),opening=clamp(.114*w,.883,1.206)
  const d=p.depth
  const lintel=Math.min(2.997,H-.113)
  const accent=h===1?ice:gold

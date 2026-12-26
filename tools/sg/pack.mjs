@@ -1,7 +1,8 @@
 import { readFile,readdir,mkdir,writeFile,stat } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { build } from 'esbuild'
 import { extname,relative } from 'node:path'
-import {offline as bundleFile,payload,prints} from '../../server/offline.mjs'
+import {offline as bundleFile,payload,prints,assets} from '../../server/offline.mjs'
 const base='src/sg/client/'
 const read=path=>readFile(path,'utf8')
 export const {version}=JSON.parse(await read('package.json'))
@@ -22,16 +23,17 @@ const usePrints={
   })
  }
 }
-export async function cityPage(dev=false,offline=false){
- const [worker,tiles]=await Promise.all(['src/xiangqiWorker.ts','src/sg/tileWorker.ts'].map(file=>build({entryPoints:[file],format:'iife',bundle:true,write:false,minify:true,target:'es2022'})))
+export async function cityPage(dev=false,offline=false,toolsEntry='tools/sg/sight.ts'){
+ const [worker,tiles,fitter]=await Promise.all(['src/xiangqiWorker.ts','src/sg/tileWorker.ts','src/sg/street/fitter.ts'].map(file=>build({entryPoints:[file],format:'iife',bundle:true,write:false,minify:true,target:'es2022'})))
  // Binary fetches include the underlying terrain and map. An interrupted
  // transfer can still have a 200 status. Record the decoded byte lengths.
- const early=payload.filter(s=>!/\.(webp|jpg)$/.test(s))
- const sizes=Object.fromEntries(await Promise.all(early.map(async k=>[k,(await stat('assets/'+k)).size])))
+ const sized=payload.filter(s=>!/\.(webp|jpg)$/.test(s))
+ const early=sized.filter(s=>!s.endsWith('.mp3'))
+ const sizes=Object.fromEntries(await Promise.all(sized.map(async k=>[k,(await stat('assets/'+k)).size])))
  const files=(await readdir(base)).filter(f=>f.endsWith('.css')).sort()
  const [html,svg,css,client]=await Promise.all([
   read(base+'layout.html'),read(base+'brand.svg'),Promise.all([...files.map(f=>read(base+f)),...venueStyles.map(f=>read('src/'+f+'.css'))]),
-  build({entryPoints:[dev?'tools/sg/sight.ts':base+'main.ts'],format:'iife',loader:{'.webp':'dataurl'},plugins:[usePrints],bundle:true,write:false,metafile:true,legalComments:'none',minify:!dev,charset:'utf8',target:'es2022',define:{__SG_BYTES__:JSON.stringify(sizes),__SG_TILE_WORKER__:JSON.stringify(tiles.outputFiles[0].text),__CHESS_WORKER__:JSON.stringify(worker.outputFiles[0].text),__DEV__:JSON.stringify(dev),__VERSION__:JSON.stringify(version)}})
+  build({entryPoints:[dev?toolsEntry:base+'main.ts'],format:'iife',loader:{'.webp':'dataurl'},plugins:[usePrints],bundle:true,write:false,metafile:true,legalComments:'none',minify:!dev,charset:'utf8',target:'es2022',define:{__SG_BYTES__:JSON.stringify(sizes),__SG_TILE_WORKER__:JSON.stringify(tiles.outputFiles[0].text),__SG_FITTER__:JSON.stringify(fitter.outputFiles[0].text),__CHESS_WORKER__:JSON.stringify(worker.outputFiles[0].text),__DEV__:JSON.stringify(dev),__VERSION__:JSON.stringify(version)}})
  ])
  const archive=await read('src/hud.css')
  const helm=archive.slice(archive.indexOf('#deckCompass{'),archive.indexOf('#sparBoard{'))
@@ -57,7 +59,12 @@ export async function cityPage(dev=false,offline=false){
  // doesn't wait for a multi-megabyte program to finish parsing.
  const online=html.replace('/*AHEAD*/',()=>JSON.stringify(early)).replace('/*SKIN*/',()=>style).replace('<!--BRAND-->',()=>svg).replace('@@VERSION@@',version)
   .replace('<!--CARGO-->','<!--SG-BUNDLE-->').replace('/*CLIENT*/',()=>program).replace('<!--LICENCES-->',()=>'<!--\n'+licenses.join('\n').replaceAll('-->','—>')+'\n-->')
- return offline?bundleFile(online,process.cwd()):online
+ // The local redirect must match this exact source checkout, including
+ // material-only updates with unchanged filenames and byte counts.
+ const fingerprint=createHash('sha256').update(online)
+ if(!dev)for(const name of assets)fingerprint.update(await readFile('assets/'+name))
+ const stamped=online.replace('@@BUILD@@',fingerprint.digest('hex').slice(0,24))
+ return offline?bundleFile(stamped,process.cwd()):stamped
 }
 export async function prepare(){
  await mkdir('output/sg2070/play',{recursive:true})

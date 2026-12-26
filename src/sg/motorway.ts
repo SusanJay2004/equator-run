@@ -80,7 +80,7 @@ export class Motorways{
  update(p:P,t:number,scale=1){
   const batch=this.fleet
   batch.count=0
-  if(scale>.02)this.grid.emit(p,t,this.d.quality,this.add,this.d.visibility.corridor)
+  if(scale>.02)this.grid.emit(p,t,this.d.quality,this.add,this.d.visibility.corridor,scale)
   batch.visible=batch.count>0
   if(!batch.visible)return
   for(const a of [batch.instanceMatrix,batch.instanceColor!]){

@@ -4,7 +4,7 @@ import {lerp,round} from './math'
 
 // Clip each panel in body space. Preserve the original atlas UVs, smooth normals
 // and material numbers so the moving slice keeps the paint and window reflections.
-const cuts=[
+const saloon=[
  (x:number,y:number,z:number)=>-.676-x,
  (x:number,y:number,z:number)=>y-.294,
  (x:number,y:number,z:number)=>1.395-y,
@@ -12,7 +12,7 @@ const cuts=[
  (x:number,y:number,z:number)=>.091-z,
  (x:number,y:number,z:number)=>z+.944-(y-1.01)*1.12-(x+.894)*.886
 ]
-export function separate(src:T.BufferGeometry){
+export function separate(src:T.BufferGeometry,cuts=saloon){
  const {position:p,uv,normal,tint,surface}=src.attributes
  const indices=src.index!.array
  const mask=new Uint8Array(p.count)

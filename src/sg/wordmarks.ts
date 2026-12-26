@@ -12,16 +12,8 @@ import {canvas,roadLabel} from './mapInk'
 import {Atlas,distanceToBox2} from './atlas'
 import {detailTexture} from './media'
 
-// These are fictional tenants of a future Singapore. Street plates below
-// are separately typeset from the actual names of the mapped roads.
-export const merchants=[
- 'SOLA','NAMI','VOLT / SG','RELAY','VELUM','OUD','2049 ARCHIVE','SIXTY NINE',
- 'MELU','PALM & CO.','HELIOS','THE STRAITS','KINETIC','SOLSTICE','ARK 01','PULSE',
- 'EASTWIND','HALO','MIRAGE','N° 26','JALAN','KALLA','KAIROS','BAY ATELIER',
- 'NOIR','FIELDWORK','DRIFT','FOLD','TIDELINE','ULTRA','EDGE HOTEL','SOUTH PIER',
- 'AIRA','KOLEKTIF','KOPI LAB','LAKSA HOUSE','鱼尾咖啡','香叶茶室','南洋百货','金海阁',
- 'THE ORCHID','RASA','SURI','PERANAKAN','暮光百货','七里香','照相馆','远洋书局'
-]
+import {merchants,homeNames} from './tenants'
+export {merchants}
 export const marques=[
  'O R B I T','K I N E T I C','N O V A','A E R O','S T R A T A','W A V E','Q U A Y','G R A V I T Y',
  'PACIFIC','MERIDIAN','N E X T','O V E R T U R E','STRATOS','R I S E','I O N I C','L U M E N'
@@ -49,7 +41,7 @@ const names=[
  'ORCHARD','CLARKE QUAY','CHINATOWN','TANJONG  PAGAR','RAFFLES  PLACE','ENTRY   ›','←    EXIT','↑     CITY',
  'M R T','BUS','TAXI','BUS  STOP','ARRIVALS','TERMINAL','WATERFRONT','AIR   LINK','SLOW','M A R K E T','R O O F',
  'NORTH','SOUTH','EAST','WEST','1°17′N','103°51′E','24 HRS','P','⚡','HELIX','CIVIC DISTRICT','BAYFRONT','SKY PARK','SKYWAY','INFINITY  POOL','T3   /   SKY PARK','56','WINGSUIT','128 M','22 M','BAY   /   2070','CLOUD FOREST','FLOWER DOME',
- 'SGX 2070','SLX 8723','EQR 6','SGB 510','SP 7070','SJR 214','SOS   995','EMERGENCY','STOP','GO','CITY  SECURITY',
+ 'SGX 2070','SLX 8723','EQR 6','KITE  900 R','SGB 510','SP 7070','SJR 214','SOS   995','EMERGENCY','STOP','GO','CITY  SECURITY','POLICE',
  'NEON  LINE','五星电台','博物馆','黄昏码头','STRAITS  RESCUE','RAIL   04','SKY   07','薄暮','长夜','潮汐','黎明','南洋大学','ART • DESIGN • MEDIA','PALAWAN  BEACH','LAN','MIA','SHEN','HAMI','MANTA','FORGE','ORCHID','MONSOON','KESTREL','K E S T R E L','O R C H I D','V 1 2','GT','R  2070','DRIVE','KM/H','1 2 8','96.6','SG•716','ER  78','7070','BEACH PATROL','TANJONG   BEACH',
  'LAU PA SAT','老 巴 刹','SATAY','沙爹','LAKSA','ROTI PRATA','海南鸡饭','NASI LEMAK','KOPI','福建面','FISHBALL','冰豆花','KAYA TOAST','佛牙寺龍華院','MASJID SULTAN',
  '瑞丰行','同兴茶庄','永安堂','南洋饼家','ARCHIPEL','GROUND','KAIN','NONYA','CERAMICS','DEEPAM','LOTUS','MEENA','VEERAS','SPICE & CO.','MALA','COVE',
@@ -62,7 +54,7 @@ const names=[
  'CapitaSpring','MARKET STREET','CapitaGreen','O A S I A',
  'ROBINSON 77','71 ROBINSON','TAHIR BUILDING','SIF BUILDING','ROBINSON POINT','Robinson Rd','M C C A L L U M','GOLDEN SHOE','SEVENTY ONE'
 ]
-export const signText=Array.from(new Set([...merchants,...marques,...names]))
+export const signText=Array.from(new Set([...merchants,...marques,...names,...homeNames,...'0123456789','OPEN','LOBBY','SUITES','RESIDENCES','WELCOME']))
 export const deckLabel='EQUATOR   RUN'
 export function billboardUV(id:number):UV{
  const x=id%4*.25,z=Math.floor(id/4)*.5

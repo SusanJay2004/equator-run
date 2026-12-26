@@ -1,63 +1,578 @@
 {
- "version": "4.0.1",
- "checkedUTC": "2026-12-25T11:40:31.329Z",
+ "version": "5.0.0",
+ "checkedUTC": "2026-12-26T22:38:10.679Z",
  "runtime": {
   "node": "v25.9.0",
   "platform": "win32",
   "arch": "x64",
   "browser": "Chrome / Playwright / WebGL 2",
   "mobile": "Desktop touch emulation",
-  "multiplayer": "Two contexts on loopback"
+  "multiplayer": "Two browser contexts and a separate eight-client WebSocket run on loopback",
+  "party": {
+   "peers": 8,
+   "poses": 480,
+   "snapshots": [
+    42,
+    42,
+    42,
+    41,
+    41,
+    40,
+    40,
+    40
+   ],
+   "successor": 1,
+   "phase": "live"
+  }
  },
  "artifacts": {
   "index.html": {
-   "bytes": 5354207,
-   "sha256": "7b5869566dc07b3e9709a8036c5261092d82e8b3aa1dbbee79eea9c84768bab5"
+   "bytes": 6333530,
+   "sha256": "e62abd5ef81932a70a6ab62bb8745d47b36b44a179676d62316880b26a63fed4"
   },
   "dist/index.html": {
-   "bytes": 68434523,
-   "sha256": "a318220ca605481b4c55bbc5ae9761930a43ba36a17dc950d192a0dd2bf2e283"
+   "bytes": 91050893,
+   "sha256": "31b0f59a2bef50e12a8ec121707b058ba0797162b7a45d8c2b44f3130d0be883"
   },
   "room.cjs": {
-   "bytes": 151030,
-   "sha256": "30662d8b4605d7330219665907cafe1abccff5ae707a4809ec1218cf44f24453"
+   "bytes": 151549,
+   "sha256": "eb616176d29b02297da10c1c0a0aefab769fec65a55fa26c4a55d374adb63a6a"
   },
-  "Equator-Run-v4.0.1.zip": {
-   "bytes": 48171802,
-   "sha256": "54a6c94fb84089eb727fd7642d82e9efdc4b5fa717792ccffb492b8ee851eb75"
+  "Equator-Run-v5.0.0.zip": {
+   "bytes": 64661384,
+   "sha256": "2e1eb62907ac2586186178a081921cf2ccdefeb554bb96d47be79d6a5fe60e31"
   }
  },
  "unitTests": {
-  "tests": 680,
-  "pass": 680,
+  "tests": 855,
+  "pass": 855,
   "fail": 0,
   "cancelled": 0,
   "skipped": 0,
   "todo": 0
  },
- "stages": 127,
+ "streets": {
+  "revisit": [
+   {
+    "lap": 1,
+    "visits": 20,
+    "bytes": {
+     "usedSize": 273785432,
+     "backingStorageSize": 682818357
+    },
+    "dom": {
+     "documents": 1,
+     "nodes": 420,
+     "jsEventListeners": 67
+    },
+    "live": {
+     "Buffer": 3668,
+     "VertexArray": 1359,
+     "Texture": 64,
+     "Framebuffer": 25,
+     "Renderbuffer": 12,
+     "Program": 55
+    }
+   },
+   {
+    "lap": 2,
+    "visits": 40,
+    "bytes": {
+     "usedSize": 274058780,
+     "backingStorageSize": 687231938
+    },
+    "dom": {
+     "documents": 1,
+     "nodes": 420,
+     "jsEventListeners": 67
+    },
+    "live": {
+     "Buffer": 3760,
+     "VertexArray": 1384,
+     "Texture": 64,
+     "Framebuffer": 25,
+     "Renderbuffer": 12,
+     "Program": 55
+    }
+   },
+   {
+    "lap": 3,
+    "visits": 60,
+    "bytes": {
+     "usedSize": 274431448,
+     "backingStorageSize": 687260402
+    },
+    "dom": {
+     "documents": 1,
+     "nodes": 420,
+     "jsEventListeners": 67
+    },
+    "live": {
+     "Buffer": 3760,
+     "VertexArray": 1386,
+     "Texture": 64,
+     "Framebuffer": 25,
+     "Renderbuffer": 12,
+     "Program": 55
+    }
+   },
+   {
+    "lap": 4,
+    "visits": 80,
+    "bytes": {
+     "usedSize": 275637720,
+     "backingStorageSize": 687231938
+    },
+    "dom": {
+     "documents": 1,
+     "nodes": 420,
+     "jsEventListeners": 67
+    },
+    "live": {
+     "Buffer": 3760,
+     "VertexArray": 1387,
+     "Texture": 64,
+     "Framebuffer": 25,
+     "Renderbuffer": 12,
+     "Program": 55
+    }
+   },
+   {
+    "lap": 5,
+    "visits": 100,
+    "bytes": {
+     "usedSize": 274640552,
+     "backingStorageSize": 685651452
+    },
+    "dom": {
+     "documents": 1,
+     "nodes": 420,
+     "jsEventListeners": 67
+    },
+    "live": {
+     "Buffer": 3760,
+     "VertexArray": 1387,
+     "Texture": 64,
+     "Framebuffer": 25,
+     "Renderbuffer": 12,
+     "Program": 55
+    }
+   },
+   {
+    "lap": 6,
+    "visits": 120,
+    "bytes": {
+     "usedSize": 275429276,
+     "backingStorageSize": 685622988
+    },
+    "dom": {
+     "documents": 1,
+     "nodes": 425,
+     "jsEventListeners": 67
+    },
+    "live": {
+     "Buffer": 3760,
+     "VertexArray": 1387,
+     "Texture": 64,
+     "Framebuffer": 25,
+     "Renderbuffer": 12,
+     "Program": 55
+    }
+   },
+   {
+    "lap": 7,
+    "visits": 140,
+    "bytes": {
+     "usedSize": 275809532,
+     "backingStorageSize": 685652220
+    },
+    "dom": {
+     "documents": 1,
+     "nodes": 423,
+     "jsEventListeners": 67
+    },
+    "live": {
+     "Buffer": 3760,
+     "VertexArray": 1387,
+     "Texture": 64,
+     "Framebuffer": 25,
+     "Renderbuffer": 12,
+     "Program": 55
+    }
+   }
+  ],
+  "catalogue": {
+   "buildings": 99815,
+   "doors": 186566,
+   "duplicates": 0,
+   "shared": 0,
+   "overlaps": 0,
+   "blocked": 0,
+   "kinds": {
+    "arcade": 51240,
+    "residence": 92544,
+    "retail": 19982,
+    "terrace": 22800
+   },
+   "rooms": {
+    "tech": 12031,
+    "fashion": 18164,
+    "restaurant": 16747,
+    "hotel": 3870,
+    "apothecary": 13033,
+    "cafe": 15628,
+    "gallery": 9772,
+    "bookshop": 4765,
+    "apartment": 92544,
+    "lobby": 12
+   }
+  },
+  "proximitySurvey": {
+   "total": 330,
+   "walkable": 330,
+   "named": 330,
+   "roundTrips": [
+    "robinson",
+    "chinatown",
+    "gelam",
+    "haji",
+    "india",
+    "katong",
+    "quay",
+    "hdb",
+    "orchard",
+    "campus",
+    "west",
+    "east"
+   ],
+   "entered": [
+    "retail",
+    "terrace",
+    "residence",
+    "arcade"
+   ]
+  },
+  "curbCrossings": {
+   "passed": 3556,
+   "districts": 12
+  },
+  "difficultFronts": 7,
+  "directLinks": {
+   "keyboard": 10,
+   "touch": 10
+  },
+  "ambientLoops": 14
+ },
+ "stages": 153,
  "stagesByVersion": {
-  "4.0.1": 23,
-  "4.0.0": 104
+  "5.0.0": 153
  },
  "graphics": {
+  "movement": {
+   "camera": 0.4144562609136883,
+   "rigid": 0,
+   "blur": 0.14036146358764187,
+   "ghost": 0.12565834501869658,
+   "glass": 0.0005928543045922657,
+   "trail": 0,
+   "shimmer": 0.028965496763465763
+  },
+  "passing": [
+   {
+    "weather": "clear",
+    "model": 2,
+    "cameraSpeed": 0,
+    "frames": 42,
+    "metrics": {
+     "body": {
+      "pixels": 920537,
+      "camera": 0.021164405950414824,
+      "current": 0.009150829425579163
+     },
+     "window": {
+      "pixels": 162986,
+      "camera": 0.01575318144699185,
+      "current": 0.004094125737649025
+     },
+     "clearedWindow": {
+      "pixels": 36927,
+      "camera": 0.014940511762772179,
+      "current": 0.008227196127268022
+     },
+     "clearedBody": {
+      "pixels": 60375,
+      "camera": 0.0032944093352121877,
+      "current": 0.0033466487630385753
+     },
+     "smoothBody": {
+      "pixels": 601853,
+      "camera": 0.006985076350369948,
+      "current": 0.0032833838925981256
+     },
+     "smoothWindow": {
+      "pixels": 71755,
+      "camera": 0.007942614308217359,
+      "current": 0.004198097734129137
+     },
+     "smoothClearedWindow": {
+      "pixels": 13689,
+      "camera": 0.004800626436702379,
+      "current": 0.003852250529562129
+     }
+    }
+   },
+   {
+    "weather": "rain",
+    "model": 5,
+    "cameraSpeed": 0,
+    "frames": 42,
+    "metrics": {
+     "body": {
+      "pixels": 843025,
+      "camera": 0.02438402934935321,
+      "current": 0.010302685848379818
+     },
+     "window": {
+      "pixels": 123744,
+      "camera": 0.017282985905475032,
+      "current": 0.00325590977480848
+     },
+     "clearedWindow": {
+      "pixels": 30985,
+      "camera": 0.01465584325111121,
+      "current": 0.008785414653964319
+     },
+     "clearedBody": {
+      "pixels": 55289,
+      "camera": 0.004844870300408055,
+      "current": 0.004929888761022416
+     },
+     "smoothBody": {
+      "pixels": 526826,
+      "camera": 0.006436781915738756,
+      "current": 0.0030924247505213867
+     },
+     "smoothWindow": {
+      "pixels": 44851,
+      "camera": 0.007166210460270617,
+      "current": 0.0031803357271055557
+     },
+     "smoothClearedWindow": {
+      "pixels": 13076,
+      "camera": 0.005974956300672514,
+      "current": 0.0038644692397909017
+     }
+    }
+   },
+   {
+    "weather": "clear",
+    "model": 14,
+    "cameraSpeed": 6,
+    "frames": 42,
+    "metrics": {
+     "body": {
+      "pixels": 764252,
+      "camera": 0.02878330826038178,
+      "current": 0.01006447843763489
+     },
+     "window": {
+      "pixels": 113008,
+      "camera": 0.018345944388233237,
+      "current": 0.0031097402964778446
+     },
+     "clearedWindow": {
+      "pixels": 28499,
+      "camera": 0.027774799631763648,
+      "current": 0.012994731633090792
+     },
+     "clearedBody": {
+      "pixels": 37101,
+      "camera": 0.0073128286526923676,
+      "current": 0.007487817054195002
+     },
+     "smoothBody": {
+      "pixels": 539766,
+      "camera": 0.006623693764149726,
+      "current": 0.0026592326662393828
+     },
+     "smoothWindow": {
+      "pixels": 40988,
+      "camera": 0.008214768019382231,
+      "current": 0.003170433696568039
+     },
+     "smoothClearedWindow": {
+      "pixels": 9479,
+      "camera": 0.009657620394110803,
+      "current": 0.003581965889220713
+     }
+    }
+   },
+   {
+    "weather": "rain",
+    "model": 4,
+    "cameraSpeed": 6,
+    "frames": 42,
+    "metrics": {
+     "body": {
+      "pixels": 681792,
+      "camera": 0.018304726671891515,
+      "current": 0.009997187427684115
+     },
+     "window": {
+      "pixels": 94916,
+      "camera": 0.013418993047459044,
+      "current": 0.0025833930043649574
+     },
+     "clearedWindow": {
+      "pixels": 28035,
+      "camera": 0.0117762452674405,
+      "current": 0.007429143811296393
+     },
+     "clearedBody": {
+      "pixels": 35692,
+      "camera": 0.0036486230211606194,
+      "current": 0.003704025679755658
+     },
+     "smoothBody": {
+      "pixels": 435430,
+      "camera": 0.006224265980747541,
+      "current": 0.003478689536492531
+     },
+     "smoothWindow": {
+      "pixels": 38956,
+      "camera": 0.0057095567596845845,
+      "current": 0.0025209898617762788
+     },
+     "smoothClearedWindow": {
+      "pixels": 15179,
+      "camera": 0.004827029228614312,
+      "current": 0.004023628132125398
+     }
+    }
+   }
+  ],
+  "edgeCoverage": {
+   "spatial": [
+    {
+     "error": 0.11722,
+     "raw": 0.14666,
+     "delta": 0.13202,
+     "rawDelta": 0.16038,
+     "bleed": 0
+    },
+    {
+     "error": 0.06948,
+     "raw": 0.13908,
+     "delta": 0.07305,
+     "rawDelta": 0.15234,
+     "bleed": 0.001786
+    },
+    {
+     "error": 0.08666,
+     "raw": 0.15875,
+     "delta": 0.09279,
+     "rawDelta": 0.17385,
+     "bleed": 0
+    },
+    {
+     "error": 0.09831,
+     "raw": 0.17728,
+     "delta": 0.10228,
+     "rawDelta": 0.19121,
+     "bleed": 0
+    }
+   ],
+   "temporal": [
+    {
+     "error": 0.00637,
+     "raw": 0.00066,
+     "delta": 0.00478,
+     "rawDelta": 0.00057,
+     "bleed": 0
+    },
+    {
+     "error": 0.00662,
+     "raw": 0.00072,
+     "delta": 0.00509,
+     "rawDelta": 0.00105,
+     "bleed": 0.001442
+    },
+    {
+     "error": 0.00757,
+     "raw": 0.00081,
+     "delta": 0.00576,
+     "rawDelta": 0.00114,
+     "bleed": 0
+    },
+    {
+     "error": 0.01091,
+     "raw": 0.00086,
+     "delta": 0.00433,
+     "rawDelta": 0.0012,
+     "bleed": 0
+    }
+   ]
+  },
+  "fleetAtBoot": {
+   "groups": 33,
+   "count": 264,
+   "pending": 0,
+   "bytes": 0,
+   "limited": false
+  },
+  "warmedPoolSurfaces": {
+   "infinity": 2,
+   "pool": 6
+  },
+  "bayDisplay": [
+   [
+    [
+     "sparks",
+     true
+    ],
+    [
+     "spray",
+     true
+    ]
+   ],
+   [
+    [
+     "sparks",
+     true
+    ],
+    [
+     "spray",
+     true
+    ]
+   ],
+   [
+    [
+     "sparks",
+     true
+    ],
+    [
+     "spray",
+     true
+    ]
+   ]
+  ],
   "roadSigns": {
-   "signs": 580,
+   "signs": 599,
    "major": 903,
    "residential": 750,
    "packed": 1653,
    "slot": [
-    124,
+    116,
     20
    ]
   },
   "phoneSigns": {
-   "signs": 580,
+   "signs": 599,
    "major": 903,
    "residential": 750,
    "packed": 1653,
    "slot": [
-    124,
+    116,
     20
    ]
   },
@@ -171,21 +686,21 @@
   },
   "worker": {
    "jobs": 116,
-   "draws": 243,
-   "triangles": 2915591,
-   "bytes": 192557597
+   "draws": 450,
+   "triangles": 2955527,
+   "bytes": 185844669
   },
-  "shaders": "76 variants from 74 named sources",
+  "shaders": "84 variants from 80 named sources",
   "fixtures": "6 fixtures x 13 phases",
   "reflections": {
-   "before": 89514794,
-   "after": 30842833,
+   "before": 91295327,
+   "after": 31215770,
    "pixels": 12691710,
-   "relative": 0.3446
+   "relative": 0.3419
   },
   "occlusion": {
-   "expected": 22632157,
-   "actual": 21425268,
+   "expected": 20497251,
+   "actual": 19176527,
    "pixels": 0,
    "baseline": 0,
    "total": 16190148,
@@ -210,7 +725,7 @@
   ],
   "measured": 150,
   "maxOffsetMetres": 3.3055,
-  "peakReportedJsHeapMiB": 1663
+  "peakReportedJsHeapMiB": 2182
  },
  "touch": {
   "destinations": 23,
@@ -228,11 +743,22 @@
   ],
   "measured": 21,
   "maxOffsetMetres": 2.07,
-  "peakReportedJsHeapMiB": 981
+  "peakReportedJsHeapMiB": 1224
  },
  "web": {
-  "frameChecks": 14,
-  "requests": 32,
+  "frameChecks": 18,
+  "street": {
+   "cafe": "KOPI LAB",
+   "reentered": true,
+   "bike": "Kite 900R",
+   "bearing": [
+    "西南",
+    "西北"
+   ],
+   "aim": true,
+   "holstered": true
+  },
+  "requests": 37,
   "timeSource": "System clock converted to UTC+8",
   "weatherSource": "雨量站",
   "photo": [
@@ -258,7 +784,18 @@
   }
  },
  "offline": {
-  "frameChecks": 12,
+  "frameChecks": 16,
+  "street": {
+   "cafe": "KOPI LAB",
+   "reentered": true,
+   "bike": "Kite 900R",
+   "bearing": [
+    "西南",
+    "西北"
+   ],
+   "aim": true,
+   "holstered": true
+  },
   "requests": 0,
   "timeSource": "System clock converted to UTC+8",
   "weatherSource": "离线模拟",
@@ -272,22 +809,46 @@
   ]
  },
  "screenSurvey": {
-  "files": 2034,
-  "groups": 105,
+  "files": 2256,
+  "groups": 129,
   "resolutions": {
    "1248x702": 48,
    "852x393": 17,
-   "1366x768": 17,
-   "390x844": 274,
-   "844x390": 178,
+   "1366x768": 98,
+   "390x844": 278,
+   "844x390": 196,
    "1312x738": 22,
-   "1280x720": 1464,
+   "1280x720": 1478,
    "1296x729": 1,
    "398x844": 3,
    "1280x748": 3,
    "1280x756": 5,
-   "320x568": 1,
-   "720x342": 1
+   "320x568": 3,
+   "720x342": 1,
+   "1100x620": 3,
+   "1536x864": 11,
+   "1024x576": 4,
+   "1024x640": 1,
+   "1380x792": 10,
+   "393x852": 3,
+   "778x362": 1,
+   "1392x792": 7,
+   "780x374": 1,
+   "1240x698": 2,
+   "1240x697": 31,
+   "1365x768": 1,
+   "432x768": 1,
+   "3840x2160": 1,
+   "2160x3840": 1,
+   "1152x2048": 2,
+   "2048x1152": 1,
+   "1440x900": 2,
+   "844x478": 1,
+   "412x850": 2,
+   "360x760": 1,
+   "1920x740": 1,
+   "1196x696": 10,
+   "850x436": 5
   },
   "counts": {
    "atlas": 48,
@@ -394,7 +955,31 @@
    "lotus-hand": 12,
    "jewel-hand": 23,
    "quay-hand": 20,
-   "yard-hand": 20
+   "yard-hand": 20,
+   "depth": 3,
+   "cabins": 11,
+   "passing": 4,
+   "street-play": 2,
+   "street-audio": 1,
+   "bike-play": 8,
+   "street-life": 4,
+   "street-hands": 10,
+   "street-resume": 2,
+   "street-homes": 19,
+   "street-doors": 24,
+   "shop-glass": 12,
+   "street-sills": 7,
+   "street-portraits": 4,
+   "street-touch": 4,
+   "street-links": 10,
+   "street-mobile-links": 10,
+   "folder": 5,
+   "web": 28,
+   "offline": 18,
+   "prints": 8,
+   "preview": 13,
+   "room": 5,
+   "room-dev": 10
   },
   "blank": 0,
   "centresForReview": 3
@@ -403,770 +988,926 @@
   "core": {
    "types": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 7.8,
-    "attempts": 10
+    "version": "5.0.0",
+    "seconds": 14.1,
+    "attempts": 1
    },
    "unit": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 405.2,
-    "attempts": 6
+    "version": "5.0.0",
+    "seconds": 696.9,
+    "attempts": 1
    },
    "grades": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 1.5,
-    "attempts": 8
+    "version": "5.0.0",
+    "seconds": 2.3,
+    "attempts": 1
    },
    "links": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 1.5,
-    "attempts": 8
+    "version": "5.0.0",
+    "seconds": 2.9,
+    "attempts": 1
    },
    "build": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 1,
-    "attempts": 9
+    "version": "5.0.0",
+    "seconds": 2,
+    "attempts": 1
    },
    "standalone": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 0.3,
-    "attempts": 9
+    "version": "5.0.0",
+    "seconds": 0.7,
+    "attempts": 1
    },
    "sky-volume": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 1,
-    "attempts": 8
+    "version": "5.0.0",
+    "seconds": 1.6,
+    "attempts": 1
    },
    "shaders": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 2.6,
-    "attempts": 4
+    "version": "5.0.0",
+    "seconds": 3.3,
+    "attempts": 1
+   },
+   "motion": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 7.5,
+    "attempts": 1
+   },
+   "passing": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 32.9,
+    "attempts": 1
+   },
+   "preflight": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 43.5,
+    "attempts": 1
+   },
+   "street-play": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 41.6,
+    "attempts": 1
+   },
+   "street-audio": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 39,
+    "attempts": 1
+   },
+   "depth": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 24,
+    "attempts": 1
+   },
+   "kerb": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 37.8,
+    "attempts": 1
+   },
+   "bike-play": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 29.8,
+    "attempts": 1
+   },
+   "cabins": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 27.8,
+    "attempts": 1
+   },
+   "street-life": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 25.9,
+    "attempts": 1
+   },
+   "street-hands": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 27.5,
+    "attempts": 1
+   },
+   "street-resume": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 27.7,
+    "attempts": 1
+   },
+   "street-homes": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 64.7,
+    "attempts": 1
+   },
+   "elevations": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 19.5,
+    "attempts": 1
+   },
+   "door-count": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 15.7,
+    "attempts": 1
+   },
+   "street-doors": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 47.4,
+    "attempts": 1
+   },
+   "shop-glass": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 40.1,
+    "attempts": 1
+   },
+   "street-sills": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 37.3,
+    "attempts": 1
+   },
+   "cast-switch": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 23,
+    "attempts": 1
+   },
+   "street-portraits": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 26.9,
+    "attempts": 1
+   },
+   "street-touch": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 27.4,
+    "attempts": 1
+   },
+   "street-links": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 55.8,
+    "attempts": 1
+   },
+   "street-mobile-links": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 37.3,
+    "attempts": 1
    },
    "tiles": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 15.8,
-    "attempts": 3
+    "version": "5.0.0",
+    "seconds": 27.8,
+    "attempts": 1
    },
    "signals": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 18.7,
-    "attempts": 3
+    "version": "5.0.0",
+    "seconds": 24.3,
+    "attempts": 1
    },
    "reflection": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 19.6,
-    "attempts": 3
+    "version": "5.0.0",
+    "seconds": 32.4,
+    "attempts": 1
    },
    "occlusion": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 80,
-    "attempts": 3
+    "version": "5.0.0",
+    "seconds": 33.8,
+    "attempts": 1
    },
    "atlas": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 122.8,
-    "attempts": 2
+    "version": "5.0.0",
+    "seconds": 188.3,
+    "attempts": 1
    },
    "mobile-atlas": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 124.3,
-    "attempts": 3
+    "version": "5.0.0",
+    "seconds": 62,
+    "attempts": 1
    },
    "framing": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 115.5,
-    "attempts": 3
+    "version": "5.0.0",
+    "seconds": 50.9,
+    "attempts": 1
    },
    "framing-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 42.6,
-    "attempts": 3
+    "version": "5.0.0",
+    "seconds": 36.7,
+    "attempts": 1
    },
    "story": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 37.4,
-    "attempts": 2
+    "version": "5.0.0",
+    "seconds": 52.7,
+    "attempts": 1
    }
   },
   "ship": {
    "archive": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 2.7,
-    "attempts": 10
+    "version": "5.0.0",
+    "seconds": 8.3,
+    "attempts": 1
    },
    "checksum": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 0.7,
-    "attempts": 10
+    "version": "5.0.0",
+    "seconds": 1.4,
+    "attempts": 1
    },
    "folder": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 54,
-    "attempts": 5
+    "version": "5.0.0",
+    "seconds": 37.2,
+    "attempts": 1
    },
    "web": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 76.5,
-    "attempts": 4
+    "version": "5.0.0",
+    "seconds": 119.8,
+    "attempts": 1
    },
    "offline": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 71.3,
-    "attempts": 4
+    "version": "5.0.0",
+    "seconds": 71.6,
+    "attempts": 1
+   },
+   "revisit": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 387.6,
+    "attempts": 1
    },
    "recovery": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 14.9,
-    "attempts": 3
+    "version": "5.0.0",
+    "seconds": 46.9,
+    "attempts": 1
    },
    "prints": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 40.1,
-    "attempts": 3
+    "version": "5.0.0",
+    "seconds": 141.3,
+    "attempts": 1
    },
    "preview": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 13.4,
-    "attempts": 3
+    "version": "5.0.0",
+    "seconds": 21.1,
+    "attempts": 1
+   },
+   "film": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 11.6,
+    "attempts": 1
    },
    "room-dev": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 143.1,
-    "attempts": 3
+    "version": "5.0.0",
+    "seconds": 115.9,
+    "attempts": 1
    },
    "room": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 70.6,
-    "attempts": 3
+    "version": "5.0.0",
+    "seconds": 78.7,
+    "attempts": 1
+   },
+   "room-capacity": {
+    "pass": true,
+    "version": "5.0.0",
+    "seconds": 11.8,
+    "attempts": 1
    }
   },
   "desktop": {
    "intro": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 55.2,
+    "version": "5.0.0",
+    "seconds": 36.5,
     "attempts": 1
    },
    "sky": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 23,
-    "attempts": 2
+    "version": "5.0.0",
+    "seconds": 41.5,
+    "attempts": 1
    },
    "gallery": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 90.1,
+    "version": "5.0.0",
+    "seconds": 41.2,
     "attempts": 1
    },
    "collector": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 86.1,
+    "version": "5.0.0",
+    "seconds": 34.3,
     "attempts": 1
    },
    "photo": {
     "pass": true,
-    "version": "4.0.1",
-    "seconds": 76.2,
-    "attempts": 3
+    "version": "5.0.0",
+    "seconds": 36.5,
+    "attempts": 1
    },
    "read": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 59.7,
+    "version": "5.0.0",
+    "seconds": 27,
     "attempts": 1
    },
    "roof": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 75.9,
+    "version": "5.0.0",
+    "seconds": 46.7,
     "attempts": 1
    },
    "sweep": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 13.3,
+    "version": "5.0.0",
+    "seconds": 27.2,
     "attempts": 1
    },
    "helix": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 20.9,
+    "version": "5.0.0",
+    "seconds": 30.9,
     "attempts": 1
    },
    "jobs": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 84.4,
+    "version": "5.0.0",
+    "seconds": 54.9,
     "attempts": 1
    },
    "bus": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 33.4,
+    "version": "5.0.0",
+    "seconds": 42.3,
     "attempts": 1
    },
    "log": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 123.6,
+    "version": "5.0.0",
+    "seconds": 47.5,
     "attempts": 1
    },
    "pits": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 90.2,
+    "version": "5.0.0",
+    "seconds": 38,
     "attempts": 1
    },
    "ocean": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 118.2,
+    "version": "5.0.0",
+    "seconds": 61.5,
     "attempts": 1
    },
    "winch": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 86.5,
+    "version": "5.0.0",
+    "seconds": 48.7,
     "attempts": 1
    },
    "ramp": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 153.6,
+    "version": "5.0.0",
+    "seconds": 124.8,
     "attempts": 1
    },
    "fares": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 35.2,
+    "version": "5.0.0",
+    "seconds": 44.6,
     "attempts": 1
    },
    "curbs": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 38.5,
+    "version": "5.0.0",
+    "seconds": 62.9,
     "attempts": 1
    },
    "passengers": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 70.4,
+    "version": "5.0.0",
+    "seconds": 69.5,
     "attempts": 1
    },
    "boarding": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 60.7,
+    "version": "5.0.0",
+    "seconds": 33.2,
     "attempts": 1
    },
    "home": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 82.1,
+    "version": "5.0.0",
+    "seconds": 39.5,
     "attempts": 1
    },
    "flat": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 27.8,
+    "version": "5.0.0",
+    "seconds": 41.6,
     "attempts": 1
    },
    "looks": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 54.9,
+    "version": "5.0.0",
+    "seconds": 60.4,
     "attempts": 1
    },
    "neighbours": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 36.7,
-    "attempts": 2
+    "version": "5.0.0",
+    "seconds": 58.8,
+    "attempts": 1
    },
    "dragon": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 27.4,
-    "attempts": 2
+    "version": "5.0.0",
+    "seconds": 41.9,
+    "attempts": 1
    },
    "shells": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 26.6,
+    "version": "5.0.0",
+    "seconds": 46.3,
     "attempts": 1
    },
    "pearl": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 26.5,
+    "version": "5.0.0",
+    "seconds": 38.1,
     "attempts": 1
    },
    "pool": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 50.1,
+    "version": "5.0.0",
+    "seconds": 67.3,
     "attempts": 1
    },
    "bath": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 23.1,
+    "version": "5.0.0",
+    "seconds": 30.6,
     "attempts": 1
    },
    "court": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 27.7,
+    "version": "5.0.0",
+    "seconds": 37.4,
     "attempts": 1
    },
    "movie": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 106.2,
+    "version": "5.0.0",
+    "seconds": 58.2,
     "attempts": 1
    },
    "printing": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 83.3,
+    "version": "5.0.0",
+    "seconds": 51.1,
     "attempts": 1
    },
    "meal": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 35.2,
+    "version": "5.0.0",
+    "seconds": 30.8,
     "attempts": 1
    },
    "tile": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 41.1,
+    "version": "5.0.0",
+    "seconds": 30.9,
     "attempts": 1
    },
    "hall": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 51.6,
+    "version": "5.0.0",
+    "seconds": 26.9,
     "attempts": 1
    },
    "katong": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 21.3,
+    "version": "5.0.0",
+    "seconds": 26.5,
     "attempts": 1
    },
    "mall": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 24.5,
+    "version": "5.0.0",
+    "seconds": 33,
     "attempts": 1
    },
    "mile": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 25.8,
+    "version": "5.0.0",
+    "seconds": 32.6,
     "attempts": 1
    },
    "flippers": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 23.5,
+    "version": "5.0.0",
+    "seconds": 37.7,
     "attempts": 1
    },
    "bridge": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 23.7,
+    "version": "5.0.0",
+    "seconds": 40.6,
     "attempts": 1
    },
    "cruise": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 33.4,
+    "version": "5.0.0",
+    "seconds": 52.4,
     "attempts": 1
    },
    "sunset": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 19.3,
+    "version": "5.0.0",
+    "seconds": 32.4,
     "attempts": 1
    },
    "wild": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 26.9,
+    "version": "5.0.0",
+    "seconds": 50.8,
     "attempts": 1
    },
    "aerial": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 36.4,
+    "version": "5.0.0",
+    "seconds": 46.9,
     "attempts": 1
    },
    "fly-line": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 72.4,
+    "version": "5.0.0",
+    "seconds": 81.8,
     "attempts": 1
    },
    "soaring": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 37.9,
+    "version": "5.0.0",
+    "seconds": 42.5,
     "attempts": 1
    },
    "breeze": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 32.4,
+    "version": "5.0.0",
+    "seconds": 41.1,
     "attempts": 1
    },
    "beaches": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 23.9,
+    "version": "5.0.0",
+    "seconds": 35.8,
     "attempts": 1
    },
    "passport": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 28.9,
+    "version": "5.0.0",
+    "seconds": 36.8,
     "attempts": 1
    },
    "balconies": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 29.9,
+    "version": "5.0.0",
+    "seconds": 34.5,
     "attempts": 1
    },
    "telescope": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 28.3,
-    "attempts": 2
+    "version": "5.0.0",
+    "seconds": 33.3,
+    "attempts": 1
    },
    "wave": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 38.7,
+    "version": "5.0.0",
+    "seconds": 48.4,
     "attempts": 1
    },
    "boardwalk": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 15.4,
+    "version": "5.0.0",
+    "seconds": 24.2,
     "attempts": 1
    },
    "resort": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 23.9,
+    "version": "5.0.0",
+    "seconds": 32.3,
     "attempts": 1
    },
    "lift": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 18.9,
+    "version": "5.0.0",
+    "seconds": 30,
     "attempts": 1
    },
    "ember": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 26.8,
+    "version": "5.0.0",
+    "seconds": 41,
     "attempts": 1
    },
    "embers": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 40,
+    "version": "5.0.0",
+    "seconds": 44.5,
     "attempts": 1
    },
    "ember-storm": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 128.5,
+    "version": "5.0.0",
+    "seconds": 45.6,
     "attempts": 1
    },
    "spiral": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 25.6,
-    "attempts": 2
+    "version": "5.0.0",
+    "seconds": 44.4,
+    "attempts": 1
    },
    "club": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 59,
-    "attempts": 2
+    "version": "5.0.0",
+    "seconds": 45.7,
+    "attempts": 1
    },
    "motor": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 28.2,
-    "attempts": 2
+    "version": "5.0.0",
+    "seconds": 49.2,
+    "attempts": 1
    },
    "dash": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 149.1,
+    "version": "5.0.0",
+    "seconds": 49.2,
     "attempts": 1
    },
    "liner": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 91.4,
+    "version": "5.0.0",
+    "seconds": 52.3,
     "attempts": 1
    },
    "liner-boats": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 26.1,
+    "version": "5.0.0",
+    "seconds": 70.9,
     "attempts": 1
    },
    "tide": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 31.5,
+    "version": "5.0.0",
+    "seconds": 79.2,
     "attempts": 1
    },
    "letters": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 20.1,
+    "version": "5.0.0",
+    "seconds": 55.4,
     "attempts": 1
    },
    "drinks": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 22.1,
+    "version": "5.0.0",
+    "seconds": 55.6,
     "attempts": 1
    },
    "walk-park": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 20.9,
+    "version": "5.0.0",
+    "seconds": 54.1,
     "attempts": 1
    },
    "ridges": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 90,
+    "version": "5.0.0",
+    "seconds": 85.4,
     "attempts": 1
    },
    "metro": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 91.7,
+    "version": "5.0.0",
+    "seconds": 83.6,
     "attempts": 1
    },
    "metro-door": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 142.7,
+    "version": "5.0.0",
+    "seconds": 111.8,
     "attempts": 1
    },
    "midnight": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 73.2,
-    "attempts": 2
+    "version": "5.0.0",
+    "seconds": 73,
+    "attempts": 1
    },
    "deck": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 86.3,
+    "version": "5.0.0",
+    "seconds": 71.2,
     "attempts": 1
    },
    "deck-door": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 92.1,
+    "version": "5.0.0",
+    "seconds": 77.4,
     "attempts": 1
    },
    "weather": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 64.8,
+    "version": "5.0.0",
+    "seconds": 53.7,
     "attempts": 1
    },
    "smith": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 95.5,
+    "version": "5.0.0",
+    "seconds": 80,
     "attempts": 1
    },
    "hoops": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 46.6,
+    "version": "5.0.0",
+    "seconds": 98.6,
     "attempts": 1
    },
    "gardens": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 33.8,
+    "version": "5.0.0",
+    "seconds": 82.5,
     "attempts": 1
    },
    "drop": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 35.3,
+    "version": "5.0.0",
+    "seconds": 80.8,
     "attempts": 1
    },
    "lotus": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 53.8,
+    "version": "5.0.0",
+    "seconds": 79.6,
     "attempts": 1
    },
    "jewel": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 39.4,
+    "version": "5.0.0",
+    "seconds": 69.8,
     "attempts": 1
    },
    "quay-show": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 40.9,
+    "version": "5.0.0",
+    "seconds": 69.2,
     "attempts": 1
    },
    "west-port": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 58.6,
+    "version": "5.0.0",
+    "seconds": 72.5,
     "attempts": 1
    }
   },
   "mobile": {
    "mobile": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 28.4,
-    "attempts": 2
+    "version": "5.0.0",
+    "seconds": 48.8,
+    "attempts": 1
    },
    "fs-mobile": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 42.7,
+    "version": "5.0.0",
+    "seconds": 65.9,
     "attempts": 1
    },
    "spiral-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 84.8,
-    "attempts": 2
+    "version": "5.0.0",
+    "seconds": 72.4,
+    "attempts": 1
    },
    "dash-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 57.7,
+    "version": "5.0.0",
+    "seconds": 52.5,
     "attempts": 1
    },
    "liner-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 50.3,
+    "version": "5.0.0",
+    "seconds": 62.4,
     "attempts": 1
    },
    "tide-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 72.4,
+    "version": "5.0.0",
+    "seconds": 62.3,
     "attempts": 1
    },
    "ridges-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 54.8,
+    "version": "5.0.0",
+    "seconds": 59.5,
     "attempts": 1
    },
    "metro-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 66.5,
+    "version": "5.0.0",
+    "seconds": 59.4,
     "attempts": 1
    },
    "midnight-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 48.8,
+    "version": "5.0.0",
+    "seconds": 63.2,
     "attempts": 1
    },
    "deck-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 45.8,
+    "version": "5.0.0",
+    "seconds": 60.5,
     "attempts": 1
    },
    "smith-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 69,
+    "version": "5.0.0",
+    "seconds": 63.6,
     "attempts": 1
    },
    "hoops-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 49,
+    "version": "5.0.0",
+    "seconds": 73,
     "attempts": 1
    },
    "drop-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 71.6,
+    "version": "5.0.0",
+    "seconds": 70.1,
     "attempts": 1
    },
    "lotus-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 40.2,
+    "version": "5.0.0",
+    "seconds": 64.2,
     "attempts": 1
    },
    "jewel-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 21.2,
+    "version": "5.0.0",
+    "seconds": 59.7,
     "attempts": 1
    },
    "quay-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 20.3,
+    "version": "5.0.0",
+    "seconds": 55.4,
     "attempts": 1
    },
    "yard-hand": {
     "pass": true,
-    "version": "4.0.0",
-    "seconds": 22.6,
+    "version": "5.0.0",
+    "seconds": 57.1,
     "attempts": 1
    }
   }

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {Batch} from '../geometry'
+import {Batch,unpack,type BatchData} from '../geometry'
+import {blocks} from './sectorBlocks'
 import type {Shell} from './sight'
 import type {P} from '../math'
 import {L,Optics} from './optics'
@@ -22,7 +23,14 @@ export class Chunk{
  cleanup(f:()=>void){this.cleanups.push(f)}
  static(batch:Batch,material:T.Material,layer:number=L.solid,order=0,custom=false,maxDistance=Infinity){
   if(!batch.count)return
-  return this.attach(batch.geometry(true),material,layer,order,custom,maxDistance)
+  return this.packed(batch.pack(true),material,layer,order,custom,maxDistance)
+ }
+ district(batch:Batch,material:T.Material,layer:number=L.solid,order=0,custom=false,maxDistance=Infinity){
+  if(!batch.count)return
+  for(const part of blocks(batch.pack(true)))this.packed(part,material,layer,order,custom,maxDistance)
+ }
+ protected packed(batch:BatchData,material:T.Material,layer:number,order:number,custom:boolean,maxDistance:number):T.Mesh<T.BufferGeometry,T.Material>|undefined{
+  return this.attach(unpack(batch),material,layer,order,custom,maxDistance)
  }
  blockers(list:Shell[]){
   const districts=this.d.visibility?.horizon.districts
@@ -34,8 +42,12 @@ export class Chunk{
   const obj=this.add(new T.Mesh(g,material),layer)
   obj.matrixAutoUpdate=false
   obj.renderOrder=order
+  if(material.userData?.earlyZ&&(layer===L.solid||layer===L.small||layer===L.glass))obj.layers.enable(L.opaque)
   if(this.d.visibility)this.cleanup(this.d.visibility.register(obj,(layer===L.solid||layer===L.small)&&!material.transparent,maxDistance,counts))
-  if(this.d.pavement&&(layer===L.solid||layer===L.small||layer===L.road||layer===L.cover))this.cleanup(this.d.pavement.register(obj.geometry,layer===L.road,custom))
+  const pane=layer===L.glass&&material.userData?.pane
+  if(this.d.pavement&&(pane||layer===L.solid||layer===L.small||layer===L.road||layer===L.cover)){
+   this.cleanup(this.d.pavement.register(obj.geometry,layer===L.road,custom||pane))
+  }
   this.owned.push(obj.geometry)
   return obj
  }

@@ -19,6 +19,7 @@ import {Fabric,F} from './fabric'
 import {ladderSites} from './gelamCourse'
 import {crownFrag,crownDepth} from './foliage'
 import {TreeBatch,type PlantCell} from './plantBatches'
+import {treeSeed,mainStem} from './stems'
 import {allees,onPromontory} from './quayGarden'
 import {DistantGreen} from './distantGreen'
 import {Streams,Chunk,Sector} from './stream'
@@ -57,15 +58,14 @@ function tree(g:Batch,b:Batch,kind:number,r:RNG,level:number){
  const span=old?5.64:kind===2?3.22:4.84
  const length=old?4.27:3.53
  const wood=old?0x60554a:0x716259
- const root:V=[0,-.36,0],foot=p(root,r.range(0,TAU),.107,1.86)
- const joint=p(foot,r.range(0,TAU),.206,length-1.5)
+ const [[root,foot,r0,r1],[,joint,r2,r3]]=mainStem(kind,r,level)
  if(level>=2){
   b.cyl(0,length*.776,0,.322,length*1.64,wood,F.bark,4,.147,false)
   for(let i=0;i<3;i++)spray(g,[0,length-.46,0],PI*i/3,span*2.49,old?8.1:6.99,.7,kind===2?2:6+r.int(4),0xcbd8d0,r.chance(.5))
   return
  }
- b.tube(root,foot,old?.443:.327,wood,F.bark,close?9:5,.265,false)
- b.tube(foot,joint,.279,tone(wood,1.11),F.bark,close?8:5,.222,false)
+ b.tube(root,foot,r0,wood,F.bark,close?9:5,r1,false)
+ b.tube(foot,joint,r2,tone(wood,1.11),F.bark,close?8:5,r3,false)
  if(close){
   for(let i=0;i<7;i++){
    const angle=i*.897
@@ -159,14 +159,9 @@ export function coconut(g:Batch,b:Batch,start:V,h:number,rng:RNG,tall:boolean){
  }
 }
 function palm(g:Batch,b:Batch,r:RNG,level:number){
- const lean=r.range(-.684,1.133),n=level===0?8:3
- let t:V=[0,0,0]
- for(let i=0;i<n;i++){
-  const p:V=[lean*((i+1)/n)**2,(i+1)/n*8.363,0]
-  const d=i/n
-  b.tube(t,p,.189-.07*d,0x887667,F.bark,level===0?9:5,.177-.07*d,false)
-  t=p
- }
+ const trunk=mainStem(3,r,level)
+ for(const [a,z,ra,rb] of trunk)b.tube(a,z,ra,0x887667,F.bark,level===0?9:5,rb,false)
+ const t=trunk.at(-1)![1]
  b.tube(t,add(t,[0,.84,0]),.19,0x687031,F.bark,6,.237,false)
  const count=[18,12,8][level],steps=[5,3,2][level]
  for(let i=0;i<count;i++){
@@ -359,7 +354,7 @@ export function flora(stream:Streams,r:Roadbed,f:Fabric,material:T.ShaderMateria
   const id=kind*10+level
   let sample=library.get(id)
   if(!sample){
-   const g=new Batch(),b=new Batch(),random=new RNG(entropy(kind*773+523))
+   const g=new Batch(),b=new Batch(),random=treeSeed(kind)
    if(kind===3)palm(g,b,random,level)
    else tree(g,b,kind,random,level)
    sample={g:g.geometry(true),b:b.geometry(true)}

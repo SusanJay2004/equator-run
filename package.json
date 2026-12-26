@@ -2,7 +2,7 @@
   "name": "equator-run",
   "private": true,
   "description": "赤道 2070 · Equator Run — Singapore, from first light to midnight",
-  "version": "4.0.1",
+  "version": "5.0.0",
   "type": "module",
   "scripts": {
     "dev": "node tools/build.mjs --serve",
@@ -22,7 +22,8 @@
     "test:preview": "node tools/sg/lightGallery.mjs preview",
     "test:prints": "node tools/sg/venueMedia.mjs venue-media",
     "test:manifest": "node tools/sg/checkPages.mjs --local",
-    "test:live": "node tools/sg/checkPages.mjs && node tools/sg/lightGallery.mjs public-light --live && node tools/sg/releaseCheck.mjs public-game --live",
+    "test:film": "node tools/sg/filmCheck.mjs",
+    "test:live": "node tools/sg/checkPages.mjs && node tools/sg/lightGallery.mjs public-light --live && node tools/sg/filmCheck.mjs --live && node tools/sg/addressBook.mjs public-doors --live && node tools/sg/addressBook.mjs public-doors-hand --live --touch && node tools/sg/releaseCheck.mjs public-game --live",
     "pack:game": "node tools/sg/distribute.mjs"
   },
   "dependencies": {
@@ -37,6 +38,8 @@
     "@types/three": "0.180.0",
     "@types/ws": "^8.18.2",
     "esbuild": "0.25.10",
+    "fflate": "0.8.4",
+    "meshoptimizer": "1.3.0",
     "playwright-core": "1.55.1",
     "tsx": "4.20.6",
     "typescript": "5.9.3",

@@ -55,7 +55,7 @@ export class Studio{
    this.city.hosts.add(this.people)
    this.chunk.cleanup(()=>this.city.hosts.delete(this.people))
   }
-  this.chunk.static(this.b,this.f.standard,L.solid)
+  this.chunk.district(this.b,this.f.standard,L.solid)
   this.chunk.static(this.g,this.f.walls,L.solid)
   this.chunk.static(this.sign,this.f.standard,L.glass,3)
   this.chunk.static(this.leaves,this.city.green,L.garden,2)
@@ -68,6 +68,7 @@ export class Monuments{
  routine=0
  clearSky=0
  letters?:import('../bay').BayShow
+ bayLights?:import('../lightletters').LightLetters
  practice?:import('../driveLab').DriveLab
  exhibits?:import('./southTower').Exhibits
  interior=''
@@ -83,11 +84,11 @@ export class Monuments{
  rain=0
  readonly hosts=new Set<Walker[]>()
  private crowd:Walker[]=[]
- residents(p:P,dynamic:readonly Walker[]){
-  if(!this.hosts.size)return dynamic
+ residents(p:P,dynamic:readonly Walker[],responders:readonly Walker[]=[]){
+  if(!this.hosts.size&&!responders.length)return dynamic
   const out=this.crowd
   out.length=0
-  out.push(...dynamic)
+  out.push(...dynamic,...responders)
   for(const company of this.hosts)for(const t of company){
    if(Math.abs(t.x-p.x)<218&&Math.abs(t.z-p.z)<218)out.push(t)
   }
@@ -201,5 +202,6 @@ export class Monuments{
  }
  dispose(){
   for(const item of this.acts){item.chunk?.dispose();item.chunk=undefined;item.tick=undefined}
+  this.bayLights?.dispose();this.bayLights=undefined
  }
 }

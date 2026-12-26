@@ -1,6 +1,8 @@
 import * as T from 'three'
 import type {P} from '../math'
+import type {Bumper} from './bumper'
 import {clamp} from '../math'
+import {Stem,type Plant} from './stems'
 
 /**
  * The stream owns the geometry. This index only retains face numbers and
@@ -13,9 +15,8 @@ type Geo={
  pages?:Map<number,Page>
  pending?:{start:number;tiles:Map<number,Page>}
 }
-type Page={geo:Geo,list:number[];boxes?:Float32Array}
-type PageSet={groups:Set<Page>,trees:Set<Trunk>}
-interface Trunk extends P{y:number;size:number}
+type Page={geo:Geo,list:number[];boxes?:Float32Array;wall?:boolean}
+type PageSet={groups:Set<Page>,trees:Set<Stem>}
 export interface Point extends P{y:number}
 export type Contact={x:number,z:number,push:number}
 const cell=6
@@ -72,19 +73,24 @@ export class Pavement{
  private prune(k:number,s:PageSet){
   if(!s.groups.size&&!s.trees.size)this.tiles.delete(k)
  }
- vegetation(trees:{x:number,y:number,z:number,height:number,kind:number}[]){
-  const spots:Trunk[]=[]
-  for(const p of trees){
-   const v={x:p.x,y:p.y,z:p.z,size:(p.kind===2?.132:.182)*p.height}
-   spots.push(v)
-   this.page(id(p.x,p.z)).trees.add(v)
-  }
-  return ()=>{
-   for(const p of spots){
-    const k=id(p.x,p.z),s=this.tiles.get(k)
-    if(s){s.trees.delete(p);this.prune(k,s)}
+ private query=0
+ vegetation(trees:Plant[]){
+  const spots:Stem[]=[]
+  const cells=(p:Stem,put:boolean)=>{
+   for(let j=Math.floor(p.z0/cell);j<=Math.floor(p.z1/cell);j++){
+    for(let k=Math.floor(p.x0/cell);k<=Math.floor(p.x1/cell);k++){
+     const key=j*batch+k
+     if(put)this.page(key).trees.add(p)
+     else{
+      const page=this.tiles.get(key)
+      if(page){page.trees.delete(p);this.prune(key,page)}
+     }
+    }
    }
   }
+  const add=(p:Stem)=>{spots.push(p);cells(p,true)}
+  for(const p of trees)Stem.add(p,add)
+  return ()=>{for(const p of spots)cells(p,false)}
  }
  register(g:T.BufferGeometry,road=false,custom=false){
   const v=g.getAttribute('position') as T.InterleavedBufferAttribute
@@ -114,6 +120,7 @@ export class Pavement{
    const x0=Math.min(a.x,b.x,c.x),z0=Math.min(a.z,b.z,c.z)
    const x1=Math.max(a.x,b.x,c.x),z1=Math.max(a.z,b.z,c.z)
    if(!g.road&&Math.max(x1-x0,z1-z0,Math.max(a.y,b.y,c.y)-Math.min(a.y,b.y,c.y))<.067)continue
+   const wall=g.road&&Math.max(a.y,b.y,c.y)-Math.min(a.y,b.y,c.y)>.192&&Math.abs(tri.getNormal(normal).y)<.52
    const top=Math.floor(z0/cell),bottom=Math.floor(z1/cell)
    const left=Math.floor(x0/cell),right=Math.floor(x1/cell)
    for(let z=top;z<=bottom;z++)for(let x=left;x<=right;x++){
@@ -123,6 +130,7 @@ export class Pavement{
      sub={geo:g,list:[]}
      groups.set(k,sub)
     }
+    if(wall)sub.wall=true
     sub.list.push(i)
    }
   }
@@ -187,12 +195,13 @@ export class Pavement{
  private result={x:0,z:0,push:0}
  // Against the vertical part of a capsule, clip the triangle to the
  // walker's height range before projecting onto the horizontal plane.
- bump(x:number,y:number,z:number,r:number,bottom=.331,height=1.579,tiny=true){
-  const x0=Math.floor((x-r-.376)/cell),x1=Math.floor((x+r+.376)/cell)
-  const z0=Math.floor((z-r-.376)/cell),z1=Math.floor((z+r+.376)/cell)
-  const hit=this.result
+ bump(x:number,y:number,z:number,r:number,bottom=.331,height=1.579,tiny=true,hull?:Bumper){
+  const rx=hull?.reachX??r,rz=hull?.reachZ??r,spread=hull?.spread??0
+  const x0=Math.floor((x-rx-.446)/cell),x1=Math.floor((x+rx+.446)/cell)
+  const z0=Math.floor((z-rz-.446)/cell),z1=Math.floor((z+rz+.446)/cell)
+  const hit=hull??this.result,stamp=++this.query
   hit.x=hit.z=hit.push=0
-  const lo=y+bottom,hi=y+height
+  const lo=y+bottom,hi=y+height,minY=lo-spread,maxY=hi+spread
   const test=(ax:number,az:number,range:number)=>{
    const dx=x-ax,dz=z-az,d=dx*dx+dz*dz
    if(d<range*range&&d>1e-11){
@@ -205,19 +214,30 @@ export class Pavement{
   for(let j=z0;j<=z1;j++)for(let k=x0;k<=x1;k++){
    const page=this.tiles.get(j*batch+k)
    if(!page)continue
-   for(const p of page.trees)if(p.y<hi&&p.y+4.52>lo)test(p.x,p.z,r+p.size)
+   for(const p of page.trees){
+    if(p.stamp===stamp||p.x1<x-rx||p.x0>x+rx||p.z1<z-rz||p.z0>z+rz)continue
+    p.stamp=stamp
+    p.contact(lo,hi,hull,r,test)
+   }
    for(const group of page.groups){
     const {geo:g,list}=group
-    if(g.road)continue
+    if(g.road&&!group.wall)continue
     const boxes=indexPage(group)
     for(let t=0,q=0;t<list.length;t++,q+=6){
-     if(boxes&&(hi<boxes[q+4]||lo>boxes[q+5]||x+r<boxes[q]||x-r>boxes[q+1]||z+r<boxes[q+2]||z-r>boxes[q+3]))continue
+     if(boxes&&(maxY<boxes[q+4]||minY>boxes[q+5]||x+rx<boxes[q]||x-rx>boxes[q+1]||z+rz<boxes[q+2]||z-rz>boxes[q+3]))continue
      const i=list[t]
      xyz(g,i)
-     if(x+r<Math.min(a.x,b.x,c.x)||x-r>Math.max(a.x,b.x,c.x)||z+r<Math.min(a.z,b.z,c.z)||z-r>Math.max(a.z,b.z,c.z))continue
-     if(lo>Math.max(a.y,b.y,c.y)||hi<Math.min(a.y,b.y,c.y))continue
+     if(x+rx<Math.min(a.x,b.x,c.x)||x-rx>Math.max(a.x,b.x,c.x)||z+rz<Math.min(a.z,b.z,c.z)||z-rz>Math.max(a.z,b.z,c.z))continue
+     if(minY>Math.max(a.y,b.y,c.y)||maxY<Math.min(a.y,b.y,c.y))continue
      const n=tri.getNormal(normal)
-     if(Math.abs(n.y)>.764)continue
+     if(Math.abs(n.y)>(g.road?.52:.764))continue
+     if(hull){
+      // Compare with the sloping chassis. Side faces of a street kerb
+      // (F.curb) are tyre support, not a wall across the front bumper.
+      if(!g.road&&!g.custom&&g.tag[g.index[i]*4+3]===50&&Math.max(a.y,b.y,c.y)<y+.418+spread)continue
+      a.y-=hull.offset(a.x,a.z);b.y-=hull.offset(b.x,b.z);c.y-=hull.offset(c.x,c.z)
+      if(lo>Math.max(a.y,b.y,c.y)||hi<Math.min(a.y,b.y,c.y))continue
+     }
      if(!tiny&&Math.max(Math.abs(b.y-a.y),Math.abs(c.y-a.y),Math.abs(c.y-b.y))<.095&&Math.abs(n.y)>.177)continue
      // Horizontal edges nearest the player, plus intersections of
      // both caps with this face. This also handles slanted pillars.
@@ -232,16 +252,19 @@ export class Pavement{
        if(a1>0&&a1<1){
         aa.lerpVectors(u,v,a1)
         if(low.x===Infinity)low.copy(aa)
+        else if(hull)hull.edge(low,aa)
         else segment(low,aa,x,z,r,test)
        }
        if(a2>0&&a2<1){
         bb.lerpVectors(u,v,a2)
         if(high.x===Infinity)high.copy(bb)
+        else if(hull)hull.edge(high,bb)
         else segment(high,bb,x,z,r,test)
        }
        start=Math.max(0,Math.min(a1,a2));end=Math.min(1,Math.max(a1,a2))
       }
-      segment(u,v,x,z,r,test,start,end)
+      if(hull)hull.edge(u,v,start,end)
+      else segment(u,v,x,z,r,test,start,end)
      }
     }
    }
@@ -255,6 +278,7 @@ export class Pavement{
   if(len<.000001)return len
   ray.origin.set(from.x,from.y,from.z);ray.direction.copy(direction).multiplyScalar(1/len)
   let best=len
+  const stamp=++this.query
   const x0=Math.floor(Math.min(from.x,to.x)/cell),x1=Math.floor(Math.max(from.x,to.x)/cell)
   const z0=Math.floor(Math.min(from.z,to.z)/cell),z1=Math.floor(Math.max(from.z,to.z)/cell)
   for(let j=z0;j<=z1;j++)for(let k=x0;k<=x1;k++){
@@ -275,11 +299,9 @@ export class Pavement{
     }
    }
    for(const p of page.trees){
-    const dist2=ray.distanceSqToSegment(aa.set(p.x,p.y,p.z),bb.set(p.x,p.y+4.8,p.z),cross)
-    if(dist2<p.size*p.size){
-     const d=cross.distanceTo(ray.origin)-Math.sqrt(p.size*p.size-dist2)
-     if(d>margin&&d<best)best=d
-    }
+    if(p.stamp===stamp)continue
+    p.stamp=stamp
+    best=p.trace(from,ray.direction,margin,best)
    }
   }
   return best

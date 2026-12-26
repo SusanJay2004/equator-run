@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Batch,unpack} from '../geometry'
+import {type BatchData,unpack} from '../geometry'
 import {Atlas} from './atlas'
 import {siloso} from './siloso'
 import {palawan} from './palawan'
@@ -36,11 +36,9 @@ import type {DistrictSetup,TilePacket} from './tilePackets'
 class Capture extends Chunk{
  constructor(d:Optics,readonly ids:T.Material[],readonly packet:TilePacket){super(d)}
  override blockers(blocks:Shell[]){this.packet.walls.push(...blocks)}
- override static(b:Batch,m:T.Material,layer:number=L.solid,order=0,custom=false,range=Infinity){
-  if(!b.count)return
+ protected override packed(batch:BatchData,m:T.Material,layer:number,order:number,custom:boolean,range:number){
   const material=this.ids.indexOf(m)
   if(material===-1)throw Error('Unknown surface material')
-  const batch=b.pack(true)
   const sort=(layer===L.solid||layer===L.small)&&!m.transparent&&batch.indices.length>=2400
   const counts=sort?orderSurfaces(unpack(batch)):undefined
   this.packet.surfaces.push({batch,material,layer,order,custom,range,counts})
@@ -57,7 +55,7 @@ export function factory(a:Atlas,setup:Omit<DistrictSetup,'files'>){
   const {bulbs}=(chunk as Capture).packet
   bulbs.push({x,y,z,r,c,power})
  }} as StreetLights
- buildings(stream,f,a,words)
+ buildings(stream,f,a,words,plant)
  const asphalt=avenues(stream,f,r)
  jetties(stream,f,a)
  fixtures(stream,r,f,words,lights,plant)

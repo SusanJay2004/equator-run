@@ -1,17 +1,24 @@
 import {SuperSport} from './superSport'
+import {Touring} from './touring'
+import {motionTime,guestAt} from './inbetween'
 import {ExpressFleet} from './expressFleet'
 import {Habitats} from './habitats'
 import {poolLevel} from './venues/basin'
+import {poolMaterials} from './venues/aquatic'
 import {P,dist2} from '../math'
 import {Island} from './island'
 import {within} from './access'
+import {Vector3} from 'three'
+import {Swift} from './swift'
 import {Cast} from './cast'
+import {fitCast} from './street/fittingRoom'
 import {jetties} from './docks'
 import {Downwash} from './downwash'
 import {Wake} from './wake'
 import {Monsoon} from './monsoon'
 import {waitingLine} from './boarding'
 import type {Walker} from './parade'
+import {StreetFX} from './streetFX'
 import {Crowd} from './crowd'
 import {TrafficPose} from './traffic'
 import {FleetView} from './fleet'
@@ -37,10 +44,12 @@ import {Monuments} from './atelier'
 import {deckVisit} from './baySpace'
 import {signatureSites} from './landmarks'
 import {sprayPaint} from './prism'
+import {waterDrops} from './fountains'
 import {Motorways} from './motorway'
 import {Exposure,applyFrame} from './follow'
 
 export interface ViewOptions{
+ fraction?:number
  stage?:{moving?:{yaw:number;mirror:number;drive?:boolean};focus:import('three').Vector3;frame:import('three').Matrix4;act?:(body:import('./performer').Performer)=>void}
  routine?:number;act?:(body:import('./performer').Performer)=>void
  mirror?:number;sectionY?:number;pose?:Exposure;rear?:boolean;hide?:boolean|'remove';steady?:boolean;freeze?:boolean;distance?:number
@@ -61,7 +70,11 @@ export class CityScene{
  readonly wash:Downwash
  readonly cars:FleetView
  readonly pedestrian:Crowd
+ readonly fx:StreetFX
  readonly cast:Cast
+ private stopFitting?:(()=>void)
+ private readonly prop:Swift
+ private sight=new Vector3()
  readonly spots:GroundContacts
  readonly forest:ReturnType<typeof flora>
  private queue:Walker[]=[]
@@ -84,17 +97,19 @@ export class CityScene{
   this.terrain=new Terrain(d,a,sim.p)
   const f=this.f=new Fabric(d)
   const words=this.words=new Lettering(a,f)
+  this.stopFitting=fitCast(words,faces,sim.profile.kit??0,sim.active)
   const stream=this.stream=new Streams(d)
-  buildings(stream,f,a,words)
+  const green=this.green=plantMaterials(f)
+  buildings(stream,f,a,words,green)
   const asphalt=this.asphalt=avenues(stream,f,r)
   jetties(stream,f,a)
-  const green=this.green=plantMaterials(f)
   this.forest=flora(stream,r,f,green)
   fixtures(stream,r,f,words,w,green)
   shopping(stream,a,f,words,w,green)
   const bridges=Array.from(reliefModel)
   this.bridges=new LinkTraffic(skywalks(stream,a,r,f,words,green))
   this.landmarks=new Monuments(r,f,words,w,green)
+  sim.street.hosts=this.landmarks.hosts
   signatureSites(this.landmarks)
   const files=districtFiles.get(a)
   if(files){
@@ -113,9 +128,11 @@ export class CityScene{
   this.monsoon=new Monsoon(d)
   this.wake=new Wake(d)
   this.wash=new Downwash(d)
-  this.cars=new FleetView(d,words)
+  this.cars=new FleetView(d,words,faces)
   this.spots=new GroundContacts(d,967)
   this.pedestrian=new Crowd(d,faces)
+  this.fx=new StreetFX(d)
+  this.prop=new Swift(d)
   this.cast=new Cast(sim,d,f,words,faces)
   sim.quality=d.quality
   sim.stage=p=>this.prepare(p)
@@ -169,8 +186,8 @@ export class CityScene{
   this.d.invalidate()
   this.stageRevision++
  }
- resize(q:Fidelity=this.d.quality,scale=this.d.scale){
-  this.d.resize(q,scale)
+ resize(q:Fidelity=this.d.quality,scale=this.d.scale,display=scale){
+  this.d.resize(q,scale,innerWidth,innerHeight,false,display)
   this.sim.quality=q
  }
  link(){
@@ -180,7 +197,7 @@ export class CityScene{
  async warm(){
   this.assemble(1/60,{})
   this.cars.prepare()
-  await Promise.all([this.d.compile([sprayPaint(this.d)]),this.cars.prime(),this.pedestrian.prime()])
+  await Promise.all([this.d.compile([sprayPaint(this.d),waterDrops(this.d)],[...this.habitats.shaders,...poolMaterials(this.f).shaders]),this.cars.prime(),this.pedestrian.prime()])
  }
  render(dt:number,options:ViewOptions={}){
   const mirror=this.assemble(dt,options)
@@ -188,8 +205,11 @@ export class CityScene{
  }
  private assemble(dt:number,options:ViewOptions){
   const {d,sim,spots,lights,cars,cast}=this
-  const {p,sky,follow}=sim
-  d.time=sim.clock
+  const {sky,follow}=sim
+  const fraction=options.fraction??1
+  const p=sim.sampleDriver(fraction)
+  const stamp=d.time=motionTime(sim.clock,sim.lastTick,fraction)
+  const walking=options.fraction===undefined?undefined:sim.clock+sim.lastTick*fraction
   const fresh=this.cursor!==sim.revision
   const step=options.freeze?0:Math.min(.1,dt)
   if(fresh){
@@ -206,7 +226,7 @@ export class CityScene{
   if(jumped)d.invalidate()
   this.residency(point,fresh||jumped?Infinity:3.26)
   this.flights.update(point,this.landmarks.clearSky)
-  this.extra?.(step,sim.clock)
+  this.extra?.(step,stamp)
   spots.reset()
   lights.moving.length=0
   cars.begin()
@@ -214,12 +234,20 @@ export class CityScene{
   cast.routine=options.routine??this.landmarks.routine
   // A photo without the subject also omits its contact shadows and headlights.
   // Ordinary camera occlusion only hides the mesh, preserving the light on the road.
-  cast.show(sim.clock,step,spots,lights,false,options.hide==='remove')
+  const hands=sim.street.hands
+  cast.gesture=!options.stage&&p.mode==='foot'&&hands.active?hands:undefined
+  follow.focus=cast.gesture?hands.focus:0
+  follow.draw=cast.gesture?hands.draw:0
+  follow.conversation=options.pose||options.rear?0:sim.street.conversation
+  cast.streetWave=sim.street.wave?2.55-sim.street.wave*1.624:0
+  cast.eye=!options.pose&&cast.gesture&&follow.inside&&!options.rear?d.camera:undefined
+  if(cast.eye)follow.frame(d.camera,p,step,false,undefined,options.steady?0:1)
+  cast.show(stamp,step,spots,lights,false,options.hide==='remove',p)
   if(options.pose){
    cast.driver?.inside(false)
    cast.actor().face.group.visible=true
    applyFrame(d.camera,options.pose)
-  }else follow.frame(d.camera,p,step,options.rear,cast.driver,options.steady?0:1)
+  }else if(!cast.eye)follow.frame(d.camera,p,step,options.rear,cast.driver,options.steady?0:1)
   const foot=p.mode==='foot',large=p.large||p.mode==='boat'||p.mode==='heli'
   d.u.focusAt.value.set(p.x,p.y+(foot?1.062:large?2.01:1.149),p.z,
    options.pose||follow.inside||follow.hide?0:foot?.82:large?5.351:3.124)
@@ -227,37 +255,51 @@ export class CityScene{
   const mirrorY=poolLevel(p.x,p.y,p.z)??(wet||p.mode==='heli'?seaLevel:p.y+Math.max(-1.217,p.heave))
   const water=options.mirror??options.stage?.moving?.mirror??mirrorY
   d.visibility.prepare(d.camera,d.quality>0&&d.camera.position.y-water<193?water:-Infinity)
-  cast.present(spots,lights,cars,!!options.hide||!options.pose&&follow.hide)
+  cast.present(spots,lights,cars,!!options.hide||!options.pose&&follow.hide,p)
+  if(!options.pose&&p.mode==='foot'&&!options.rear)hands.sight(d.camera.position,d.camera.getWorldDirection(this.sight))
+  const a=cast.actor()
+  if(cast.gesture&&!options.pose&&follow.hide&&follow.inside&&!options.hide&&!options.rear){
+   a.group.visible=true
+   a.face.group.visible=false
+   a.material.uniforms.armsOnly.value=1
+  }
+  this.prop.hold(a,cast.gesture?hands.draw:0,hands.recoil,cast.gesture?hands.guard:0)
+  const flash=hands.flashes.at(-1)
+  if(flash&&flash.age<.111&&hands.draw>.81&&a.group.visible){
+   const tip=this.prop.muzzle()
+   if(dist2(tip,p)<1.64)Object.assign(flash.start,{x:tip.x,y:tip.y,z:tip.z})
+  }
   options.stage?.act?.(cast.actor())
   options.act?.(cast.actor())
   const daylight=sky.sun.alt>=9&&sky.rain<=.2
-  this.express.update(sim.clock)
-  this.highway.update(p,sim.clock,sim.trafficScale)
+  this.express.update(stamp)
+  this.highway.update(p,stamp,sim.trafficScale)
   const samples=sim.traffic.cars
   for(const c of samples){
    if(take?.drive)continue
    c.lights=daylight&&c.y>sim.atlas.height.y(c.x,c.z)-2.47?.062:1
-   cars.add(c,p,spots,lights)
+   cars.add(c.samplePose(fraction),p,spots,lights)
   }
-  for(const c of this.guests)cars.add(c,p,spots,lights)
+  for(const c of this.guests)cars.add(guestAt(c,sim.clock,fraction),p,spots,lights)
   this.convoy?.draw(step)
   this.landmarks.exhibits?.draw(this)
   this.props?.update()
   this.habitats.show()
   waitingLine(this.queue,d.camera.position,sim)
-  this.bridges.update(d.camera.position,sim.clock)
-  this.pedestrian.show(this.landmarks.residents(d.camera.position,sim.crowd.people),spots,sim.clock)
+  this.bridges.update(d.camera.position,stamp)
+  this.pedestrian.show(this.landmarks.residents(d.camera.position,sim.crowd.people,sim.street.responders),spots,stamp,walking)
+  this.fx.update(sim)
   cars.finish();spots.finish()
   lights.update(point,fresh||jumped)
   const camera=this.cameraPoint
   camera.x=p.x;camera.z=p.z;camera.y=p.y;camera.yaw=p.yaw
   camera.altitude=p.mode==='heli'?Math.max(0,p.y-sim.atlas.height.y(p.x,p.z)):0
   camera.headlamps=p.mode==='car'?(daylight&&p.y>sim.atlas.height.y(p.x,p.z)-1.63?.134:1):0
-  this.wash.show(p,sim.clock)
-  this.wake.step(p,sim.clock,fresh||!!options.hide)
-  const sports=cast.driver instanceof SuperSport?cast.driver:undefined
+  this.wash.show(p,stamp)
+  this.wake.step(p,stamp,fresh||!!options.hide)
+  const sports=cast.driver instanceof SuperSport||(cast.driver instanceof Touring&&cast.driver.wipers)?cast.driver:undefined
   const rainfall=this.monsoon.step(sky,p.mode==='car'?[p.body(),...samples]:samples,step,!!d.rearView,!!sports&&!!d.rearView)
-  sports?.sweep(sim.clock,rainfall)
+  sports?.sweep(stamp,rainfall)
   if(options.stage){
    const {x,y,z}=options.stage.focus
    camera.x=x;camera.y=y;camera.z=z
@@ -272,12 +314,13 @@ export class CityScene{
  }
  dispose(){
   this.sim.stage=undefined
+  this.stopFitting?.()
   this.sim.sky.feed.stop()
   this.convoy?.dispose()
-  this.cast.dispose()
+  this.prop.dispose();this.cast.dispose()
   this.cars.dispose()
   this.props?.dispose()
-  this.pedestrian.dispose()
+  this.pedestrian.dispose();this.fx.dispose()
   this.spots.dispose()
   this.habitats.dispose()
   this.highway.dispose()
@@ -293,8 +336,9 @@ export class CityScene{
   this.lights.dispose()
   this.words.dispose()
   this.green.dispose()
+  for(const m of poolMaterials(this.f).shaders)m.dispose()
   this.f.dispose()
-  sprayPaint(this.d).dispose()
+  sprayPaint(this.d).dispose();waterDrops(this.d).dispose()
   this.d.dispose()
  }
 }

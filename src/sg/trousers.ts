@@ -1,18 +1,20 @@
 import {Batch,V,add,sub,scale,between,tone,unit} from '../geometry'
 import {sin,cos,clamp,RNG,smooth,lerp,TAU} from '../math'
+import {gusset,trouserSide,waist} from './waistband'
+import {legPanels} from './flightwear'
 import {C,B,Cut} from './cut'
-import {drape,piece,skirt,cord,seam,tape,pocket,softGroove,folds,Band} from './garment'
+import {drape,piece,skirt,cord,seam,tape,pocket,softGroove,folds,Band,Sample} from './garment'
 import {arc,pipe,sculpt,pi,smoothChain,plus,changeY,up} from './loft'
 const black=0x0b0e17,steel=0x859397,iron=0x363b48,carbon=0x202334,white=0xe8e6dc
-export function trousers(c:Cut){
+export function trousers(c:Cut,hero=true){
  const {id,male,cfg,fine}=c
  const {coat,accent,lit,band}=cfg
- const pale=id===0||id===2
  const fabric=[0x222535,0x28242c,0x181927,0x242833][id]
  const fit=[1.,1.12,.983,1.044][id]
  const b=new Batch(),belt=new Batch()
- const s=drape([[811,57,45,9],[846,136,97,14],[909,169,122,9],[979,163,115,5],[1035,145,109,7],[1082,139,106,9],[1094,115,96,5]],0,(u,h)=>3.99*cos(u*2.)*softGroove(h,991,51),.925)
- skirt(belt,s,819,1092,fabric,id===2?C.leather:C.nylon,0,35,21)
+ const shell=new Batch()
+ const s=waist(!!male,id===1)
+ skirt(belt,s,1015,1092,fabric,id===2?C.leather:C.nylon,0,36,11)
  skirt(belt,s,1012,1058,black,C.web,5.4,34,4)
  tape(belt,s,1013,2.31,iron,C.knit,6.3)
  tape(belt,s,1058,2.31,iron,C.knit,6.3)
@@ -20,12 +22,6 @@ export function trousers(c:Cut){
   const a=(j+.5)*TAU/9
   piece(belt,s,a-.061,a+.061,998,1076,iron,C.web,8.15,3,6)
   belt.oval(...s(a,1052,11),.004,.004,.004,steel,C.chrome,7,4)
- }
- for(const dir of [-1,1]){
-  pocket(belt,s,902,993,dir*2.523,.281,tone(fabric,1.08),C.nylon,4.3)
-  seam(belt,s,dir*2.53,916,984,2.8,black,C.knit,11,6)
-  const p=s(dir*2.63,978,9)
-  belt.oval(...p,.006,.006,.005,iron,C.chrome,7,3)
  }
  belt.box(0,1.034,-.116,.091,.051,.016,iron,C.chrome)
  belt.box(0,1.034,-.124,.081,.039,.005,black,C.leather)
@@ -42,15 +38,38 @@ export function trousers(c:Cut){
    [914,89,112,7,-dir*2],[963,72,87,10,-dir*6],[990,50,56,12,-dir*8],[1020,26,27,12,-dir*11]
   ]
   const seamY=id===3?179:239
-  const pants=drape(deform.map(([h,w,d,z,a])=>[h,w*fit,d*fit,z,a]),x,(u,v)=>{
+  const fitAt=(h:number)=>{
+   if(!hero)return fit
+   const gather=smooth(196,389,h)*(1-smooth(651,843,h))
+   if(id===1)return fit+.171*gather
+   if(id===2)return fit-.077*gather
+   return fit+(id===3?.036:.031)*gather
+  }
+  const tube=drape(deform.map(([h,w,d,z,a])=>[h,w*fitAt(h),d*fitAt(h),z,a]),x,(u,v)=>{
    const k=folds(u,v,524+26*cos(u),male?1.28:.86)+folds(u-.561,v,seamY+30,male?1.162:.69)
    const crease=sin(v*.139+u*2)*softGroove(v,582+12*sin(u),69)*3
    return k+crease+2.4*softGroove(v,777+36*cos(u),13)
   },.953)
-  skirt(b,pants,121,1019,fabric,id===2?C.leather:C.nylon,0,fine?26:16,fine?61:34)
+  const pants=trouserSide(dir,tube,s)
+  const textile=id===2?C.leather:C.nylon,steps=fine?32:20
+  piece(shell,pants,th-pi,th+pi,121,gusset,fabric,textile,0,steps,fine?54:28)
+  piece(shell,pants,th-pi,th+pi,gusset,1018,fabric,textile,0,steps,fine?22:14)
+  const hem:Sample=(a,y,d=0)=>pants(a*2-th,y,d)
+  pocket(b,hem,898,983,dir*2.539,.318,tone(fabric,1.124),C.nylon,3.7)
+  piece(b,hem,dir*2.539-.306,dir*2.539+.306,966,982,iron,C.web,5.6,9,3)
+  b.oval(...hem(dir*2.79,974,7),.0048,.0048,.003,steel,C.chrome,7,4)
+  seam(b,hem,dir*.025,855,1011,1.021,black,C.knit,1.41,18)
+  if(dir>0){
+   const edge=(y:number)=>.023+.14*smooth(902,932,y)
+   seam(b,hem,edge,904,1009,.927,tone(fabric,1.93),C.knit,1.81,18)
+  }
+  const fly=(y:number)=>dir*(1.27-.553*smooth(899,1007,y))
+  seam(b,hem,fly,896,1003,2.46,black,C.web,1.96,18)
+  seam(b,hem,y=>fly(y)+dir*.041,901,1004,1.12,tone(fabric,1.6),C.knit,2.54,18)
+  seam(b,hem,dir*3.134,848,1012,1.27,tone(fabric,1.7),C.knit,1.91,19)
   seam(b,pants,th,seamY,905,1.12,0x454958,C.web,1.34,41)
   piece(b,pants,th-.13,th+.12,254,774,tone(fabric,.71),C.leather,2.3,3,31)
-  if(id!==3){
+  if(id!==3&&(!hero||!id)){
    skirt(b,pants,663,694,black,C.web,4.262,22,4)
    skirt(b,pants,792,808,black,C.web,4.264,22,4)
    const height=dir<0?672:719
@@ -69,13 +88,15 @@ export function trousers(c:Cut){
   }
   skirt(b,pants,seamY-9,seamY+31,black,C.knit,1.65,22,7)
   tape(b,pants,seamY+13,2.16,accent,C.web,2.96,22)
-  if(id===2){
+  if(id===2&&!hero){
    piece(b,pants,th-.326,th+.385,281,430,band,C.foil,4.737,7,12)
    seam(b,pants,th,286,439,1.619,lit,C.glow,6.,11)
   }
+  if(hero)legPanels(c,b,pants,dir)
   footwear(c,dir)
  }
- c.add('leg',b)
+ c.add('trouser',shell)
+ c.add('trouser',b)
 }
 export function footwear(c:Cut,dir:number){
  const {cfg,id,fine}=c,{band,accent,lit}=cfg

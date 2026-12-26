@@ -17,7 +17,7 @@ try{
   p.on('response',r=>{if(r.status()>=400)issues.push([r.status(),r.url()])})
   p.setDefaultTimeout(100000)
   await p.goto(url,{waitUntil:'load'})
-  await p.waitForFunction(()=>document.querySelectorAll('#list button').length===13)
+  await p.waitForFunction(()=>document.querySelectorAll('#list button').length===20)
   await p.evaluate(()=>Promise.all(Array.from(document.images,i=>i.decode())))
   const bounds=await p.evaluate(()=>[document.documentElement.scrollWidth,document.querySelector('video').clientWidth])
   assert.ok(bounds[0]<=width&&bounds[1]>=Math.min(300,width))
@@ -29,9 +29,9 @@ try{
    await p.waitForFunction(()=>document.querySelector('video').currentTime>.12)
    const media=await p.evaluate(()=>{const v=document.querySelector('video');v.pause();return [v.videoWidth,v.videoHeight,v.duration]})
    assert.deepEqual(media.slice(0,2),[1280,720])
-   assert.ok(Math.abs(media[2]-820/24)<.005)
+   assert.ok(Math.abs(media[2]-48)<.05)
    const ids=[]
-   for(const i of (width===1440?Array.from({length:13},(_,i)=>i):[2,5,9,11])){
+   for(const i of (width===1440?Array.from({length:20},(_,i)=>i):[2,6,9,11,17,19])){
     await act(chapters.nth(i))
     await p.waitForFunction(i=>{
      const v=document.querySelector('video')
@@ -39,13 +39,20 @@ try{
     },i)
     const state=await p.evaluate(()=>{const v=document.querySelector('video');v.pause();return [v.currentTime,document.getElementById('visit').href,v.getBoundingClientRect().top]})
     const t=new URL(state[1]),id=t.hash.slice(1)
-    const stop=stops.find(s=>s.id===id)
-    assert.ok(stop&&stop.shots.some(a=>a.light===t.searchParams.get('look')))
-    const frame=[0,78,126,176,231,291,374,432,486,551,609,660,725][i]
-    assert.ok(state[0]>=frame/24-.02&&state[0]<frame/24+1.7)
+    if(i===6||i===17){
+     assert.equal(id,i===6?'inside-kopi':'inside-botanic-63')
+     assert.equal(t.searchParams.get('look'),i===6?'street':'midnight')
+     assert.match(await p.locator('#visit').textContent(),/直接进屋/)
+    }else{
+     const stop=stops.find(s=>s.id===id)
+     assert.ok(stop&&stop.shots.some(a=>a.light===t.searchParams.get('look')))
+     assert.match(await p.locator('#visit').textContent(),/走进街景/)
+    }
+    const frame=[0,180,312,426,546,666,792,948,1080,1224,1404,1548,1668,1800,1944,2094,2238,2370,2514,2688][i]
+    assert.ok(state[0]>=frame/60-.02&&state[0]<frame/60+1.7)
     if(state[2]<-2)throw Error('Frame outside the viewport')
     ids.push(id)
-    if(i===5)await p.screenshot({path:dir+'/'+width+'-street.png'})
+    if(i===8)await p.screenshot({path:dir+'/'+width+'-street.png'})
    }
    console.log(width,'chapters',ids.join(','))
   }

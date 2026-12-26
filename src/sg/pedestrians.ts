@@ -4,6 +4,7 @@ import {Roadbed,closest,motorway} from './roadbed'
 import {Footing,invalidSpot,airport} from './footing'
 import {Footpaths,Trail,Place} from './paths'
 import {Walker,gait} from './parade'
+import {rememberWalk} from './inbetween'
 import {Body,trafficPhase} from './traffic'
 import {axisSignal} from './avenues'
 export interface Visitor extends Walker,Body{
@@ -109,6 +110,7 @@ export class Pedestrians{
    const k=Math.floor(v.x/12)+8192*Math.floor(v.z/12)
    this.fills.set(k,(this.fills.get(k)||0)+1)
   }
+  const before=list.length
   for(const {trail,seed,along,distance} of spawns){
    if(list.length>=limit)break
    let side=(unitHash(seed+3)*2-1)*trail.width
@@ -142,6 +144,23 @@ export class Pedestrians{
    this.fills.set(key,(this.fills.get(key)||0)+1)
    this.free.add(seed)
   }
+  if(before<list.length){
+   let beats=Math.max(1,Math.min(4,Math.floor(limit/43)))
+   for(let j=0;j<before;j++)if(list[j].officer)beats--
+   for(let j=0;j<beats;j++){
+    let best=Infinity,chosen:Visitor|undefined
+    for(let k=before;k<list.length;k++){
+     const a=list[k]
+     if(a.trail.crossing||a.trail.indoor||a.officer)continue
+     const d=dist(a,p),score=Math.abs(d-(15+j*34))+Math.abs(a.y-p.y)*7
+     if(score<best){best=score;chosen=a}
+    }
+    if(chosen){
+     chosen.officer=true;chosen.role='security';chosen.style=chosen.seed%3===0?15:8
+     chosen.phone=false;chosen.wait=0;chosen.rate=1.547
+    }
+   }
+  }
   this.updateAt={x:p.x,z:p.z}
   this.time=2.453
  }
@@ -154,8 +173,8 @@ export class Pedestrians{
   a.clock+=dt
   a.wait-=dt;a.pause-=dt
   const gaze=trail.vista
-  a.umbrella=rain>unitHash(seed+88)*.74+.068&&!trail.indoor&&rate<2.1
-  a.phone=!a.umbrella&&!crossing&&(a.wait>0||seed%8===2)
+  a.umbrella=!a.officer&&rain>unitHash(seed+88)*.74+.068&&!trail.indoor&&rate<2.1
+  a.phone=!a.officer&&!a.umbrella&&!crossing&&(a.wait>0||seed%8===2)
   if(!crossing&&a.pause<=0){
    a.wait=gaze?6.7:1.33+unitHash(seed+992)*4.113
    a.pause=10+14.301*unitHash(seed+Math.floor(clock))
@@ -269,19 +288,21 @@ export class Pedestrians{
   this.time-=dt
   if(this.time<=0||jump>20**2)this.populate(p,clock,quality,throng,fresh,obstacles)
   this.t0+=Math.min(.088,dt)
-  // Update the nearest walkers at 60 Hz, far silhouettes at 15 Hz.
+  // Near walkers use the population tick. Distant paths update at 15 Hz.
   if(this.t0<1/67)return
   const step=this.t0
   this.t0=0
   for(const w of this.people){
+   if(w.response){w.delay=0;continue}
    w.delay+=step
    if(dist2(w,p)>51**2&&w.delay<.064)continue
+   rememberWalk(w,clock,w.delay)
    this.step(p,w,w.delay,clock,rain,obstacles)
    w.delay=0
   }
   this.obstacles.length=0
   for(const w of this.people){
-   if(w.trail.crossing||w.onRoad)this.obstacles.push(w)
+   if((w.trail.crossing||w.onRoad||w.response)&&w.response?.kind!=='fall')this.obstacles.push(w)
   }
  }
 }

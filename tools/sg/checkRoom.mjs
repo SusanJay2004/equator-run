@@ -39,7 +39,7 @@ try{
    if(match){clearTimeout(timer);yes(match[0])}
   })
  })
- browser=await chromium.launch({channel:process.env.ER_BROWSER||'chrome',headless:true,args:['--enable-gpu','--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']})
+ browser=await chromium.launch({channel:process.env.ER_BROWSER||'chrome',headless:true,args:['--enable-gpu',...(process.env.ER_HIGH_GPU==='1'?['--force-high-performance-gpu']:[]),'--ignore-gpu-blocklist','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']})
  for(let id=0;id<2;id++){
   const p=await browser.newPage({viewport:id?{width:850,height:436}:{width:1196,height:696},hasTouch:id===1})
   clients.push(p)
@@ -79,6 +79,14 @@ try{
   await pulse(a,14)
   await snap(a,'greeting')
   await snap(b,'visitor')
+  await b.evaluate(()=>er.team.channel.close())
+  await message(b,()=>!er.team.connected)
+  await message(a,()=>er.team.participants.length===1&&er.r.v.convoy.count===0)
+  await message(b,()=>er.team.connected&&er.team.participants.length===2)
+  await message(a,()=>er.team.participants.some(v=>v.actor===3&&v.mode==='foot')&&er.r.v.convoy.count===1)
+  await pulse(a)
+  assert.ok(await a.evaluate(()=>!er.crashed))
+  log('Walking guest reconnected after transport interruption')
   await b.evaluate(()=>{
    const p=er.point
    er.i.applyCar(3);p.mode='car';p.color=7;p.finish=507

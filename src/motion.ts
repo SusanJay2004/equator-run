@@ -34,7 +34,7 @@ export const bikeModel=9
 export const modelsForSale=[0,bikeModel,2,1,4,3,5,7]
 export const boatName='Mako 38',heliName='Swift H6'
 export type Mode='car'|'foot'|'boat'|'heli'
-export type Input={gas:number,steer:number,strafe:number,lift:number,brake:boolean,boost:boolean,jump:boolean,view:number,fire?:boolean}
+export type Input={gas:number,steer:number,strafe:number,lift:number,brake:boolean,boost:boolean,jump:boolean,view:number,fire?:boolean,attack?:boolean,cameraFoot?:boolean,aim?:boolean,stroll?:boolean}
 export const neutral=():Input=>({gas:0,steer:0,strafe:0,lift:0,brake:false,boost:false,jump:false,view:0})
 export type CarPose=Pose & {model:number;color:number;finish?:number;dents?:Dent}
 export function modelRadius(model:number){return model===swiftModel?1.326:model===cycleModel?.379:model===sidecarModel?.898:model===coachModel?1.33:model===bikeModel?.493:model===7?1.28:model===1?1.16:1.02}
@@ -189,11 +189,20 @@ export class Motor implements Pose{
  protected walk(dt:number,k:Input){
   if(k.jump||k.boost||this.swim>.04)this.crouch=false
   this.duck=decay(this.duck,this.crouch?1:0,13,dt)
-  const v=(this.crouch?2.72:k.boost?8.3:4.3)*(1-this.swim*.59),len=max(1,hypot(k.gas,k.steer))
+  // Free-roam foot input faces the camera heading even while idle.
+  // Scripted races and vehicles retain their local analog controls.
+  const len=max(1,hypot(k.gas,k.steer))
+  const back=clamp(-k.gas/len),side=abs(k.steer)/len
+  const run=k.boost&&!k.aim&&!k.stroll
+  const top=this.crouch?2.09:k.aim?3.47:k.stroll?1.83:run?9.46:5.72
+  const directional=1.-back*(run?.327:.218)-side*(run?.246:.171)
+  const v=k.cameraFoot?top*directional*(1-this.swim*.716):(this.crouch?2.72:k.boost?8.3:4.3)*(1-this.swim*.59)
   const p=offset(at(0,0),k.view,v*k.gas/len,v*k.steer/len)
-  this.vx=decay(this.vx,p.x,12,dt);this.vz=decay(this.vz,p.z,12,dt)
+  const gain=k.cameraFoot?(this.air?5.31:!k.gas&&!k.steer?21.41:16.5):12
+  this.vx=decay(this.vx,p.x,gain,dt);this.vz=decay(this.vz,p.z,gain,dt)
   this.speed=hypot(this.vx,this.vz);this.side=0
-  if(this.speed>.25)this.yaw=turn(this.yaw,atan2(this.vx,-this.vz),13,dt)
+  if(k.cameraFoot)this.yaw=wrap(k.view)
+  else if(this.speed>.25)this.yaw=turn(this.yaw,atan2(this.vx,-this.vz),13,dt)
   this.step+=this.speed*dt*1.93
   if(k.jump&&!this.air&&this.swim<.29){this.vy=6.9;this.air=true}
  }

@@ -24,7 +24,7 @@ export class Wipers{
  private last=-1
  private previous=-1
  private rate=1
- constructor(readonly body:Coach,enamel:T.Material,plastic:number,alloy:number){
+ constructor(readonly body:Pick<Coach,'pane'>,enamel:T.Material,plastic:number,alloy:number){
   const count=4*(steps+1)*ring
   const surface=new Float32Array(count),tint=new Float32Array(count*3)
   this.positions=new T.BufferAttribute(new Float32Array(count*3),3).setUsage(T.DynamicDrawUsage)
@@ -41,7 +41,8 @@ export class Wipers{
   g.setIndex(indices);g.setAttribute('position',this.positions);g.setAttribute('normal',this.normals)
   g.setAttribute('uv',new T.BufferAttribute(new Float32Array(2*count),2))
   g.setAttribute('tint',new T.BufferAttribute(tint,3));g.setAttribute('surface',new T.BufferAttribute(surface,1))
-  g.boundingSphere=new T.Sphere(new T.Vector3(0,.87,-.812),1.25)
+  const centre=new T.Vector3().fromArray(body.pane(true,0,.5))
+  g.boundingSphere=new T.Sphere(centre,1.46)
   this.mesh=new T.Mesh(g,enamel)
   this.fit(strokeAngle(0))
  }

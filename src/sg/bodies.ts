@@ -1,69 +1,65 @@
-import {passenger} from './riders'
+import {cabin} from './trafficCabin'
+import {lights} from './vehicleLamps'
+import {service,lightbar} from './serviceCar'
+import {valance,wing,hatch,freight} from './vehicleTrim'
+import type {Faces} from './facialMesh'
 import {vista} from './vista'
 import {V,Batch,between,tone} from '../geometry'
 import {clamp,cos,sin,smooth,lerp,TAU} from '../math'
 import {Lettering} from './wordmarks'
-import {changeY,pipe,sculpt,bezier,pi,arc} from './loft'
+import {changeY,pipe,sculpt,bezier,pi} from './loft'
 import {offset,band,sgn,black,satin,carbon,chalk,alloy,red,sky,daylight,amber} from './coach'
 
-export const G={paint:1,glass:2,dark:3,silver:4,rubber:5,head:6,tail:7,turn:8,lamp:9,letters:10,brake:11,grille:12,red:13,blue:14,matte:15,emblem:16,spoke:17,disk:18,body:19,beam:20,glaze:21,interior:22,cushion:23}
+export const G={paint:1,glass:2,dark:3,silver:4,rubber:5,head:6,tail:7,turn:8,lamp:9,letters:10,brake:11,grille:12,red:13,blue:14,matte:15,emblem:16,spoke:17,disk:18,body:19,beam:20,glaze:21,interior:22,cushion:23,rolling:24,face:25,grip:26,shirt:27,groom:28,lens:29,pins:30,rider:31}
 const graphite=0x252831,plastic=0x10151b,steel=0x999faa,bright=0xcfdae0
-export interface Envelope{
- model:number
- half:number
- beam:number
- front:number
- back:number
- height:number
- belt:number
- roof0:number
- roof1:number
- glass0:number
- glass1:number
- shoulder:number
- radius:number
- tail:number
- sill:number
- track:number
-}
-export function dimensions(id:number):Envelope{
- const [half,beam,front,back,height,belt,glass0,roof0,roof1,glass1,shoulder,radius,tail,sill]=
-  id===8?[5.94,1.264,-3.73,3.61,4.283,1.023,-5.849,-5.734,5.702,5.826,1.116,.506,1.194,.172]:
-  id===7?[2.78,.992,-1.694,1.73,2.24,1.157,-2.231,-1.548,2.35,2.629,1.201,.37,1.127,.226]:
-  id===1?[2.371,.989,-1.476,1.386,1.742,1.09,-1.212,-.516,1.7,2.27,.948,.39,1.053,.241]:
-  id===2?[2.056,.884,-1.251,1.209,1.446,.916,-1.201,-.425,1.224,1.934,.804,.329,.967,.137]:
-  id===4?[2.32,.935,-1.424,1.404,1.351,.815,-1.126,-.468,.693,1.48,.735,.341,.812,.159]:
-  id===15?[2.49,.971,-1.425,1.42,1.54,1.041,-1.33,-.437,1.554,2.326,.833,.362,.895,.166]:
-  id===16?[2.312,.95,-1.48,1.421,1.622,1.003,-1.322,-.459,1.27,2.146,.869,.368,1.032,.212]:
-  id===17?[2.375,1.016,-1.407,1.46,1.287,.793,-1.241,-.245,.586,1.76,.649,.344,.824,.109]:
-  [2.343,.938,-1.39,1.407,1.416,.923,-1.318,-.384,.82,1.85,.787,.338,.873,.142]
- return {model:id,half,beam,front,back,height,belt,roof0,roof1,glass0,glass1,shoulder,radius,tail,sill,track:beam-(id===8?.178:.133)}
-}
+import {type Envelope} from './vehicleSize'
+export {dimensions,type Envelope} from './vehicleSize'
 type Tire=(b:Batch,x:number,y:number,z:number,w:number,r:number,side:number,lod:number,id:number)=>void
 export function tyres(b:Batch,d:Envelope,lod:number,tire:Tire=trafficWheel){
  const {radius:r,track}=d
  const w=d.model===8?.312:.219
  for(const z of [d.front,d.back])for(const k of [-1,1])tire(b,k*track,r,z,w,r,k,lod,d.model)
 }
+// Rolling surfaces share one axis, from the shortest city hatch to
+// a bus. The face is shaded in wheel space at every level of detail.
+export function rimStyle(id:number){
+ const disk=id===8?.559:id===7?.612:id===1?.671:id===17?.813:id===4?.693:id===16?.696:.74
+ const spokes=id===14?9:id===8?10:id===15?12:id===2||id===16||id===7?6:5
+ const split=id===17||id===1||id===5||id===16||id===4
+ const turn=id===4||id===8||id===7?0:id===17?.342:id===2?-.268:id===5?.183:.122
+ return {disk,spokes,split,turn}
+}
 function trafficWheel(b:Batch,x:number,y:number,z:number,w:number,r:number,k:number,lod:number,id:number){
- const n=lod===2?8:lod===1?12:22
- const p=(at:number,a=0,h=0):V=>[x+k*w*at,y+r*h*cos(a),z+r*h*sin(a)]
- b.tube(p(-.5),p(.463),r,0x16181e,G.rubber,n,r,true)
- const disk=id===8?.534:id===1?.639:.732
- b.tube(p(.457),p(.501),r*disk,steel,G.disk,n,r*disk,lod>0)
- if(lod===2)return
- b.tube(p(.467),p(.505),r*disk*.904,0x20252f,G.rubber,n)
- if(lod===0){
-  b.tube(p(.485),p(.513),r*.485,0x5a5e67,G.matte,n)
-  b.tube(p(.524),p(.575),r*.137,bright,G.silver,10)
-  pipe(b,t=>p(.48,t*TAU,disk),21,.01,alloy,G.silver,4)
-  if(id===8||id===7)b.tube(p(.524),p(.581),r*.307,steel,G.silver,11)
+ const n=lod===2?14:lod===1?18:28
+ const {disk}=rimStyle(id),seat=disk*.919
+ const rubber=0x22242a
+ type Ring=[number,number,number,number]
+ // Lateral position, radius and normal in the meridian plane.
+ const rings:Ring[]=lod===2?[[-.5,1,0,1],[.43,1,0,1],[.47,disk,1,0]]:lod===1?
+  [[-.5,.933,-.73,.69],[-.39,1,0,1],[.39,1,0,1],[.48,.935,.77,.64],[.518,disk,1,0]]:
+  [[-.466,seat,-1,0],[-.518,.869,-.972,.237],[-.494,.941,-.855,.519],
+   [-.414,.989,-.38,.925],[-.27,1,0,1],[.316,1,0,1],[.426,.987,.402,.914],
+   [.498,.942,.886,.464],[.529,lerp(disk,1,.482),1,0],[.511,disk,.992,-.127]]
+ const point=(m:Ring,j:number):V=>[x+k*w*m[0],y+r*m[1]*cos(TAU*j/n),z+r*m[1]*sin(TAU*j/n)]
+ const dir=(m:Ring,j:number):V=>[k*m[2],m[3]*cos(TAU*j/n),m[3]*sin(TAU*j/n)]
+ const round=(a:Ring,c:Ring,tint:number,material:number)=>{
+  for(let i=0;i<n;i++){
+   const j=i+1
+   b.quad(point(a,i),point(a,j),point(c,j),point(c,i),tint,material,
+    [i/n,a[0],j/n,c[0]],[dir(a,i),dir(a,j),dir(c,j),dir(c,i)])
+  }
  }
- const arms=id===14?9:id===2||id===16?6:5
- for(let j=0;j<arms;j++){
-  const a=j*TAU/arms
-  b.beam(p(.55,a,.076),p(.541,a+.266,disk*.947),.031,lod===0?bright:steel,G.spoke,.042)
-  if(!lod)b.beam(p(.553,a,.224),p(.524,a-.096,disk*.946),.019,alloy,G.spoke,.017)
+ for(let j=1;j<rings.length;j++)round(rings[j-1],rings[j],rubber,G.rolling)
+ const rim:Ring=[.511,seat,1,0],edge=rings.at(-1)!
+ if(lod===0){
+  const lip:Ring=[.537,disk,.512,.853],band:Ring=[.538,disk*.958,.988,-.154]
+  round(edge,lip,steel,G.spoke)
+  round(lip,band,bright,G.spoke)
+  round(band,rim,graphite,G.spoke)
+ }else round(edge,rim,steel,G.spoke)
+ for(let i=0;i<n;i++){
+  b.tri([x+k*w*rim[0],y,z],point(rim,i),point(rim,i+1),alloy,G.disk,[k,0,0])
+  b.tri([x+k*w*rings[0][0],y,z],point(rings[0],i+1),point(rings[0],i),0x16181c,G.rolling,[-k,0,0])
  }
 }
 export function label(b:Batch,w:Lettering,name:string,x:number,y:number,z:number,width:number,h:number,yaw:number,c=daylight){
@@ -75,14 +71,21 @@ export function plate(b:Batch,w:Lettering,x:number,y:number,z:number,sign:number
  b.box(x,y,z,.473,.132,.025,black,G.dark)
  label(b,w,name,x,y,z+sign*.016,.398,.104,sign===1?pi:0,sign===1?0xfcede0:0xf5f8fa)
 }
-export function composite(d:Envelope,w:Lettering,lod:number,omitRubber=false){
+export function composite(d:Envelope,w:Lettering,lod:number,omitRubber=false,faces?:Faces){
  const b=new Batch()
  if(!omitRubber)tyres(b,d,lod)
- if(d.model===8){if(lod===2)coach(b,w,d,lod);else vista(b,w,d,lod)}
- else touring(b,w,d,lod)
+ if(d.model===8){if(lod===2)coach(b,w,d,lod);else vista(b,w,d,lod,false,faces)}
+ else touring(b,w,d,lod,faces)
  return b
 }
-function touring(b:Batch,w:Lettering,d:Envelope,lod:number){
+/** The close player shell and traffic instances start from the same stations.
+ * A separate interior keeps the steering wheel, upholstery and rider dynamic. */
+export function streetShell(d:Envelope,w:Lettering){
+ const b=new Batch()
+ return {b,...touring(b,w,d,0,undefined,true)!}
+}
+export const frontScreen=32
+function touring(b:Batch,w:Lettering,d:Envelope,lod:number,faces?:Faces,boarding=false){
  const {model:id,half:l,beam:B,front,back,glass0:a,glass1:z,roof0:h,roof1:r,height:H,radius:R,sill:D}=d
  const van=id===7,suv=id===1||id===16,retro=id===4,patrol=id===6
  const cab=id===5,exotic=id===17
@@ -136,6 +139,7 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number){
   return m
  }
  const pane=near?G.glaze:G.glass
+ let wingCentre:V=[0,0,0]
  const roof=(u:number,v:number)=>dome(2*u-1,v)
  sculpt(b,roof,near?18:medium?10:4,near?11:medium?5:2,exotic||patrol?plastic:chalk,exotic||patrol?G.dark:G.paint,true)
  if(near&&!van&&!retro){
@@ -149,7 +153,7 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number){
   const windshield=(u:number,v:number)=>rear(front,u*2-1,v)
   const deck=(u:number,v:number)=>hood(lerp(face(u*2-1),front?a:z,v),u*2-1)
   sculpt(b,(u,v)=>deck(.5+.5*sin((u-.5)*pi),v),n,near?14:5,chalk,G.paint,front)
-  sculpt(b,windshield,n,near?8:medium?4:2,van&&!front?chalk:glass,van&&!front?G.paint:pane,front)
+  sculpt(b,windshield,n,near?8:medium?4:2,van&&!front?chalk:glass,van&&!front?G.paint:boarding&&front?frontScreen:pane,front)
   if(medium)for(const edge of [0,1]){
    pipe(b,t=>windshield(edge,t),6,front?.036:.061,chalk,G.paint,5)
    if(near)pipe(b,t=>windshield(t,edge),11,.017,plastic,G.dark,5)
@@ -184,8 +188,6 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number){
     }
    }
   }
-  const y0=front?.684:.671
-  const ends=front?daylight:red
   if(front){
    const intake=(u:number,t:number)=>{
     const x=(u*2-1)*((exotic?.667:.626)+.084*t)
@@ -198,46 +200,15 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number){
    }
   }else {
    const tail=(u:number,v:number)=>surface(u*2-1,.63+.183*v,.026)
-   sculpt(b,tail,n,2,0x13141c,G.dark)
-   if(near){
-    for(let k of [-1,1]){
-     const t=surface(.719*k,.121,.068)
-     b.tube(t,offset(t,0,0,.062),.063,alloy,G.silver,9,.068)
-     b.tube(offset(t,0,0,.057),offset(t,0,0,.064),.056,black,G.rubber,8)
-    }
-   }
+   if(id===14||id===15||id===17)sculpt(b,tail,n,2,0x13141c,G.dark)
+   valance(b,d,lod,surface)
+   wing(b,d,lod,deck)
+   hatch(b,d,lod,windshield,roof)
   }
-  for(const s of [-1,1]){
-   const point=(t:number,di=0,out=.045)=>{
-    const m=front?.464:retro?.458:0
-    const u=s*lerp(m,.927,t)
-    const curve=exotic?.093*t*t:retro?.0:.042*sin(pi*t)
-    return surface(u,y0+curve+di,out)
-   }
-   const k1=front?G.head:G.tail
-   if(medium){
-    sculpt(b,(t,q)=>point(t,lerp(-.079,.116,q)*(.736+.264*sin(pi*t)),.018+.027*sin(pi*q)),near?16:7,4,front?0x151e27:0x510b0b,G.dark,s>0===front)
-    pipe(b,t=>point(t,.016,.03),10,front?.036:.032,front?0x222631:0x650a09,G.dark,5)
-    pipe(b,t=>point(t,.058,.055),7,front?.017:.015,ends,k1,5)
-    if(!front)pipe(b,t=>point(t,-.012,.055),7,.009,red,G.brake,4)
-    if(near){
-     for(let j=0;j<4;j++){
-      const u=point(.468+j*.126,-.015,.067)
-      if(front)b.box(...u,.046,.026,.027,daylight,G.head)
-      else b.box(...u,.024,.071,.014,red,G.brake)
-     }
-     const turn=point(.922,.009,.069)
-     b.box(...turn,.065,.026,.022,amber,G.turn)
-    }
-   }else{
-    const p=point(.291,.041,.069),q=point(.926,.041,.067)
-    b.beam(p,q,.057,ends,k1)
-   }
-  }
+  lights(b,id,lod,front,surface)
   if(medium){
-   if(front&&!retro)pipe(b,u=>surface((u-.5)*.969,.765,.068),10,.009,sky,G.head,3)
    const y=lerp(D,upper(k*l),front?.322:.392)
-   plate(b,w,0,y,k*(l+.065),k,id)
+   plate(b,w,0,y,k*(l+.097),k,id)
    if(near)b.box(0,upper(k*l)-.106,k*(l+.081),.049,.064,.021,alloy,G.silver)
   }
  }
@@ -254,11 +225,16 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number){
    sculpt(b,skirt,m,near?8:medium?4:2,chalk,G.paint,k>0)
    if(well){
     const lip=(u:number)=>offset(skirt(u,0),k*.006)
-    if(medium){
-     band(b,lip,u=>offset(lip(u),-.286*k),0x16191f,G.rubber,m,1)
-     pipe(b,lip,m,suv?.033:.012,suv?carbon:chalk,suv?G.dark:G.paint,4)
-     const z=mod(.5)
-     b.tube([.546*k,R,z],[(B-.287)*k,R,z],radius,0x090c0f,G.rubber,12)
+    // Close the well at the same stations as the outer panel. Even from
+    // below or at low detail there is no bright gap over the tyre.
+    const inner=(u:number):V=>[k*(B-.342),lip(u)[1],mod(u)]
+    band(b,lip,inner,0x16191f,G.rubber,m,1)
+    if(medium)pipe(b,lip,m,suv?.033:.012,suv?carbon:chalk,suv?G.dark:G.paint,4)
+    const centre:V=[(B-.342)*k,D+.006,mod(.5)]
+    for(let j=0;j<m;j++)b.tri(centre,inner(j/m),inner((j+1)/m),0x090c0f,G.rubber)
+    for(const end of [0,1]){
+     const p=inner(end)
+     b.tri(centre,p,[p[0],D,p[2]],0x090c0f,G.rubber)
     }
    }
   }
@@ -283,11 +259,13 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number){
    point[1]+=(van?.018:.036)*wave
    return point
   }
+  if(patrol||cab)service(b,w,k,front+radius+.01,back-radius-.01,side,d,lod)
   const rearEdge=van?.38:retro?.74:exotic?.741:suv?.91:.861
   const glassPart=(u:number,v:number)=>window(u*rearEdge,v)
   sculpt(b,glassPart,near?17:medium?9:4,near?7:medium?4:2,glass,pane,k>0)
   sculpt(b,(u,y)=>window(lerp(rearEdge,1,u),y),medium?6:2,medium?5:2,chalk,G.paint,k>0)
   if(medium){
+   if(van)freight(b,w,window,k,near)
    const frame=retro?.696:suv?.492:.536
    if(!van&&!exotic)pipe(b,y=>glassPart(frame,y),7,.038,plastic,G.dark,6)
    if(suv||id===15)pipe(b,y=>glassPart(.866,y),7,.022,plastic,G.dark,5)
@@ -306,6 +284,7 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number){
    pipe(b,beam,10,.041,suv||van?plastic:satin,G.dark,4)
    const mirror=window(.162,.119)
    const point=offset(mirror,.184*k,.021,-.056)
+   if(boarding&&k===1)wingCentre=point
    b.beam(mirror,point,.044,plastic,G.dark)
    b.oval(...point,.102,.05,.076,chalk,G.paint,near?12:6,near?7:4)
    if(near)b.oval(...offset(point,0,0,.05),.09,.042,.036,glass,G.glass,10,5)
@@ -330,53 +309,18 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number){
     pipe(b,u=>side(k,line(u),shoulder(line(u))-.047,.005),21,.005,alloy,G.silver,4)
     pipe(b,u=>side(k,line(u),D+.088,.004),19,.0061,plastic,G.dark,4)
    }
-   if(patrol||cab||retro||suv||id===7){
+   if(retro||suv||van){
     const strip=(t:number)=>side(k,lerp(x,z,t),lerp(D,shoulder(lerp(x,z,t)),suv?.218:.604),.016)
-    pipe(b,strip,16,cab?.028:.024,cab?0xe6fcff:patrol?0x2459a6:steel,cab||patrol?G.matte:G.silver,4)
-    if(cab||patrol){
-     const p=side(k,-.453,.402,.056)
-     label(b,w,cab?'TAXI':'CITY  SECURITY',p[0],.422,-.453,cab?.516:.704,.106,pi*k*.5)
-    }
+    pipe(b,strip,16,.017,steel,G.silver,4)
    }
    if(suv){
     pipe(b,t=>changeY(dome(k*.848,t),.053),11,.026,plastic,G.dark,5)
    }
   }
  }
- if(near){
-  const dashZ=a+.197
-  const seats=van||suv?B*.485:B*.443
-  const y=d.belt-.434
-  b.box(0,d.belt-.362,(z+a)*.5,B*1.496,.319,z-a-.126,0x12141b,G.dark)
-  b.box(0,d.belt-.092,dashZ,B*1.585,.147,.389,plastic,G.dark)
-  b.box(0,d.belt-.072,z-.168,B*1.412,.096,.248,plastic,G.dark)
-  const kneeZ=h+.161
-  for(const k of [-1,1]){
-   const pad:V=[k*seats,y+.253,kneeZ+.226]
-   b.box(...pad,.415,.623,.136,graphite,G.cushion)
-   b.oval(...offset(pad,0,.365,-.029),.146,.123,.071,plastic,G.cushion,10,6)
-   b.beam(offset(pad,k*.096,.176,.026),offset(pad,k*.096,.383,.026),.022,steel,G.silver)
-   b.box(k*(B-.208),d.belt-.138,(z+a)*.5,.146,.263,z-a-.146,plastic,G.dark)
-   if(k>0||cab||id%3===1)passenger(b,k*seats,y+.068,kneeZ+.02,id+(k>0?0:29),k>0,clamp((H-.142-y-.193)/.56,.83,1.12))
-  }
-  const wheel=(u:number)=>arc([seats,d.belt-.036,kneeZ-.361],.166,TAU*u)
-  pipe(b,t=>{
-   const p=wheel(t)
-   return [p[0],d.belt-.011+(p[2]-kneeZ+.361)*.878,kneeZ-.388-(p[2]-kneeZ+.361)*.391]
-  },16,.021,black,G.dark,5)
-  b.box(.0,d.belt+.016,dashZ+.196,.196,.106,.024,0x0a89b5,G.interior)
-  if(!exotic&&!van)b.box(0,H-.156,h+.233,.209,.056,.053,0x262a33,G.dark)
- }
- if(cab||patrol){
-  const y=H+.102
-  b.box(0,y-.057,.04,cab?.419:.91,.107,.201,0x10141d,G.dark)
-  for(const k of [-1,1]){
-   if(cab){
-    b.box(0,y,.04,.428,.137,.19,0x1b3031,G.glass)
-    if(medium)label(b,w,'TAXI',0,y,.04+k*.103,.344,.112,k>0?pi:0,0x88ffd2)
-   }else b.box(k*.23,y,.04,.412,.073,.22,k===1?0x0771ff:0xff1628,k===1?G.blue:G.red)
-  }
- }
+ if(near&&!boarding)cabin(b,d,faces)
+ if(cab||patrol)lightbar(b,w,d,lod)
+ if(boarding)return {wingCentre,windshield:(u:number,v:number)=>rear(true,u*2-1,v)}
 }
 function coach(b:Batch,w:Lettering,d:Envelope,lod:number){
  const {half:l,beam:W,height:H,front,back}=d

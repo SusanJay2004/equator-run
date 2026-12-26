@@ -3,6 +3,7 @@
 // execution avoids several competing instances of the island atlas.
 import {spawn} from 'node:child_process'
 import {readdir,mkdir,writeFile,readFile} from 'node:fs/promises'
+import {captureFolder,captureKeys} from './capturePlan.mjs'
 import {createWriteStream} from 'node:fs'
 import {resolve} from 'node:path'
 import {finished} from 'node:stream/promises'
@@ -14,22 +15,46 @@ const section=opt('section')||'all'
 const id=opt('label')||'qa'
 assert.match(id,/^[a-z0-9_-]+$/i)
 const base=resolve('output','sg2070',id)
-await mkdir(base,{recursive:true})
 const {version}=JSON.parse(await readFile('package.json','utf8'))
 const release=resolve('output','sg2070','Equator-Run-v'+version)
 const tests=(await readdir('tests')).filter(p=>p.endsWith('.test.ts')).sort().map(p=>'tests/'+p)
 assert.ok(tests.length>0)
-const shot=k=>id+'-'+k
+const shot=k=>id+'-'+(captureFolder[k]||k)
 const visit=(name,width=1366)=>[name,'tools/sg/journey.mjs',shot(name),name,String(width)]
+const workers=opt('workers')||'1'
+assert.match(workers,/^[1-9]\d*$/,'Invalid test worker count')
 const core=[
  ['types','node_modules/typescript/bin/tsc','--noEmit'],
- ['unit','--import','tsx','--test','--test-reporter=tap','--test-concurrency=1',...tests],
+ ['unit','--import','tsx','--test','--test-reporter=tap','--test-concurrency='+workers,...tests],
  ['grades','--import','tsx','tools/geography/viaducts.ts','--check'],
  ['links','--import','tsx','tools/sg/locations.ts','--check','--stats'],
  ['build','tools/build.mjs'],
  ['standalone','room.cjs','--prepare'],
  ['sky-volume','tools/sg/vapour.mjs','--check'],
  ['shaders','tools/sg/shaders.mjs'],
+ ['motion','tools/sg/checkMotion.mjs'],
+ ['passing','tools/sg/passing.mjs',shot('passing')],
+ ['preflight','tools/sg/preflight.mjs',shot('preflight')],
+ ['street-play','tools/sg/streetPlay.mjs',shot('street-play')],
+ ['street-audio','tools/sg/streetAudio.mjs',shot('street-audio')],
+ ['depth','tools/sg/depthCheck.mjs',shot('depth')],
+ ['kerb','tools/sg/curbCheck.mjs',shot('kerb')],
+ ['bike-play','tools/sg/bikePlay.mjs',shot('bike-play')],
+ ['cabins','tools/sg/cabins.mjs',shot('cabins')],
+ ['street-life','tools/sg/streetLife.mjs',shot('street-life')],
+ ['street-hands','tools/sg/streetHands.mjs',shot('street-hands')],
+ ['street-resume','tools/sg/streetRecovery.mjs',shot('street-resume')],
+ ['street-homes','tools/sg/streetHomes.mjs',shot('street-homes')],
+ ['elevations','--import','tsx','tools/sg/checkElevations.ts'],
+ ['door-count','--import','tsx','tools/sg/doorCount.ts'],
+ ['street-doors','tools/sg/streetDoors.mjs',shot('street-doors')],
+ ['shop-glass','tools/sg/shopGlass.mjs',shot('shop-glass')],
+ ['street-sills','tools/sg/gradeFront.mjs',shot('street-sills')],
+ ['cast-switch','tools/sg/handovers.mjs',shot('handovers')],
+ ['street-portraits','tools/sg/portray.mjs',shot('street-portraits')],
+ ['street-touch','tools/sg/streetHomes.mjs',shot('street-touch'),'--touch'],
+ ['street-links','tools/sg/addressBook.mjs',shot('street-links')],
+ ['street-mobile-links','tools/sg/addressBook.mjs',shot('street-mobile-links'),'--touch'],
  ['tiles','tools/sg/compareTiles.mjs',shot('tiles')],
  ['signals','tools/sg/signalSight.mjs',shot('signals')],
  ['reflection','tools/sg/mirrorSight.mjs',shot('reflection')],
@@ -44,11 +69,14 @@ const ship=[
  ['folder','tools/sg/releaseCheck.mjs',shot('folder'),'--folder'],
  ['web','tools/sg/releaseCheck.mjs',shot('web'),'--web','--stills'],
  ['offline','tools/sg/releaseCheck.mjs',shot('offline'),'--offline'],
+ ['revisit','tools/sg/revisit.mjs',shot('revisit'),'7'],
  ['recovery','tools/sg/recover.mjs'],
  ['prints','tools/sg/venueMedia.mjs',shot('prints')],
  ['preview','tools/sg/lightGallery.mjs',shot('preview')],
+ ['film','tools/sg/filmCheck.mjs'],
  ['room-dev','tools/sg/checkRoom.mjs',shot('room-dev')],
- ['room','tools/sg/checkRoom.mjs',shot('room'),'--ship']
+ ['room','tools/sg/checkRoom.mjs',shot('room'),'--ship'],
+ ['room-capacity','tools/sg/roomCapacity.mjs']
 ]
 // Playthroughs use the instrumented client, including accelerated clocks
 // and chapter fixtures. The release checks above have no in-game hooks.
@@ -78,6 +106,7 @@ if(start)assert.ok(group.some(([k])=>k===start),'Unknown stage '+start)
 const selected=group.slice(start?group.findIndex(([k])=>k===start):0).filter(([k])=>!only||only.includes(k))
 if(only)assert.equal(selected.length,only.length,'Some selected stages were unavailable')
 assert.ok(selected.length)
+await mkdir(base,{recursive:true})
 const begun=Date.now(),rows=[]
 const print=(...a)=>console.log(Math.round((Date.now()-begun)/100)/10,...a)
 const report=async()=>{
@@ -116,6 +145,6 @@ print('TOTAL',rows.length-failures.length,'passed',failures.length,'failed',sele
 if(failures.length||rows.length!==selected.length)process.exitCode=1
 else if(selected.length===groups.all.length){
  const {auditFrames}=await import('./frameAudit.mjs')
- const screenshots=['atlas','mobile-atlas','framing','framing-hand','story',...[...desktop,...mobile].map(r=>r[0])]
+ const screenshots=captureKeys(desktop.map(r=>r[0]),mobile.map(r=>r[0]))
  await auditFrames(Object.fromEntries(screenshots.map(key=>[key,id])))
 }

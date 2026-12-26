@@ -1,6 +1,9 @@
 import {Mesh,Raycaster} from 'three'
 import {L,type Optics} from '../../src/sg/optics'
 import '../../src/sg/client/main'
+import {doorAt,doorApproach,doorsAround,placeOf} from '../../src/sg/doorways'
+import {clearLanding} from '../../src/sg/street/guide'
+;(window as any).survey={doorAt,doorApproach,doorsAround,placeOf,clearLanding}
 
 // Browser-only diagnostics. Avoid instanced atlas draws: their offsets
 // are resolved in the vertex program rather than the CPU mesh.

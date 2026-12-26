@@ -21,10 +21,32 @@ if(!process.argv.includes('--beach'))await inspection(name,async(p,shot,url)=>{
  await p.waitForFunction(()=>window.er?.ready,null,{timeout:180000})
  await p.addStyleTag({content:'#still,#intro,#counter,#loading,#pop{display:none!important}'})
  await p.evaluate(async()=>{
-  for(let i=0;i<48;i++)await new Promise(ok=>requestAnimationFrame(ok))
+  // Hold the same pose and camera as the first live frame. Let the
+  // temporal resolver settle without advancing traffic or the sun.
+  er.busy=true
+  const {r}=er
+  r.titleTime=0
+  r.d.invalidate()
+  for(let i=0;i<18;i++){
+   if(i%3===2)await new Promise(done=>requestAnimationFrame(done))
+   r.title(0)
+  }
+  if(innerWidth!==2304||innerHeight!==1296||r.d.stats.width<2304||r.d.stats.height<1296||r.d.r.getContext().isContextLost())
+   throw Error('Splash did not render at full resolution')
  })
  await capture(p,'first-light')
  await shot('first-light')
+ await p.addStyleTag({content:`#intro{display:flex!important;justify-content:center}
+  .title-tools,#start,#intro-bottom,#intro:after{display:none!important}
+  #intro header{margin-bottom:3.5vh}
+  #intro .title-brand{font-size:1.19vw}
+  #intro .cover{margin:0;padding:0;width:32vw}
+  #intro .legal{position:absolute;left:var(--rail);right:var(--rail);bottom:4.4vh;font-size:.93vw;color:#d4dfe9}`})
+ await p.evaluate(async()=>{
+  document.querySelector('#intro .legal button').textContent='© OpenStreetMap contributors · openstreetmap.org/copyright'
+  await document.fonts.ready
+ })
+ await shot('share')
 },{w:2304,h:1296})
 if(!process.argv.includes('--splash'))await run('tools/sg/clapper.ts',async(p,shot)=>{
  await p.waitForFunction(()=>typeof window.view==='function'||window.error,null,{timeout:180000})

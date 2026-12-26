@@ -5,15 +5,17 @@ import {decodeFinish,pinstripe,Dent} from '../finish'
 import {color} from '../geometry'
 import {clamp} from '../math'
 import {beading} from './beading'
+import {lcd} from './kiteDisplay'
 
 export const K={
  coat:210,carbon:211,gloss:212,silver:213,black:214,rubber:215,liner:216,alloy:217,brake:218,head:219,
  tail:220,driving:221,indicator:222,leather:223,display:224,label:225,mesh:226,ceramic:227,glass:228,plate:229,
- policeR:230,policeB:231,decal:232,diffuser:233,cross:234,licence:235,split:236,sky:237,turn:238,accent:239,screen:240,tracer:241,labelMark:242
+ policeR:230,policeB:231,decal:232,diffuser:233,cross:234,licence:235,split:236,sky:237,turn:238,accent:239,screen:240,tracer:241,labelMark:242,gauge:243,tread:244,visor:245,rider:246
 }
 const include=`
 varying vec3 panel;
 uniform vec4 bruises,signals,options;
+uniform vec2 lining;
 uniform vec3 coat,fillet;
 `
 const vertex=include+streetVertex.replace('pigment=tint;',`
@@ -33,8 +35,10 @@ const vertex=include+streetVertex.replace('pigment=tint;',`
  }
  #endif
 `).replace('projectionMatrix*vec4(mat3(viewMatrix)*(w.xyz-cameraPosition),1.)','projectionMatrix*modelViewMatrix*vec4(p,1.)')
-const finish=include+streetFunctions+beading+`
+const finish=include+streetFunctions+beading+lcd+`
 uniform sampler2D words;
+uniform sampler2D riders;
+uniform float frameCode;
 float stripe(float x,float a,float width){
  float d=fwidth(x)*.531+.0002;
  return 1.-smoothstep(width-d,width+d,abs(x-a));
@@ -124,7 +128,9 @@ void main(){
  #else
  // The inward-facing shell has an upholstered lining. Keep rain off the
  // headliner, door sill, knobs and underside of the A pillars.
- if(k==210&&washer.y>.5&&(panel.y>1.075||(abs(panel.x)>.583&&panel.z>-.776&&panel.y<.838))){
+ bool trim=lining.x>0.?panel.z>lining.y&&abs(panel.x)<lining.x:
+   panel.y>1.075||(abs(panel.x)>.583&&panel.z>-.776&&panel.y<.838);
+ if(k==210&&washer.y>.5&&trim){
   k=223;base=vec3(.017,.021,.027);
  }
  if(k==210){
@@ -185,7 +191,7 @@ void main(){
   col+=bounce*(eff+chroma*(.241+.263*shoulder+.293*step(2.5,options.x)))*gloss;
   col+=glow*(bounce*.11+.262*direct)*(.264+chroma);
   col+=lamps*.042*gloss;
-  gl_FragColor=vec4(fog(col,-V,distanceToEye,w.y),1.);
+  gl_FragColor=vec4(fog(col,-V,distanceToEye,w.y),frameCode);
   return;
  }
  if(k==211){
@@ -198,7 +204,9 @@ void main(){
  }else if(k==212||k==227){rough=k==212?.14:.257;metal=.422;ks=.057;}
  else if(k==213||k==217){metal=.881;rough=k==213?.139:.263;}
  else if(k==214||k==233){rough=.531;metal=.294;ao=k==233?.654:.771;}
- else if(k==223){
+ else if(k==246){
+  base*=linearInk(texture2D(riders,uv).rgb);emit=base*(.19+.132*night);rough=.632;
+ }else if(k==223){
   vec2 leather=vec2(panel.x+panel.z*.57,panel.y-panel.z*.62);
   float grain=fb(leather*536.)-.5;
   float fabric=1.-smoothstep(.0018,.0067,length(fwidth(leather)));
@@ -206,6 +214,24 @@ void main(){
   base*=.969+.064*fb(panel.xy*97.)+fabric*grain*.34;
   ao=.739;
   emit=washer.y*vec3(.018,.029,.051)*(.23+.772*abs(n.x))*(.43+.57*day)*pow(1.-nv,1.61);
+ }else if(k==243){
+  base=vec3(.004,.007,.009);ks=.027;rough=.218;emit=bikeDash(uv);
+ }else if(k==244){
+  float d=(uv.y-.5)*2.;
+  float side=abs(d);
+  float a=fract(uv.x*23.+.615*side+.122*side*side+step(.0,d)*.5);
+  float t=fract(uv.x*23.+.821*side+step(.0,d)*.5-.445);
+  float sipe=smoothstep(.05,.15,side)*(1.-smoothstep(.534,.672,side));
+  float fine=1.-smoothstep(.002,.0074,fwidth(uv.x));
+  float cut=(1.-smoothstep(.013,.039,abs(a-.5)))*sipe;
+  cut+=.666*(1.-smoothstep(.014,.034,abs(t-.5)))*smoothstep(.257,.33,side)*(1.-smoothstep(.45,.51,side));
+  float wear=.5+.5*smoothstep(.47,.89,side);
+  base*=.92-.41*wear-.39*cut*fine+.112*fb(uv*vec2(622.,109.));
+  rough=.464+.107*wear+.15*cut;ks=.027;
+ }else if(k==245){
+  float rim=1.-nv;
+  base=mix(vec3(.019,.031,.064),vec3(.051,.233,.354),rim*rim);
+  rough=.083;metal=.643;ks=.139;
  }else if(k==215||k==216){
   rough=.716;ks=.021;
   if(k==215){
@@ -266,22 +292,24 @@ void main(){
   col+=ao*(r*(f0+(1.-f0)*edge)*(1.-rough*.42)+sunlight*spec(n,V,rough,f0)*shade+lamps*.063);
  }else col+=hemi(n)*vec3(.016,.024,.032)*pow(1.-nv,2.756)*ao;
  col+=emit;
- gl_FragColor=vec4(fog(col,-V,distanceToEye,w.y),visibility);
+ gl_FragColor=vec4(fog(col,-V,distanceToEye,w.y),visibility*frameCode);
  #endif
 }
 `
 export class Lacquer{
+ readonly frameCode=value(1)
  palette=new T.Vector3()
  stripe=new T.Vector3()
+ lining=new T.Vector2()
  settings=new T.Vector4()
  damage=new T.Vector4(0,0,0,0)
- washer=new T.Vector4()
- signals=new T.Vector4()
+ washer=new T.Vector4(0,0,0,0)
+ signals=new T.Vector4(0,0,0,0)
  enamel:T.ShaderMaterial
  screen:T.ShaderMaterial
  rolling:T.ShaderMaterial
  constructor(readonly d:Optics){
-  const uniforms={...d.u,washer:value(this.washer),bruises:value(this.damage),coat:value(this.palette),fillet:value(this.stripe),options:value(this.settings),signals:value(this.signals)}
+  const uniforms={...d.u,lining:value(this.lining),riders:value(d.maps?.complexions),frameCode:this.frameCode,washer:value(this.washer),bruises:value(this.damage),coat:value(this.palette),fillet:value(this.stripe),options:value(this.settings),signals:value(this.signals)}
   const args={vertexShader:vertex,fragmentShader:finish,uniforms,side:T.DoubleSide}
   this.enamel=new T.ShaderMaterial(args)
   this.screen=new T.ShaderMaterial({...args,defines:{WINDOWS:1},transparent:true,depthWrite:false,forceSinglePass:true})

@@ -93,6 +93,7 @@ function interior(c:Coach){
  const {fast,cabin:b,w,wheel}=c
  const x=hipX,z=atWheel(fast),y=wheelH(fast),p=bucketZ(fast)
  const hide=0x252634,coal=0x0f1219,edge=fast?0xb92534:0xb35b32
+ pedals(b,x,p,.247,fast?.728:.756)
  // Tub and bulkhead.
  b.box(0,.205,.07,1.681,.084,2.786,coal,K.leather)
  b.box(0,.48,-.986,1.643,.609,.14,coal,K.leather)
@@ -188,6 +189,10 @@ function interior(c:Coach){
  }
  b.tube([x,y-.018,z-.203],[x,y,z],.061,satin,K.black,11,.048)
  b.tube([x,y,z],[x,y+.019,z+.119],.047,satin,K.black,18,.043)
+ helmDetail(wheel,b,x,y,z,edge,fast,c.hero)
+}
+export function helmDetail(wheel:Batch,b:Batch,x:number,y:number,z:number,edge:number,fast=false,hero=true){
+ const hide=0x252634,coal=0x0f1219
  const hoop=(u:number):V=>{
   const v=u*TAU,t=.17*sgn(cos(v),.84)
   const h=clamp(.151*sgn(sin(v),.831),-.122,.133)
@@ -199,11 +204,11 @@ function interior(c:Coach){
   wheel.beam([.023*s,0,0],[s*.163,.026,-.002],.044,carbon,K.carbon,.063)
   wheel.box(.119*s,.017,.011,.052,.069,.019,hide,K.leather)
   wheel.box(.117*s,.035,.021,.026,.008,.006,sky,K.display)
-  if(!c.hero)wheel.oval(.117*s,-.002,.023,.011,.011,.008,edge,K.coat,8,6)
+  if(!hero)wheel.oval(.117*s,-.002,.023,.011,.011,.008,edge,K.coat,8,6)
   b.box(x+s*.166,y+.038,z-.053,.025,.113,.019,alloy,K.silver)
   wheel.beam([0,-.027,0],[s*.065,-.126,0],.023,alloy,K.alloy)
  }
- if(c.hero){
+ if(hero){
   // Alcantara, polished paddle backs, stitched rim and recessed switches.
   for(let j=0;j<109;j++){
    const tip=(u:number)=>offset(hoop(u),0,0,.01891)
@@ -247,7 +252,7 @@ function interior(c:Coach){
   }
  }
  wheel.oval(0,0,.013,.083,.061,.023,0x2d2f35,K.leather,32,16)
- if(c.hero){
+ if(hero){
   const airbag=(u:number,depth:number,r:number):V=>[.079*r*sgn(cos(u*TAU),.875),.056*r*sgn(sin(u*TAU),.875),depth]
   pipe(wheel,t=>airbag(t,.0216,1.02),48,.00163,0x727889,K.alloy,6)
   pipe(wheel,t=>airbag(t,.0234,.949),48,.00188,coal,K.leather,6)
@@ -259,4 +264,15 @@ function interior(c:Coach){
   }
  }
  for(const s of [-1,1])wheel.beam([s*.022,.014,.037],[0,-.011,.037],.006,alloy,K.silver)
+}
+
+export function pedals(b:Batch,x:number,z:number,floor:number,ahead:number){
+ for(let j=0;j<3;j++){
+  const xx=x+[-.104,.007,.104][j],a=[.172,.364,.224][j],w=[.083,.087,.063][j]
+  const p=(s:number,t:number):V=>[xx+s*w,floor+.127*sin(a)+.0008-t*sin(a),z-ahead+(j===1?.056:0)+t*cos(a)]
+  b.beam(p(0,-.058),p(0,.048),w,alloy,K.alloy,.006)
+  for(let i=-2;i<=2;i++)b.beam(p(-.414,.019*i),p(.414,.019*i),.008,black,K.rubber,.009)
+  if(j===0)b.beam(p(0,-.038),offset(p(0,-.038),0,-.025,-.094),.032,black,K.black)
+  else b.beam(p(0,-.064),offset(p(0,-.064),0,.153,-.129),.018,carbon,K.carbon)
+ }
 }

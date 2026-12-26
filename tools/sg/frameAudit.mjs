@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
+import {captureFolder,fixedCaptures} from './capturePlan.mjs'
 
 const base='output/sg2070/'
 function pixels(file){
@@ -78,13 +79,15 @@ export async function auditFrames(sources,{partial=false}={}){
   const file=base+label+'/'+key+'.log'
   const log=await readFile(file,'utf8')
   const shots=new Set([...log.matchAll(/^Shot ([\w=.-]+) [\d.]+\s*$/gm)].map(row=>row[1]))
+  if(Object.hasOwn(fixedCaptures,key))for(const id of fixedCaptures[key])shots.add(id)
+  const sub=Object.hasOwn(captureFolder,key)?captureFolder[key]:key
   if(!shots.size){
    if(partial)continue
    throw Error('No screenshots for '+key)
   }
   counts[key]=shots.size
   for(const id of shots){
-   const png=await readFile(base+label+'-'+key+'/'+id+'.png')
+   const png=await readFile(base+label+'-'+sub+'/'+id+'.png')
    const hash=createHash('sha256').update(png).digest('hex')
    if(!cache[hash]){cache[hash]=pixels(png);fresh++}
    const row={key,id,...cache[hash]}

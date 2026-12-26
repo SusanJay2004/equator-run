@@ -100,7 +100,7 @@ test('2070 / driver palm tracks a point on the tilted steering wheel in both coc
     for(let i=0;i<2;i++){
      const s=i?1:-1
      handAnchor(car.control,s,q)
-     v.set(-.026*s,-.089,-.005).applyMatrix4(m.flex[7+4*i].matrixWorld)
+     v.set((m.cut.male?-.042:-.035)*s,m.cut.male?-.087:-.082,-.005).applyMatrix4(m.flex[7+4*i].matrixWorld)
      assert.ok(v.distanceTo(q)<.001,'hand misses wheel on '+id+' driver '+m.id+' steer '+j)
     }
    }

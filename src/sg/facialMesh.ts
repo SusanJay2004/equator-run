@@ -1,13 +1,13 @@
 import {V,add,scale,between,sub,unit,cross,color} from '../geometry'
 import * as T from 'three'
 import {binary} from './media'
-import {clamp,lerp} from '../math'
+import {clamp,lerp,smooth} from '../math'
 export type FaceData={points:V[][],rims:number[][],quads:number[][]}
 export type Faces=ReturnType<typeof unpackFaces>
 export async function portraits(){return unpackFaces(await binary('sg/portraits.mesh'))}
 export function unpackFaces(a:Uint8Array){
  const u=new Uint16Array(a.buffer,a.byteOffset,a.byteLength>>1)
- if(u[0]!==0x484d||u[1]!==0x3830)throw Error('Face mesh')
+ if(u[0]!==0x5245||u[1]!==0x3530)throw Error('Face mesh')
  const i16=new Int16Array(a.buffer,a.byteOffset,a.byteLength>>1)
  let k=2
  const take=(n:number)=>Array.from(u.subarray(k,k+=n))
@@ -19,8 +19,12 @@ export function unpackFaces(a:Uint8Array){
   return {quads,rims,points}
  }
  const heads=unpack(),gloves=unpack()
+ // The exterior of the head is a single UV island, so refinements can
+ // interpolate normals and coordinates on the same continuous topology.
+ const uv=heads.points[0].map(():V=>[u[k++]/65535,u[k++]/65535,0])
+ const occlusion=heads.points.map(head=>head.map(()=>u[k++]/65535))
  if(u.length!==k)throw Error('Mesh incomplete')
- return {heads,gloves}
+ return {heads,gloves,uv,occlusion,source:a}
 }
 const avg=(points:V[],idx:number[])=>{
  let x=0,y=0,z=0
@@ -56,8 +60,14 @@ export function refine(points:V[],faces:number[][]){
  }
  return {points:out,faces:quads}
 }
-export function surfaceMesh(points:V[],faces:number[][],c:number,m:number){
+export function surfaceMesh(points:V[],faces:number[][],c:number,m:number,coords?:V[]){
  const col=color(c),uv=new Float32Array(2*points.length)
+ if(coords){
+  for(let i=0;i<coords.length;i++){
+   uv[2*i]=coords[i][0]
+   uv[2*i+1]=coords[i][1]
+  }
+ }
  const indices=faces.flatMap(([a,b,c,d])=>[a,b,c,a,c,d])
  const g=new T.BufferGeometry()
  g.setIndex(indices)
@@ -71,10 +81,54 @@ export function surfaceMesh(points:V[],faces:number[][],c:number,m:number){
  g.computeBoundingSphere()
  return g
 }
-export function glove(f:Faces,male:boolean,side:number,c:number,m:number){
+type SleeveEnd={axis:number;upper:number;shape:(a:number,y:number)=>V}
+const edges=new WeakMap<Faces,[number,number][]>()
+function cuffRim(f:Faces){
+ const known=edges.get(f)
+ if(known)return known
+ const free=new Map<number,[number,number]>()
+ for(const q of f.gloves.quads)for(let i=0;i<4;i++){
+  const a=q[i],b=q[(i+1)%4]
+  if(!free.delete(b*65536+a))free.set(a*65536+b,[a,b])
+ }
+ const rim=[...free.values()]
+ edges.set(f,rim)
+ return rim
+}
+export function glove(f:Faces,male:boolean,side:number,c:number,m:number,sleeve?:SleeveEnd){
  const d=f.gloves
  const points=d.points[+male].map(([x,y,z]):V=>[x*side*.92,y*(male?.92:1.034),z*.83])
- return surfaceMesh(points,side<0?d.quads.map(q=>q.slice().reverse()):d.quads,c,m)
+ let faces=d.quads
+ if(sleeve){
+  // Continue the twenty open edges of the wrist up the forearm. Reuse
+  // the original vertices at the join to share both skinning and normals.
+  const {axis,upper,shape}=sleeve
+  const rim=cuffRim(f),rows=Math.max(2,Math.ceil((upper-935)/14)),next=d.quads.slice()
+  let prev=new Map(rim.map(([a])=>[a,a]))
+  for(let i=1;i<=rows;i++){
+   const ring=new Map<number,number>()
+   for(const [a] of rim){
+    const [x,y,z]=points[a],base=900+y*1000
+    const angle=Math.atan2(x*1.157,-z-.0018)
+    const h=base+(upper-base)*i/rows
+    const v=shape(angle,h)
+    // Carry each point's radial offset from the actual wrist onto the
+    // first five rings. A jump straight to a circular profile leaves a
+    // hard ridge in silhouette even though the vertices are connected.
+    let dx=0,dz=0
+    if(h<base+71){
+     const origin=shape(angle,base),weight=1-smooth(0,71,h-base)
+     dx=(x+axis-origin[0])*weight
+     dz=(z-origin[2])*weight
+    }
+    ring.set(a,points.push([v[0]-axis+dx,v[1]-.9,v[2]+dz])-1)
+   }
+   for(const [a,b] of rim)next.push([prev.get(b)!,prev.get(a)!,ring.get(a)!,ring.get(b)!])
+   prev=ring
+  }
+  faces=next
+ }
+ return surfaceMesh(points,side>0?faces.map(q=>q.slice().reverse()):faces,c,m)
 }
 // Intersection with the outer face for fitting liners and brows. Barycentric
 // interpolation avoids stair-steps even on the lower density head.

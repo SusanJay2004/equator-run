@@ -1,4 +1,5 @@
-import {stepRate} from './stride'
+import {bearing,stepRate,jumpLead} from './stride'
+import {Bumper} from './bumper'
 import {alongside} from './roadstead'
 import {Pose,P,abs,atan2,clamp,cos,decay,dist,hypot,max,min,offset,sin,smooth,wrap} from '../math'
 import {Motor,Input} from '../motion'
@@ -34,6 +35,7 @@ export function separation(a:Body,b:Body){
 export interface Ramp extends Pose{half:number;width:number;rise:number}
 export class Traveller extends Motor{
  grade=0;bank=0;heave=0;lean=0;stopping=0;stride=0
+ axisX=0;axisF=1;ankleTurn=0;jumpSide=0;touchSpeed=0
  offroad=false
  lane?:Street
  timeSafe=0
@@ -41,6 +43,7 @@ export class Traveller extends Motor{
  get terrain(){return this.access.floor}
  place(p:Pose){
   this.move(p)
+  this.axisX=0;this.axisF=1;this.ankleTurn=this.jumpSide=this.touchSpeed=0
   this.grade=this.bank=this.heave=this.stride=this.lean=this.stopping=this.timeSafe=0
   this.safe=this.pose()
   this.classify()
@@ -70,19 +73,35 @@ export class Traveller extends Motor{
   this.bank=decay(this.bank,clamp(transverse,-.147,.147),rate,dt)
   this.heave=decay(this.heave,clamp((fl+fr+bl+br)*.253,-.067,.152),rate,dt)
  }
+ private bumper=new Bumper()
  private walls(f:Footing,half:number,width:number,top:number){
   const mesh=f.mesh
   if(!mesh)return
   const car=this.mode==='car',ped=this.mode==='foot',marine=this.mode==='boat'
   const s=sin(this.yaw),c=cos(this.yaw)
+  if(car){
+   const hull=this.bumper
+   for(let pass=0;pass<3;pass++){
+    hull.set(this,half,width,this.grade,this.bank)
+    mesh.bump(this.x,this.y,this.z,width,.316,top,false,hull)
+    if(hull.push<=.0001)break
+    const k=hull.push+.0004
+    this.x+=hull.x*k;this.z+=hull.z*k
+    const v=-hull.x*this.vx-hull.z*this.vz
+    this.rebound(-hull.x,-hull.z,v<6?0:.18,hull.axle)
+    if(!pass&&abs(hull.axle)>.23&&v>6){
+     this.yaw=wrap(this.yaw+.046*(hull.x*c+hull.z*s)*Math.sign(hull.axle)*clamp(v/31))
+    }
+   }
+   return
+  }
   const extent=max(0,half-width)
   const pieces=extent>0?max(2,Math.ceil(extent*2/(width*1.412))):0
-  let force=0
   for(let pass=0;pass<2;pass++){
    let any=false
    for(let i=0;i<=pieces;i++){
     const u=pieces?extent*(1-2*i/pieces):0
-    const y=this.y+(car?this.grade*u:0)
+    const y=this.y
     const x=this.x+u*s,z=this.z-u*c
     const bottom=ped?.346:marine?-.41:this.mode==='heli'?.271:.254
     const hit=mesh.bump(x,y,z,width,bottom,top,ped)
@@ -92,10 +111,6 @@ export class Traveller extends Motor{
     this.x+=hit.x*k;this.z+=hit.z*k
     const v=-hit.x*this.vx-hit.z*this.vz
     this.rebound(-hit.x,-hit.z,ped||v<6?0:.18,u)
-    if(car&&abs(u)>.23&&v>6&&force===0){
-     this.yaw=wrap(this.yaw+.046*(hit.x*c+hit.z*s)*Math.sign(u)*clamp(v/31))
-     force=v
-    }
    }
    if(!any)break
   }
@@ -107,8 +122,15 @@ export class Traveller extends Motor{
    const raw=separation({x:this.x,y:this.y,z:this.z,yaw:this.yaw,width,half,speed:this.speed},b)
    if(!raw)continue
    const {x,z,push}=raw
-   this.x+=x*(push+.003)
-   this.z+=z*(push+.003)
+   // Keep a side impact from placing the player through a thin wall.
+   const n=Math.ceil((push+.003)/.17),step=(push+.003)/n
+   for(let j=0;j<n;j++){
+    const ax=this.x,az=this.z
+    this.x+=x*step
+    this.z+=z*step
+    this.walls(this.terrain,half,width,top)
+    if((this.x-ax)*x+(this.z-az)*z<step*.24)break
+   }
    const v=-this.vx*x-this.vz*z+b.speed*(sin(b.yaw)*x-cos(b.yaw)*z)
    if(v>0){
     if(this.mode!=='foot')this.hit(v*.92,-x,-z,sin(this.yaw)*(b.x-this.x)-cos(this.yaw)*(b.z-this.z))
@@ -174,6 +196,7 @@ export class Traveller extends Motor{
     this.bank=decay(this.bank,0,3.1,dt)
    }
    if(this.y<=ground&&this.vy<=0){
+    this.touchSpeed=-this.vy
     this.y=ground;this.vy=0
     this.air=false;this.landed=this.jumpDistance;this.jumpDistance=0
    }
@@ -188,18 +211,18 @@ export class Traveller extends Motor{
  // so a wheel, scooter or diver cannot skip through a thin wall.
  travel(k:Input,wet:number,dt:number,obstacles:readonly Body[]=[],ramps:readonly Ramp[]=[]){
   const f=this.terrain,mode=this.mode
-  this.invuln=max(0,this.invuln-dt);this.landed=this.impact=0;this.drowned=false
+  this.invuln=max(0,this.invuln-dt);this.touchSpeed=this.landed=this.impact=0;this.drowned=false
   const x=this.x,z=this.z,yaw=this.yaw
   const ped=mode==='foot',car=mode==='car'
-  const pace=ped?.725/max(1,hypot(k.gas,k.steer)):1
+  const pace=ped&&!k.cameraFoot?.725/max(1,hypot(k.gas,k.steer)):1
   const control=ped?{...k,gas:k.gas*pace,steer:k.steer*pace}:k
   this.stopping=decay(this.stopping,k.brake||k.gas*this.speed<-.18?1:0,13,dt)
-  const oldStep=this.step
+  const oldStep=this.step,wasAir=this.air
   this.integrateVelocity(dt,control,motorRoof(x,this.y,z)?wet*.109:wet,this.offroad,this.grade)
   if(mode==='boat')this.y=seaLevel+.021+.076*sin(this.step*.75)
   const [half,width,height]=envelope(this.model,this.mode),top=height-this.duck*.511
   const south=(car||ped)&&southBlock(x,z)
-  const n=max(1,Math.ceil(hypot(this.vx,this.vz)*dt/min(south?.272:.594,width*.776)))
+  const n=max(1,Math.ceil(hypot(this.vx,this.vz)*dt/min(car?width<.55?.144:.176:south?.272:.594,width*.776)))
   const period=dt/n
   for(let i=0;i<n;i++){
    const prev={x:this.x,z:this.z}
@@ -225,8 +248,23 @@ export class Traveller extends Motor{
   if(ped){
    const d=hypot(this.x-x,this.z-z)
    this.speed=min(hypot(this.vx,this.vz),d/dt)
+   // A key reversal or a mouse flick changes velocity in camera space.
+   // Let the body catch up without delaying input, view or collision.
+   const u=hypot(this.vx,this.vz),s=sin(this.yaw),c=cos(this.yaw)
+   const lateral=this.speed>.23?(c*this.vx+s*this.vz)/u:0
+   const forward=this.speed>.23?(s*this.vx-c*this.vz)/u:0
+   const target=bearing(lateral,forward),limit=dt*11.3
+   this.axisX=decay(this.axisX,lateral,18.3,dt)
+   this.axisF=decay(this.axisF,forward,18.3,dt)
+   this.ankleTurn+=clamp(decay(0,target-this.ankleTurn,24,dt),-limit,limit)
    this.lean=decay(this.lean,clamp(wrap(this.yaw-yaw)/(3.506*dt),-1,1)*smooth(.42,3.28,this.speed),11,dt)
    this.step=oldStep+this.speed*dt*stepRate(this.speed)
+   if(!wasAir&&this.air)this.jumpSide=jumpLead(oldStep)
+   if(wasAir&&!this.air&&this.jumpSide&&this.speed>.196&&this.swim<.087){
+    // Start the support interval on the foot that is reaching forward.
+    // Never advance a second shoe strike on this integration step.
+    this.step+=wrap((this.jumpSide<0?Math.PI:0)+.041-this.step)
+   }
    this.stride=decay(this.stride,this.speed,14,dt)
   }else if(car){
    const s=sin(this.yaw),c=cos(this.yaw)

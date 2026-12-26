@@ -22,7 +22,7 @@
 
 室内、高架、空中和水上的入口只在表里投影到经纬度。不同楼层的活动可以落在同一个平面坐标上。打开地图时，游戏会把车辆吸附到适合通行的位置。实际落点可能与表中参考点相差几米。
 
-## v4.0.1 数据规模
+## v5.0.0 数据规模
 
 | 加载后可检查的项目 | 数量 | 统计口径 |
 |---|---:|---|
@@ -43,6 +43,22 @@ node --import tsx tools/geography/viaducts.ts --check
 ```
 
 线条长度是平面折线之和。分隔道路的两个方向会分别计入，服务道路也可能贯穿建筑。请勿用这一数字推算现实道路总长或实际可通车里程。
+
+## 门牌与室内
+
+地图上的 150 处目的地之外，沿街还可以从门口走进建筑。[门牌生成器](../src/sg/doorways.ts)沿底层外墙寻找能落脚、靠近人行道的开间，避开共用墙、穿楼通道和专门建模的场馆。它在本版数据里登记了 186,566 个入口，分属 99,815 个建筑 ID。一栋带骑楼的楼里可以有好几家店。
+
+| 门面所属的室内类型 | 入口数 | 试玩地址 |
+|---|---:|---|
+| 公寓 | 92,544 | [Botanic 63](https://susanjay2004.github.io/equator-run/#inside-botanic-63) |
+| 餐厅、咖啡店 | 32,375 | [Noir](https://susanjay2004.github.io/equator-run/#inside-noir) · [Kopi Lab](https://susanjay2004.github.io/equator-run/#inside-kopi) |
+| 服饰、香氛、书店 | 35,962 | [South Pier](https://susanjay2004.github.io/equator-run/#inside-south-pier) · [Solstice](https://susanjay2004.github.io/equator-run/#inside-solstice) · [远洋书局](https://susanjay2004.github.io/equator-run/#inside-bookshop) |
+| 电子商店、生活选物店 | 21,803 | [Relay](https://susanjay2004.github.io/equator-run/#inside-relay) · [照相馆](https://susanjay2004.github.io/equator-run/#inside-studio) |
+| 酒店、写字楼大堂 | 3,882 | [Edge Hotel](https://susanjay2004.github.io/equator-run/#inside-edge-hotel) · [Robinson 77](https://susanjay2004.github.io/equator-run/#inside-robinson-77) |
+
+这些数字统计游戏内的门牌。商号、楼层和家具摆放由游戏设定，十种室内共用一套[布局规则](../src/sg/street/plan.ts)。现实中的同址商家和户型可能完全不同。上表的[十个试玩入口](../src/sg/street/address.ts)各选了一家，发给同学就能从屋里开始。
+
+运行 `node --import tsx tools/sg/doorCount.ts` 可以重新计算全岛门牌，检查位置重叠和出门落脚点。室外还会加载路灯、柱子和交通工具，实机进出只做了[分区抽查](testing.md)。街上的短路缘允许轮胎跨越，路桩、护栏和高墙另行参与[车身碰撞](../src/sg/bumper.ts)。
 
 ## 从地理坐标到游戏坐标
 

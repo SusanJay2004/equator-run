@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Batch,V} from '../geometry'
 import {LadderView} from '../ladder'
 import {swiftShell,cabInterior,helm,swiftWheel,strobe,Livery} from '../swiftBody'
+import {wheelRadius} from '../line'
 import {BasketRig,axleZ,tyre,stabilizerLift} from '../swiftRig'
 import {sin,cos,TAU} from '../math'
 import {Optics} from './optics'
@@ -21,7 +22,7 @@ const material:Record<number,number>={
  [G.paint]:K.coat,[G.glass]:K.gloss,[G.dark]:K.black,[G.silver]:K.silver,[G.rubber]:K.rubber,[G.head]:K.head,
  [G.tail]:K.tail,[G.turn]:K.indicator,[G.lamp]:K.driving,[G.letters]:K.label,[G.brake]:K.tail,
  [G.grille]:K.mesh,[G.red]:K.policeR,[G.blue]:K.policeB,[G.matte]:K.black,[G.emblem]:K.silver,
- [G.spoke]:K.silver,[G.disk]:K.alloy,[G.glaze]:K.glass,[G.interior]:K.display,[G.cushion]:K.leather
+ [G.spoke]:K.silver,[G.disk]:K.alloy,[G.glaze]:K.glass,[G.interior]:K.display,[G.cushion]:K.leather,[G.rider]:K.rider
 }
 const dark=0x111921,leather=0x333945,blue=0x166a81,metal=0xc6d1cf,amber=0xff9c35,
  cyan=0x43e7e5,red=0xff3520,chalk=0xf7fff7
@@ -86,14 +87,14 @@ export class Heavy extends Carrier{
  private doors:{panel:T.Group;middle:number;dz:number}[]=[]
  private blades:T.Mesh[]=[]
  private rig=new BasketRig({x:0,y:0,z:0,yaw:0})
- constructor(d:Optics,w:Lettering,id:number,c:number,finish=0){
+ constructor(d:Optics,w:Lettering,id:number,c:number,finish=0,faces?:import('./facialMesh').Faces){
   super(d,id,c,finish)
   const wheel=new Batch(),dash=new Batch(),cab=new Batch()
   const paint=this.paintwork
   if(id===8){
    const coach=new Batch()
    const shape=dimensions(id)
-   vista(coach,w,shape,0,true)
+   vista(coach,w,shape,0,true,faces)
    // Share one vertex buffer, but exclude the moving driver's glass in
    // the first-person view, including the front passenger door.
    const factory=coach.geometry(true)
@@ -214,7 +215,7 @@ export class Heavy extends Carrier{
   const v=p.speed
   for(const {axis,rolling,z} of this.wheels){
    axis.rotation.y=z<0?-.652*p.steering/(1+v*v*.002216):0
-   rolling.rotation.x=-p.wheel
+   rolling.rotation.x=-p.wheel*(this.id===8?wheelRadius/axis.position.y:1)
   }
   if(this.ladder){
    this.rig.yaw=-this.group.rotation.y

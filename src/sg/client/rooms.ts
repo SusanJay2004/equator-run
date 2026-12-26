@@ -1,3 +1,6 @@
+import {StreetVisit} from '../street/visit'
+import {StreetDoors} from '../street/guide'
+import {roomLabel,placeOf,type Entrance} from '../doorways'
 import {DropVisit} from '../venues/dropVisit'
 import {photoNumber,collection,galleryDoor} from '../lotusPlan'
 import {skyCall,highStops,lobbyStops,downTo,wingsuit,infinity} from '../skyPath'
@@ -72,9 +75,21 @@ export class Rooms{
  active?:Interior
  readonly prefs={radio:0}
  nourished=0
- constructor(private a:Session){}
+ readonly doors:StreetDoors
+ constructor(private a:Session){this.doors=new StreetDoors(a)}
+ private enter(door:Entrance){
+  if(this.active||!this.enabled)return
+  const a=this.a
+  a.controls.clear(true);a.i.street.hands.clear()
+  a.r.v.guests.length=a.i.others.length=0
+  a.nav.set()
+  this.doors.hide()
+  this.active=new StreetVisit(a,door)
+  a.r.v.landmarks.interior='street'
+  a.refresh()
+ }
  sound(_name:string){}
- private get enabled(){
+ get enabled(){
   const a=this.a
   return !a.career.live&&!a.agenda.active&&a.i.p.mode==='foot'
  }
@@ -110,6 +125,26 @@ export class Rooms{
  }
  hint(m:Moment){
   const v=this.near
+  const door=this.enabled&&!v?this.doors.current:undefined
+  this.doors.badge(this.enabled&&!v&&!door&&!m.prompt)
+  if(door&&!m.prompt){
+   const label=roomLabel[placeOf(door)]
+   const behind=Math.cos(heading(this.a.point,door)-this.a.i.follow.yaw)<-.216
+   m.prompt=(behind?'进入身后的':'进入')+label+'   ·   '+door.title
+   m.action='进门'
+   this.doors.warm()
+  }
+  if(this.enabled){
+   const life=this.a.i.street
+   if(life.reply&&!m.body)m.body='路人   '+life.reply
+   if(!v&&!m.prompt&&!life.reply){
+    const neighbour=life.neighbour()
+    if(neighbour){
+     m.prompt=neighbour.role==='security'?'向巡逻员问好':'打招呼'
+     m.action='问好'
+    }
+   }
+  }
   if(v&&!m.prompt){
    m.prompt=v.group==='动物'?'观察'+v.title:'进入'+v.title
    if(v.id.startsWith('gallery=')){
@@ -186,7 +221,11 @@ export class Rooms{
  }
  use(){
   const near=this.near
-  if(!near)return false
+  if(!near){
+   const door=this.enabled?this.doors.current:undefined
+   if(door){this.enter(door);return true}
+   return this.enabled&&this.a.i.street.greet()
+  }
   this.a.nav.set()
   if(near.id.startsWith('drink=')){
    const a=this.a,c=refreshment(a.point)!
@@ -238,6 +277,11 @@ export class Rooms{
   a.refresh()
  }
  open(t:Waypoint,here=false){
+  if(t.group==='街边'){
+   const door=this.doors.arrival(t.id)
+   if(door)this.enter(door)
+   return
+  }
   if(t.id==='dash')return this.openDash()
   const island=(here||t.id==='island')&&t.group==='海岛'
   const south=t.id==='spiral'&&!this.a.career.live&&!this.a.agenda.active
@@ -288,7 +332,7 @@ export class Rooms{
   const a=this.a
   a.r.v.landmarks.interior=''
   r.close()
-  a.controls.clear()
+  a.controls.clear(r.id==='street'&&!quiet)
   a.r.restartRate()
   a.r.d.invalidate()
   if(!quiet){
@@ -302,6 +346,11 @@ export class Rooms{
   const a=this.a
   if(this.active){this.active.command(cmd,e);return true}
   if(op==='rooms'){a.show('rooms');return true}
+  if(op==='walkin'){
+   if(a.career.live||a.agenda.active){fold('结束当前活动？','将保留已完成的进度。','前往','leave-for|'+id);return true}
+   this.doors.route(id);return true
+  }
+  if(op==='leave-for'&&id.startsWith('walkin-')){this.doors.route(id);return true}
   if(op==='door'){
    if(a.career.live||a.agenda.active){fold('结束当前活动？','将保留已完成的进度。','前往','leave-for|'+id);return true}
   }else if(op!=='leave-for')return false
@@ -311,6 +360,7 @@ export class Rooms{
  }
  paint(){
   drawer('城市生活','AROUND SINGAPORE',
+   this.doors.menu()+
    sub('大巴窑  /  TOA PAYOH')+
    entry('door|home','home','南窗工作室','回家看猫、打理花园、冲一杯南洋咖啡。')+
    entry('door|chess','gamepad','楼下见','象棋 · 三位街坊、同屏双人和棋局推演')+

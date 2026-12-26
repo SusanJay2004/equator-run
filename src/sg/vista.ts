@@ -1,8 +1,10 @@
 import {passenger as rider} from './riders'
+import {busCab} from './trafficCabin'
+import type {Faces} from './facialMesh'
 import {Batch,between,V,tone} from '../geometry'
 import {cos,sin,lerp,clamp,smooth,TAU} from '../math'
 import {Lettering} from './wordmarks'
-import {pipe,pi,sculpt,bezier} from './loft'
+import {archLiner,pipe,pi,sculpt,bezier} from './loft'
 import {black,satin,carbon,chalk,alloy,red,sky,daylight,amber,offset,band} from './coach'
 import {G,label,plate,Envelope} from './bodies'
 
@@ -13,7 +15,7 @@ const rim=5.54,w=1.263
 
 // Low-floor electric double decker with a wraparound glasshouse. The
 // front/rear sections share a continuous return radius with the side.
-export function vista(b:Batch,words:Lettering,d:Envelope,lod:number,pilot=false){
+export function vista(b:Batch,words:Lettering,d:Envelope,lod:number,pilot=false,faces?:Faces){
  const detailed=lod===0
  const {front,back,half:L,height:H}=d
  const pane=detailed?G.glaze:G.glass
@@ -30,7 +32,7 @@ export function vista(b:Batch,words:Lettering,d:Envelope,lod:number,pilot=false)
  const edge=(k:number,y:number,z:number,o=0):V=>[k*(w+o),y,z]
  b.box(0,.553,0,1.797,.673,10.973,trim,G.dark)
  b.box(0,.888,0,1.701,.12,11.582,trim,G.dark)
- if(detailed)interior(b,pilot)
+ if(detailed)interior(b,pilot,d,faces)
  for(const k of [-1,1]){
   const loop=(u:number,y:number,h=0)=>face(k,2*u-1,y,h)
   const surf=(a:number,z:number,c:number,mat:number,out=0,m=1)=>{
@@ -142,7 +144,7 @@ export function vista(b:Batch,words:Lettering,d:Envelope,lod:number,pilot=false)
     band(b,t=>wheel(t),t=>edge(k,1.181,wheel(t)[2]),chalk,G.paint,n,1)
     band(b,t=>wheel(t),t=>wheel(t,-.347),rubber,G.rubber,n,1)
     pipe(b,t=>wheel(t,.007),n,.041,trim,G.dark,6)
-    b.tube([.731*k,.511,m],[.892*k,.511,m],.586,rubber,G.rubber,12)
+    archLiner(b,.731*k,.892*k,.511,m,.586,rubber,G.rubber,12)
     if(detailed)pipe(b,t=>wheel(t,.038),n,.009,alloy,G.silver,4)
     continue
    }
@@ -176,14 +178,14 @@ export function vista(b:Batch,words:Lettering,d:Envelope,lod:number,pilot=false)
   label(b,words,'36',k*1.28,.787,-2.71,.657,.409,k*pi*.5,trim)
  }
 }
-function interior(b:Batch,pilot:boolean){
+function interior(b:Batch,pilot:boolean,d:Envelope,faces?:Faces){
  b.box(0,2.477,0,2.438,.271,11.591,0x3a414a,G.matte)
  b.box(0,.267,0,2.437,.074,11.563,0x363943,G.matte)
  b.box(0,2.591,0,2.461,.062,11.532,0x687383,G.matte)
  b.box(.461,1.032,-5.584,1.459,.286,.414,trim,G.dark)
  b.box(0,1.263,5.446,2.344,2.126,.416,teal,G.matte)
  b.box(0,1.225,5.444,2.486,2.192,.411,0x244b53,G.dark)
- const passenger=(x:number,h:number,z:number,id:number)=>rider(b,x,h+.291,z,id,id===22&&z< -4.5)
+ const passenger=(x:number,h:number,z:number,id:number)=>rider(b,x,h+.291,z,id,faces)
  let j=0
  for(const top of [false,true]){
   const y=top?2.654:.525
@@ -209,5 +211,5 @@ function interior(b:Batch,pilot:boolean){
   b.box(1.196,.561+i*.209,-3.45+i*.196,.012,.031,.209,i<8?green:red,G.interior)
  }
  b.beam([1.176,1.201,-3.471],[1.176,3.451,-1.397],.031,orange,G.cushion)
- if(!pilot)passenger(.683,.615,-4.899,22)
+ if(!pilot)busCab(b,d,faces)
 }

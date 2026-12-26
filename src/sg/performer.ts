@@ -1,4 +1,8 @@
 import type {Footing} from './stride'
+import {curlDigits} from './grip'
+import {stance} from './stance'
+import {gesture} from './gesture'
+import type {Gesture} from './streetHands'
 import {streetPose} from './walkRig'
 import {steps} from './rhythm'
 import type {GroundContacts} from './contacts'
@@ -10,18 +14,19 @@ import {Lettering} from './wordmarks'
 import {Portrait} from './portrait'
 import {Faces} from './facialMesh'
 import {actorLayers,castStyles} from './costume'
-import {selection} from '../wardrobe'
 import {sportswear} from './fibres'
 import {B,Cut} from './cut'
-import {jacket} from './jacket'
+import {jacket,setPalette} from './jacket'
 import {tailoring,type Passenger} from './attire'
 import {teamKit,type Team} from './teamKit'
 import {trousers} from './trousers'
 export interface Action{
- clock:number;phase:number;speed:number;street?:boolean;feet?:Footing[]
- greeting?:number;routine?:number;slide?:number;rest?:number;crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
+ flight?:{lead:number;vy:number;compression:number}
+ clock:number;phase:number;speed:number;street?:boolean;feet?:Footing[];axisX?:number;axisF?:number
+ eye?:T.PerspectiveCamera;gesture?:Gesture;greeting?:number;waveSide?:number;routine?:number;slide?:number;rest?:number;crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
  look?:number;pitch?:number;talk?:number;left?:number;right?:number;stride?:number;portrait?:number
 }
+export type FittedActor={body:T.BufferGeometry;head:T.BufferGeometry[];kit?:number}
 export class Performer{
  group=new T.Group()
  body:T.SkinnedMesh
@@ -31,16 +36,19 @@ export class Performer{
  cut:Cut
  material:T.ShaderMaterial
  readonly scale:number
- constructor(readonly id:number,f:Fabric,words:Lettering,data:Faces,fine=true,guest?:Passenger,team?:Team){
+ constructor(readonly id:number,f:Fabric,words:Lettering,data:Faces,fine=true,guest?:Passenger,team?:Team,fit?:FittedActor){
   this.scale=castStyles[id].height
   const c=this.cut=new Cut(id,fine)
-  if(team)teamKit(c,data,team)
+  if(fit){this.outfit=fit.kit??0;setPalette(c,this.outfit)}
   else{
-   if(guest)tailoring(c,data,guest)
-   else jacket(c,words,data)
-   trousers(c)
+   if(team)teamKit(c,data,team)
+   else{
+    if(guest)tailoring(c,data,guest)
+    else jacket(c,words,data)
+    trousers(c,!guest)
+   }
   }
-  const g=c.bind()
+  const g=fit?.body??c.bind()
   this.material=sportswear(f.d)
   this.body=new T.SkinnedMesh(g,this.material)
   this.body.frustumCulled=false
@@ -57,7 +65,7 @@ export class Performer{
   }
   this.skeleton=new T.Skeleton(this.flex)
   this.body.bind(this.skeleton)
-  this.face=new Portrait(id,f,data,fine,guest,team)
+  this.face=new Portrait(id,f,data,fine,guest,team,fit?.head)
   this.flex[B.crown].add(this.face.group)
   this.group.scale.setScalar(this.scale)
   actorLayers(this.group)
@@ -69,10 +77,7 @@ export class Performer{
  wear(kit:number,words:Lettering,data:Faces){
   if(this.outfit===kit)return
   const c=new Cut(this.id,this.cut.fine)
-  if(kit){
-   const [base,lining,lit,belt,coat,,,,,band]=selection(kit).swatch
-   c.cfg={...c.cfg,base,coat,accent:lining,lit,band:band||belt}
-  }
+  setPalette(c,kit)
   jacket(c,words,data)
   trousers(c)
   const garment=c.bind()
@@ -141,11 +146,14 @@ export class Performer{
    b[thigh].rotation.set(hip,-k*(.043+.062*idle+.156*sit),k*(.047+.098*sit+.065*crouch+.042*pose)-shift*.71,'YZX')
    b[thigh+1].rotation.set(bend,0,0)
    b[thigh+2].rotation.set(joint+.026,-k*.041,shift*.69-(.046+.042*pose)*k)
+   // Reset scapular reach from the last pose (handlebar, guard or aim).
+   const mount=this.cut.rig[arm].point
+   b[arm].position.set(mount[0],mount[1]-this.cut.rig[B.chest].point[1],mount[2]-this.cut.rig[B.chest].point[2])
    const elbow=.251+moving*.397+running*.741+.383*air
    const swing=-step*gait*(.536+.346*running)
    let upper=swing-elbow*.47-.038*idle+.076*crouch+.163*running
    let fore=elbow+gait*.117*step+.041*breathe
-   let abduct=k*(.124+.017*male+.062*air+.034*running+.041*crouch+.016*breathe)
+   let abduct=k*(.084+.019*male+.081*air+.063*running+.059*crouch+.013*breathe)
    if(sit){
     upper=lerp(upper,1.029+k*.142*(p.steer||0),sit);fore=lerp(fore,1.014,sit)
     abduct*=1.-.762*sit
@@ -168,17 +176,17 @@ export class Performer{
    const wave=dance?.arm(k)
    if(wave){upper=wave.forward;fore=wave.elbow;abduct=wave.out}
    const greet=p.greeting||0
-   const hi=(!sit&&k>0?smooth(.0,.33,greet)*(1-smooth(2.201,2.55,greet)):0)*(1.-swim)
+   const hi=(!sit&&k===(p.waveSide??1)?smooth(.0,.33,greet)*(1-smooth(2.201,2.55,greet)):0)*(1.-swim)
    if(hi){
     upper=lerp(upper,.38,hi)
-    abduct=lerp(abduct,1.87+sin(greet*11.25)*.114,hi)
+    abduct=lerp(abduct,k*(1.79+sin(greet*11.25)*.098),hi)
     fore=lerp(fore,.241,hi)
    }
    b[arm].rotation.set(upper,wave?.roll??k*(.046+.355*sit+.36*running)+hand*.326,abduct,'ZXY')
    b[arm+1].rotation.set(fore+hand*1.19,.064*k,-.075*k-.084*k*running-.516*hand)
-   if(hi)b[arm+1].rotation.z+=hi*(1.212+.39*sin(greet*11.25))
-   b[arm+2].rotation.set(-.089+.112*running,-.126*k,.036*k+hi*.251*cos(greet*11.25))
-   b[arm+3].rotation.set(.078+running*.233,0,-k*(.363+.633*gait+.297*sit))
+   if(hi)b[arm+1].rotation.z+=hi*k*(1.321+.31*sin(greet*11.25))
+   b[arm+2].rotation.set(-.089+.112*running,-.126*k,.036*k+hi*k*.251*cos(greet*11.25))
+   b[arm+3].rotation.set(.078+running*.233,0,-k*(.173+.377*gait+.183*sit))
    b[19+i].rotation.set(-.186-.301*gait-Math.max(0,-step)*.616*gait-.36*air-.734*sit-.076*sin(t*3.735+k)*gait,.128*k,.098*k)
   }
   if(swim>.004){
@@ -208,7 +216,11 @@ export class Performer{
    }
   }
   streetPose(this,p)
-  this.face.glance(t,p.talk)
+  if(pose>0)stance(this,pose,t)
+  if(p.gesture)gesture(this,p.gesture,p.eye)
+  curlDigits(this,0)
+  curlDigits(this,1)
+  this.face.glance(t,p.talk,Math.min(1,pose*[.79,.38,.93,.31][this.id]+(p.greeting?.64:0)),gait*running,a)
  }
  private spot=new T.Vector3()
  contact(g:GroundContacts,y:number,alpha=1,left=0,right=0){

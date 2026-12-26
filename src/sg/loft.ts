@@ -59,6 +59,24 @@ export function smoothChain(points:V[]):Path{
 export function stroke(b:Batch,points:V[],radius:number,c:number,s=0,n=6,steps=points.length*3){
  pipe(b,smoothChain(points),steps,radius,c,s,n,true)
 }
+// A wheel well ends on a chord above the road. A full cylinder pokes
+// through the tarmac and flickers in the reflection on ramps.
+export function archLiner(b:Batch,x:number,u:number,y:number,z:number,r:number,c:number,k:number,n:number){
+ const v=Math.acos(Math.max(-1,Math.min(1,(.112-y)/r)))
+ const N=Math.ceil(v*n/pi)
+ const point=(a:number,i:number):V=>{
+  const t=v*(i*2/N-1)
+  return [a,y+r*cos(t),z+r*sin(t)]
+ }
+ const base=(a:number):V=>[a,.112,z]
+ for(let i=0;i<N;i++){
+  const p=point(x,i),q=point(x,i+1),s=point(u,i),t=point(u,i+1)
+  b.quad(p,q,t,s,c,k)
+  b.tri(base(u),s,t,c,k)
+  b.tri(base(x),q,p,c,k)
+ }
+ b.quad(point(x,N),point(x,0),point(u,0),point(u,N),c,k)
+}
 export function arc(center:V,r:number,angle:number,d=r):V{
  return [center[0]+r*cos(angle),center[1],center[2]+d*sin(angle)]
 }

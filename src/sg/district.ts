@@ -9,6 +9,10 @@ export function district(x:number,z:number){
  if(x> -1383&&x< -89&&z> -663&&z<13)return QUAYS
  return 0
 }
+export const oldStreet=(t:Tower)=>t.form===1&&(
+  t.x< -461&&t.x> -1550&&t.z> -380&&t.z<951||
+  t.x>33&&t.x<1715&&t.z< -943&&t.z> -3404||
+  t.x>3940&&t.x<7100&&t.z< -1220&&t.z> -3390)
 export function houseKind(t:Tower){
  if(t.arcade===1||t.h<3.606||t.h>18.4||t.base>5.42||t.part||t.right-t.left>51||t.bottom-t.top>51)return 0
  const ward=district(t.x,t.z)

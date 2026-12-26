@@ -33,7 +33,14 @@ for(const id of [9,10,11]){
     const side=k?1:-1,riding=rig instanceof TwoWheels
     const anchor=riding?rig.bars:rig.helm
     target.set(side*(riding?id===9?.313:id===10?.272:.201:.166),riding?0:.033,0).applyQuaternion(anchor.quaternion).add(anchor.position)
-    v.set(-.026*side,-.089,-.005).applyMatrix4(m.flex[7+k*4].matrixWorld)
+    v.set((m.cut.male?-.042:-.035)*side,m.cut.male?-.087:-.082,-.005).applyMatrix4(m.flex[7+k*4].matrixWorld)
+    if(riding){
+     const across=new T.Vector3(0,0,id===11?1:side).transformDirection(m.flex[7+k*4].matrixWorld)
+     const axle=(id===9?new T.Vector3(1,-side*.12,side*.333):id===10?
+      new T.Vector3(.146,-side*.002,side*.067):new T.Vector3(-.008*side,-.003,.072))
+      .normalize().applyQuaternion(anchor.quaternion)
+     assert.ok(across.dot(axle)>.999,'glove should wrap across bar on '+id+', got '+across.dot(axle))
+    }
     if(v.distanceTo(target)>worst){worst=v.distanceTo(target);desc=[m.id,side,j,v.toArray().map(n=>+n.toFixed(3)).join(","),target.toArray().map(n=>+n.toFixed(3)).join(",")].join(" ")}
     if(id===11){
      const a=p.legs.angle

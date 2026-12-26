@@ -1,7 +1,7 @@
 // The repository, Pages and the self-contained file use the very same
 // compiled client. Only these named assets ever enter the standalone build.
 // A cloned working copy can be prepared by Node alone, without npm or WAN.
-import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync,renameSync,existsSync,statSync} from 'node:fs'
 import {join,extname} from 'node:path'
 
 const styleFiles=['sg/first-light.webp','fares.webp','undertow.webp','amber-mile.webp']
@@ -16,12 +16,13 @@ export const payload=[
   ...surface('asphalt_02',true),...surface('concrete_pavement',true),...surface('concrete_wall_007'),
   ...surface('leafy_grass'),...surface('coast_sand_04'),
   'kloppenheim_03_puresky_2k.hdr','kloppenheim_06_puresky_2k.hdr',
-  'lroc_color_poles_1k.jpg','stratus.sgc','portraits.mesh',
+  'lroc_color_poles_1k.jpg','stratus.sgc','portraits.mesh','distance.mesh','complexions.webp',
+  'house-colour.webp','house-grain.webp','foley.mp3',
   'billboards.webp','botanic.webp','skyrooms.webp','murals.webp','taste.webp'
  ].map(k=>'sg/'+k)
 ]
 export const assets=[...styleFiles,...payload]
-const mime={'.webp':'image/webp','.jpg':'image/jpeg'}
+const mime={'.webp':'image/webp','.jpg':'image/jpeg','.mp3':'audio/mpeg'}
 const marker='<!--SG-BUNDLE-->'
 export function offline(html,root){
  if(!html.includes(marker)){
@@ -40,13 +41,22 @@ export function offline(html,root){
  for(const k of payload)scripts.push('<script>window.SGMedia['+JSON.stringify(k)+']="'+data(k)+'";document.currentScript.remove()</script>')
  return html.replace(marker,()=>scripts.join('\n'))
 }
+// Reopening a source checkout shouldn't rewrite the entire game each time.
+// Refresh the redirect marker only after the offline page is safely in place.
+function update(file,text){
+ const payload=Buffer.from(text)
+ if(existsSync(file)&&statSync(file).size===payload.length&&readFileSync(file).equals(payload))return
+ writeFileSync(file+'.tmp',payload)
+ renameSync(file+'.tmp',file)
+}
 export function stage(html,root){
+ const stamp=html.match(/<meta name="equator-build" content="([a-f0-9]{24})">/)?.[1]
+ if(!stamp)throw Error('Missing Equator Run build identifier')
  const dir=join(root,'dist')
  mkdirSync(dir,{recursive:true})
  const game=offline(html,root)
  const file=join(dir,'index.html')
- writeFileSync(file+'.tmp',game)
- renameSync(file+'.tmp',file)
- writeFileSync(join(dir,'local.js'),"location.replace('dist/index.html'+location.search+location.hash)\n")
+ update(file,game)
+ update(join(dir,'ready.js'),'document.currentScript.dataset.build="'+stamp+'"\n')
  return file
 }

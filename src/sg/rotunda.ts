@@ -7,7 +7,7 @@ import {Atmosphere} from './climate'
 import {Performer} from './performer'
 import {PilotRig} from './touring'
 import {castStyles} from './costume'
-import {frameFor} from './cast'
+import {vehicleRig} from './cast'
 import {avatarPaint} from './island'
 import {applyFrame} from './follow'
 
@@ -219,7 +219,7 @@ export class Rotunda{
   if(this.actor)this.actor.group.visible=false
   if(!this.car||this.car.id!==id){
    this.car?.group.removeFromParent();this.car?.dispose()
-   this.car=new (frameFor(id))(this.d,this.v.words,id,avatarPaint(color),finish)
+   this.car=vehicleRig(this.d,this.v.words,id,avatarPaint(color),finish,this.v.cast.data)
    this.scene.add(this.car.group)
    this.carPaint=color;this.carFinish=finish
    this.d.invalidate()

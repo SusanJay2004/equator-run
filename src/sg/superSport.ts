@@ -1,6 +1,7 @@
 import {Console} from './console'
 import {Wipers} from './blades'
 import {grip} from './grip'
+import {footwell} from './shoeRig'
 import type {Performer} from './performer'
 import * as T from 'three'
 import {L,Optics,vec} from './optics'
@@ -34,6 +35,7 @@ export class SuperSport{
  readonly wheels:{pivot:T.Group,hub:T.Mesh,brake:T.Mesh,i:number,side:number}[]=[]
  readonly wheelsGeo=new Map<string,{rim:T.BufferGeometry,caliper:T.BufferGeometry}>()
  private wheelKey=-1
+ get wheelStyle(){return this.wheelKey}
  private spot=vec()
  private cabinView=false
  private instruments?:Console
@@ -96,7 +98,7 @@ export class SuperSport{
    pivot.rotation.set(0,turn,.019*side,'YXZ')
    // Negative scrub radius, with the hub moving slightly inward near lock.
    pivot.position.x=side*(c.axles[i].track-.031*Math.abs(turn))
-   hub.rotation.x=-p.wheel*(i===0?1:c.spec.front.r/c.spec.rear.r)
+   hub.rotation.x=-p.wheel*.35/c.axles[i].r
   }
   this.shape.rotation.set(p.pitch||0,0,p.roll||0,'ZXY')
   this.shape.position.y=p.sink||0
@@ -112,7 +114,7 @@ export class SuperSport{
   const fast=this.template.fast
   if(group.parent!==this.shape){this.shape.add(group);actorLayers(group,L.cabin)}
   const fit=(fast?.816:.869)*(1.-cut.male*.018)
-  const y=(fast?.132:.16)-(driver.id===2?.019:0)
+  const y=(fast?.132:.16)-(driver.id===2?.023:0)
   group.scale.setScalar(fit)
   group.position.set(hipX,y,bucketZ(fast))
   group.rotation.set(0,0,0)
@@ -126,12 +128,7 @@ export class SuperSport{
   flex[2].rotation.x=.028
   flex[3].rotation.x=-.074
   flex[4].rotation.x=-.068
-  for(let i=0;i<2;i++){
-   const k=i?1:-1,leg=13+3*i
-   flex[leg].rotation.set(1.783+.027*k,0,.053*k)
-   flex[leg+1].rotation.set(-.966+.114*k,0,0)
-   flex[leg+2].rotation.set(-.362,0,-.04*k)
-  }
+  footwell(driver,.247,fast?.728:.756,this.posture?.brake)
   grip(driver,this.control)
  }
  cockpit(camera:T.PerspectiveCamera,pan=0,elevation=-.066){

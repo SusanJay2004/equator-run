@@ -156,7 +156,7 @@ export class Footing{
    best=cost;level=h
   }
   if(Math.abs(actual-y)<step&&Math.abs(actual-level)<.248)return actual
-  return level>-Infinity?level:this.at(x,z,y,.263,2.76)
+  return level>-Infinity?level:this.at(x,z,y,Math.min(step,.349),2.76)
  }
  wet(x:number,z:number,y?:number,marine=false){
   const a=this.r.a

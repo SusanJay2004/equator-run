@@ -18,6 +18,7 @@ import type {Island} from './island'
 export class Habitats{
  private props=new Map<number,T.Mesh>()
  private animals:Wildlife
+ get shaders(){return this.animals.shaders}
  private flocks=new BirdsInFlight()
  private struck=-100
  chime(){this.struck=this.i.clock}

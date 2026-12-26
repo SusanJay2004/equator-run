@@ -106,10 +106,22 @@ export class Horizon{
 // collision faces. Draw ranges below only affect the GPU. They never change
 // the positions, surface ids, full index buffer or physics queries.
 let scratch=new Uint32Array(0),bins=new Uint8Array(0)
-const levels=[.056,.211,.815,3.219]
+// Thresholds are squared metres. A long sliver (e.g. a lit rail)
+// remains visible much farther away than a bolt of the same area.
+const levels=[.000784,.0049,.015625,.056,.211,.815,3.219]
+const binsFor=(s:number)=>s<levels[3]?
+ (s<levels[1]?s<levels[0]?7:6:s<levels[2]?5:4):
+ (s<levels[5]?s<levels[4]?3:2:s<levels[6]?1:0)
+// Readability matters even below a nominal pixel. Preserve light clusters,
+// directional signs and posters to their original cutoff.
+function keepDetail(k:number){
+ return k===13||k===14||k===19||k===20||k===21||k===25||k===26||k===30||
+  k>=130&&k<=131||k>=138&&k<=149||k===151||k===165||k===172||k===176||k===182
+}
 export function orderSurfaces(g:T.BufferGeometry){
  const p=(g.attributes.position as T.InterleavedBufferAttribute).data.array
- const ix=g.index!.array,n=ix.length,offsets=new Int32Array(5)
+ const ix=g.index!.array,n=ix.length,offsets=new Int32Array(levels.length+1)
+ const code=g.getAttribute('surface')
  if(n>scratch.length){scratch=new Uint32Array(Math.ceil(n*1.25));bins=new Uint8Array(Math.ceil(n*.42))}
  let j=0
  for(let i=0;i<n;){
@@ -122,11 +134,15 @@ export function orderSurfaces(g:T.BufferGeometry){
   // Retain fine, long features such as illuminated rooflines and rails.
   const span=Math.max(u*u+v*v+w*w,h*h+k*k+l*l)*.024
   const score=Math.max(area2,span*span)
-  const tier=score<.815**2?score<.056**2?4:score<.211**2?3:2:score<3.219**2?1:0
+  let tier=binsFor(Math.sqrt(score))
+  if(tier>4&&keepDetail(code.getX(a)))tier=4
   bins[j++]=tier;offsets[tier]+=face;i+=face
  }
- for(let i=1;i<5;i++)offsets[i]+=offsets[i-1]
- const start=new Int32Array([0,offsets[0],offsets[1],offsets[2],offsets[3]])
+ const start=new Int32Array(offsets.length)
+ for(let i=1;i<offsets.length;i++){
+  start[i]=offsets[i-1]
+  offsets[i]+=offsets[i-1]
+ }
  j=0
  for(let i=0;i<n;){
   const tier=bins[j++],a=ix[i],c=ix[i+2]
@@ -140,7 +156,7 @@ export function orderSurfaces(g:T.BufferGeometry){
 }
 export function surfaceCount(offsets:Int32Array,metresPerPixel:number){
  const s=metresPerPixel*metresPerPixel
- return offsets[s<levels[0]?4:s<levels[1]?3:s<levels[2]?2:s<levels[3]?1:0]
+ return offsets[binsFor(s)]
 }
 type Piece={mesh:T.Mesh;box:T.Box3;counts?:Int32Array;range:number}
 const identity=new T.Matrix4()
@@ -238,7 +254,7 @@ export class Visibility{
    if(!it.counts)continue
    const count=surfaceCount(it.counts,k*pixel*(shadow?1:Math.sqrt(d2)))
    if(!count){this.hide(m);continue}
-   if(count!==it.counts[4]){
+   if(count!==it.counts[it.counts.length-1]){
     m.geometry.drawRange.count=count
     this.short.push(m.geometry)
    }

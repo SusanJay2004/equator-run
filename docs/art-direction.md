@@ -2,7 +2,7 @@
 
 [回到游戏](https://susanjay2004.github.io/equator-run/) · [地理数据与尺度](geography.md) · [场景入口](places.md) · [素材来源与许可](../THIRD_PARTY_NOTICES.md)
 
-![雨后的罗敏申路](screens/robinson.jpg)
+![雷雨中的罗敏申路](screens/robinson.jpg)
 
 ## 街道先从人眼高度看
 
@@ -16,6 +16,20 @@
 - [Robinson 77](https://www.skyscrapercenter.com/building/robinson-77/2501) 和 [79 Robinson Road](https://www.capitaland.com/sg/en/lease/commercial-space-listing/79-robinson-road.html) 提供相邻体量的参照。77 号街角的未来裙楼也借鉴了 [Multiply 的设计方案](https://www.m-ply.com.sg/project/77-robinsons-singapore/)。[游戏里的橱窗、品牌和露台](../src/sg/robinson.ts)重新设计。
 - [信号灯](../src/sg/crossing.ts)保留行人与车行灯头的分工。按钮和延时提示参考 [LTA 的路口系统](https://www.lta.gov.sg/content/ltagov/en/getting_around/driving_in_singapore/intelligent_transport_systems.html)，车行方向遵循[不显示秒数的设计](https://www.lta.gov.sg/content/ltagov/en/newsroom/2026/2/media-replies/countdown-timers-at-traffic-lights-may-increase-accident-risk.html)。沿路缘布置的灯带从 [LTA 的试点](https://www.lta.gov.sg/content/dam/ltagov/who_we_are/statistics_and_publications/pdf/connect_aug_2018_fa.pdf#page=5) 延伸到游戏的未来街道。红绿灯的时序在本地模拟。
 - [种有植物的天桥](../src/sg/walkways.ts)参考 [URA 步行连通设计](https://www.ura.gov.sg/-/media/Corporate/Resources/Publications/Books/UD-Guidebook-3_Connected-and-Inclusive-City_2024.pdf#page=62)、[市中心设计指引](https://isomer-user-content.by.gov.sg/467/646b0444-3e35-4504-87a1-e550b8943fff/dc25-11_DTC_Updated2026.pdf#page=16) 和 [Sky Habitat](https://www.safdiearchitects.com/projects/sky-habitat-residential-development)。多层连桥、光带和空中交通属于 2070 年的虚构设计。
+
+### 推开街边的门
+
+![麦卡勒姆街的商户、树影和灯带](screens/street.jpg)
+
+[街区立面](../src/sg/architecture.ts)按楼高、用途和邻近地块选样式。工业区可以看到高侧窗和码头厂棚，住宅有种植槽、挑廊和飘窗，办公楼用斜网格、竖向遮阳或退台。老街骑楼和单独建模的地标保留自己的轮廓。抬头看[屋顶和楼上](../src/sg/upperStoreys.ts)，再低头看[门廊](../src/sg/portico.ts)与店内货架。
+
+在桌面端选高画质，打开 [KOPI LAB](https://susanjay2004.github.io/equator-run/?look=street#inside-kopi)，按 **Esc** 回到门外。对着支持预览的[橱窗](../src/sg/street/showcase.ts)横移，靠窗的桌子会从柜台前滑过去。按 **E** 进店，再回头看车从窗外开过。[店里的视角](../src/sg/street/window.ts)由相机和窗框的位置一起决定。低画质和触屏设备会简化进门前的显示。
+
+| 窗边的卡座 | 四楼的客厅 |
+|---|---|
+| ![KOPI LAB](screens/kopi.jpg) | ![BOTANIC 63](screens/apartment.jpg) |
+
+[户型](../src/sg/street/plan.ts)决定柜台、沙发和电梯的位置。木纹、布面、石材与磨砂金属的颜色和表面起伏分开存放，纹理来自 [Poly Haven](https://polyhaven.com/license)。关上门，外面的车声变轻，店里的杯碟声就清楚了。
 
 ## 从鱼尾狮看到滨海湾
 
@@ -49,19 +63,33 @@
 - [amber-mile.webp](../assets/amber-mile.webp) 是游戏内黄昏时从街区上方拍摄的三维场景。加载页和楼层指南共用这张图。
 - 弹珠台的台面是 [pinPrint.ts](../src/pinPrint.ts) 程序绘制的原创线稿。机柜、拨片、钟铃、弹簧和金属球在 [pinMachine.ts](../src/pinMachine.ts) 中建模。击球、弹射、转门和开锁音效由 Web Audio 实时合成。
 
-## 人物与车辆
+## 四个人，四种背影
 
-四位角色有各自的[比例、配色和服装](../src/sg/costume.ts)。[脸与手](../tools/sg/portraits.py)基于 MakeHuman 的 CC0 基础资产生成，实际使用的文件和许可见[素材说明](../THIRD_PARTY_NOTICES.md)。[眉眼](../src/sg/portrait.ts)、[发束](../src/sg/groom.ts)、[夹克](../src/sg/jacket.ts)和[长裤](../src/sg/trousers.ts)单独绘制。林岚的白色后背和蓝色嵌片让她在夜间也能从深色的街道里显出来。
+| [林岚 · 鱼尾狮公园](https://susanjay2004.github.io/equator-run/?look=lagoon#merlion) | [哈米 · 麦卡勒姆街](https://susanjay2004.github.io/equator-run/?look=street#street) |
+|---|---|
+| ![林岚的蓝黑短发和立领](screens/portrait.jpg) | ![哈米的卷发和橙色夹克](screens/hami.jpg) |
+| **米娅 · 圣淘沙** | **沈渡 · 罗敏申路** |
+| ![米娅与海风](screens/mia.jpg) | ![沈渡的银发、耳机和胸牌](screens/shen.jpg) |
 
-[脚步](../src/sg/stride.ts)根据走过的距离推进，两只脚分别寻找地面。步态事件顺序借鉴了 [AAPM&R 的步态资料](https://now.aapmr.org/biomechanics-normal-gait/)。车内的[手腕和手肘](../src/sg/grip.ts)随方向盘转动，身体随加减速和路面起伏响应。动作由程序计算。
+徒步时，镜头大部分时间在角色身后。林岚的蓝色嵌片压在白底上，隔一条街也认得出来。哈米的肩背更宽，领口叠了风帽。米娅把长发束起，沈渡的银发在耳侧剪短。换件外套，背包和衣领还得给转头、摆臂和弯腰留出地方。[服装裁片](../src/sg/flightwear.ts)和[发束](../src/sg/groom.ts)都跟着各自的骨架走。
 
-[跑车](../src/sg/superSport.ts)的车壳、[轮圈](../src/sg/rims.ts)、[座舱](../src/sg/cabin.ts)、[仪表](../src/sg/instruments.ts)和[漆面](../src/sg/lacquer.ts)分层制作。观察同一辆车的好方法是先在车库切换漆面，再到路上看楼体高光沿车门移动。停车后把天气改为雷雨，切到挡风玻璃视角，雨滴和刮扫轨迹会随镜头和雨势改变。
+近景看眼睛和嘴角。脸和手从 MakeHuman 社区的 CC0 基础资产[加工](../tools/sg/portraits.py)而来，引用的皮肤及作者列在[素材说明](../THIRD_PARTY_NOTICES.md)。[眼睑](../src/sg/portrait.ts)沿眼球闭合，[皮肤](../src/sg/skin.ts)保留面部的细纹、唇线与眼窝阴影。柜台后的店员和在卡座里喝冰咖啡的[客人](../src/sg/street/patrons.ts)也会转头、眨眼。
+
+[脚步](../src/sg/stride.ts)跟着距离走。向左横移时，脚掌要向右掠过身体下方，着地时才不会跟着人一起滑。后退时脚踝和膝盖的角度又不同。落脚顺序参考了 [AAPM&R 的步态资料](https://now.aapmr.org/biomechanics-normal-gait/)。在路上遇见行人时，可以观察[步行和奔跑](../src/sg/parade.ts)之间的变化。
+
+## 车窗里的街道
+
+![挡风玻璃和仪表](screens/cockpit.jpg)
+
+车库里挑一辆车，再按 **V** 坐到驾驶位。[车身](../src/sg/streetBody.ts)与[座舱](../src/sg/roadCabin.ts)共用尺寸，手指转动时随[方向盘](../src/sg/grip.ts)走，鞋底落在脚舱里。下雨时看雨刷经过的扇面，转弯时看玻璃边缘和后视镜里的车流。
+
+按 **B** 换上[纸鸢 900R](../src/sg/twoWheels.ts)。原地打方向，前叉和前轮一起转，双手各自跟着车把移动。直道上加速，骑手会低下头盔、收起上身，换个角度能看见手套和车把之间的距离。
 
 ## 光、空气与水
 
 - [天气与时刻](geography.md#气象和天空)驱动[太阳](../src/sg/helios.ts)、[月球与亮行星](../src/sg/ephemeris.ts)和[云场](../src/sg/firmament.ts)。云高、积云发展和午后阵雨的表现参考[新加坡气象署的气候](https://www.weather.gov.sg/climate-climate-of-singapore/)和[云的资料](https://www.weather.gov.sg/learn_clouds/)。
 - [体积噪声](../tools/sg/vapour.mjs)以分形和细胞噪声生成，保存在 96³ 的单通道纹理中。实现参考 [Three.js 的三维纹理接口](https://threejs.org/docs/pages/Data3DTexture.html)和[实时云渲染研究](https://cescg.org/wp-content/uploads/2023/04/Sakmary-Real-time-Rendering-of-Atmosphere-and-Clouds-in-Vulkan.pdf#page=2)。[雨后彩虹](../src/sg/sunbreak.ts)参考[新加坡气象署的光学现象](https://www.weather.gov.sg/learn-optical-effects/)和[美国国家气象局的彩虹说明](https://www.weather.gov/fgz/Rainbow)。云、闪电和虹是局部视觉模拟。
-- 近处的反光由[渲染管线](../src/sg/optics.ts)处理。[时域滤波](../src/sg/temporal.ts)根据相机、深度与当前邻域比较两帧，减少边缘闪烁和镜头转动时的拖影。[后处理](../src/sg/film.ts)在明暗过渡处保留灯牌的边缘。不同画质会改变采样密度和成本。
+- 近处的反光由[渲染管线](../src/sg/optics.ts)处理。隔壁车道的车从镜头前开过时，[时域滤波](../src/sg/temporal.ts)沿着[各辆车上一次的位置](../src/sg/rigidHistory.ts)找回同一块车漆。透过侧窗还能看到另一辆车，玻璃和背后的东西移动速度不同，窗口处会少用上一帧的颜色。最后[按局部明暗变化处理边缘](../src/sg/film.ts)，避免车窗边框和白色标线跳动。
 - 路面、混凝土、岸边草地、沙和高动态范围天空采用 [Poly Haven](https://polyhaven.com/license) 的 CC0 素材。[第三方清单](../THIRD_PARTY_NOTICES.md)列出具体文件、月面纹理和基础模型的来源。
 
 ## 对比同一地点的两种光线
@@ -72,7 +100,32 @@
 
 ## 图像档案
 
+[短片](https://susanjay2004.github.io/equator-run/film/)在[游戏里逐帧拍摄](../tools/sg/reel/render.mjs)。片中使用了固定天气、预设动作和独立摄影机，成片的帧率取决于导出设置。点选段可以回到相应地点。两张[四人合影](../tools/sg/reel/castPrint.mjs)使用了单独的站位和镜头，正常开局时玩家选其中一位角色。
+
 [启动画面](../assets/sg/first-light.webp)与[金阶里导览](../assets/amber-mile.webp)来自浏览器里运行的游戏。安装开发依赖和 Chrome 后，执行 `node tools/sg/stills.mjs stills` 可在 `output/sg2070/stills/` 重新取景，保留原文件。游戏的行人、云和天空有时间差，重拍的画面可能略有不同。
+
+<details>
+<summary>从源码导出 4K 原图与 48 秒短片</summary>
+
+在仓库根目录运行 `npm ci`，确认 Chrome 已开启硬件加速。下列命令将横幅、竖幅和合影保存在 `output/sg2070/` 的不同目录里。[壁纸工具](../tools/sg/reel/wallpapers.mjs)按文件名选片，检查尺寸，打包后再解压逐张核对。
+
+```sh
+node tools/sg/reel/prints.mjs wide
+node tools/sg/reel/prints.mjs tall --phone
+node tools/sg/reel/castPrint.mjs crew street team sands
+node tools/sg/reel/wallpapers.mjs output/sg2070/wide output/sg2070/tall output/sg2070/crew output/sg2070/media
+```
+
+短片还需要浏览器支持 AVC 编码，另需 FFmpeg 以及装有 NumPy 和 SciPy 的 Python。录完画面后，[音轨脚本](../tools/sg/reel/audio.py)从游戏自带的环境声和动作音效里混出 48 秒立体声。[母版工具](../tools/sg/reel/master.mjs)按分镜表设置网页视频的关键帧，让播放器能跳到每个片段的开头。
+
+```sh
+node tools/sg/reel/render.mjs take
+python tools/sg/reel/audio.py ffmpeg output/sg2070/take/mix.wav
+node tools/sg/reel/master.mjs ffmpeg output/sg2070/take output/sg2070/take/mix.wav output/sg2070/media
+node tools/sg/reel/verify.mjs ffmpeg output/sg2070/take output/sg2070/media/Equator-Run-2070.mp4 output/sg2070/media/island.mp4
+```
+
+</details>
 
 橱窗深处的房间、广告版面、植物叶片、壁画和部分纸质图案使用图像生成工具制作。图集用作实时场景中的纹理。下列折叠栏保留相关创作提示。另有[风味图集](../assets/sg/taste.webp)用于手册中的八幅食物插图，[商场橱窗](../assets/amber-arcade.webp)用于金阶里。公开仓库提供游戏实际读取的 WebP 文件。
 

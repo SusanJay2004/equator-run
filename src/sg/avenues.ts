@@ -2,7 +2,7 @@ import {boatLane,gardenPaths} from './gatewayRoute'
 import {galleries} from './galleries'
 import {Batch,V,unit,cross,sub} from '../geometry'
 import {P,clamp,lerp,hypot,cos,sin} from '../math'
-import {Atlas,Street,cellId,cellRange,cellSide,containsXY} from './atlas'
+import {Atlas,Street,cellId,cellRange,cellSide,containsXY,inShape} from './atlas'
 import {riverSpan,readBridge,palawanBridge,Roadbed,motor,deck,laneWidth,arterial,motorway,closest} from './roadbed'
 import {Fabric,F} from './fabric'
 import {Streams,Sector} from './stream'
@@ -205,6 +205,29 @@ export function postStreet(r:Roadbed,x:number,z:number,kind:number){
  const road=s2.road!
  return {...s2,d:s.d,y:r.a.height.y(s2.x,s2.z)+r.level(road)+r.value(road,s2.index,s2.t),road}
 }
+// A full 8.8m rain screen needs space both behind its bench and at
+// each end. Preserve the stop itself even on a two-metre shophouse walk.
+export function stopPlan(r:Roadbed,f:P,j:NonNullable<ReturnType<typeof postStreet>>){
+ const {x,z,road,yaw:q}=j
+ const c=cos(q),s=sin(q)
+ const side=c*(f.x-x)+s*(f.z-z)<0?-1:1
+ const at=(along:number,back:number)=>{
+  const k=side*(road.width*.5+back)
+  return {x:x+c*k+s*along,z:z+s*k-c*along}
+ }
+ const free=(p:P,margin:number)=>!onLane(r,p.x,p.z,margin,road)&&
+  !r.a.cell(p.x,p.z).towers.some(t=>t.base<2.55&&t.h>1.22&&inShape(p.x,p.z,t))
+ let compact=false
+ space:for(const dx of [-4.1,-2,0,2,4.1])for(const d of [1.23,2.33,3.19,4.41,5.17]){
+  if(!free(at(dx,d),.72)){compact=true;break space}
+ }
+ const yaw=q-side*Math.PI*.5
+ if(!compact)return {...at(0,2.243),yaw,compact}
+ for(const along of [0,1.13,-1.13,2.27,-2.27]){
+  const p=at(along,1.032)
+  if(free(p,.461)&&free(at(along,1.617),.39))return {...p,yaw,compact}
+ }
+}
 export function signalized(kind:number,road:Street){
  return kind===5||kind===0||kind===1&&road.width>10.16
 }
@@ -275,9 +298,9 @@ export function avenues(streams:Streams,f:Fabric,r:Roadbed){
    })
    if(band===2)markings(r,tile,b)
    chunk.static(b,mat,L.road,13)
-   chunk.static(viaducts,f.standard,L.solid)
-   chunk.static(below,f.standard,L.solid,0,false,534)
-   chunk.static(o,f.standard,L.small)
+   chunk.district(viaducts,f.standard,L.solid)
+   chunk.district(below,f.standard,L.solid,0,false,534)
+   chunk.district(o,f.standard,L.small)
   },.913,'road'+band)
  }
  return mat

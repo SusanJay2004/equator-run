@@ -160,7 +160,7 @@ function ends(b:Batch){
  star(b,0,.736,L+.044,.054)
 }
 function interior(b:Batch,helm=b){
- b.box(0,.34,.024,1.722,.196,1.675,black,S.rubber)
+ b.box(0,.267,.024,1.722,.04,1.675,black,S.rubber)
  b.box(0,.688,back,1.68,.399,.128,wine,S.cloth)
  b.box(0,.616,front,1.75,.52,.081,black,S.rubber)
  panel(b,[0,.761,front+.173],1.659,.252,.189,.079,veneer,S.matte)
@@ -215,8 +215,9 @@ function interior(b:Batch,helm=b){
   b.box(s*.467,1.028,.671,.091,.018,.076,gold,S.chrome)
  }
 }
-function screen(b:Batch,g:Batch){
- const line=(u:number,t:number):V=>[u*(.852-t*.093),.857+t*.486-.022*u*u,front+.257*t+.181*u*u]
+export const roadsterPane=(_front:boolean,u:number,t:number):V=>[u*(.852-t*.093),.857+t*.486-.022*u*u,front+.257*t+.181*u*u]
+function screen(b:Batch,g:Batch,moving:boolean){
+ const line=(u:number,t:number)=>roadsterPane(true,u,t)
  grid(g,sample(8,v=>sample(28,a=>line(2*a-1,v))),0x5aa9ab,auto.glass)
  for(const k of [0,1]){
   const edge=sample(32,u=>line(u*2-1,k))
@@ -229,6 +230,7 @@ function screen(b:Batch,g:Batch){
   b.oval(s*1.073,1.028,-.571,.091,.087,.144,alloy,S.chrome,20,10)
   b.tube([s*1.073,1.028,-.53],[s*1.073,1.028,-.486],.079,black,auto.trim,20)
   b.tube([s*1.073,1.028,-.486],[s*1.073,1.028,-.482],.07,alloy,S.chrome,20)
+  if(moving)continue
   const v=s*.376
   line3(b,sample(10,u=>line(v-.28+u*.544,.057)),.014,coal,S.rubber)
   b.beam([s*.392,.827,-.813],line(v,.059),.013,alloy,S.chrome)
@@ -236,11 +238,11 @@ function screen(b:Batch,g:Batch){
  panel(b,[0,1.258,-.427],.239,.066,.051,.028,alloy,S.chrome)
  b.box(0,1.289,-.463,.025,.097,.032,coal,S.rubber)
 }
-export function bintang(id:number,steering?:Batch){
+export function bintang(id:number,steering?:Batch,moving=false){
  const spec={...styling(id),length:L,base:.194,belt:waist,roof:1.431,classic:true,front,rear:back}
  const shell=new Batch(),glass=new Batch(),cabin=new Batch()
  skin(shell,spec);ends(shell)
- screen(shell,glass)
+ screen(shell,glass,moving)
  interior(cabin,steering)
  return {shell,glass,cabin,spec}
 }

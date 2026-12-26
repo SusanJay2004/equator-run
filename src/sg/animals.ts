@@ -32,6 +32,7 @@ export class Wildlife{
    uniforms:{skinning:value(this.joints)},side:T.DoubleSide,colorWrite:false})
   this.depth.allowOverride=false
  }
+ get shaders(){return [this.material,this.depth]}
  private family(s:Species):Rig{
   let rig=this.rigs.get(s)
   if(rig)return rig

@@ -6,18 +6,22 @@ import {reels,cameras} from '../life/radioSites'
 import {castStyles} from '../costume'
 import {places,coordinates} from '../places'
 import {drawer,entry,link,money,primary,slim,sub} from './ui'
+declare const __VERSION__:string
 const github='https://github.com/SusanJay2004/equator-run'
 const ods='https://data.gov.sg/datasets/'
 const help=()=>{
  const group=(title:string,items:[string,string][])=>sub(title)+items.map(([k,desc])=>'<div class="line-key opposite"><kbd>'+escape(k)+'</kbd><span>'+escape(desc)+'</span></div>').join('')
  drawer('操作说明','CONTROLS   /   2070',
-  '<p>按 <b>M</b> 找目的地。选「前往」可以直接到达指定机位，选「导航」沿道路出发。海面和空中显示直线方向。</p>'+
-  group('移动与镜头',[['W A S D / 方向键','驾驶、步行或控制飞行'],['拖动 / 滚轮','环视和缩放'],['O','锁定或释放鼠标'],['V','切换四种视角'],['Z','按住向后看'],['F','上车或下车'],['R','将座驾移到附近的可用道路'],['Shift','加速或跑步'],['空格','手刹或跳跃']])+
-  group('街区',[['E','互动'],['M','打开地图'],['C / 1 – 4','选角色 / 快速切换'],['G','车库'],['T','时间与天气'],['P','摄影'],['H','隐藏或恢复界面'],['L / Y','联机房间 / 向车队问好'],['Tab','活动与菜单'],['F3 / F9','帧率 / 全屏'],['Esc','返回或暂停']])+
+  '<p>从罗敏申路出发，可以先按 <b>F</b> 下车看看路两边。走到有 <b>OPEN</b> 或 <b>LOBBY</b> 标牌的门前，按 <b>E</b> 进去。想直接选一家店，按 <b>Tab</b> 打开「城市生活」。</p>'+
+  group('移动与镜头',[['W A S D / 方向键','驾驶、步行或控制飞行'],['移动鼠标','徒步时直接环视，开车时按住拖动'],['滚轮','调整镜头远近'],['O','锁定或释放鼠标'],['V','切换四种视角'],['Z','按住向后看'],['F','上车或下车'],['B','叫来纸鸢 900R 摩托'],['R','叫回车库里选的座驾'],['Shift / K','冲刺或慢走，开车时 Shift 加速'],['空格','手刹或跳跃']])+
+  group('自由探索 · 徒步',[['E','进门、搭电梯或向人打招呼'],['Esc / 退格','离开街边室内'],['Q','拔出或收起雨燕 P9'],['左键 / U','出拳，持枪时射击'],['右键 / I','持枪时按住瞄准']])+
+  '<p class="fine">伤人会引来巡警。右上方的星数表示追捕强度。室内停用武器。设置中可关闭「显示血迹」。</p>'+
+  group('街区',[['M','打开地图'],['C / 1 – 4','选角色 / 快速切换'],['G','车库'],['T','时间与天气'],['P','摄影'],['H','隐藏或恢复界面'],['L / Y','联机房间 / 向车队问好'],['Tab','活动与菜单'],['F3 / F9','帧率 / 全屏'],['Esc','返回或暂停']])+
   group('直升机',[['空格 / X','升高或降低'],['J / L','横向移动'],['B','悬停减速']])+
   group('全岛地图',[['拖动 / 双指','平移或缩放地图'],['F','搜索路名、地标或坐标'],['空格 / R','全岛 / 我的位置'],['E / Enter','导航 / 前往']])+
-  sub('触屏')+'<p>左手摇杆控制移动，右手拖动查看四周。用两指缩放。驾驶时向后拉摇杆刹车或倒车，横屏更易掌握路况。</p>'+
-  sub('游戏手柄')+'<p>左摇杆转向，右摇杆环视。RT 和 LT 控制前进与倒车，A 手刹或跳跃，B 上下车，X 互动，Y 切换视角。菜单中方向键选择，A 确定，B 返回。</p>',
+  '<p class="fine">地图里选「前往」可直接抵达，选「导航」沿道路走。海面和空中显示直线方向。</p>'+
+  sub('触屏')+'<p>左手摇杆控制移动，右手拖动查看四周。两指缩放。步行时可用右侧的出拳、拔枪和瞄准按钮。驾驶时向后拉摇杆刹车或倒车。</p>'+
+  sub('游戏手柄')+'<p>左摇杆移动，右摇杆环视，按下右摇杆换视角。B 上下车，X 互动，A 手刹或跳跃。开车用 RT 加速、LT 倒车。街头徒步用 Y 拔枪或收枪，RT 出拳或射击，LT 瞄准。菜单中用方向键选择，A 确定，B 返回。</p>',
   slim('settings','设置','tune')+primary('close','返回','check'))
 }
 function credits(a:Session){
@@ -35,10 +39,10 @@ function credits(a:Session){
   '<p>Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>'+
   '<p>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. '+link('https://esa-worldcover.org/en/data-access','WorldCover v200')+' 与 2021 年 Sentinel-2 年度合成影像按本地投影重采样、量化为植被分布数据，遵循 '+link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+'。</p>'+
   sub('美术与软件')+
-  '<p>天空和路面材质取自 '+link('https://polyhaven.com/license','Poly Haven')+'。角色头部与手部基于 '+link('https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/LICENSE.ASSETS.md','MakeHuman / MPFB')+' 的 CC0 基础网格与形变数据。地球陆地轮廓来自 Natural Earth。部分橱窗、室内和植被图像使用 OpenAI 图像工具制作。</p>'+
+  '<p>部分天空、室内和路面材质取自 '+link('https://polyhaven.com/license','Poly Haven')+'。角色头部与手部基于 '+link('https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/LICENSE.ASSETS.md','MakeHuman / MPFB')+' 的 CC0 基础网格与形变数据。面部贴图取自 MakeHuman 社区的四套 CC0 皮肤。地球陆地轮廓来自 Natural Earth。部分橱窗、室内和植被图像使用 OpenAI 图像工具制作。</p>'+
   '<p>Three.js · WebGL 2 · Space Grotesk · Barlow Condensed</p><p>'+
   link(github+'/blob/main/THIRD_PARTY_NOTICES.md','开放许可与致谢')+' · '+link(github,'GitHub 源码')+'</p>',
-  '<small class="dim">EQUATOR RUN &nbsp; v4.0.1</small>'+primary('close','返回','check'))
+  '<small class="dim">EQUATOR RUN &nbsp; v'+__VERSION__+'</small>'+primary('close','返回','check'))
 }
 function records(a:Session){
  const p=a.db
@@ -76,7 +80,7 @@ export function menu(a:Session,key:string){
  }
  if(key==='more'){
   drawer('活动与联机','SINGAPORE   /   2070',entry('story','book','主线故事',p.chapter===8?'已通关':'第 '+(p.chapter+1)+' 章')+
-   entry('jobs','race','城市活动',a.agenda.run?.name||'公路赛、巴士、德士与追逐')+entry('rooms','home','城市生活','南窗工作室、楼下象棋与龙形滑梯')+entry('online','globe','联机房间',a.team.connected?a.team.participants.length+' / 8 人':'同一局域网 · 2 至 8 人','L')+common,footer+back)
+   entry('jobs','race','城市活动',a.agenda.run?.name||'公路赛、巴士、德士与追逐')+entry('rooms','home','城市生活','附近的商店、餐厅、公寓与本地去处')+entry('online','globe','联机房间',a.team.connected?a.team.participants.length+' / 8 人':'同一局域网 · 2 至 8 人','L')+common,footer+back)
   return
  }
  drawer('赤道 2070','EQUATOR RUN',common,footer+back)

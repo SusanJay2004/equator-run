@@ -127,6 +127,14 @@ void main(){
  worldPoint=w.xyz;worldNormal=normalize(mat3(modelMatrix)*n);
  coord=uv;finishCode=surface;
  gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(w.xyz-cameraPosition),1.);
+ #ifdef COVERAGE_ONLY
+ // Lamp discs, foliage close to the lens and cutout lettering discard
+ // individual fragments. The regular colour pass owns their depth.
+ int tag=int(surface+.5);
+ // Road markings 30-35 contain holes (zebra stripes, arrows and box
+ // junctions). Their rectangle must not erase the asphalt below it.
+ if(tag==25||tag==26||tag>=30&&tag<=35||tag==60||tag==134||tag==140||tag==176)gl_Position=vec4(2.,2.,2.,1.);
+ #endif
 }`
 export const sunlightFunctions=timeUniforms+lampLight+cityReflection+solarFilter+`
 uniform highp sampler2DShadow nearDepth,farDepth;

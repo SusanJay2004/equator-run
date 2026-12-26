@@ -324,6 +324,52 @@ async function play(mode){
     assert.ok(await p.locator('#hud-car').isHidden())
    }
   }
+  // Follow a shared address and use only the shipped controls and HUD.
+  // The file build retains the fragment, while HTTP removes it on arrival.
+  await p.evaluate(()=>{location.hash='inside-kopi'})
+  const door=p.locator('#street-room')
+  const shopName=door.locator('.suite-address b')
+  const enterCafe=async()=>{
+   await shopName.waitFor({state:'visible'})
+   assert.equal((await shopName.textContent()).trim(),'KOPI LAB')
+   await frames(12)
+  }
+  const exitCafe=async()=>{
+   await key('Escape')
+   await door.waitFor({state:'detached'})
+   await city()
+  }
+  await enterCafe()
+  await shot('cafe')
+  await exitCafe()
+  await key('e');await enterCafe();await exitCafe()
+  await key('b')
+  await p.waitForFunction(()=>!document.querySelector('#hud-car').hidden&&document.querySelector('#model').textContent==='Kite 900R')
+  await shot('motorbike')
+  await p.mouse.move(515,354)
+  await key('f')
+  await p.locator('#hud-car').waitFor({state:'hidden'})
+  await p.waitForTimeout(380)
+  const before=await text('#bearing')
+  assert.ok(before)
+  await p.mouse.move(893,354,{steps:9})
+  await p.waitForFunction(b=>document.querySelector('#bearing').textContent!==b,before,{timeout:7200*deadline})
+  await shot('look')
+  const after=await text('#bearing')
+  assert.notEqual(before,after)
+  await key('q')
+  const sight=p.locator('#reticle i').first()
+  await sight.waitFor({state:'visible'})
+  await p.mouse.down({button:'right'})
+  try{
+   await p.locator('#reticle.tight i').first().waitFor({state:'visible'})
+   await shot('shoulder')
+  }finally{await p.mouse.up({button:'right'})}
+  await key('q')
+  await sight.waitFor({state:'hidden'})
+  assert.ok(!await p.evaluate(()=>window.er))
+  result.street={cafe:'KOPI LAB',reentered:true,bike:'Kite 900R',bearing:[before,after],aim:true,holstered:true}
+  log(mode,'Street controls',result.street)
   result.requests=Array.from(observed).sort()
   await clean()
   if(mode==='web'||mode==='live'){

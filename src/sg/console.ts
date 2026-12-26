@@ -50,19 +50,22 @@ export class Console{
  private steer=0
  private speed=-100
  private last=0
- constructor(private d:Optics,private car:T.Group,private chassis:T.Group,private fast:boolean,private cabin?:{id:number;cluster:T.Vector3;wing:T.Vector3;rear:number;z:number}){
+ private braking=false
+ private twin=false
+ constructor(private d:Optics,private car:T.Group,private chassis:T.Group,private fast:boolean,private cabin?:{id:number;cluster:T.Vector3;wing:T.Vector3;rear:number;z:number;dials?:T.Vector3}){
   this.camera.layers.enableAll()
   this.camera.layers.disable(L.halo);this.camera.layers.disable(L.ui)
   this.camera.layers.disable(L.onlyShadow);this.camera.layers.disable(L.ghost)
   const plate=document.createElement('canvas')
-  plate.width=cabin?512:1024;plate.height=306
+  this.twin=!cabin||!!cabin.dials
+  plate.width=this.twin?1024:512;plate.height=306
   this.canvas=plate.getContext('2d')!
   this.display=new T.CanvasTexture(plate)
   this.display.anisotropy=4
   const show=(x:number,y:number,z:number,w:number,h:number,feed:boolean,shift=0,span=1,oval=false)=>{
    const geo=oval?new T.CircleGeometry(1,23):new T.PlaneGeometry(w,h)
    if(oval)geo.scale(w*.5,h*.5,1)
-   const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{source:value(feed?this.target.texture:this.display),area:value(feed?new T.Vector4(1-shift,0,-span,1):new T.Vector4(shift,0,this.cabin?1:.5,1)),feed:value(+feed)}})
+   const mat=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{source:value(feed?this.target.texture:this.display),area:value(feed?new T.Vector4(1-shift,0,-span,1):new T.Vector4(shift,0,this.twin?.5:1,1)),feed:value(+feed)}})
    const m=new T.Mesh(geo,mat)
    m.position.set(x,y,z)
    this.panels.push(m)
@@ -71,27 +74,32 @@ export class Console{
   }
   const custom=this.cabin
   show(custom?.cluster.x??0,custom?.cluster.y??wheelH(fast)-.011,custom?.cluster.z??atWheel(fast)-.034,custom?.265:.282,custom?.139:.169,false)
+  const dials=custom?.dials
+  if(dials)show(dials.x,dials.y,dials.z,.365,.114,false,.5)
   if(!custom)show(hipX,wheelH(fast)+.024,atWheel(fast)-.088,.41,.162,false,.5)
   const y=custom?.rear??(fast?1.054:1.108),z=custom?.z??(fast?-.327:-.252)
   const inner=show(0,y,z,custom?.212:.289,custom?.064:.081,true,.066,.868)
   inner.rotation.y=custom?0:.083
   for(const side of [-1,1]){
    const wing=custom?.wing,open=custom?.id===12
-   const m=show((wing?.x??1.055)*side,wing?.y??(fast?.837:.879),wing?.z??-.492,open?.135:wing?.207:.172,
-    open?.132:custom&&(custom.id===1||custom.id===7)?.161:.078,true,side===1?.578:.0,.422,true)
+   const m=show((wing?.x??1.055)*side,wing?.y??(fast?.837:.879),wing?.z??-.492,open?.135:wing?.179:.172,
+    open?.132:custom?.088:.078,true,side===1?.578:.0,.422,true)
    m.rotation.y=wing?0:-.188*side
   }
   actorLayers(this.group)
   chassis.add(this.group)
  }
  read(p:CarPosture){
-  const speed=Math.round(p.speed*3.6)
-  if(this.speed===speed&&Math.abs(this.steer-p.steering)<.028&&this.d.time-this.last<.17)return
+  const speed=Math.round(p.speed*3.6),braking=(p.brake??0)>.04
+  if(this.braking===braking&&this.speed===speed&&Math.abs(this.steer-p.steering)<.028&&this.d.time-this.last<.17)return
+  this.braking=braking
   this.steer=p.steering
   this.speed=speed
   this.last=this.d.time
   const ctx=this.canvas
-  const white='#fafaff',dim='#b1d2e1',cyan=this.fast?'#ff6856':'#59d4ff'
+  const id=this.cabin?.id??(this.fast?3:0)
+  const white='#fafaff',dim='#b1d2e1',cyan=['#59d4ff','#ffbd76','#86ffcb','#ff6856','#ff9969','#5ff7dc','#90caff','#95deed'][id]??'#6ad7ff'
+  const maximum=Math.ceil(cars[id].limit*3.6/40)*40+40
   ctx.fillStyle='#070e1f';ctx.fillRect(0,0,512,306)
   ctx.lineWidth=3;ctx.strokeStyle='#324363';ctx.strokeRect(6,6,500,294)
   ctx.fillStyle='#13213b';ctx.fillRect(8,10,496,58)
@@ -106,12 +114,12 @@ export class Console{
   text(speed<0?'R':speed===0?'P':'D',392,184,99,cyan)
   for(let i=0;i<34;i++){
    const f=i/34
-   ctx.fillStyle=f<.021+Math.abs(speed)/(this.fast?327:297)?(f>.8?'#f42c1a':cyan):'#22354f'
+   ctx.fillStyle=f<.021+Math.abs(speed)/maximum?(f>.8?'#f42c1a':cyan):'#22354f'
    ctx.fillRect(29+i*13.55,207-9*f,10,22+9*f)
   }
   text('EQUATOR   /   70',29,276,24,dim)
-  text(p.brake?'BRAKE':'ROAD',376,276,24,p.brake?'#ff5e4b':white)
-  if(!this.cabin){
+  text(braking?'BRAKE':'ROAD',376,276,24,braking?'#ff5e4b':white)
+  if(this.twin){
    // A separate instrument binnacle is packed on the same dynamic atlas
    // as the passenger-facing centre display. Needle and steering follow
    // simulation inputs, including reverse gear.
@@ -121,7 +129,7 @@ export class Console{
    const dial=(x:number,t:number,tone:string,direction:boolean)=>{
     ctx.save()
     ctx.translate(x,151)
-    ctx.scale(.872,1.26)
+    ctx.scale(this.cabin?.715:.872,1.26)
     const gauge=(u:number)=>Math.PI*(.748+1.502*u)
     const arc=(hi:number,r:number,weight:number,colour:string)=>{
      ctx.beginPath();ctx.arc(0,0,r,gauge(0),gauge(hi))
@@ -144,13 +152,14 @@ export class Console{
     text(direction?'STEER':'KM / H',0,51,15,tone)
     ctx.restore()
    }
-   dial(132,Math.min(1,Math.abs(speed)/(this.fast?327:297)),cyan,false)
+   dial(132,Math.min(1,Math.abs(speed)/maximum),cyan,false)
    dial(380,.5+.5*p.steering,'#ff934b',true)
    ctx.textAlign='center'
-   text(speed<0?'REV':speed===0?'PARK':'DRIVE',256,73,23,p.brake?'#ff6054':white)
-   text(this.fast?'V12':'GT',256,116,22,cyan)
+   text(speed<0?'REV':speed===0?'PARK':'DRIVE',256,73,23,braking?'#ff6054':white)
+   text(String(Math.abs(speed)),256,120,40,cyan)
+   text('KM / H',256,184,19,dim)
    for(let i=0;i<14;i++){
-    ctx.fillStyle=i<Math.abs(speed)/22?cyan:'#233356'
+    ctx.fillStyle=i<Math.abs(speed)*14/maximum?cyan:'#233356'
     ctx.fillRect(211+6.6*i,134,4.3,18)
    }
    ctx.restore()

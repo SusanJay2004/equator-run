@@ -2,13 +2,15 @@ import {Batch,V} from '../geometry'
 import {clamp,cos,sin,RNG} from '../math'
 import {Atlas,Tower,entropy,inShape} from './atlas'
 import {ladderSites} from './gelamCourse'
-import {edges} from './buildings'
+import {edges} from './perimeter'
 import {F} from './fabric'
+import {backWall} from './boutique'
+import {tenant} from './tenants'
 import {garden} from './trees'
 import {Lettering} from './wordmarks'
 import {CHINATOWN,KATONG,KAMPONG,QUAYS,LITTLE_INDIA,houseKind} from './district'
 
-interface ShopBuilder{b:Batch;t:Batch;leaves:Batch;a:Atlas;words:Lettering}
+interface ShopBuilder{b:Batch;g:Batch;panes:Batch;t:Batch;leaves:Batch;a:Atlas;words:Lettering}
 const stucco=[
  [],
  [0xf1dfc0,0xe3ad76,0xafa6a5,0xf7d688,0xccc49d,0xf8f0cd,0xc6886e,0xc7d0b9],
@@ -94,8 +96,14 @@ function wallPrint(p:ShopBuilder,x:number,w:number,h:number,r:RNG,i:number){
 
 /** Search for exposed walls first, then test actual road and covered
  * walkway widths rather than extruding a colonnade through a traffic lane. */
+export type TerraceDoor={x:number;y:number;z:number;yaw:number;off:number;top:number;span:number;title:string;seed:number}
 export function shopFronts(p:ShopBuilder,t:Tower,style:number){
- const {a}=p
+ heritageRows(p.a,t,style,p)
+}
+// Keep the final handle out of the 90-degree return shopfront. On a
+// recessed five-foot way the adjacent transom is about 2.4m inboard.
+export const terraceEntry=(w:number,corner=false)=>corner?clamp(w*.5-3.36,-w*.054,w*.157):w*.157
+export function heritageRows(a:Atlas,t:Tower,style:number,p?:ShopBuilder,visit?:(door:TerraceDoor)=>void){
  const h=t.h,shop=tenants(a).get(t.id)??0
  let done=0
  edges(t,(x1,z1,c,s,w,hole,along)=>{
@@ -112,10 +120,10 @@ export function shopFronts(p:ShopBuilder,t:Tower,style:number){
   const covered=t.arcade===3||t.arcade===2
   const slim=style===KAMPONG&&x>691&&x<856&&z> -1753&&z< -1547&&Math.abs((x-749)*.795-(z+1684)*.625)<9.4
   const awning=covered?.131:slim?clamp(gap-.13,.126,.77):clamp(gap-.21,.26,1.714)
-  const back=covered?t.arcade===2?.927:2.131:0
+  const setback=covered?t.arcade===2?.927:2.131:0
   const base=covered?t.base:h<5.317?h-.51:clamp(h*.432,3.524,4.068)
   const high=h-base
-  const pc=front(-back-.151)
+  const pc=front(-setback-.151)
   // Leave cross passages walkable, especially where a continuous arcade
   // and a short service road cross a single building's footprint.
   const space=covered?a.distanceToStreet(pc.x,pc.z,6.38,v=>v.kind<=8&&!(v.flags&48)):undefined
@@ -124,10 +132,11 @@ export function shopFronts(p:ShopBuilder,t:Tower,style:number){
   const width=w/count,face=stucco[style][t.seed%8],frame=timber[style][(t.seed>>4>>>0)%5]
   const edge=style===LITTLE_INDIA?r.pick([0x095397,0xfce477,0xee8543,0xf4f3e6]):alabaster
   const angle=Math.atan2(s,c),grade=a.height.y(x,z)
-  p.b.place(x,grade,z,angle,()=>p.t.place(x,grade,z,angle,()=>p.leaves.place(x,grade,z,angle,()=>{
+  const furnish=()=>{
    for(let k=0;k<count;k++){
     const centre=width*(k+.5)-w*.5
     if(style===KAMPONG&&c<-.68&&s>.39&&ladderSites.some(p=>Math.hypot(x+centre*c-p.x,z+centre*s-p.z)<4.16)){
+     if(!p)continue
      // A ladder bay replaces the projecting fascia, even at a party wall.
      const b=p.b
      b.box(centre,h*.5,-.019,width+.012,h+.2,.14,0x254447,F.flute)
@@ -141,16 +150,60 @@ export function shopFronts(p:ShopBuilder,t:Tower,style:number){
     const at=Math.floor(((x-749)*.625+(z+1684)*.795+83)/3.769)
     const guild=c<-.71&&s<-.3&&w<7&&(t.id===172769358||t.id===172769340)
     const paint=slim&&base<3.69&&at%4!==0&&width<5.72
+    // A few mapped party walls face one another across a service slot.
+    // Projecting two shops into this gap used to bury both doors.
+    const obstructed=(depth:number,along:number,own:boolean)=>{
+     const test=front(depth)
+     const u=test.x+along*c,v=test.z+along*s
+     return a.cell(u,v).towers.some(o=>o.base<=.58&&o.h>1.32&&o!==t&&
+      (own?o.id===t.id:o.id!==t.id)&&inShape(u,v,o))
+    }
+    const entrance=centre+terraceEntry(width,t.arcade===3&&k===count-1)
+    const slot=!paint&&!voidBelow&&obstructed(1.522,entrance,false)&&
+     obstructed(1.473,centre-.173*width,false)
+    if(slot){
+     if(p)serviceWall(p.b,centre,width,h,face,frame)
+     continue
+    }
+    // The ground-floor solid can be flush with the arcade boundary.
+    // Stop recessing at its actual edge while preserving through paths.
+    let back=setback
+    if(!voidBelow&&back&&t.arcade===2){
+     while(back>.06&&(obstructed(.087-back,entrance,true)||obstructed(.087-back,centre,true)))back-=.211
+     if(back<.13)back=0
+    }
+    if(!voidBelow&&t.arcade===3&&road.d>7.18)back=.386
+    if(!p){
+     if(!paint&&!voidBelow){
+      const q=front(.312-back),u=entrance
+      visit?.({x:q.x+c*u,z:q.z+s*u,y:grade,yaw:angle,span:width,off:entrance-centre,top:base-.744,
+       title:names[style][(shop+k)%names[style].length],seed:entropy(t.seed+Math.floor(along)*31+k)})
+     }
+     continue
+    }
     if(paint)wallPrint(p,centre,width,h,r,(at+18)%6)
-    else frontage(p,style,r,centre,width,base,high,back,awning,face,frame,edge,slim,voidBelow,names[style][(shop+k)%names[style].length],guild?(t.id===172769358?1:-1):0)
+    else frontage(p,style,r,centre,width,base,high,back,awning,face,frame,edge,slim,voidBelow,names[style][(shop+k)%names[style].length],guild?(t.id===172769358?1:-1):0,k,count,entrance)
    }
-  })))
+  }
+  if(p){
+   const glass=()=>p.g.place(x,grade,z,angle,()=>p.panes.place(x,grade,z,angle,furnish))
+   p.b.place(x,grade,z,angle,()=>p.t.place(x,grade,z,angle,()=>p.leaves.place(x,grade,z,angle,glass)))
+  }
+  else furnish()
   done++
  })
 }
 
+function serviceWall(b:Batch,x:number,w:number,h:number,c:number,trim:number){
+ b.panel(x,h*.5,-.029,w,h,0,c,F.paint)
+ b.box(x,.328,-.062,w,.698,.063,trim,F.stone)
+ b.cyl(x+w*.396,h*.5,-.094,.051,h,trim,F.paint,8)
+ b.box(x,h*.627,-.071,w*.469,.711,.046,0x25333c,F.paint)
+ for(let k=-3;k<=3;k++)b.box(x,h*.627+k*.093,-.122,w*.488,.033,.105,trim,F.paint)
+}
+
 function frontage(p:ShopBuilder,style:number,r:RNG,x:number,w:number,h:number,top:number,back:number,
- out:number,colour:number,shutter:number,edge:number,narrow:boolean,pass:boolean,shop:string,split:number){
+ out:number,colour:number,shutter:number,edge:number,narrow:boolean,pass:boolean,shop:string,split:number,bay:number,bays:number,entry:number){
  const {b,t,words,leaves}=p
  const cyan=0x74ffff,lit=style===QUAYS?r.pick([cyan,0xff4a55,0xff9952]):r.pick([0xffb978,0xffddb3,0xffbc72])
  const upright=clamp(w*.067,.186,.367)
@@ -167,19 +220,36 @@ function frontage(p:ShopBuilder,style:number,r:RNG,x:number,w:number,h:number,to
   const y=h-.954
   if(back){
    b.box(x,h*.5,back+.241,w,h,.369,shutter,F.wood,0,false)
-   for(const side of [-1,1])b.box(x+side*w*.495,h*.5,back+1.14,.087,h,2.288,shutter,F.wood,0,false)
+   // At a parcel corner a full depth party wall would reach across the
+   // opening on the perpendicular face. End it at the inner mitre there.
+   for(const side of [-1,1]){
+    const outer=side<0?bay===0:bay===bays-1
+    const depth=outer?.416:2.288
+    b.box(x+side*w*.495,h*.5,back+depth*.5,.087,h,depth,shutter,F.wood,0,false)
+   }
   }
-  const id=r.int(8)
-  b.panel(x,y*.5+.21,back-.029,w-.23,y,0,0xffffff,F.store,[id%2*.5,Math.floor(id/2)*.25,(id%2+1)*.5,(Math.floor(id/2)+1)*.25])
+  r.next() // Preserve the sequence for awnings, side walls and garden beds.
+  backWall(p.g,tenant(shop).cell,x,y*.5+.21,back-.029,w-.23,y)
   b.box(x,.351,back-.081,w,.811,.22,band,F.paint)
   b.panel(x,.436,back-.192,w-.183,.548,0,colour,F.ceramicWall,[0,0,w-.183,.548])
-  const entry=x+w*.157
-  b.box(entry,1.389,back-.189,w*.286,2.768,.217,shutter,F.wood)
-  b.panel(entry,1.59,back-.312,w*.231,1.955,0,iron,F.darkGlass)
-  for(const dx of [-.143,.143])b.box(entry+dx*w,1.44,back-.302,.081,2.88,.112,edge,F.wood,0,false)
-  b.box(entry+.078*w,1.217,back-.383,.037,.464,.089,ochre,F.brass,0,false)
+  // A timber door has a recessed brass kick plate and a clear light;
+  // keep the stile and the latch in front of the display, including at
+  // the corner where the centre line moves away from the return wall.
+  const size=Math.min(1.978,w*.286)
+  b.box(entry,.414,back-.273,size,.839,.158,shutter,F.wood)
+  b.panel(entry,.392,back-.356,size-.193,.467,0,iron,F.silver)
+  b.panel(entry,.156,back-.362,size-.191,.039,0,ochre,F.brass)
+  b.box(entry,2.678,back-.251,size,.161,.184,shutter,F.wood)
+  p.panes.panel(entry,1.695,back-.283,size-.063,1.838,0,0xb0ccd0,14)
+  for(const dx of [-1,1]){
+   b.box(entry+dx*size*.489,1.397,back-.28,.094,2.839,.14,edge,F.wood,0,false)
+   b.panel(entry+dx*size*.451,1.718,back-.353,.014,1.906,0,ochre,F.brass)
+  }
+  const handle=entry+size*.361
+  b.box(handle,1.217,back-.397,.041,.547,.062,ochre,F.brass,0,false)
+  for(const y of [1.003,1.436])b.box(handle,y,back-.341,.045,.046,.114,ochre,F.brass,0,false)
   b.box(x,y+.106,back-.143,w,.142,.312,shutter,F.wood)
-  for(const mul of [-.465,-.213,.468])b.box(x+mul*w,y*.5,back-.081,.129,y+.01,.157,shutter,F.wood,0,false)
+  for(const mul of [-.465,-.266,.468])b.box(x+mul*w,y*.5,back-.081,.129,y+.01,.157,shutter,F.wood,0,false)
   if(!narrow&&w>4.461&&r.chance(.306)){
    const px=left+.832,d=back-.581
    b.cyl(px,.31,d,.192,.602,band,F.paint,7,.297)

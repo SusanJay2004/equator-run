@@ -5,10 +5,11 @@ import {agency,louvers} from './robinsonPlan'
 import {merchandise} from './merchandise'
 import {arcadePlan,retailSite} from './shopPlan'
 import {houseKind} from './district'
+import {backWall} from './boutique'
 import {shopFronts} from './shophouse'
 import {Batch,V,tone} from '../geometry'
 import {P,TAU,cos,sin,RNG,dist2,clamp,lerp} from '../math'
-import {Atlas,cellId,cellSide,entropy,unitHash,Tower,inShape} from './atlas'
+import {Atlas,cellId,cellSide,unitHash,Tower} from './atlas'
 import {Fabric,F} from './fabric'
 import {Streams,Sector,Chunk} from './stream'
 import {L} from './optics'
@@ -16,7 +17,8 @@ import {StreetLights} from './lights'
 import {merchants,marques,Lettering} from './wordmarks'
 import {edges,reliefModel,rims} from './buildings'
 import {garden,spray} from './trees'
-import {Roadbed,arterial} from './roadbed'
+import {bays,premiumZone,shopLines,sillBay,shopSill,addresses,oldStreet} from './doorways'
+import {thresholds} from './portico'
 import {planter,bollard} from './fixtures'
 
 const nightSteel=0x171c21,seal=0x252b2f,gun=0x49504e,silver=0x979996,white=0xe8e6da
@@ -24,27 +26,29 @@ const gilt=0xbda678
 const tones=[0xffedc1,0xffbb78,0xff7257,0x93e7ff,0xffdaa3,0xffedd3,0xfff9ee,0xccfdfd,0xe7e7e3,0x64f8d1]
 const shell=[0x171a1c,0x363332,0x3a3330,0x292d34,0x151d2a,0x61676b,0x292928,0x192a36,0x14181e]
 class Plaza{
+ g=new Batch()
  b=new Batch()
  t=new Batch()
  panes=new Batch()
  leaves=new Batch()
  constructor(public a:Atlas,public room:Chunk,public words:Lettering,public lights:StreetLights){}
- storefront(tower:Tower,x:number,z:number,yaw:number,w:number,height:number,index:number,seed:number){
-  const r=new RNG(entropy(seed)),id=tower.seed
+ storefront(tower:Tower,yaw:number,w:number,style:ReturnType<typeof sillBay>){
+  const id=tower.seed
   const {b,t,leaves,words}=this
-  const primary=shell[id%shell.length],ink=r.pick(tones)
-  const brand=r.int(38)
+  const {brand,ink:toneId,r,led,trim,door}=style
+  const primary=shell[id%shell.length],ink=tones[toneId]
   const name=merchants[brand]
   const fn=()=>words.name(t,name,0,4.731,-.969,Math.min(w*.71,1.19+name.length*.466),.769,0,ink)
-  const led=r.chance(.384)
-  const spacer=height>=21?5.15:3.52
   b.box(0,4.783,-.253,w+.028,1.694,1.331,primary,F.fascia)
   b.box(0,5.619,-.68,w+.112,.157,.803,gun,F.steel)
   b.box(0,4.035,-.783,w+.041,.13,.74,0x222523,F.silver)
   if(led)b.panel(0,4.072,-1.173,w*.983,.049,0,ink,F.led)
   b.box(0,3.537,-.718,w,.096,1.912,tone(primary,.93),F.silver)
-  b.panel(0,3.557,-1.68,w,.059,0,r.pick(tones),F.led)
+  b.panel(0,3.557,-1.68,w,.059,0,tones[trim],F.led)
   b.tile(.0,3.456,-1.128,w*.85,.108,0xffebc1,F.whitebar)
+  // Sink the plinth on the downhill side of a stepped arcade.
+  b.box(0,-.337,-.088,w,.912,.064,gun,F.stone)
+  b.box(0,.101,-.131,w,.039,.033,gilt,F.brass)
   const edge=w*.5-.137
   for(const side of [-1,1]){
    const u=edge*side
@@ -54,11 +58,16 @@ class Plaza{
    if(led)b.panel(u,2.331,-.659,.043,1.586,0,ink,F.led)
   }
   fn()
-  const door=(r.chance(.5)?-1:1)*(w*.388-1.15)
-  b.box(door,1.591,-.253,2.252,3.093,.157,seal,F.silver)
+  b.box(door,3.032,-.253,2.243,.183,.159,seal,F.silver)
+  b.box(door,1.583,-.355,.048,2.84,.043,seal,F.silver)
   for(const s of [-1,1]){
-   b.box(door+s*.541,1.516,-.353,1.032,2.805,.044,0x284251,F.glass)
-   b.box(door+s*.067,1.455,-.433,.044,.791,.061,gilt,F.brass)
+   b.box(door+s*1.082,1.574,-.289,.109,2.941,.171,seal,F.silver)
+   b.box(door+s*.527,.269,-.345,1.037,.217,.063,seal,F.silver)
+   b.panel(door+s*.529,.36,-.382,1.019,.019,0,gilt,F.brass)
+   const q=b.pos([door+s*.53,1.553,-.342])
+   this.panes.panel(...q,1.029,2.746,yaw,0x578093,19)
+   b.box(door+s*.154,1.455,-.433,.044,.791,.061,gilt,F.brass)
+   for(const y of [1.123,1.781])b.box(door+s*.154,y,-.391,.044,.041,.116,gilt,F.brass,0,false)
   }
   b.box(door,.127,-.586,2.782,.166,.641,0x8c8c82,F.stone)
   if(r.chance(.42)&&w>7.12){
@@ -83,18 +92,20 @@ class Plaza{
   const streetCentre=x> -1450&&x<696&&z> -980&&z<1465
   const tone1=tones[seed%tones.length]
   const shellColour=shell[(tower.seed>>3>>>0)%shell.length]
-  const premium=frontage||streetCentre
+  const premium=premiumZone(tower,x,z)
   const ledge=(h>26&&w>13)
   const R=Math.min(w*.49,12.5)
   const left=w*.491
-  const many=Math.max(1,Math.round(w/(premium?10.67:13.45)))
+  const many=bays(w,premium)
   const unit=w/many
   const vertical=ledge&&r.chance(.39)
   const wall=ledge&&r.chance(frontage?.813:streetCentre?.609:.232)
   b.place(x,y,z,yaw,()=>t.place(x,y,z,yaw,()=>{
    if(!recessed)for(let i=0;i<many;i++){
     const u=(i+.5)*unit-w*.5
-    b.place(u,0,0,0,()=>t.place(u,0,0,0,()=>this.storefront(tower,x,z,yaw,unit,h,i,seed+i)))
+    const style=sillBay(this.a,x,y,z,yaw,u,seed+i,unit)
+    const delta=shopSill(this.a,x,y,z,yaw,u+style.door)-y
+    b.place(u,delta,0,0,()=>t.place(u,delta,0,0,()=>this.storefront(tower,yaw,unit,style)))
    }
    if(h>14){
     const frame=r.pick([0x5b534c,0x70777c,0x636565,0x181c21,0x292e31])
@@ -203,33 +214,21 @@ class Plaza{
    }
    const ward=houseKind(t)
    if(ward){shopFronts(this,t,ward);continue}
-   if(t.arcade&&t.arcade!==1||t.base||!t.arcade&&t.h<6.18)continue
-   const old=t.form===1
-   if(old&&!((t.x< -461&&t.x> -1550&&t.z> -380&&t.z<951)||(t.x>33&&t.x<1715&&t.z< -943&&t.z> -3404)||(t.x>3940&&t.x<7100&&t.z< -1220&&t.z> -3390)))continue
-   if(!old&&t.form!==3&&t.form!==6)continue
-   let count=0
-   edges(t,(u,v,c,d,w,inside,k)=>{
-    if(inside||w<(old?3.551:5.914))return
-    const retail=arcadePlan(a,t,u,v,c,d,w,inside,k)
-    if(retail){
-     shopWindows(this,retail)
-     if(!t.arcade)this.arcade(t,retail.x,retail.y,retail.z,retail.yaw,w,entropy(t.seed+Math.floor(k)),true)
-     count++
-     return
-    }
-    if(t.arcade||count>(old?3:11))return
-    const x=u+c*w*.5,z=v+d*w*.5,probeX=x+d*3.1,probeZ=z-c*3.1
-    const behind=a.cell(probeX,probeZ).towers.some(o=>o!==t&&o.base<4.2&&inShape(probeX,probeZ,o))
-    if(behind)return
-    const road=a.distanceToStreet(x+d*11,z-c*11,39,arterial)
-    const foot=a.distanceToStreet(x+d*4,z-c*4,9.4,s=>s.kind===6||s.kind===7)
-    if(!road.road&&!foot.road)return
-    const ang=Math.atan2(d,c),y=a.height.y(x,z)
-    const seed=entropy(t.seed+Math.floor(k))
-    count++
-    if(old)this.arcadeShop(x,y,z,ang,w,seed,t.h)
-    else this.arcade(t,x,y,z,ang,w,seed)
+   shopLines(a,t,({x,y,z,w,yaw,seed,old,display})=>{
+    if(display){
+     shopWindows(this,display)
+     if(!t.arcade)this.arcade(t,x,y,z,yaw,w,seed,true)
+    }else if(old)this.arcadeShop(x,y,z,yaw,w,seed,t.h)
+    else this.arcade(t,x,y,z,yaw,w,seed)
    })
+   if(!t.arcade&&(t.form===3||t.form===6||oldStreet(t)))for(const d of addresses(a,t)){
+    const glass=d.opening
+    if(!glass||d.kind!=='arcade')continue
+    const {inset,cell,x:u,width,bottom,top}=glass
+    this.g.place(d.x,d.y,d.z,d.yaw,()=>{
+     backWall(this.g,cell,-u,(bottom+top)*.5,inset,width,top-bottom)
+    })
+   }
   }
  }
 }
@@ -237,7 +236,8 @@ export function shopping(stream:Streams,a:Atlas,f:Fabric,w:Lettering,l:StreetLig
  stream.layer(cellSide,[89,146,232,328],(chunk,s)=>{
   const p=new Plaza(a,chunk,w,l)
   p.shells(s)
-  chunk.static(p.b,f.standard,L.small)
+  chunk.district(p.b,f.standard,L.small)
+  chunk.static(p.g,f.walls,L.glass,1,false,181)
   chunk.static(p.t,f.standard,L.glass,4)
   chunk.static(p.panes,f.laminate,L.glass,8,false,168)
   chunk.static(p.leaves,plant,L.garden,2)
@@ -247,17 +247,23 @@ export function shopping(stream:Streams,a:Atlas,f:Fabric,w:Lettering,l:StreetLig
  // owning cell here would leave the nearest row empty on approach.
  stream.layer(cellSide*.5,[26,49,66,91],(chunk,s)=>{
   const b=new Batch(),leaves=new Batch()
+  const tags=new Batch(),portals=new Batch()
   for(const t of a.cell(s.x,s.z).towers){
+   for(const door of addresses(a,t)){
+    if(door.x>=s.x&&door.z>=s.z&&door.x<s.x+s.side&&door.z<s.z+s.side)thresholds(portals,tags,w,door,leaves)
+   }
    if(reliefModel.has(t.id)||!retailSite(t))continue
    edges(t,(u,v,c,d,w,inside,k)=>{
     const p=arcadePlan(a,t,u,v,c,d,w,inside,k)
-    if(!p)return
+    if(!p||p.shared)return
     for(const unit of p.units){
      const x=p.x+c*unit.x,z=p.z+d*unit.x
      if(x>=s.x&&z>=s.z&&x<s.x+s.side&&z<s.z+s.side)merchandise(b,leaves,p,unit)
     }
    })
   }
+  chunk.static(portals,f.standard,L.small,0,false,86)
+  chunk.static(tags,f.standard,L.glass,6,false,73)
   chunk.static(b,f.standard,L.glass,1,false,63)
   chunk.static(leaves,plant,L.garden,2,false,63)
  },1.63,'display')

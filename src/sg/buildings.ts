@@ -1,7 +1,10 @@
 import * as T from 'three'
-import {arcadePlan,recess,duplicatePodium} from './shopPlan'
+import {signed,edges,reliefModel} from './perimeter'
+export {signed,edges,reliefModel}
+import {arcadePlan,recess,duplicatePodium,hasFront} from './shopPlan'
 import {isExchange,louvers} from './robinsonPlan'
 import {exchangeFrame,galleryWindows} from './robinson'
+import {massingStyle,cladding,streetWall} from './architecture'
 import {houseKind} from './district'
 import {scheme,spireWall,skySign} from './spires'
 import type {Lettering} from './wordmarks'
@@ -18,7 +21,7 @@ import {shell,type Shell} from './sight'
 
 // Replaced with individually modelled structures. Physics and navigation
 // still see the ground-level footprints unless a specific pass-through exists.
-export const reliefModel=new Set<number>()
+
 const colour:number[][]=[
  [0xbca687,0xababa5,0x8fa1a6,0xccb788,0xa38466,0xdbd2c5],
  [0xe8d1ad,0xc6e0d3,0xd79f7f,0xffe0b1,0x9bc7ca,0xf5c1ac,0xd2bfd2,0xc6c7a2],
@@ -41,34 +44,12 @@ export function ceiling(b:Batch,t:Shape,y:number,c:number,f=128,down=false){
  const all=shell.concat(...holes),pts:V[]=all.map(p=>[p.x,y,p.y])
  for(const [a,d,e] of tris)b.tri(pts[a],pts[d],pts[e],c,f,down?[0,-1,0]:[0,1,0])
 }
-export function signed(points:Float32Array){
- let s=0
- for(let j=points.length-2,i=0;i<points.length;j=i,i+=2)s+=points[j]*points[i+1]-points[i]*points[j+1]
- return s*.5
-}
-export function edges(t:Shape,each:(x:number,z:number,c:number,s:number,len:number,inner:boolean,offset:number)=>void){
- const perimeter=(a:Float32Array,inside=false)=>{
-  const clockwise=(signed(a)>0)!==inside
-  let prev=clockwise?a.length-2:0,offset=0
-  for(let i=0;i<a.length;i+=2){
-   const at=clockwise?i:a.length-2-i
-   const x=a[prev],z=a[prev+1],dx=a[at]-x,dz=a[at+1]-z
-   const len=Math.sqrt(dx*dx+dz*dz)
-   if(len>.056){
-    each(x,z,dx/len,dz/len,len,inside,offset)
-    offset+=len
-   }
-   prev=at
-  }
- }
- perimeter(t.points)
- if(t.holes)for(const hole of t.holes)perimeter(hole,true)
-}
+
 const roofMat=[0x928f83,0x96988c,0x788584,0x8c938e,0x758080,0x827267,0xc3c7c1,0x6d6b69]
 const zinc=[0x829293,0x5a686c,0xc2c6ba,0xccd4cf]
 function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
  const {x,z,h,base,seed,form}=t
- const r=new RNG(seed),c=r.pick(colour[form])
+ const r=new RNG(seed),style=massingStyle(t),{paint:c,kind:step}=cladding(t,style,r.pick(colour[form]))
  const y=a.height.y(x,z),top=y+h
  const roof=r.pick(roofMat),high=form===3&&h>56
  const old=form===1,home=form===2
@@ -78,10 +59,7 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
   for(let i=0;i<t.points.length;i+=2)low=Math.min(low,a.height.y(t.points[i],t.points[i+1]))
   low-=2.34
  }
- // Encoded indices stay integral in the compact mesh's Uint8 palette.
- const variant=seed%12
- const span=t.h-base,step=home?160+variant+(base>1?12:0):
-  form===3?184+variant+(base>1?12:0):(base>1?130:120)+form
+ const span=t.h-base
  const ring=(high||home&&h>28)&&!isExchange(t.id)
  const fin=seed%4,clad=r.pick(zinc)
  // Use the same solid contour as the wall, or an inner contour for
@@ -103,7 +81,7 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
   const shift=!display&&t.part&&!t.arcade?.0053*(1+(t.seed%7)*.32):0
   const dx=shift*(t.x-x),dz=shift*(t.z-z),dx1=shift*(t.x-x1),dz1=shift*(t.z-z1)
   const bottom=display?display.y+display.height:low
-  if(display){
+  if(display&&!display.shared){
    recess(o,b,display,low)
    if(t.id===louvers)galleryWindows(b,o,display)
   }
@@ -163,7 +141,7 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
  }
 
 }
-function closeUp(a:Atlas,b:Batch,t:Tower,detailed:boolean){
+function closeUp(a:Atlas,b:Batch,g:Batch,t:Tower,detailed:boolean){
  if(t.arcade===1||houseKind(t)||!detailed&&scheme(t))return
  if(isExchange(t.id)){
   if(detailed)return
@@ -176,6 +154,7 @@ function closeUp(a:Atlas,b:Batch,t:Tower,detailed:boolean){
   return
  }
  const {seed,x,z,form,h}=t
+ const style=massingStyle(t)
  const r=new RNG(seed),clad=r.pick(colour[form]),y=a.height.y(x,z),base=t.base+y
  const accent=r.pick(rims)
  const high=h>=47,silk=form===3||form===6
@@ -193,6 +172,22 @@ function closeUp(a:Atlas,b:Batch,t:Tower,detailed:boolean){
   const corner=(ox+c*w*.5),side=(oz+s*w*.5)
   // The Odeon frontage and roof have their own marquee and stage.
   if(t.id===44348658&&(corner-5574.4)*.534+(side+2028.8)*.845> -2.2)return
+  // The bay below already has a canopy at its own local grade. Start
+  // projecting upper floors above the *uphill* end of a long wall.
+  if(detailed&&silk&&hasFront(a,t,ofs))return
+  if(!detailed&&style!=='plain'){
+   let sill=base
+   if(!t.base&&(silk||form===2)){
+    const pieces=Math.min(39,Math.ceil(w/6.27))
+    for(let j=0;j<=pieces;j++){
+     const u=w*j/pieces
+     sill=Math.max(sill,a.height.y(ox+c*u+s,oz+s*u-c))
+    }
+   }
+   const height=base+v-sill
+   b.place(corner,sill,side,ang,()=>g.place(corner,sill,side,ang,()=>streetWall(b,g,t,style,w,height)))
+   return
+  }
   const top=base+v
   b.place(corner,0,side,ang,()=>{
    if(!detailed){
@@ -278,7 +273,7 @@ function forBuildings(a:Atlas,tile:Sector,fn:(t:Tower)=>void){
   for(const t of area.towers)if(id===cellId(t.x,t.z)&&!reliefModel.has(t.id)&&!duplicatePodium(a,t))fn(t)
  }
 }
-export function buildings(stream:Streams,f:Fabric,a:Atlas,words?:Lettering){
+export function buildings(stream:Streams,f:Fabric,a:Atlas,words?:Lettering,leaves?:T.ShaderMaterial){
  // Each full shell belongs to exactly one band. Extra fins, balconies and
  // entrances stream independently, never leaving a hole in the skyline.
  const shell=(n:number,range:number[],bottom:number,top:number)=>{
@@ -292,7 +287,7 @@ export function buildings(stream:Streams,f:Fabric,a:Atlas,words?:Lettering){
    })
    if(blocks.length)set.blockers(blocks)
    set.static(b,f.walls,L.solid)
-   set.static(o,f.standard,L.solid)
+   set.district(o,f.standard,L.solid)
   },1,'tower'+n)
  }
  shell(3,[1710,2650,3540,4580],79,Infinity)
@@ -301,13 +296,14 @@ export function buildings(stream:Streams,f:Fabric,a:Atlas,words?:Lettering){
  stream.layer(cellSide,[298,517,783,1143],(set,tile)=>{
   const b=new Batch()
   forBuildings(a,tile,t=>!isExchange(t.id)&&t.id!==103626737&&t.id!==44348658&&!scheme(t)&&furnishRoof(b,t,a.height.y(t.x,t.z)+t.h,rims[t.seed%rims.length]))
-  set.static(b,f.standard,L.solid)
+  set.district(b,f.standard,L.solid)
  },1.31,'roofs')
  for(const close of [false,true]){
   stream.layer(cellSide,close?[71,118,186,247]:[136,293,453,691],(set,tile)=>{
-   const o=new Batch()
-   forBuildings(a,tile,t=>closeUp(a,o,t,close))
-   set.static(o,f.standard,close?L.small:L.solid)
+   const o=new Batch(),g=new Batch()
+   forBuildings(a,tile,t=>closeUp(a,o,g,t,close))
+   if(leaves&&g.count)set.static(g,leaves,L.garden,2)
+   set.district(o,f.standard,close?L.small:L.solid)
   },close?1.41:1.29,close?'shop':'lobby')
  }
 }

@@ -4056,6 +4056,11 @@ var payload = [
     "lroc_color_poles_1k.jpg",
     "stratus.sgc",
     "portraits.mesh",
+    "distance.mesh",
+    "complexions.webp",
+    "house-colour.webp",
+    "house-grain.webp",
+    "foley.mp3",
     "billboards.webp",
     "botanic.webp",
     "skyrooms.webp",
@@ -4064,7 +4069,7 @@ var payload = [
   ].map((k) => "sg/" + k)
 ];
 var assets = [...styleFiles, ...payload];
-var mime = { ".webp": "image/webp", ".jpg": "image/jpeg" };
+var mime = { ".webp": "image/webp", ".jpg": "image/jpeg", ".mp3": "audio/mpeg" };
 var marker = "<!--SG-BUNDLE-->";
 function offline(html, root) {
   if (!html.includes(marker)) {
@@ -4083,14 +4088,21 @@ function offline(html, root) {
   for (const k of payload) scripts.push("<script>window.SGMedia[" + JSON.stringify(k) + ']="' + data(k) + '";document.currentScript.remove()</script>');
   return html.replace(marker, () => scripts.join("\n"));
 }
+function update(file, text) {
+  const payload2 = Buffer.from(text);
+  if ((0, import_node_fs.existsSync)(file) && (0, import_node_fs.statSync)(file).size === payload2.length && (0, import_node_fs.readFileSync)(file).equals(payload2)) return;
+  (0, import_node_fs.writeFileSync)(file + ".tmp", payload2);
+  (0, import_node_fs.renameSync)(file + ".tmp", file);
+}
 function stage(html, root) {
+  const stamp = html.match(/<meta name="equator-build" content="([a-f0-9]{24})">/)?.[1];
+  if (!stamp) throw Error("Missing Equator Run build identifier");
   const dir = (0, import_node_path.join)(root, "dist");
   (0, import_node_fs.mkdirSync)(dir, { recursive: true });
   const game2 = offline(html, root);
   const file = (0, import_node_path.join)(dir, "index.html");
-  (0, import_node_fs.writeFileSync)(file + ".tmp", game2);
-  (0, import_node_fs.renameSync)(file + ".tmp", file);
-  (0, import_node_fs.writeFileSync)((0, import_node_path.join)(dir, "local.js"), "location.replace('dist/index.html'+location.search+location.hash)\n");
+  update(file, game2);
+  update((0, import_node_path.join)(dir, "ready.js"), 'document.currentScript.dataset.build="' + stamp + '"\n');
   return file;
 }
 

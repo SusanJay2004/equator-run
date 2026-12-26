@@ -6,7 +6,7 @@ import {inShape,type Tower} from '../src/sg/atlas'
 import {edges} from '../src/sg/buildings'
 import {arcadePlan,duplicatePodium,retailSite,signSpace,trade,type Front} from '../src/sg/shopPlan'
 import {merchandise} from '../src/sg/merchandise'
-import {linkSources,side,sources,StreetLights} from '../src/sg/lights'
+import {fixedSources,linkSources,side,sources,StreetLights} from '../src/sg/lights'
 
 import {louvers,agency,shaft,stepBlock,gallery,podium,storey,underBlade} from '../src/sg/robinsonPlan'
 import {exchangeFrame,roofPlanting,fold} from '../src/sg/robinson'
@@ -118,7 +118,9 @@ test('Rooftop lighting is culled on the ground and restored when the camera asce
  assert.equal(data[offset+11],0)
  d.camera.position.y=89
  lights.update({x:0,z:0})
- assert.ok(data[offset+1]>=86&&data[offset+1+8*(sources-1)]>=86)
+ assert.equal(fixedSources,5)
+ assert.ok(data[offset+1]>=86&&data[offset+1+8*(fixedSources-1)]>=86)
+ assert.equal(data[offset+3+8*fixedSources],0)
  closer.forEach(remove=>remove())
  lights.update({x:0,z:0})
  assert.ok(data.every(n=>n===0))
@@ -236,4 +238,36 @@ test('Arcade occluders occupy both closed storeys and never the public aisle',()
  assert.ok(box&&box.top>60)
  assert.ok(!arcadeCore(a,{...lower,holes:[lower.points]},-2.34,0))
  assert.ok(!arcadeCore(a,{...lower,h:2.11},-2.34,0))
+})
+
+test('A car braking in the next cell never cuts the streetlamp above a pedestrian on the corner',()=>{
+ const d={camera:{position:{y:1.73}},u:{lightTiles:{value:null},lightOrigin:{value:{set(){}}}},time:1}
+ const lights=new StreetLights(d as never),tile={cleanup(){}}
+ const data=(d.u.lightTiles.value! as {image:{data:Float32Array}}).image.data
+ // McCallum St. The walker is just inside the south-east tile, 3 cm
+ // from its north edge. Its key lamp falls fifth in the north-west.
+ const point={x:.456,z:.03}
+ const here=(14*side+14)*sources*8,nw=(13*side+13)*sources*8
+ lights.put(tile as never,3.834,7.704,4.212,17.61,0xffeccd,1.624)
+ for(let k=0;k<4;k++)lights.put(tile as never,-4.4-k*.5,2.6,-4.1,3.2,0xffddaa,.598)
+ lights.update(point)
+ const lamp=data.slice(here,here+8)
+ assert.equal(lamp[7],255)
+ const brake={x:-7.42,y:.882,z:-2.32,r:3.571,c:0xff1703,power:0}
+ lights.moving.push(brake)
+ let visible=false
+ for(let i=0;i<56;i++){
+  brake.x+=.075
+  brake.power=.19+1.65*Math.sin(i*Math.PI/56)
+  d.time+=1/28
+  lights.update(point,i===27)
+  assert.deepEqual(data.slice(here,here+8),lamp,'fixed light or its corner visibility changed at '+i)
+  for(let s=nw;s<nw+sources*8;s+=8)if(Math.abs(data[s+1]-brake.y)<.001&&data[s+4]>1.44)visible=true
+ }
+ assert.ok(visible,'brake light missing')
+ lights.moving.length=0
+ d.time+=.04;lights.update(point)
+ assert.deepEqual(data.slice(here,here+8),lamp)
+ for(let s=nw;s<nw+sources*8;s+=8)assert.ok(Math.abs(data[s+1]-brake.y)>.001)
+ lights.dispose()
 })

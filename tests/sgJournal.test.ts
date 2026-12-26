@@ -13,6 +13,20 @@ const shelf=()=>{
  const data=new Map<string,string>()
  return {data,getItem:(k:string)=>data.get(k)||null,setItem:(k:string,v:string)=>{data.set(k,v)}}
 }
+test('the Kite is available to a classmate on first launch and after importing a save',()=>{
+ const b=new Journal(shelf())
+ assert.deepEqual(b.profile.unlocked,[0,9])
+ const old=cleanProfile()
+ old.unlocked=[0,2]
+ old.model=2
+ const saved=restoreJourney(JSON.stringify({...b.run,profile:old}))
+ assert.deepEqual(saved.profile.unlocked.slice().sort(),[0,2,9])
+ assert.equal(saved.profile.model,2)
+ assert.equal(saved.profile.money,old.money)
+ const reloaded=restoreJourney(JSON.stringify(saved))
+ assert.equal(reloaded.profile.unlocked.filter(id=>id===9).length,1)
+})
+
 test('2070 / migrate classic profile without moving, replacing or re-importing the old save slot',()=>{
  const storage=shelf()
  const p=cleanProfile()

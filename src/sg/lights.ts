@@ -5,7 +5,11 @@ import {Chunk} from './stream'
 import type {Optics} from './optics'
 
 export type Emitter={x:number,y:number,z:number,r:number,c:number,power:number}
-export const sources=5,side=28
+// A short-range tail light must not evict a street lamp in the next
+// tile. Losing even one corner bit can switch off the lamp on a face.
+// Keep the five fixed sources, then pack moving lights into the spare
+// slots. A cell with no passing traffic still exits after its first gap.
+export const fixedSources=5,sources=fixedSources+3,side=28
 const stride=sources*8
 // Each slot includes the eight bits of its neighbourhood in the spare
 // colour channel. A fragment evaluates each emitter once. Where a light
@@ -52,12 +56,13 @@ vec3 lamp(vec3 w,vec3 n,vec3 V,float rough,float gain){
 // Neighbour bits 0..3 are west/east/north/south. Bits 4..7 are the
 // corresponding diagonals, beginning in the north-west.
 const offsets=[-1,1,-side,side,-side-1,-side+1,side-1,side+1]
-export function linkSources(ids:Uint32Array,data:Float32Array,active?:Uint8Array){
+export function linkSources(ids:Uint32Array,data:Float32Array,active?:Uint8Array,alreadyLinked=0){
  for(let cell=0;cell<side*side;cell++){
   if(active&&!active[cell])continue
   const end=(cell+1)*sources,x=cell%side
   for(let j=cell*sources;j<end&&ids[j];j++){
    const id=ids[j]
+   if(id<=alreadyLinked)continue
    let bits=0
    for(let n=0;n<8;n++){
     if(x===0&&(n===0||n===4||n===6)||x===side-1&&(n===1||n===5||n===7))continue
@@ -131,19 +136,12 @@ export class StreetLights{
    const d2=dist+dy*dy
    if(d2>(r+5.654)**2)continue
    const a=l.power/(1+.039*d2)
-   const cell=(side*j+i)*sources,end=cell+sources
+   const cell=(side*j+i)*sources,end=cell+(mobile?sources:fixedSources)
    let h=cell
+   if(mobile)while(h<end&&this.ids[h]&&this.ids[h]<=this.stationary)h++
    while(h<end&&a<=scores[h])h++
    if(h===end)continue
-   if(mobile){
-    // Mark the changed cell's 3x3 neighbourhood, since a displaced
-    // light affects its immediate neighbours even when they are static.
-    const x0=i>0?i-1:0,x1=i<side-1?i+1:i
-    for(let z0=Math.max(0,j-1),last=Math.min(j+1,side-1);z0<=last;z0++){
-     const idx=z0*side
-     this.affected[idx+x0]=this.affected[idx+i]=this.affected[idx+x1]=1
-    }
-   }
+   if(mobile)this.affected[j*side+i]=1
    if(h<end-1){
     for(let k=end-1;k>h;k--){scores[k]=scores[k-1];this.ids[k]=this.ids[k-1]}
     dst.copyWithin((h+1)*8,h*8,(end-1)*8)
@@ -179,7 +177,7 @@ export class StreetLights{
    this.affected.fill(0)
    let id=this.stationary
    for(const l of this.moving)this.insert(l,++id,true)
-   linkSources(this.ids,this.data,this.affected)
+   linkSources(this.ids,this.data,this.affected,this.stationary)
   }
   this.size=this.moving.length;this.texture.needsUpdate=true
  }

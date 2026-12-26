@@ -3,20 +3,22 @@ import {RNG,sin,cos,lerp,smooth,TAU,clamp} from '../math'
 import {sculpt,arc,pipe,smoothChain,pi,changeY,plus} from './loft'
 import {C,B,Cut} from './cut'
 import {drape,piece,skirt,seam,cord,tape,pocket,softGroove,folds,Sample,Rows,coords,Band} from './garment'
+import {courier,gloves} from './flightwear'
 import {Lettering} from './wordmarks'
+import {selection} from '../wardrobe'
 import {Faces,glove} from './facialMesh'
 
 const black=0x0c1017,graf=0x252939,chrome=0x9faeb1,alabaster=0xeeeae4,bronze=0xb8a47f,gun=0x485467
 function size(q:Band[],w:number,d:number){
  return q.map(([y,x,z,v,h])=>[y,x*w,z*d,(v||0)*d,h] as Band)
 }
-function patch(w:Lettering,b:Batch,s:Sample,key:string,a:number,y:number,width:number,h:number,d:number,col:number){
+function patch(w:Pick<Lettering,'map'>,b:Batch,s:Sample,key:string,a:number,y:number,width:number,h:number,d:number,col:number){
  const uv=w.map.get(key)
  if(!uv)return
  // Read left to right on the outside of the coat.
  sculpt(b,(u,v)=>s(a+width*(.5-u),y+h*(v-.5),d),11,3,col,C.print,false,uv)
 }
-export function jacket(c:Cut,w:Lettering,heads:Faces){
+export function jacket(c:Cut,w:Pick<Lettering,'map'>,heads:Faces){
  const b=new Batch(),{id,male,fine,cfg}=c
  const {shape,coat,accent,lit,base,band}=cfg
  const sh=id===3,hm=id===1,mi=id===2,white=id===0
@@ -45,7 +47,7 @@ export function jacket(c:Cut,w:Lettering,heads:Faces){
  piece(b,surface,front,y=>TAU-front(y),hem,1550,base,hm?C.nylon:mi?C.leather:C.nylon,0,n,m)
  skirt(b,surface,hem-13,hem+12,coat,C.knit,1.33,32,4)
  if(mi||sh){
-  piece(b,surface,.301,TAU-.301,hem-8,hem+6,accent,C.crest,2.485,27,3)
+  piece(b,surface,.301,TAU-.301,hem-6,hem+6,accent,C.crest,4.391,57,4)
  }
  for(const side of [-1,1]){
   // Zips, topstitched storm flaps and pockets.
@@ -80,20 +82,38 @@ export function jacket(c:Cut,w:Lettering,heads:Faces){
    seam(b,surface,start,1333,1481,1.41,lit,C.glow,3.394)
   }
  }
- // Raised piping ends below the stand collar.
- const rim=drape([[1488,97,81,9],[1512,93,87,6],[1554,74,76,2],[1594,79,74,2],[1614,82,76,1]],0,()=>0,.906)
- const edge=(y:number)=>.046+smooth(1512,1617,y)*.461
- piece(b,rim,edge,y=>TAU-edge(y),1512,1602,coat,C.leather,0,35,12)
- piece(b,rim,edge,y=>TAU-edge(y),1511,1603,black,C.knit,-4,35,5)
- piece(b,rim,edge,y=>TAU-edge(y),1581,1596,mi?accent:base,C.nylon,1.121,36,3)
- pipe(b,t=>rim(lerp(.467,TAU-.467,t),1601,-1),37,.00335,black,C.leather,6)
+ // A curved stand is lower at the throat and rolls back towards the
+ // nape. Each cut has its own opening and amount of padding.
+ const lift=sh?21:hm?16:mi?12:22
+ const pad=hm?8:sh?5:0
+ const collar=drape([[1498,106,92,7],[1528,99+pad,96+pad,5],[1545,84+pad,86+pad,4],[1572,77+pad,78+pad,1],[1602,74+pad,73+pad,0]],0,()=>0,.97)
+ const rim:Sample=(a,y,d=0)=>{
+  const p=collar(a,y,d)
+  const k=clamp((y-1512)/90)
+  p[1]=.001*(1512+k*(48+lift*(.655-.345*cos(a))))
+  return p
+ }
+ const edge=(y:number)=>.089+smooth(1508,1604,y)*(mi?.847:sh?.736:hm?.546:.513)
+ piece(b,rim,edge,y=>TAU-edge(y),1512,1602,coat,C.leather,0,45,13)
+ piece(b,rim,edge,y=>TAU-edge(y),1511,1602,black,C.knit,-4,43,8)
+ piece(b,rim,edge,y=>TAU-edge(y),hm?1565:1580,1596,mi?accent:base,C.nylon,1.34,48,4)
+ pipe(b,t=>rim(lerp(edge(1601),TAU-edge(1601),t),1601,-1),51,.00338,black,C.leather,6)
  for(const side of [-1,1]){
   seam(b,rim,y=>side*edge(y),1515,1602,3.3,black,C.leather,0)
-  seam(b,rim,y=>side*edge(y),1521,1597,1.264,lit,C.glow,3.36)
+  seam(b,rim,y=>side*edge(y),1521,1597,1.31,lit,C.glow,3.36)
+  for(let i=0;i<3;i++){
+   const angle=side*(1.246+.137*i)
+   pipe(b,t=>rim(angle+t*.049,1569+t*17,3.05),5,.001667,i===0?lit:gun,i===0?C.glow:C.chrome,5)
+  }
  }
  const neck=new Batch()
- const neckshape=drape([[1498,57,57,0],[1561,52,59,4],[1601,48,55,7],[1633,47,52,2]])
- skirt(neck,neckshape,1498,1622,cfg.skin,C.skin,0,25,8)
+ const neckshape=drape([[1491,57,54,0],[1531,48,54,1],[1563,41,47,3],[1589,40,42,2]])
+ skirt(neck,neckshape,1495,1558,cfg.skin,C.skin,0,32,9)
+ const jersey=drape([[1510,74,70,4],[1543,58+male*4,61+male*3,2],[1551,56+male*5,57+male*5,0],[1571,53+male*5,53+male*5,0]])
+ const roll=mi?1557:sh?1552:hm?1554:1560
+ skirt(neck,jersey,1511,roll,coat,C.knit,0,39,9)
+ tape(neck,jersey,roll-1.4,2.77,black,C.knit,.08,39)
+ tape(neck,jersey,roll-5.12,1.074,accent,C.crest,.57,39)
  c.add(B.neck,neck)
  if(sh)trench(c,surface,w)
  if(mi||hm){
@@ -102,14 +122,16 @@ export function jacket(c:Cut,w:Lettering,heads:Faces){
   seam(b,surface,guide,1319,1527,2.75,accent,C.foil,10.11,22)
  }
  // Chest markings and transponder.
- const y=hm?1420:mi||sh?1364:1406,h=mi?19:18
- const badge=hm?-.451:mi?.705:sh?.736:.484
- piece(b,surface,badge-.216,badge+.216,y-h,y+h,coat,C.web,6.981,12,7)
- patch(w,b,surface,cfg.tag,badge,y+2,.361,h*.914,8.981,alabaster)
+ // On the open overcoat the forearm rests on the left panel. Fix
+ // the woven plate to the inner jersey, above the crossed sleeves.
+ const y=hm?1420:mi?1364:sh?1435:1406,h=mi?19:18
+ const badge=hm?-.451:mi?.705:sh?0:.484,tag=sh?ribs:surface
+ piece(b,tag,badge-.216,badge+.216,y-h,y+h,sh?base:coat,C.web,sh?2.4:6.981,12,7)
+ patch(w,b,tag,cfg.tag,badge,y+2,.361,h*.914,sh?3.6:8.981,alabaster)
  const indicator=hm?.533:mi?-.648:sh?-.696:-.486
  for(let j=0;j<3;j++)b.oval(...surface(indicator+(hm?1:-1)*j*.075,1432,6.1),.0042,.0042,.0042,j===0?lit:accent,j===0?C.glow:C.foil,6,4)
  // Short folds and tape at the hem.
- tape(b,surface,hem-6,2.43,black,C.knit,3.6)
+ tape(b,surface,hem-7.61,1.916,black,C.knit,3.374,57)
  if(!mi)patch(w,b,surface,'1°17′N',-1.994,hem+33,.37,18,6.,alabaster)
  regalia(c,b,w,surface)
  c.add('shirt',b)
@@ -118,7 +140,7 @@ export function jacket(c:Cut,w:Lettering,heads:Faces){
 
 // Back graphics wrap the body rather than floating on a planar card.
 // Pairs in the drawing below are distance around the spine and height.
-function regalia(c:Cut,b:Batch,w:Lettering,s:Sample){
+function regalia(c:Cut,b:Batch,w:Pick<Lettering,'map'>,s:Sample){
  const {cfg,id}=c,{base,coat,accent,lit,band}=cfg
  const patchInk=id===0?coat:id===3?0xcaa16a:alabaster
  const strip=(side:number,inner:Rows,outer:Rows,ink:number,mat:number,d:number,n=18)=>{
@@ -142,18 +164,7 @@ function regalia(c:Cut,b:Batch,w:Lettering,s:Sample){
   }
   patch(w,b,s,'MANTA',pi,1158,.557,20,4.16,coat)
  }else if(id===1){
-  const disc=(d:number,h:number,col:number,m:number)=>sculpt(b,(u,v)=>{
-   return s(pi+v*d*cos(TAU*u),1337+v*h*sin(TAU*u),6.2+(119-h)*.076)
-  },48,10,col,m)
-  disc(.76,119,black,C.leather)
-  disc(.708,111,0xd7ca9a,C.crest)
-  disc(.648,103,coat,C.crest)
-  for(let k=0;k<4;k++){
-   const z=1264+k*19
-   const r=.54*Math.sqrt(1.-((z-1337)/91)**2)
-   piece(b,s,pi-r,pi+r,z,z+12,k>1?0xe5603e:band,C.crest,9.,13,2)
-  }
-  patch(w,b,s,'FORGE',pi,1378,.882,46,8.225,alabaster)
+  courier(c,b,s,w)
  }else if(id===2){
   for(const side of [-1,1]){
    for(let j=0;j<3;j++){
@@ -182,9 +193,9 @@ function regalia(c:Cut,b:Batch,w:Lettering,s:Sample){
   seam(b,s,y=>pi+k*(.261+.89*(1503-y)/66),1437,1503,1.247,id===0?0xc2ccd1:gun,C.knit,3)
  }
 }
-function trench(c:Cut,upper:Sample,w:Lettering){
+function trench(c:Cut,upper:Sample,w:Pick<Lettering,'map'>){
  const b=new Batch(),{cfg}=c
- const s=drape([[518,253,172,61],[714,218,158,44],[945,194,141,18],[1058,177,131,11]],0,(a,y)=>sin(a*11+y*.003)*smooth(973,544,y)*8.,.93)
+ const s=drape([[518,253,172,61],[714,218,158,44],[945,194,141,18],[1018,171,128,13],[1058,160,118,11]],0,(a,y)=>sin(a*11+y*.003)*smooth(973,544,y)*8.,.93)
  // Open front, two tails with independent swing bones.
  for(const side of [-1,1]){
   const a=(h:number)=>.186+.963*(1058-h)/540,z=(h:number)=>pi-.27*(1058-h)/533
@@ -202,7 +213,7 @@ function trench(c:Cut,upper:Sample,w:Lettering){
  c.add('coat',b)
 }
 
-function sleeves(c:Cut,w:Lettering,heads:Faces){
+function sleeves(c:Cut,w:Pick<Lettering,'map'>,heads:Faces){
  const b=new Batch(),{id,male,fine,cfg}=c
  const {shape,coat,accent,lit,base,band}=cfg
  for(const side of [-1,1]){
@@ -212,7 +223,7 @@ function sleeves(c:Cut,w:Lettering,heads:Faces){
    [1209,56,63,5],[1232,56,63],[1320,58,66],[1407,61,73],[1451,64,75,1,-2*side],
    [1474,62,74,1,-5*side],[1497,53,66,1,-12*side],[1512,39,51,3,-24*side],
    [1522,20,28,6,-36*side],[1528,2,3,8,-47*side]
-  ],shape,shape)
+  ],shape*(male?.952:.912),shape*(male?.981:.937))
   const s=drape(fit,x,(a,y)=>{
    const fold=folds(a,y,1188,1.092)+folds(a,y,941,.786)
    const crease=softGroove(y,1282+47*sin(2*a),83)*sin(y*.138+4*cos(a+.756))
@@ -226,11 +237,12 @@ function sleeves(c:Cut,w:Lettering,heads:Faces){
   const line=(y:number)=>.726+.528*smooth(1072,1438,y)
   if(!upper)piece(b,s,y=>th-line(y),y=>th+line(y),1172,1521,base,C.nylon,3.314,17,53)
   const outer=(y:number)=>.19+.85*smooth(1165,1348,y)
-  piece(b,s,y=>th-outer(y),y=>th+outer(y),1143,1313,accent,C.leather,4.17,11,14)
+  const depth=upper?4.76:6.412
+  piece(b,s,y=>th-outer(y),y=>th+outer(y),1143,1313,accent,C.leather,depth,16,28)
   piece(b,s,th-.773,th+.773,1324,1337,band,C.crest,4.616,8,3)
   for(const k of [-1,1]){
    seam(b,s,y=>th+k*line(y),1169,1507,upper?.937:1.341,id===1?0x972b14:black,C.web,upper?1.28:4.913,40)
-   seam(b,s,y=>th+k*outer(y),1178,1307,1.434,lit,C.glow,5.366,17)
+   seam(b,s,y=>th+k*outer(y),1171,1308,1.434,lit,C.glow,depth+.94,26)
   }
   piece(b,s,th-.806,th+.806,1356,1435,coat,C.web,4.787,11,6)
   patch(w,b,s,cfg.tag,th,1407,1.292,24,5.948,alabaster)
@@ -243,13 +255,22 @@ function sleeves(c:Cut,w:Lettering,heads:Faces){
   const p=s(th,1058,9.1)
   b.tube(p,add(p,[side*.003,0,0]),.0065,chrome,C.chrome,9)
   skirt(b,s,889,938,black,C.knit,3.461,24,6)
+  // Roll the knit over the raw edge, then turn the lining back onto
+  // the wrist. It remains attached when the glove switches to a fist.
+  const axis=x*.001
+  sculpt(b,(u,v)=>{
+   const roll=Math.min(1,v*4)*pi*.61,fold=Math.max(0,(v-.25)/.75)
+   const p=s(u*TAU,889-5.2*sin(roll),-.37+3.831*cos(roll))
+   const weight=fold*.999
+   return [lerp(p[0],axis,weight),p[1]+fold*fold*.017,p[2]*(1-weight)]
+  },24,8,black,C.knit)
+  tape(b,s,893,1.71,gun,C.web,3.99,24)
   tape(b,s,912,3.291,accent,C.foil,6.32,23)
   tape(b,s,931,3.113,gun,C.leather,5.22,23)
   const hands=glove(heads,!!male,side,0x252933,C.glove)
   hands.translate(x*.001,.9,0)
   c.add('glove',hands)
-  const p2=x*.001
-  b.oval(p2+.013*side,.86,0,.016,.04,.039,0x21232c,C.leather,10,7)
+  gloves(c,side)
   if(side<0){
    const center=s(th,959,9)
    b.tube(center,add(center,[-.012,0,0]),.02341,0x111111,C.ceramic,12)
@@ -259,4 +280,9 @@ function sleeves(c:Cut,w:Lettering,heads:Faces){
   }
  }
  c.add('sleeve',b)
+}
+export function setPalette(c:Cut,kit:number){
+ if(!kit)return
+ const [base,lining,lit,belt,coat,,,,,band]=selection(kit).swatch
+ c.cfg={...c.cfg,base,coat,accent:lining,lit,band:band||belt}
 }

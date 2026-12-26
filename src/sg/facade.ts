@@ -32,9 +32,11 @@ void main(){
  vec3 n=normalize(worldNormal);
  float kind=floor(finishCode+.5)-120.;
  bool landmark=finishCode>207.5;
+ bool domestic=kind>=20.&&kind<=23.;
  float profile=0.;
  bool upper=kind>9.;
- if(kind>=40.){
+ if(domestic){profile=kind-20.;kind=1.;upper=false;}
+ else if(kind>=40.){
   float packedType=kind-40.;
   upper=mod(packedType,24.)>11.5;
   kind=packedType>=24.?3.:2.;
@@ -138,10 +140,14 @@ void main(){
    width=apartment?2.28:2.76;
    storey=apartment?3.31:profile==0.?5.08:profile==1.?4.607:profile==7.?4.39:4.282;
   }
+  if(domestic){
+   storey=3.31;
+   width=profile==3.?2.16:3.655;
+  }
   vec2 unit=vec2(uv.x/width,height/storey);
   vec2 block=vec2(floor(fract(seed*.3916)*64.),floor(fract(seed*.743)*64.));
   vec2 facadeUV=(unit+block)/64.;
-  vec4 tenant=home>.5||apartment?texture2D(apartments,facadeUV):texture2D(workplaces,facadeUV);
+  vec4 tenant=home>.5||domestic||apartment?texture2D(apartments,facadeUV):texture2D(workplaces,facadeUV);
   float coarse=smoothstep(.106,.586,max(fwidth(unit).x*.682,fwidth(unit).y));
   vec2 id=floor(unit),cell=fract(unit);
   vec2 fw=clamp(fwidth(unit)*.69,.0007,.376);
@@ -153,6 +159,15 @@ void main(){
   float gasket=cutLine(unit.y+.105,.015,fw.y)*commercial;
   float sill=cutLine(unit.y+.087,.072,fw.y)*(commercial+.62*shop+civic);
   float span=(1.-vertical)*(1.-seam)*(1.-gasket*.79);
+  if(domestic){
+   float axis=cutLine(unit.x,.083+.052*step(profile,2.5),fw.x);
+   float sash=cutLine(unit.x*3.,.017,fw.x*3.);
+   float rows=cutLine(unit.y,.141,fw.y);
+   float bar=cutLine(unit.y-.687,.013,fw.y);
+   span=(1.-axis)*(1.-rows)*(1.-sash*.84)*(1.-bar*.83);
+   if(profile==3.)span=mix(span,(1.-axis)*(1.-rows),.577);
+   vertical=axis;
+  }
   float core=.0;
   float series=mod(profile,4.);
   float marker=fract(seed*.7125);
@@ -231,7 +246,7 @@ void main(){
   if(dist<183.&&planar<.5){
    inside=suite(cell,id,V,n,seed,dist)*(.925-.498*day);
   }
-  float operating=apartment?occupied.y:mix(occupied.x,occupied.y,home);
+  float operating=apartment||domestic?occupied.y:mix(occupied.x,occupied.y,home);
   float bank=mix(.24,1.,smoothstep(perRow-.11,perRow+.11,operating));
   float awake=mix(bank,operating,coarse);
   float mixRoom=fract(seed*.349);
@@ -254,11 +269,17 @@ void main(){
    glass+=step(.952,rnd)*vec3(.031,.021,.012)*day;
   }
   if(plant>.5)glass=mix(tile*light*.617,glass,step(.63,cell.y));
-  if(heritage>.5){
+  if(domestic){
+   float scrim=1.-smoothstep(.17,.202,cell.x)+smoothstep(.798,.83,cell.x);
+   float shade=.461+.179*perRow+.293*vertical;
+   glass=glass*vec3(.707,.771,.784)+inside.rgb*(.085+night*.431);
+   glass+=light*vec3(.078,.072,.053)*(scrim*.939+.172);
+   coat*=shade+.263*cell.y;
+  }else if(heritage>.5){
    float shutter=sin(unit.y*135.)*.12*(1.-smoothstep(.009,.056,fw.y));
    glass=ink.brg*(.38+shutter)*light+inside.rgb*vec3(.324,.223,.135)*night;
   }
-  if(!upper&&height<4.17&&dist<230.&&plant<.5&&home<.5&&civic<.5&&kind<6.5){
+  if(!upper&&!domestic&&height<4.17&&dist<230.&&plant<.5&&home<.5&&civic<.5&&kind<6.5){
    vec2 entry=vec2(uv.x/7.44,height/3.76);
    vec2 st=fract(entry);
    float block=hash21(vec2(floor(entry.x),seed));

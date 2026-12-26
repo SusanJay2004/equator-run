@@ -8,13 +8,13 @@ import {version} from './pack.mjs'
 
 const name='Equator-Run-v'+version
 const zip=name+'.zip'
-const expected=['index.html','room.cjs','联机开房.cmd','快速开始.txt','THIRD_PARTY_NOTICES.md']
+const expected=['index.html','room.cjs','独显启动.cmd','联机开房.cmd','快速开始.txt','THIRD_PARTY_NOTICES.md']
 const root='output/sg2070/'+name
 const bytes=async file=>{
  const data=await readFile(file==='index.html'?'dist/index.html':file)
  // A Git archive contains LF. A Windows checkout uses CRLF. Publish
  // identical, CRLF-terminated launcher lines from either source.
- if(file==='联机开房.cmd')return Buffer.from(data.toString('utf8').replace(/\r?\n/g,'\r\n'))
+ if(file.endsWith('.cmd'))return Buffer.from(data.toString('utf8').replace(/\r?\n/g,'\r\n'))
  return data
 }
 const hash=b=>createHash('sha256').update(b).digest('hex')
@@ -34,7 +34,7 @@ async function inspectZip(file,extract){
  const archive=await readFile(file),files=unzipSync(archive)
  assert.deepEqual(Object.keys(files).sort(),expected.slice().sort(),'Release contents')
  if(extract)await mkdir(root,{recursive:true})
- // Only these five exact names may be read from an archive, including
+ // Only these six exact names may be read from an archive, including
  // when verifying a round trip from a public Release.
  for(const key of expected){
   assert.ok((await bytes(key)).equals(files[key]),'Different release bytes in '+key)

@@ -29,7 +29,7 @@ export async function run(entry,task,width=1280,height=720,label="lab",options={
  const dir='output/sg2070/'+label
  await mkdir(dir,{recursive:true})
  try{
-  browser=await chromium.launch({channel:process.env.ER_BROWSER||'chrome',headless:true,args:['--enable-precise-memory-info',...(options.args||[])]})
+  browser=await chromium.launch({channel:process.env.ER_BROWSER||'chrome',headless:true,args:['--enable-precise-memory-info',...(process.env.ER_HIGH_GPU==='1'?['--enable-gpu','--force-high-performance-gpu','--ignore-gpu-blocklist']:[]),...(options.args||[])]})
   const p=await browser.newPage({viewport:{width,height},deviceScaleFactor:1})
   const errors=[]
   p.on('console',m=>{if(m.type()==='error'||/GL_INVALID|WebGL:|shader error/i.test(m.text()))errors.push(m.text());console.log(m.type(),m.text().slice(0,2800))})

@@ -3,7 +3,7 @@ import {Batch} from '../../geometry'
 import {baths} from '../../townPlan'
 import {coralClub} from '../../coralClub'
 import {attach} from './build'
-import {F} from '../fabric'
+import {F,type Fabric} from '../fabric'
 import {sunlightFunctions,streetVertex} from '../helios'
 import {L,value} from '../optics'
 import {lip,roofVertex,poolStart,poolEnd,poolA,poolB,spans} from '../skyPath'
@@ -118,14 +118,46 @@ void main(){
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 }
 `
+const floatVertex=streetVertex.replace('void main(){','uniform vec4 poolGuest; void main(){').replace(' worldPoint=w.xyz;',`
+ vec2 off=w.xz-poolGuest.xy;
+ float along=dot(off,vec2(sin(poolGuest.w),-cos(poolGuest.w)));
+ float wide=dot(off,vec2(cos(poolGuest.w),sin(poolGuest.w)));
+ float distanceToLane=length(vec2(along*.512,wide));
+ float weight=1.-smoothstep(.266,.916,distanceToLane);
+ w.y-=.433*weight*poolGuest.z;
+ w.y+=.023*sin(clockTime*3.147+dot(w.xz,vec2(3.717,3.85)));
+ worldPoint=w.xyz;`)
+// Each basin keeps its own height and dimensions. Their materials live as
+// long as the city so leaving the waterfront cannot evict a program that
+// will be needed on the next approach.
+const poolCache=new WeakMap<Fabric,ReturnType<typeof makePools>>()
+function makePools(f:Fabric){
+ const surfaces=(size:T.Vector4,y:number,roof=false)=>{
+  const uniforms={...f.d.u,basinSize:value(size),basinY:value(y)}
+  const lining=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:ceramic,side:roof?T.DoubleSide:T.BackSide})
+  const liquid=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:top,transparent:true,side:roof?T.DoubleSide:T.FrontSide,depthWrite:false})
+  if(roof)liquid.forceSinglePass=true
+  return {lining,liquid}
+ }
+ const roof=surfaces(new T.Vector4(2400,2400,0,0),lip,true)
+ const hotel=surfaces(new T.Vector4(.5*skyPool.width,.5*skyPool.length,0,baths.z),skyPool.y)
+ const lanes=basins.map(({width,length,lanes},i)=>
+  surfaces(new T.Vector4(.5*width,.5*length,i?-length/lanes:width/lanes,baths.z),waterLine))
+ const floats=f.make(f.standard.fragmentShader,{},floatVertex)
+ const shaders=[floats,...[roof,hotel,...lanes].flatMap(t=>[t.lining,t.liquid])]
+ return {roof,hotel,lanes,floats,shaders}
+}
+export function poolMaterials(f:Fabric){
+ let pool=poolCache.get(f)
+ if(!pool)poolCache.set(f,pool=makePools(f))
+ return pool
+}
 export function tank(q:Studio,i=-1){
  const resort=i<0
- const {x,z,width,length,lanes}=resort?{...skyPool,lanes:0}:basins[i]
+ const {x,z,width,length}=resort?skyPool:basins[i]
  const depth=resort?1.277:1.453,y=resort?skyPool.y:waterLine
- const size=new T.Vector4(.5*width,.5*length,resort?0:i?-length/lanes:width/lanes,baths.z)
- const uniforms={...q.d.u,basinSize:value(size),basinY:value(y)}
- const lining=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:ceramic,side:T.BackSide})
- const liquid=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:top,transparent:true,depthWrite:false})
+ const bank=poolMaterials(q.f)
+ const {lining,liquid}=resort?bank.hotel:bank.lanes[i]
  const walls=new T.BoxGeometry(width-.001,depth,length-.001)
  const plane=new T.PlaneGeometry(width,length).rotateX(-Math.PI/2)
  const well=new T.Mesh(walls,lining),skin=new T.Mesh(plane,liquid)
@@ -133,8 +165,8 @@ export function tank(q:Studio,i=-1){
  skin.position.set(x,y,z)
  if(resort)well.rotation.y=skin.rotation.y=-skyPool.yaw
  skin.renderOrder=-2
- q.chunk.add(skin,L.sea,()=>{liquid.dispose();plane.dispose()})
- q.chunk.add(well,L.sea,()=>{lining.dispose();walls.dispose()})
+ q.chunk.add(skin,L.sea,()=>plane.dispose())
+ q.chunk.add(well,L.sea,()=>walls.dispose())
 }
 // A swimmer in free roam may cross any lane. Keep the endpoints
 // anchored and let the linked floats submerge locally under the body.
@@ -156,18 +188,9 @@ function floats(q:Studio){
    }
   })
  }
- const vertex=streetVertex.replace('void main(){','uniform vec4 poolGuest; void main(){').replace(' worldPoint=w.xyz;',`
- vec2 off=w.xz-poolGuest.xy;
- float along=dot(off,vec2(sin(poolGuest.w),-cos(poolGuest.w)));
- float wide=dot(off,vec2(cos(poolGuest.w),sin(poolGuest.w)));
- float distanceToLane=length(vec2(along*.512,wide));
- float weight=1.-smoothstep(.266,.916,distanceToLane);
- w.y-=.433*weight*poolGuest.z;
- w.y+=.023*sin(clockTime*3.147+dot(w.xz,vec2(3.717,3.85)));
- worldPoint=w.xyz;`)
  const g=b.geometry(true)
- const mat=q.f.make(q.f.standard.fragmentShader,{},vertex)
- q.chunk.add(new T.Mesh(g,mat),L.small,()=>{g.dispose();mat.dispose()})
+ const mat=poolMaterials(q.f).floats
+ q.chunk.add(new T.Mesh(g,mat),L.small,()=>g.dispose())
 }
 export function aquatic(m:Monuments){
  const {x,y,z}=katong
@@ -270,12 +293,9 @@ export function reflectingBasin(q:Studio){
   if(i===poolStart)well.quad(d,a,e,k,0xffffff)
   if(i===poolEnd-1)well.quad(b,c,h,g,0xffffff)
  }
- const uniforms={...q.d.u,basinSize:value(new T.Vector4(2400,2400,0,0)),basinY:value(y)}
- const lining=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:ceramic,side:T.DoubleSide})
- const liquid=new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:top,transparent:true,side:T.DoubleSide,depthWrite:false})
- liquid.forceSinglePass=true
+ const {lining,liquid}=poolMaterials(q.f).roof
  const surface=water.mesh(liquid,true),back=well.mesh(lining,true)
  surface.renderOrder=-2
- q.chunk.add(surface,L.sea,()=>{liquid.dispose();surface.geometry.dispose()})
- q.chunk.add(back,L.sea,()=>{lining.dispose();back.geometry.dispose()})
+ q.chunk.add(surface,L.sea,()=>surface.geometry.dispose())
+ q.chunk.add(back,L.sea,()=>back.geometry.dispose())
 }

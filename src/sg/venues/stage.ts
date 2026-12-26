@@ -8,12 +8,14 @@ import type {Performer} from '../performer'
 export interface Interior{
  id:string
  tick(k:Input,dt:number):void
- draw(dt:number):void
+ draw(dt:number,fraction?:number):void
  key(code:string,e?:KeyboardEvent):void
  command(id:string,e?:Event):void
  drag?(x:number,y:number):void
  zoom?(delta:number):void
  get yaw():number
+ readonly ambience?:import('../tenants').Place
+ readonly footfall?:{phase:number;pace:number;floor:string}
  close():void
 }
 

@@ -2,51 +2,147 @@ import {smooth,lerp,mod,TAU,sin,cos,wrap,clamp} from '../math'
 
 // Step distance in the world, shared by the motor's presentation clock,
 // the two floor probes and the ankle targets. Velocities are independent.
-export const stepMetres=(speed:number)=>.598+.106*smooth(.52,1.54,speed)+.113*smooth(1.54,3.14,speed)+.51*smooth(3.14,6.15,speed)
+export const stepMetres=(speed:number)=>.598+.106*smooth(.52,1.54,speed)+.113*smooth(1.54,3.14,speed)+.558*smooth(3.14,6.12,speed)+.739*smooth(5.52,9.76,speed)
 export const stepRate=(speed:number)=>Math.PI/stepMetres(speed)
 export const work=(speed:number)=>smooth(.022,.913,speed)
 export const dash=(speed:number)=>smooth(2.86,6.01,speed)
 
-export function pace(phase:number,speed:number,side:number){
+// Hermite interpolation of the airborne ankle. Units are metres and the
+// derivatives at lift-off and heel-strike equal the speed of the ground.
+function recover(q:number,plant:number,centre:number,span:number){
+ const v=(q-plant)/(1-plant),d=span*(1-plant)
+ const a=span*(plant-centre),z=-span*centre
+ const back=.492+.051*(span-2.72),front=-.448-.048*(span-2.72)
+ const chunk=(v:number,w:number,lo:number,hi:number,m:number,n:number)=>{
+  const v2=v*v,v3=v2*v
+  return lo+(hi-lo)*(3*v2-2*v3)+w*((v3-2*v2+v)*m+(v3-v2)*n)
+ }
+ if(v<.097)return chunk(v/.097,.097,a,back,d,0)
+ if(v<.39)return chunk((v-.097)/.293,.293,back,.218,0,-2.13)
+ if(v<.812)return chunk((v-.39)/.422,.422,.218,front,-2.13,0)
+ if(v<.943)return chunk((v-.812)/.131,.131,front,z-.041,0,.58)
+ return chunk((v-.943)/.057,.057,z-.041,z,.58,d)
+}
+export function pace(phase:number,speed:number,side:number,across=0){
  const cycle=mod(phase/TAU+(side<0?.5:0),1)
  const running=dash(speed)
  // Double support at a walk. At a sprint there are two short airborne
  // intervals per cycle. Match ground speed exactly between plant and release.
- const plant=.602-.088*smooth(1.42,2.94,speed)-running*.231
- const centre=plant*(.449-.042*running)
+ const contact=.602-.088*smooth(1.42,2.94,speed)-running*.226-.088*smooth(5.52,9.67,speed)
+ const plant=contact*(1-(.491-.06*running)*across)
+ const centre=plant*lerp(.449-.042*running,.50,across)
  const transfer=smooth(plant,1,cycle)
- const along=2*stepMetres(speed)*(cycle-centre-transfer)
- return {cycle,running,plant,along}
+ const span=2*stepMetres(speed)
+ const travel=span*(cycle-centre-transfer)
+ let along=cycle<=plant||!running?travel:lerp(travel,recover(cycle,plant,centre,span),running)
+ // Keep support linear. Round off only the airborne overshoot so that
+ // reversing the trailing foot cannot bring both ankles to the same point.
+ const limit=span*plant*.5
+ if(cycle>plant&&across){
+  const edge=span*(along>0?plant-centre:centre)
+  const dx=Math.abs(along)-edge
+  if(dx>0)along=lerp(along,Math.sign(along)*(edge+.016*Math.tanh(dx/.016)),across)
+ }
+ return {cycle,running,plant,along,limit}
 }
 
-export function footing(phase:number,speed:number,side:number,id:number){
+// Toe bearing follows the path even though the camera always faces forward.
+// Reversing along a diagonal trades the lead foot for the trailing foot.
+export function bearing(side:number,forward:number){
+ const reverse=smooth(.068,.605,-forward)
+ return Math.atan2(side,Math.hypot(forward,.207))*(1.-2*reverse)
+}
+export function footing(phase:number,speed:number,side:number,id:number,axisX=0,axisF=1,heading?:number){
  const m=work(speed),sign=id===1||id===2?-1:1
- const {cycle:q,running:r,plant,along}=pace(phase,speed,side)
+ const toe=heading??bearing(axisX,axisF),slip=Math.abs(axisX*cos(toe)-axisF*sin(toe))
+ const shift=smooth(.06,.88,slip)
+ const {cycle:q,running:r,plant,along,limit}=pace(phase,speed,side,Math.max(shift,-axisF*.774*dash(speed)))
  const stagger=[.106,.068,.134,.117][id]
- const x=lerp((id%2?.155:.132)*side,side*(.062-.026*r),m)
- const z=lerp(.012+stagger*sign*side,along,m)
+ const outside=.083-.027*r+(.026+.027*r)*Math.abs(axisX)*(1-shift)+.024*Math.max(0,-axisF)+(.029+limit*slip)*shift
+ const x=lerp((id%2?.155:.132)*side,side*cos(toe)*outside-along*axisX,m)
+ const z=lerp(.012+stagger*sign*side,along*axisF+side*sin(toe)*outside,m)
  // Ground probes at mid-sole rather than at the raised ankle.
- const open=lerp((.128+.053*(id%2)+.043*side)*side,.053*side,m)
- return {x,z:z-.043,ankle:z,plant,running:r,cycle:q,open}
+ const open=lerp((.128+.053*(id%2)+.043*side)*side,.061*side+toe,m)
+ return {x,z:z-.043,ankle:z,plant,running:r,cycle:q,open,shift,toe}
 }
 
-export type Footing=ReturnType<typeof footing>
+export type Footing=ReturnType<typeof footing>&{turn?:number;lift?:number}
+// A look change should move the view immediately. On the ground, pivot
+// on the trailing sole and take a short lifted step with the other one.
+export class TurnSteps{
+ private soles:number[]=[]
+ private foot=-1
+ private at=0
+ private span=0
+ private from=0
+ private end=0
+ private last=0
+ private lastYaw=0
+ private next=0
+ reset(){this.soles.length=0;this.foot=-1}
+ sample(yaw:number,time:number,speed:number,feet:Pick<Footing,'x'|'ankle'|'z'|'lift'|'open'|'turn'>[]){
+  if(speed>.87){this.reset();return}
+  if(!this.soles.length){
+   this.soles.push(yaw,yaw);this.last=time;this.lastYaw=yaw
+   return
+  }
+  const dt=time-this.last
+  const rate=dt>.0001?clamp(wrap(yaw-this.lastYaw)/dt,-5,5):0
+  this.last=time;this.lastYaw=yaw
+  for(let i=0;i<2;i++){
+   // Limit knee torsion even for a single mouse event of half a turn.
+   const diff=wrap(this.soles[i]-yaw)
+   if(Math.abs(diff)>.587)this.soles[i]=yaw+Math.sign(diff)*.587
+  }
+  let lift=0
+  if(this.foot!==-1){
+   const u=clamp((time-this.at)/this.span)
+   const reach=this.from+this.end*smooth(0,1,u)
+   this.soles[this.foot]=yaw+clamp(wrap(reach-yaw),-.587,.587)
+   lift=.061*sin(Math.PI*u)**2
+   if(u>=1){this.next=1-this.foot;this.foot=-1}
+  }
+  if(this.foot===-1&&speed<.2){
+   const a=wrap(yaw-this.soles[0]),b=wrap(yaw-this.soles[1])
+   const magnitude=Math.max(Math.abs(a),Math.abs(b))
+   if(magnitude>.176||magnitude>.069&&Math.abs(a-b)>.139){
+    this.foot=Math.abs(a)>Math.abs(b)+.007?0:Math.abs(b)>Math.abs(a)+.007?1:this.next
+    this.at=time
+    this.span=.218-.063*smooth(.65,3.75,Math.abs(rate))
+    this.from=this.soles[this.foot]
+    this.end=wrap(yaw-this.from)+clamp(rate*this.span*.692,-.251,.251)
+   }
+  }
+  const gain=1-smooth(.14,.87,speed)
+  for(let i=0;i<2;i++){
+   const f=feet[i],turn=gain*wrap(this.soles[i]-yaw)
+   if(Math.abs(turn)<1e-6&&(i!==this.foot||!lift))continue
+   const c=cos(turn),s=sin(turn)
+   const x=c*f.x-s*f.ankle,z=s*f.x+c*f.ankle
+   f.x=x;f.z+=z-f.ankle;f.ankle=z;f.open+=turn
+   f.turn=turn
+   if(i===this.foot)f.lift=gain*lift
+  }
+ }
+}
+
 interface Anchor{cycle:number;x:number;z:number;yaw:number}
 export class Planted{
  private pins:(Anchor|undefined)[]=[]
+ private turns=new TurnSteps()
  private previous=-1
  private model=-1
  private last:{x:number;z:number}|undefined
  reset(){
-  this.previous=-1;this.pins.length=0;this.last=undefined
+  this.turns.reset();this.previous=-1;this.pins.length=0;this.last=undefined
  }
- sample(p:{x:number;z:number;yaw:number;step:number;stride:number},id:number,clock:number,allow:boolean){
+ sample(p:{x:number;z:number;yaw:number;step:number;stride:number;axisX?:number;axisF?:number;ankleTurn?:number},id:number,clock:number,allow:boolean){
   if(id!==this.model||clock<this.previous||clock-this.previous>.21||!allow||
    this.last&&Math.hypot(p.x-this.last.x,p.z-this.last.z)>.88)this.reset()
   this.model=id;this.previous=clock;this.last={x:p.x,z:p.z}
   const c=cos(p.yaw),s=sin(p.yaw),g=smooth(.36,1.06,p.stride)
-  return [-1,1].map((side,i)=>{
-   const f=footing(p.step,p.stride,side,id)
+  const feet:Footing[]=[-1,1].map((side,i)=>{
+   const f=footing(p.step,p.stride,side,id,p.axisX,p.axisF,p.ankleTurn)
    const {cycle:q,plant}=f
    // Travel directions and speeds can change within a planted step.
    // Hold its bearing in world space until toe-off. Blend out support
@@ -69,5 +165,44 @@ export class Planted{
    f.open+=fade*yaw
    return f
   })
+  if(allow)this.turns.sample(p.yaw,clock,p.stride,feet)
+  return feet
+ }
+}
+
+// Keep the take-off side for the entire flight. Drive landing travel from
+// the vertical speed just before contact, independent of the render rate.
+export const jumpLead=(phase:number)=>cos(phase-.818)>0?-1:1
+export class JumpTrack{
+ lead=1
+ vy=0
+ compression=0
+ private last=-Infinity
+ private flying=false
+ private impact=0
+ private down=-Infinity
+ reset(){
+  this.last=this.down=-Infinity
+  this.flying=false;this.impact=this.compression=this.vy=0
+ }
+ sample(p:{air:boolean;step:number;vy:number;swim:number;jumpSide?:number;touchSpeed?:number},clock:number){
+  if(clock<this.last||clock-this.last>.22||p.swim>.05)this.reset()
+  if(p.swim>.05)return
+  this.last=clock
+  if(p.air){
+   if(!this.flying)this.lead=p.jumpSide||jumpLead(p.step)
+   this.flying=true;this.compression=0
+   this.vy=Number.isFinite(p.vy)?p.vy:0
+   return this
+  }
+  if(this.flying){
+   this.flying=false
+   this.down=clock
+   this.impact=smooth(1.47,7.26,p.touchSpeed||-this.vy)
+  }
+  const t=clock-this.down
+  if(t>.352)return
+  this.compression=this.impact*smooth(0,.088,t)*(1-smooth(.088,.352,t))
+  return this
  }
 }

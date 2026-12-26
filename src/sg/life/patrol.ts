@@ -1,6 +1,7 @@
 import {clamp,dist,dist2,heading,lerp,offset,Pose,turn,wrap} from '../../math'
 import {footprint,TrafficPose} from '../traffic'
 import {Island} from '../island'
+import type {Cause} from '../encounter'
 import type {Marker} from '../guidance'
 import {currentStreet} from '../access'
 
@@ -13,7 +14,7 @@ export function motor(p:Pose,model:number,id:number,color:number):TrafficPose{
 // dispatchers only receive new positions while a patrol can see the player.
 // Stops following the trail after line of sight is lost, even on a flyover.
 type Sample=Pose&{at:number}
-type Unit={car:TrafficPose;at:number;offset:number}
+type Unit={car:TrafficPose;at:number;offset:number;parked?:boolean}
 export type ChaseEvent='escaped'|'caught'|undefined
 export class Patrol{
  heat=0
@@ -21,6 +22,10 @@ export class Patrol{
  lock=0
  sight=0
  recharge=0
+ private local=false
+ private onFoot=false
+ private interval=0
+ officer=Infinity
  private lost=0
  private sampleAt=0
  private path:Sample[]=[]
@@ -35,6 +40,8 @@ export class Patrol{
  get trackers():Marker[]{return this.units.map(({car:c})=>({id:'pursuit'+c.id,title:'巡逻车',x:c.x,z:c.z,color:'#ff647d'}))}
  constructor(private i:Island,private strip?:(p:Pose)=>Pose|undefined){}
  clear(){
+  if(this.local)this.i.street.standDown()
+  this.local=this.onFoot=false;this.officer=Infinity;this.interval=0
   this.heat=this.hide=this.sight=this.lock=this.tick=this.tail=this.sampleAt=0
   this.units.length=this.path.length=0
   this.recharge=this.lost=0
@@ -58,7 +65,9 @@ export class Patrol{
   // A bend behind the player can put points on a different carriageway.
   // Reject a jump between lanes instead of projecting through a wall.
   const seeds:Pose[]=[]
-  let near:Pose=p
+  this.onFoot=this.local&&p.mode==='foot'
+  const anchor=this.onFoot?access.lane(p,{model:6,radius:91})??p:p
+  let near:Pose=anchor
   for(let d=5;d<148;d+=5){
    const point=offset(near,near.yaw,-5)
    const q=this.strip?.({...point,y:near.y,yaw:near.yaw})??access.lane(point,{heading:near.yaw,model:6,radius:28,freeway:true,tunnel:near.y<this.i.atlas.height.y(near.x,near.z)-.97})
@@ -66,8 +75,17 @@ export class Patrol{
    seeds.push(q);near=q
   }
   for(let j=seeds.length-1;j>=0;j--)this.push(seeds[j])
-  this.push(p)
+  this.push(anchor)
   this.extend=true;this.sampleAt=this.tail-49+Math.min(10,this.heat*2.4)
+ }
+ alert(n:number,cause:Cause){
+  this.local=true
+  const next=this.heat+(this.interval<=0?1:0)
+  this.start(Math.max(n,next))
+  if(this.interval<=0)this.interval=cause==='fire'?.963:.56
+  this.lost=0
+  this.tick=0
+  this.hide=0
  }
  start(n:number){
   if(n>this.heat)this.heat=clamp(Math.floor(n),1,5)
@@ -75,6 +93,19 @@ export class Patrol{
   this.hide=0;this.sight=3
   if(!this.path.length)this.seed()
   this.reinforce()
+  this.roadside()
+ }
+ private roadside(){
+  // No useful trail at the mouth of a junction or on a plaza. Dispatch a
+  // stopped unit on a nearby road, never an interpolated shortcut over kerbs.
+  if(this.units.length||!this.local||!this.path.length)return
+  const i=this.i,p=i.p,anchor=this.path.at(-1)!
+  for(const n of [-31,33,-48,48]){
+   const q=i.access.lane(offset(anchor,anchor.yaw,n),{model:6,radius:24,traffic:i.trafficNow})
+   if(!q||dist(p,q)<17||dist(p,q)>77||Math.abs(q.y-p.y)>4.5)continue
+   this.units.push({car:motor(q,6,9110,0xf6ffff),at:0,offset:0,parked:true})
+   return
+  }
  }
  pulse(){
   if(!this.heat||this.recharge>0)return false
@@ -86,7 +117,7 @@ export class Patrol{
   this.seed();this.sight=3;this.hide=0;this.lost=0;this.reinforce()
  }
  private reinforce(){
-  if(this.units.length>=Math.min(4,this.heat+1)||!this.extend||!this.path.length)return
+  if(this.units[0]?.parked||this.units.length>=Math.min(4,this.heat+1)||!this.extend||!this.path.length)return
   // If the road starts at a junction, wait for enough trail on this side.
   const s=this.units.at(-1)
   const at=Math.min(s?s.at-24:this.tail-31,Math.max(this.sampleAt,this.path[0].at))
@@ -149,13 +180,14 @@ export class Patrol{
    if(d>96+this.heat*7||p.mode==='heli'&&p.y>c.y+18)return false
    if(Math.abs(p.y-c.y)>4+d*.11)return false
    const a={x:c.x,y:c.y+1.34,z:c.z}
-   return d<8||mesh.trace(a,b)>d-.32
+   return (!this.local&&d<8)||mesh.trace(a,b)>Math.hypot(d,b.y-a.y)-.32
   })
  }
  update(dt:number,required=false):ChaseEvent{
   if(!this.heat)return
   const {p}=this.i
-  if(this.lastRevision!==this.i.revision){
+  this.interval=Math.max(0,this.interval-dt)
+  if(this.lastRevision!==this.i.revision||this.onFoot&&p.mode==='car'){
    this.seed();this.visible=true;this.sight=2.3
   }
   this.recharge=Math.max(0,this.recharge-dt);this.lost=Math.max(0,this.lost-dt)
@@ -165,6 +197,10 @@ export class Patrol{
    this.reinforce()
    if(this.lost>0)this.visible=false
    else this.test()
+   if(this.local){
+    this.officer=this.i.street.pursue(this.heat,this.cars,this.lost<=0)
+    if(isFinite(this.officer))this.visible=true
+   }
    this.lockedRoad=p.mode==='car'&&!p.air&&(!!this.strip?.(p)||!currentStreet(this.i.r,p).offroad)
    if(this.visible&&this.lockedRoad&&dist(this.path.at(-1)!,p)<8)this.extend=true
   }
@@ -174,11 +210,12 @@ export class Patrol{
   let tail=this.tail-4.9,near=false
   for(let j=0;j<this.units.length;j++){
    const u=this.units[j]
-   this.track(u,dt,j,tail)
-   if(dist2(u.car,p)<9.9**2&&Math.abs(p.y-u.car.y)<2.92&&p.kmh<21)near=true
+   if(!u.parked)this.track(u,dt,j,tail)
+   if((!this.local||this.visible&&p.mode!=='foot')&&dist2(u.car,p)<9.9**2&&Math.abs(p.y-u.car.y)<2.92&&p.kmh<21)near=true
    tail=u.at-6.4
   }
   while(this.path.length>72&&this.path[1].at<tail-18)this.path.shift()
+  if(this.local&&p.mode==='foot'&&this.officer<1.96&&p.kmh<21)near=true
   this.lock=clamp(this.lock+(near?1:-1.65)*dt,0,4.5)
   this.hide=required?0:clamp(this.hide+(this.losing?1:-.75)*dt,0,20)
   if(this.lock>=4.3){this.clear();return 'caught'}

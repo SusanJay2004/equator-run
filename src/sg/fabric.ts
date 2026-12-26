@@ -16,7 +16,8 @@ export const F={
  wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
- worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177,shell:178,trellis:179,enamel:180,titanium:181,transitTap:182,curbA:183,curbB:184,reliefs:185
+ worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177,shell:178,trellis:179,enamel:180,titanium:181,transitTap:182,curbA:183,curbB:184,reliefs:185,
+ breeze:186,heatScreen:187,industrial:188
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;
@@ -250,6 +251,34 @@ void main(){
   vec3 spectral=.58+.42*cos(vec3(.3,2.6,4.9)+clockTime*.247-angle*.57);
   em=mix(tint,spectral*spectral,.60)*(.27+night*(1.311+2.688*wave));
   rough=.236;
+ }
+ // Perforated breeze blocks, timber sunshades and standing seams on
+ // the upper storeys. Fade the pattern before it becomes subpixel.
+ if(k==186){
+  vec2 p=m*vec2(2.93,3.437);
+  vec2 q=fract(p)-.5;
+  float f=clamp(length(fwidth(p))*.451,.001,.63);
+  float aa=1.-smoothstep(.139,.543,f);
+  float r=length(q*vec2(.89,1.));
+  float cut=min(abs(r-.272)-.084,abs(q.x*q.y)-.013);
+  float hole=smoothstep(-.024-f,.004+f,cut);
+  float joint=smoothstep(.464-f,.496+f,max(abs(q.x),abs(q.y)));
+  vec3 tangent=vec3(-n.z,0.,n.x);
+  n=normalize(n+(tangent*q.x+vec3(0.,q.y,0.))*aa*(.24+1.123*hole)*sign(r-.272));
+  tint*=mix(.742,1.-.861*hole-.103*joint,aa);
+  em=tint*night*.257*aa*hole;
+  rough=.562;
+ }else if(k==187||k==188){
+  float x=k==187?m.x*7.657:m.x*2.346;
+  float a=clamp(fwidth(x),.0004,.596);
+  float fade=1.-smoothstep(.173,.669,a);
+  float u=fract(x);
+  float rib=smoothstep(.118-a,.19+a,abs(u-.5));
+  float groove=k==187?smoothstep(.261-a,.371+a,abs(u-.5)):1.-smoothstep(.041-a,.064+a,abs(u-.5));
+  vec3 tangent=vec3(-n.z,0.,n.x);
+  n=normalize(n+tangent*fade*(.416*sign(u-.5)*(1.-rib)));
+  tint*=.896+.162*hash21(vec2(floor(x),2.))-(k==187?.632:.414)*fade*groove;
+  rough=k==187?.41:.275;metal=k==187?.28:.719;
  }
  // Each lift core carries an original set of abstract reliefs. Cut lines
  // follow the cylinder in metres, without pinching toward the back seam.
@@ -695,8 +724,10 @@ export class Fabric{
   this.standard=this.make(common)
   this.greens=this.make(common,{SWAY:1})
   this.walls=this.make(wallProgram)
+  this.standard.userData.earlyZ=this.walls.userData.earlyZ=true
   this.laminate=this.make(laminateFragment)
   this.laminate.transparent=true
+  this.laminate.userData.pane=true
   this.laminate.depthWrite=false
  }
  make(fragmentShader:string,defines:Record<string,number>={},vertexShader=streetVertex){

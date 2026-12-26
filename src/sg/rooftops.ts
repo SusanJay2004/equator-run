@@ -2,6 +2,7 @@ import {Batch,V,tone,unit} from '../geometry'
 import {Tower} from './atlas'
 import {min,max,sin,RNG} from '../math'
 import {F} from './fabric'
+import {massingStyle,roofLine} from './architecture'
 import {terraces} from './rack'
 
 const zinc=0x89949b,concrete=0xc3beb3,blue=0x353e42,steel=0xb9c3c0
@@ -88,11 +89,16 @@ export function furnishRoof(b:Batch,t:Tower,y:number,accent:number){
  const {h,form,seed}=t
  if(t.terrace!==undefined||t.arcade===1||h-t.base<2.9||form===7)return
  const local=terraces(t)
- const ref=t.h>74,old=form===1
+ const ref=t.h>74,old=form===1,style=massingStyle(t)
  if(!local.length)return
  const r=new RNG(seed+5178791)
  for(let i=0;i<min(local.length,ref?4:3);i++){
   const {x,z,angle,w,d}=local[i]
+  if(i===0&&(form===1||form===4)){
+   let fitted=false
+   b.place(x,y,z,angle,()=>{fitted=roofLine(b,t,style,w,d)})
+   if(fitted)continue
+  }
   if(old){
    if(i===0&&d>3.98&&w<74&&t.h<15&&seed%11!==6)b.place(x,y,z,angle,()=>slope(b,w,d,r))
    continue

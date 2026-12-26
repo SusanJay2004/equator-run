@@ -2,9 +2,11 @@ import {P,Pose,TAU,abs,clamp,cos,dist,max,min,offset} from '../math'
 import {Mode} from '../motion'
 import {Network,express,laneCount} from './network'
 import {Roadbed,closest} from './roadbed'
-import {Body,footprint,overlapVehicles} from './traffic'
+import {Body,overlapVehicles} from './traffic'
+import {playerSize} from './vehicleSize'
 import {Footing,invalidSpot} from './footing'
 import {limits} from './atlas'
+import {Bumper} from './bumper'
 
 export function envelope(model:number,mode:Mode='car'){
  switch(mode){
@@ -16,7 +18,7 @@ export function envelope(model:number,mode:Mode='car'){
  if(model===10)return [1.079,.844,1.736]
  if(model===11)return [.894,.307,1.787]
  if(model===13)return [5.019,1.28,3.48]
- return [...footprint(model),model===8?4.347:model===7?2.44:model===1?1.754:1.442]
+ return playerSize(model)
 }
 export const boundsOf=(p:Pose,model:number,mode:Mode='car',speed=0):Body=>{
  const [half,width]=envelope(model,mode)
@@ -115,15 +117,17 @@ export class AccessPoint{
    }
   }
  }
+ private bumper=new Bumper()
  clear(p:Pose,model=0,blocking:readonly Body[]=[]){
   const [half,width,height]=envelope(model)
   const f=this.floor,b=boundsOf(p,model)
   if(!within(p)||blocking.some(ob=>overlapVehicles(b,ob,.245)))return false
+  if(f.mesh?.bump(p.x,p.y,p.z,width,.316,height,false,this.bumper.set(p,half+.032,width+.032)).push)return false
   for(const u of [0,-1,1]){
    const q=offset(p,p.yaw,u*(half-width))
    const y=f.at(q.x,q.z,p.y,.44+half*.083)
    if(abs(y-p.y)>.42+half*.078||f.wet(q.x,q.z,y))return false
-   if(invalidSpot(f.r.a,q.x,y,q.z)||f.mesh?.bump(q.x,y,q.z,width+.049,.284,height,false).push)return false
+   if(invalidSpot(f.r.a,q.x,y,q.z))return false
   }
   return true
  }

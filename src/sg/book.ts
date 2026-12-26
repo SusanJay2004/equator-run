@@ -2,7 +2,7 @@ import {isEcho} from './life/echo'
 import {sentosaBasin} from './sportsWater'
 import {wakeRecords} from '../wakeline'
 import {Storage,Profile,Preferences,cleanProfile,readProfile,defaultOptions} from '../save'
-import {cars,Mode} from '../motion'
+import {bikeModel,cars,Mode} from '../motion'
 import {Pose,clamp,mod,wrap} from '../math'
 import {limits} from './atlas'
 import {ClockMode,WeatherKind,skies} from './climate'
@@ -20,18 +20,22 @@ export type Journey={
 export type Graphics={
  level:number;clock:ClockMode;hour:number;weather:WeatherKind
  exposure:number;saturation:number;resolution:number;look:number
- taa:boolean;reduced:boolean;counter:boolean;mirrorY:boolean
+ taa:boolean;reduced:boolean;counter:boolean;mirrorY:boolean;blood:boolean
  screen:Preferences
 }
 export const profileKey='equator.run.sg.4'
 export const visualsKey=profileKey+'.visuals'
+function starter(profile:Profile){
+ if(!profile.unlocked.includes(bikeModel))profile.unlocked.push(bikeModel)
+ return profile
+}
 export const newRun=():Journey=>{
- const profile=cleanProfile()
+ const profile=starter(cleanProfile())
  profile.story=false
  return {format:'SG-4',actor:0,profile,updated:0}
 }
 export const preferences=(screen=defaultOptions()):Graphics=>({
- level:4,clock:'sg',hour:18.844,weather:'live',exposure:1,saturation:1,resolution:1,look:1,taa:true,
+ level:4,clock:'sg',hour:18.844,weather:'live',exposure:1,saturation:1,resolution:1,look:1,taa:true,blood:true,
  reduced:typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches,counter:false,mirrorY:false,screen
 })
 function limited(x:unknown,fallback:number,low:number,high:number){
@@ -46,7 +50,7 @@ function readPlace(v:any,profile:Profile):Recording|undefined{
 export function inherit(profile:Profile):Journey{
  // Timings and playback samples on the old 2 km course cannot be used to
  // rank island runs. Keep the old slot intact, including all old replays.
- const v=readProfile(JSON.stringify(profile))
+ const v=starter(readProfile(JSON.stringify(profile)))
  v.wakes=wakeRecords(undefined,sentosaBasin)
  v.records=[0,0,0];v.ghosts=[[],[],[]];v.inbox=[];v.reels=['','','']
  return {format:'SG-4',actor:0,profile:v,vintage:v.pictures.reduce((s,p,j)=>s|(p?1<<j:0),0),updated:0}
@@ -55,7 +59,7 @@ export function restoreJourney(str:string):Journey{
  const raw=JSON.parse(str)
  if(raw?.version===1)return inherit(readProfile(str))
  if(raw?.format!=='SG-4'||!raw.profile)throw Error('请打开赤道 2070 或赤道夜航的存档 JSON。')
- const profile=readProfile(JSON.stringify(raw.profile))
+ const profile=starter(readProfile(JSON.stringify(raw.profile)))
  profile.wakes=wakeRecords(raw.profile.wakes,sentosaBasin)
  profile.reels=profile.reels.map((_,j)=>isEcho(raw.profile.reels?.[j])?raw.profile.reels[j]:'')
  profile.inbox=Array.isArray(raw.profile.inbox)?raw.profile.inbox.filter(isEcho).slice(0,6):[]
@@ -74,7 +78,7 @@ export function readSettings(str:string,defaults=preferences()){
  g.saturation=limited(raw.saturation,1,.48,1.58)
  g.resolution=limited(raw.resolution,1,.64,1.38)
  g.look=limited(raw.look,1,.27,2.46)
- for(const k of ['taa','reduced','counter','mirrorY'] as const)if(typeof raw[k]==='boolean')g[k]=raw[k]
+ for(const k of ['taa','reduced','counter','mirrorY','blood'] as const)if(typeof raw[k]==='boolean')g[k]=raw[k]
  const s=raw.screen||{}
  for(const k of ['autoTime','shake','assist','touch','hud'] as const)if(typeof s[k]==='boolean')g.screen[k]=s[k]
  g.screen.volume=limited(s.volume,g.screen.volume,0,1)

@@ -70,6 +70,26 @@ test('Nested mesh ranges never drop a vertex or a collision triangle from the so
  g.dispose()
 })
 
+test('distant street hardware sheds subpixel details without cutting rails, words or signals',()=>{
+ const b=new Batch()
+ for(const x of [0,1,2,3])b.tile(x,0,0,.012,.012,0xff0000,71)
+ b.tile(0,0,0,1.8,.008,0x111111,71)
+ b.tile(0,0,0,.012,.012,0x111111,26)
+ b.tile(0,0,0,.012,.012,0x111111,140)
+ b.tile(0,0,0,.358,.414,0xffffff,71)
+ const g=b.geometry(true),index=g.index!.array
+ const counts=orderSurfaces(g)
+ assert.equal(surfaceCount(counts,.013),48)
+ assert.equal(surfaceCount(counts,.049),24)
+ assert.equal(surfaceCount(counts,.081),24)
+ assert.equal(surfaceCount(counts,.139),24)
+ assert.equal(surfaceCount(counts,.25),12)
+ assert.equal(index.length,48)
+ for(const n of counts)assert.equal(n%6,0)
+ for(let j=0;j<24;j++)assert.ok(index[j]>=16,'small hardware should be last')
+ g.dispose()
+})
+
 test('Terrain rings have one connected edge at each resolution transition and no hidden holes',()=>{
  const g=reliefGrid(),a=g.getAttribute('position'),idx=g.getIndex()!.array
  const edges=new Map<number,number>(),span=512*9.5

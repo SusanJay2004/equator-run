@@ -2,6 +2,7 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
+<meta name="equator-build" content="@@BUILD@@">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#070d17">
 <meta name="description" content="在 2070 年的新加坡驾驶、漫游和飞行。沿罗敏申路驶向滨海湾，或去圣淘沙和两所大学。原创 3D 开放世界游戏，支持新加坡实时时钟和分区天气。">
@@ -102,12 +103,19 @@ if(location.protocol==='https:'||location.protocol==='http:'){
 <script>
 if(location.protocol==='file:'&&!window.SGMedia){
  const local=document.createElement('script')
- local.src='dist/local.js'
+ local.src='dist/ready.js'
+ local.onload=()=>{
+  const stamp=document.querySelector('meta[name="equator-build"]').content
+  if(stamp&&local.dataset.build===stamp)location.replace('dist/index.html'+location.search+location.hash)
+  else local.onerror()
+ }
  local.onerror=()=>{
   const panel=document.querySelector('#fault')
+  document.body.dataset.stage='checkout'
+  document.querySelector('#start').after(panel)
   panel.hidden=false
-  panel.querySelector('strong').textContent='从源码启动赤道 2070'
-  panel.querySelector('p').textContent='首次离线运行，请在项目目录执行 node room.cjs --prepare，再打开 dist/index.html。也可以直接下载离线包，解压后双击里面的 index.html。'
+  panel.querySelector('strong').textContent='从源码文件夹启动'
+  panel.querySelector('p').innerHTML='在项目目录运行下方命令，需 Node.js 22 或更高版本。<code>node room.cjs --prepare</code>生成后打开 <b>dist/index.html</b>。每次拉取新版本后，重新运行这条命令。'
   const play=panel.querySelector('button')
   play.textContent='在线试玩'
   play.onclick=()=>location.assign('https://susanjay2004.github.io/equator-run/'+location.search+location.hash)

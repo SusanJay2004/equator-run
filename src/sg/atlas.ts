@@ -48,6 +48,30 @@ export function distanceToBox2(p:Bounds,x:number,z:number){
  const a=Math.max(p.left-x,x-p.right,0),b=Math.max(p.top-z,z-p.bottom,0)
  return a*a+b*b
 }
+// Static clearances include diagonal party walls, concave corners and
+// internal courtyards. A centre-in-polygon test misses the flared foot of
+// a pier and a bounding box alone rejects entire open spaces.
+export function touchesShape(x:number,z:number,r:number,p:Shape){
+ const rr=r*r
+ if(distanceToBox2(p,x,z)>rr)return false
+ if(inShape(x,z,p))return true
+ const near=(v:Float32Array)=>{
+  for(let i=0,j=v.length-2;i<v.length;j=i,i+=2){
+   const dx=v[i]-v[j],dz=v[i+1]-v[j+1],a=x-v[j],b=z-v[j+1]
+   const t=Math.max(0,Math.min(1,(dx*a+dz*b)/(dx*dx+dz*dz||1)))
+   if((a-t*dx)**2+(b-t*dz)**2<=rr)return true
+  }
+  return false
+ }
+ return near(p.points)||!!p.holes?.some(near)
+}
+export function nearBuilding(a:Atlas,x:number,z:number,r:number){
+ let hit=false
+ cellRange(x-r,z-r,x+r,z+r,id=>{
+  if(!hit&&a.cells.get(id)?.towers.some(t=>touchesShape(x,z,r,t)))hit=true
+ })
+ return hit
+}
 export function cellRange(left:number,top:number,right:number,bottom:number,f:(id:number)=>void){
  const r=Math.floor(right/cellSide),b=Math.floor(bottom/cellSide),l=Math.floor(left/cellSide)
  for(let z=Math.floor(top/cellSide);z<=b;z++)for(let x=l;x<=r;x++)f(x+1024*z)
