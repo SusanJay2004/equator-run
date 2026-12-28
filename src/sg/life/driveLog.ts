@@ -7,7 +7,7 @@ import type {Profile} from '../../save'
 import {courts} from '../../hoops'
 import type {Island} from '../island'
 import type {Guidance} from '../guidance'
-import type {Moment} from '../client/hud'
+import type {Moment} from '../moment'
 import {calendar} from './courses'
 import {reels,cameras,type Pickup} from './radioSites'
 

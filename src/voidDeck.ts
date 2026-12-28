@@ -1,3 +1,4 @@
+import {deckArch} from './deckArch'
 import {Batch,S,V} from './geometry'
 import {at,cos,sin,TAU,RNG} from './math'
 import {markUV,numberUV,clubUV} from './marks'
@@ -163,9 +164,7 @@ export function dragonSlide(b:Batch,n:Batch,label=true){
     if(j%6===0)b.cyl(x,y*.5,s*.51,.147,y-.027,slate,S.paint,7)
    }
    if(j<=22&&(j%2===0||j<8)){
-    const ring=(a:number):V=>[x,y+.967+.814*sin(a),.824*cos(a)]
-    for(let i=0;i<13;i++)b.tube(ring(TAU*i/26),ring(TAU*(i+1)/26),.071,c,S.paint,6,.071,false)
-    for(const s of [-1,1])b.cyl(x,y+.473,s*.824,.071,1.073,c,S.paint,6)
+    deckArch(b,x,y,.071,c,S.paint)
    }
   }
   for(let j=0;j<8;j++){

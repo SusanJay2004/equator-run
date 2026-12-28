@@ -1,0 +1,131 @@
+// Projected neutral colour on an independently sculpted, morphable head.
+// Secondary UVs stay continuous around temples, ears and under the jaw.
+float2 mm=Tags.xy;
+float depth=Anatomy.x;
+float lips=saturate(Anatomy.y);
+float hairShadow=saturate(-Anatomy.y);
+float2 plane=mm*float2(.995,1.);
+float2 cavityUV=plane*float2(.722,1.24)+float2(13.,43.);
+float beard=eq.noise(cavityUV)-.5;
+float front=saturate(Ink.r);
+float crease=saturate(Ink.g);
+float interior=saturate(Ink.b);
+float2 oval=float2(abs(mm.x),mm.y);
+float ear=smoothstep(65.,76.,oval.x)*(1.-smoothstep(135.,152.,oval.y));
+float neck=(1.-smoothstep(8.,53.,mm.y))*smoothstep(-79.,-34.,depth);
+float nose=exp(-dot((oval-float2(0,83))/float2(17,27),(oval-float2(0,83))/float2(17,27)));
+float2 aroundEye=(oval-float2(33,112))/float2(21,11);
+float orbit=exp(-dot(aroundEye,aroundEye)*.86);
+float active=saturate(Features.x)*smoothstep(103.1,108.7,mm.y)*(1.-smoothstep(118.2,125.,mm.y))*smoothstep(11.,18.,oval.x)*(1.-smoothstep(45.,51.,oval.x));
+active*=1.-smoothstep(-77.,-45.,depth);
+// Lids carry their own rest surface. Never translate the lower lid's
+// projection across the aperture, even halfway through a blink.
+float3 portrait=Texture2DSample(Visage,VisageSampler,uv).rgb;
+crease*=1.-.67*active;
+float brow=smoothstep(133.,148.,mm.y)*(1.-smoothstep(171.,194.,mm.y));
+float forehead=brow*(1.-smoothstep(22.,54.,oval.x));
+// A continuous coordinate chart for facial detail and the neck. Blending
+// unrelated UVs introduces horizontal streaks below the cheek because the
+// centres differ by hundreds of texture units. Use polar arc length from
+// the same meridian, and turn down around the mandibular border.
+float bearing=atan2(mm.x,15.-depth);
+float radial=length(float2(mm.x,15.-depth));
+float foldOver=1.-smoothstep(9.,55.,mm.y);
+float circumference=lerp(85.,clamp(radial,44.,102.),.541);
+float2 stroma=float2(circumference*bearing,
+                     mm.y+.159*(radial-61.)*foldOver);
+stroma*=float2(1.13,1.025);
+float grain=eq.noise(stroma*.115);
+float gold=eq.noise(stroma*.49);
+float mottling=.58*grain+.42*gold-.5;
+float3 pigment=Pigment.rgb;
+pigment*=lerp(1.,.683,neck)*float3(1.+.123*ear,1.-.137*ear,1.-.088*ear);
+pigment*=1.+float3(.139,.186,.211)*mottling;
+// Bring the colour reference back to diffuse reflectance. Keep small
+// asymmetries, brows, freckles, stubble and the vermilion border.
+float3 tint=portrait*float3(.876,.844,.833);
+float lidEdge=exp(-.055*(mm.y-112.)*(mm.y-112.));
+tint=lerp(tint,pigment*float3(.868,.744,.687),(.55+.422*lidEdge)*active);
+float3 diff=lerp(pigment*.922,tint,front);
+float spot=eq.noise(stroma*3.14159);
+float macro=eq.noise(stroma*.874);
+float micro=eq.noise(stroma*6.16);
+float px=max(length(ddx(stroma)),length(ddy(stroma)));
+float microMask=1.-smoothstep(.145,.476,px);
+float fine=1.-smoothstep(.48,1.9,px);
+float2 cell=stroma*2.95;
+float2 lattice=floor(cell);
+float2 gap=frac(cell)-.14-.72*float2(eq.hash21(lattice),eq.hash21(41.48+lattice.yx));
+float falloff=exp(-dot(gap,gap)*30.);
+float2 pores=gap*falloff*(.82+.73*nose)*microMask;
+float2 grainN=float2(spot-.5,eq.noise(stroma*3.02+2.96)-.5);
+float2 stria=float2(eq.noise(stroma*float2(1.2,4.3)+57.),macro)-.5;
+float2 N=pores*.74+grainN*(.178*microMask+.041*fine)+stria*.061*fine;
+float2 smileFold=(oval-float2(34.,63.))/float2(25.,19.);
+float cheek=exp(-dot(smileFold,smileFold)*.75);
+float2 vermilion=float2(plane.x+.016*plane.x*(plane.y-45.)+.09*gold,plane.y)*float2(1.962,.244);
+float furrow=eq.noise(vermilion)-.5;
+N*=1.-.67*lips-.53*orbit;
+N+=float2(.154,-.029)*furrow*lips*fine;
+float mobile=Features.z*(1.-smoothstep(-73.,-44.,depth));
+float tissueFold=oval.x-26.3+(mm.y-52.)*.414+.234*gold;
+float nasolabial=exp(-tissueFold*tissueFold*.162-(mm.y-61.)*(mm.y-61.)*.0053)*mobile;
+float lidLine=mm.y-121.+.018*(oval.x-31.)*(oval.x-31.)+.45*active+.31*grain;
+float lidCrease=exp(-2.56*lidLine*lidLine)*orbit*(1.-.84*active);
+float tension=abs(oval.x-46.);
+float crow=exp(-.025*(tension*tension+(mm.y-109.)*(mm.y-109.)))*mobile;
+float creases=eq.noise(plane*float2(.525,1.3)+float2(0,.347*oval.x))-.5;
+N+=float2(.061,.024)*tissueFold*nasolabial*sign(mm.x);
+N+=float2(-.048,.131)*lidLine*lidCrease+.142*stria*crow*fine;
+// Here the green channel measures liquid on *this* actor. Blue is
+// exercise heat, never a direct multiplier of the scene's raininess.
+// UVs remain in the neutral expression in order to follow the cheeks.
+float heat=rain;
+float temple=exp(-dot((oval-float2(55.,132.))/float2(18.,30.),(oval-float2(55.,132.))/float2(18.,30.)));
+float poresActive=saturate(.75*temple+.82*forehead+.312*nose+.146*cheek);
+float bare=saturate(1.-interior-.728*orbit-.825*lips-.912*hairShadow);
+float fogging=bare*saturate(wet+.562*heat*poresActive);
+float damp=fogging*(.38+.62*smoothstep(.235,.758,grain+.329*(macro-.5)));
+float beads=0.;
+if(fogging>.025 && px<1.38)
+{
+    float2 dripUV=(stroma+float2(.763*grain,.33*gold))*float2(.2306,.1397);
+    float2 bucket=floor(dripUV);
+    float jitter=eq.hash21(bucket+32.762);
+    float2 anchor=.234+.532*float2(eq.hash21(bucket),eq.hash21(bucket+77.264));
+    float2 reach=(frac(dripUV)-anchor)*float2(4.336,7.158);
+    float scaleDrop=(.236+.527*jitter)*(.56+.44*wet);
+    reach.y*=1.-.361*smoothstep(.36,.79,scaleDrop);
+    reach.x+=.085*reach.y*(1.7*jitter-1.);
+    float present=smoothstep(.073,.516,fogging-(.627-.229*wet)*eq.hash21(bucket.yx+3.733));
+    float feather=.046+px*.752;
+    beads=(1.-smoothstep(scaleDrop-feather,scaleDrop+feather,length(reach)))*
+          present*(1.-smoothstep(.211,1.38,px));
+    N=N*(1.-.26*beads)+float2(.492,-.479)*reach*beads/max(scaleDrop,.134);
+}
+Nrm=normalize(float3(N,1.));
+float cuticle=(spot-.5)*microMask+(macro-.5)*fine;
+diff*=1.+.076*cuticle+.054*(micro-.5)*microMask-.089*falloff*microMask;
+diff*=1.+float3(.051,.089,.102)*mottling;
+float occluded=saturate(crease*.81+interior*.63);
+Occ=1.-.76*occluded;
+diff*=lerp(float3(1,1,1),float3(.52,.371,.325),saturate(crease*.73));
+diff=lerp(diff,float3(.042,.006,.009),smoothstep(.16,.86,interior));
+// Smile flush and fine lip folds appear with motion and changing light.
+diff*=1.+float3(.037,-.016,-.017)*cheek*(.262+.865*Features.z);
+diff*=1.+lips*.096*furrow*fine;
+diff*=1.+float3(.071,-.052,-.065)*heat*(.875*cheek+.48*ear+.184*nose+.119*forehead)*bare;
+diff*=1.-.053*damp-.061*beads;
+float roots=hairShadow*(1.+(.26-.14*hairShadow)*beard);
+diff*=1.-.819*roots-.121*nasolabial-.266*lidCrease+.184*creases*crow;
+Occ*=1.-.481*roots;
+float sheet=eq.noise(stroma*.29+grain);
+float sebum=(.42+.58*sheet)*(.155+.69*nose+.29*forehead+.124*orbit+.28*lips);
+Gloss=.255+.065*nose+.048*forehead+.134*lips+.021*orbit+.141*sebum;
+Rough=.594-.109*forehead-.137*nose-.116*lips-.034*orbit+.082*cuticle+.078*mottling;
+Rough+=interior*.15+.061*crease+.019*cheek+lips*(.116*furrow-.052);
+Rough=clamp(Rough+.218*falloff*microMask+.067*hairShadow-.059*sebum,.269,.922);
+Gloss+=.045*damp+.117*beads;
+Rough=lerp(clamp(Rough-.065*damp,.246,.922),.144,beads*.933);
+Scatter=saturate(.448+.211*ear+.146*nose+.054*forehead-.1*orbit-.28*interior-.26*hairShadow);
+return clamp(diff,.001,.86);

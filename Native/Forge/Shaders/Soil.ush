@@ -1,0 +1,80 @@
+// A shallow, ground-conforming decal instead of a hovering round plate.
+// The circular guard has an open centre for the roots, concentric drains,
+// two split lines on the castings and recessed stainless sockets.
+float2 p=2.*(Sheet.xy-.5);
+float h=length(p);
+float a=atan2(p.y,p.x+.00001);
+float seed=Tint.z;
+float2 cell=p*43.;
+float2 q=floor(cell);
+float sand=frac(sin(dot(q,float2(61.24,87.36))+seed*317.)*12613.97);
+float aa=clamp(fwidth(h)*.5,.001,.071);
+float soft=step(.49,Tint.x);
+float wet=saturate((Tint.x-soft*.625)*3.13);
+float wave=.46*sin(7.*a+2.*seed)+.29*sin(11.*a-h*4.)+.25*sin(5.*a+11.*seed);
+float inner=h+wave*.108;
+float radial=1.-smoothstep(.07,.93,inner);
+float3 mulch=lerp(float3(.042,.031,.013),float3(.019,.024,.004),.483+.41*wave);
+float3 paint=mulch*(.481+1.134*sand);
+Coarseness=.746-.25*wet;
+Coverage=radial*.892;
+if(soft>.5)
+{
+    // Silt, crumbling leaves and damp shade disappear into the turf.
+    float2 t=p*8.+seed*25.5;
+    float2 c=floor(t);
+    float k=frac(sin(dot(c,float2(7.91,19.27))+43.)*18411.85);
+    float2 u=frac(t)-.5;
+    float angle=9.07*k;
+    u=mul(float2x2(cos(angle),-sin(angle),sin(angle),cos(angle)),u);
+    // Tapered, curled leaf, centre vein and the shadow just below it.
+    float keel=.481*u.x*u.x;
+    float edge=abs(u.y-keel)*2.146+u.x*u.x*2.89;
+    float fine=saturate(1.-aa*23.);
+    float leaflet=1.-smoothstep(.157,.276,edge);
+    float cast=1.-smoothstep(.139,.346,abs(u.y-keel+.046)*2.07+u.x*u.x*2.72);
+    float fringe=1.-smoothstep(.724,1.,h+.056*wave);
+    float leaf=leaflet*step(.613,k)*fringe;
+    float vein=(1.-smoothstep(.009,.023,abs(u.y-keel)))*fine;
+    float3 dead=lerp(float3(.281,.107,.027),float3(.076,.083,.018),frac(k*15.1));
+    dead*=.829+.427*step(keel,u.y)+.714*vein;
+    paint*=.829-.333*cast*step(.613,k)*fringe;
+    paint=lerp(paint,dead,leaf);
+    float dust=1.-smoothstep(.377,.967,inner+.071*(sand-.5));
+    Coverage=max(dust*.914,leaf*.947);
+}
+else
+{
+    float h2=abs(h-.644);
+    float outer=1.-smoothstep(.845-aa,.845+aa,h);
+    float inside=smoothstep(.393-aa,.423+aa,inner);
+    float ring=1.-smoothstep(.158-aa,.165+aa,h2);
+    float edge=1.-smoothstep(.011,.019+aa,abs(h-.831));
+    float drainBand=abs(frac(h*14.35+.243)-.5);
+    float slot=1.-smoothstep(.121-aa,.193+aa*5.,drainBand);
+    float ribs=smoothstep(.072,.158+aa,abs(frac(a*6.3662+.5)-.5));
+    float opening=ribs*ring*slot;
+    float seam=1.-smoothstep(.004,.012+aa,abs(p.y));
+    float cut=1.-smoothstep(.002,.008+aa,abs(h-.798));
+    float finish=.877+.161*sand+.061*wave;
+    float3 metal=lerp(float3(.061,.071,.073),float3(.139,.156,.163),.427+.32*wave)*finish;
+    float groove=1.-smoothstep(.006,.016+aa,abs(h-.447));
+    metal*=1.-.873*saturate(opening+seam+cut+groove);
+    metal+=edge*float3(.083,.089,.092);
+    float2 bolt=float2(h-.765,(frac(a*1.90986+.5)-.5)*.421);
+    float collar=1.-smoothstep(.014,.022+aa,length(bolt));
+    float screw=1.-smoothstep(.007,.012+aa,length(bolt));
+    metal=lerp(metal,float3(.013,.016,.017),collar);
+    metal=lerp(metal,float3(.202,.221,.215),screw);
+    paint=lerp(paint,metal,inside);
+    Coarseness=lerp(Coarseness,.43-.241*wet+.213*opening,inside);
+    Coverage=max(outer*.94,(1.-smoothstep(.811,.987,h))*.674);
+    paint*=1.-.176*smoothstep(.836,.86,h);
+}
+// Project only onto relatively level surfaces. The translated position
+// keeps precision near the island edges, even at grazing angles.
+float3 receiver=GetTranslatedWorldPosition(Parameters);
+float3 planeNormal=cross(ddx(receiver),ddy(receiver));
+float faceUp=abs(planeNormal.z)*rsqrt(max(dot(planeNormal,planeNormal),1e-13));
+Coverage*=Tint.y*smoothstep(.629,.868,faceUp);
+return paint*(1.-.42*wet);

@@ -131,8 +131,7 @@ function seat(b:Batch,w:Lettering){
  b.box(0,.819,.936,.218,.093,.004,titanium,K.alloy)
  b.box(0,.819,.939,.211,.086,.003,dark,K.gloss)
  b.box(0,.869,.941,.067,.009,.017,light,K.display)
- const uv=w.map.get('EQR 6')
- if(uv)b.quad([-.09,.79,.942],[.09,.79,.942],[.09,.847,.942],[-.09,.847,.942],0xffffed,K.plate,uv)
+ b.quad([-.097,.781,.942],[.097,.781,.942],[.097,.857,.942],[-.097,.857,.942],0xffffed,251)
  for(const side of sides)station(b,[side*.096,.837,.94],[side*.096,.837,.946],.004,silver,K.silver,8)
 }
 function fairing(b:Batch,w:Lettering){

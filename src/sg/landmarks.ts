@@ -56,7 +56,7 @@ import {resort} from './resort'
 import {oceanarium} from './oceanarium'
 import {mcCallum} from './canopy'
 import {weave} from './weave'
-export function signatureSites(m:Monuments){
+export function signatureSites(m:Monuments,show:(m:Monuments)=>void=marinaShow){
  overpasses(m)
  guildRoof(m)
  hardCourts(m)
@@ -68,7 +68,7 @@ export function signatureSites(m:Monuments){
  m.site(804,-15,693,garland)
  m.site(804,-15,246,exhibition)
  gardens(m,lift)
- merlion(m);marinaShow(m);collyer(m);tropical(m)
+ merlion(m);show(m);collyer(m);tropical(m)
  m.site(444,554,291,mistJets)
  sentosa(m)
  transit(m)

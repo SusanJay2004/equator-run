@@ -52,7 +52,7 @@ export function kickerDeck(r:Kicker){
  b.box(0,h,.054,r.span-.119,.184,.322,lit,S.strip)
  return b
 }
-function regattaPost(current:boolean,finish:boolean,side:number){
+export function regattaPost(current:boolean,finish:boolean,side:number){
  const b=new Batch()
  const c=finish?ink:current?ocean:peach,r=finish?mango:current?ice:snow
  b.cyl(0,.303,0,.762,1.42,c,S.paint,14,.542)
@@ -76,7 +76,7 @@ function regattaPost(current:boolean,finish:boolean,side:number){
  }
  return b
 }
-function routeDiamond(){
+export function routeDiamond(){
  const b=new Batch()
  for(const s of [-1,1]){
   b.beam([s*3.22,1.82,0],[0,.085,0],.606,ice,S.neon)
@@ -84,7 +84,7 @@ function routeDiamond(){
  }
  return b
 }
-function streamArrow(){
+export function streamArrow(){
  const b=new Batch()
  for(const s of [-1,1])b.beam([s*1.56,.062,.871],[0,.013,-.418],.239,ice,S.led,.112)
  return b

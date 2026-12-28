@@ -6,8 +6,19 @@
 *.jpg binary
 *.mp3 binary
 *.mp4 binary
-index.html linguist-generated=true -diff
-room.cjs linguist-generated=true -diff
+*.uasset binary
+*.umap binary
+*.spc binary
+*.bmp binary
+*.ttf binary
+*.otf binary
+*.ico binary
+*.wav binary
+*.exr binary
+*.uproject text eol=lf
+*.ps1 text eol=crlf
+docs/native/guide.js linguist-generated=true
+docs/places.geojson linguist-generated=true
 *.sgmap binary
 *.sgh binary
 *.sgp binary

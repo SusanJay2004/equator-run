@@ -1,3 +1,6 @@
+import {coachDistance} from './couplers'
+import {skyCar} from './skyCar'
+import {valley} from './forestValley'
 import {interiors} from './interiors'
 import * as T from 'three'
 import {rainVortex} from './rainVortex'
@@ -32,7 +35,7 @@ function vortex(q:Studio){
     const r=3.654+.331*i+5.526*v**13.536+.711*(1.-v)**5+.177*sin(44.*t+7.121*v)+.148*sin(65.*t+3.*v)
     return offset(t,.532+v*39.56,r)
    }
-   sculpt(curtain,shape,155,37,0xa1dae7,F.aqua,true)
+   sculpt(curtain,shape,271,64,0xa1dae7,F.vortex,true)
   }
  })
  q.place(X,0,Z,az,()=>{
@@ -64,7 +67,8 @@ function vortex(q:Studio){
    const angle=TAU*u
    return arc([vx*(1.-v),.189,vz*(1.-v)],7.+95.*v,angle,7.+68.*v)
   }
-  slab.place(X,0,Z,az,()=>sculpt(slab,floor,96,4,0x998d7d,F.slab,true))
+  slab.place(X,0,Z,az,()=>sculpt(slab,floor,128,7,0xb09c87,F.concourse,true))
+  valley(q,vx,vz)
   for(const r of [11.213,12.861,13.126,14.112,17.65,19.662]){
    pipe(b,t=>offset(t*TAU,.184,r),61,.038,brass,F.silver,4)
   }
@@ -223,31 +227,22 @@ function skytrain(q:Studio){
   return s<first?r.at(west,s):s>first+d?r.at(east,s-d-first):back?r.at(b,s-first):{...r.at(a,d-s+first),yaw:r.at(a,d-s+first).yaw+pi}
  }
  {
-  const coach=new Batch()
-  coach.box(0,.529,0,2.631,1.058,10.955,shell,F.silver)
-  coach.box(0,1.921,0,2.617,1.836,10.991,glass,F.darkGlass)
-  coach.box(0,2.851,0,2.458,.124,10.868,shell,F.silver)
-  coach.box(0,1.128,0,2.688,.093,10.927,cool,F.led)
-  for(const s of [-1,1]){
-   coach.oval(0,1.54,s*5.368,1.309,1.303,.827,navy,F.glass,11,9)
-   for(let i=-4;i<=4;i++)coach.box(1.313*s,1.949,i*1.163,.039,1.528,.074,shell,F.silver)
-   coach.box(s*.719,1.217,-6.029,.496,.122,.164,0xccffff,F.led)
-   q.w.name(coach,s>0?'T 2':'T 3',s*1.334,.647,.617,2.106,.712,s*pi/2,navy)
-  }
+  const coach=skyCar(q)
   const train=new T.InstancedMesh(coach.geometry(true),q.f.standard,3)
   const tmp=new T.Object3D()
   q.chunk.add(train,L.solid,()=>{train.geometry.dispose();train.dispose()})
   train.frustumCulled=false
+  train.userData.route=['Skytrain',168,10,1721]
   q.tick.push(t=>{
    const clock=(t+39.5)%168,back=clock>84
    const length=first+last+r.length(back?b:a)
    const progress=clamp(((back?168-clock:clock)-3)/78)
    const s=21+(length-42)*(progress-Math.sin(progress*TAU)*.047)
    for(let i=0;i<3;i++){
-    const v=s+12.411*(i-1)
+    const v=coachDistance(t=>{const a=sample(t,back);return [a.x,a.y,a.z]},s,12.571*(i-1))
     const p=sample(v,back),u=sample(v-4,back),w=sample(v+4,back)
     tmp.position.set(p.x,p.y+.135,p.z)
-    tmp.rotation.set(0,-Math.atan2(w.x-u.x,u.z-w.z)+(back?pi:0),0)
+    tmp.rotation.set(0,-Math.atan2(w.x-u.x,u.z-w.z),0)
     tmp.updateMatrix();train.setMatrixAt(i,tmp.matrix)
    }
    train.instanceMatrix.needsUpdate=true

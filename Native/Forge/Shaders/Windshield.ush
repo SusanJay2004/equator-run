@@ -1,0 +1,46 @@
+// Metre-space droplets stay on the glass as the vehicle turns. Clear a
+// pair of arcs on the front window and reduce reflection inside the cab.
+float3 p=float3(DetailUV,Anatomy.x);
+float3 base=cross(ddx(AbsPos),ddy(AbsPos));
+float3 n=base*rsqrt(max(1.e-10,dot(base,base)));
+float rim=pow(1.-saturate(abs(dot(n,Sight))),3.16);
+float cockpit=saturate(Strobe.g);
+float road=-min(0.,Strobe.g);
+float load=saturate(rain+.391*smoothstep(.74,1.,wet));
+float distanceFade=1.-smoothstep(4.2,16.6,length(AbsPos-CameraPosition)*.01);
+float2 chart=float2(p.x+.873*p.z,p.y+.187*p.z);
+float wash=0.;
+if(p.z<-.26)
+{
+    float2 w=float2(p.x+.356,p.y-.69);
+    float angle=atan2(w.y,w.x);
+    float a=.107+1.338*(.5-.5*cos(tick*lerp(4.65,7.26,rain)));
+    wash=step(.018,rain)*smoothstep(.075,.125,length(w))*(1.-smoothstep(.895,.934,length(w)))*smoothstep(.03,.23,angle)*(1.-smoothstep(a,a+.24,angle));
+    wash=max(wash,.63*cockpit);
+}
+float amount=load*distanceFade*(1.-wash*.92);
+float2 flow=chart*122.;
+flow.y+=tick*(1.14+min(1.,abs(Axle.z)*.067));
+float2 id=floor(flow);
+float2 dif=frac(flow)-.5-.552*(float2(eq.hash21(id),eq.hash21(id+3.13))-.5);
+float radius=length(dif*float2(1.,.851));
+float bead=amount*(1.-smoothstep(.083,.222,radius))*step(.46,eq.hash21(id+13.61));
+Nrm=normalize(float3(dif*bead*3.73,1.));
+Rough=.074+.061*wet-.027*bead;
+Gloss=.633-.212*cockpit;
+Metal=.077;
+float3 tint=lerp(float3(.012,.041,.058),ink*.27,.291);
+albedo=tint+float3(.011,.023,.031)*rim;
+Glow=float3(.541,.78,.94)*(.227*bead+.023*rim)*(1.-.53*night);
+// Distant traffic retains the darker look of the opaque far glass.
+float fade=smoothstep(13.,31.,length(AbsPos-CameraPosition)*.01);
+float trafficView=saturate(road);
+float tintTraffic=(.147+.428*fade)*trafficView;
+float vertical=smoothstep(.67,1.58,p.y);
+float2 pane=float2(p.z*.42,p.y-.064*p.z);
+float glare=eq.stripe(frac(pane.y*.643)-.892,.012,.03);
+float cool=lerp(.23,1.,vertical)*(.38+.62*rim);
+Glow+=float3(.143,.251,.381)*(.043*cool+.029*glare)*trafficView*(1.-.77*night);
+albedo+=float3(.009,.021,.043)*cool*trafficView;
+Alpha=saturate((.261+.479*rim+tintTraffic)*(1.-.84*cockpit)+.281*bead);
+return albedo;

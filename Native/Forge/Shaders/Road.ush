@@ -1,0 +1,108 @@
+// The road ribbon stores both curvilinear chainage (m) and transverse
+// offset (m). This keeps the paint continuous through bends and flyovers.
+int flags=int(round(Ink.g*255.));
+float lanes=max(1.,float(flags&7));
+float width=max(.2,round(Ink.r*255.)*.1);
+float lane=width/lanes;
+float side=uv.x, chain=uv.y;
+float curb=.5*width-abs(side);
+float2 aa=clamp(.65*fwidth(uv),.005,.47);
+float2 g=city*.236+float2(.732,-.09);
+float3 arm=Texture2DSample(BitumenR,BitumenRSampler,g).rgb;
+float3 base=Texture2DSample(Bitumen,BitumenSampler,g).rgb;
+float2 grain=Texture2DSample(BitumenN,BitumenNSampler,g).xy;
+float2 p=city*.256;
+float3 pave=Texture2DSample(Slab,SlabSampler,p).rgb;
+float2 pavementBump=Texture2DSample(SlabN,SlabNSampler,p).xy;
+float3 pavingArm=Texture2DSample(SlabR,SlabRSampler,p).rgb;
+float2 rotateUV=mul(float2x2(.066,-.055,.055,.066),city);
+float mottling=Texture2DSample(Bitumen,BitumenSampler,rotateUV).r;
+float damage=eq.noise(city*2.87)*.57+eq.noise(city*.44)*.43;
+float pits=eq.noise(city*.66+float2(.24,-.34))*.58+eq.noise(city*.18)*.42;
+float puddle=smoothstep(.563,.665,pits+(damage-.5)*.23)*saturate(wet*1.6);
+float reflective=max(.84*puddle,.62*wet);
+float diag=0.,lineWeight=0.,yellow=0.,track=0.,glowing=0.;
+bool path=(k>=6 && k<=8)||(k>=14 && k<30);
+bool oneway=(flags&8)>0;
+float3 colour=base*.913*(.81+clamp(mottling*1.21,.03,.57));
+if(path)
+{
+    colour=pave*(.69+.21*damage);
+    grain=pavementBump;
+    arm=pavingArm;
+    if(k==14 || k==15)
+    {
+        float ribs=eq.stripe(side-.712,.154,aa.x);
+        float treads=saturate(.83+.17*sin(93.*side)*cos(51.*chain));
+        colour=lerp(colour,float3(.81,.468,.058)*treads,ribs*.88);
+        glowing=k==15?eq.stripe(side-.145,.023,aa.x)*eq.dash(chain,1.36,4.73,aa.y):0.;
+    }
+}
+else if(k>=30)
+{
+    if(k==30) lineWeight=eq.stripe(abs(chain)-1.73,.119,aa.y)*eq.dash(side,.68,1.29,aa.x);
+    if(k==31) lineWeight=eq.dash(side,.573,1.152,aa.x);
+    if(k==32) lineWeight=1.;
+    if(k==33)
+    {
+        float2 a=abs(uv);
+        float h=width*.5;
+        float frame=eq.stripe(max(a.x,a.y)-h+.13,.105,max(aa.x,aa.y));
+        diag=max(eq.stripe(a.x-a.y,.144,aa.x+aa.y),eq.stripe(a.x+a.y-h,.141,aa.x+aa.y));
+        lineWeight=max(frame,diag);
+        yellow=1.;
+    }
+    if(k==34)
+    {
+        float mid=step(.0,chain)*step(chain,3.98)*eq.stripe(side,.126,aa.x);
+        float head=smoothstep(3.5,3.64,chain)*(1.-smoothstep(5.,5.12,chain));
+        lineWeight=max(mid,head*eq.stripe(side,max(.0,(5.12-chain)*.424),aa.x));
+    }
+    if(k==35){lineWeight=.94;yellow=1.;}
+}
+else if(k==10)
+{
+    lineWeight=max(eq.stripe(curb-2.,.32,aa.x),eq.stripe(side,.58,aa.x)*eq.dash(chain,30.,60.,aa.y));
+}
+else if(k==9 || k==12)
+{
+    float rail=eq.stripe(abs(side)-.73,.07,aa.x);
+    colour=lerp(colour*.73,float3(.37,.392,.42),rail);
+    Metal=rail*.84;
+}
+else if(k<6 && width>4.22)
+{
+    float u=frac((side+.5*width)/lane);
+    float separator=min(u,1.-u)*lane;
+    float stripe=eq.stripe(separator,k==0?.071:.063,aa.x);
+    float dashed=eq.dash(chain,k==0?3.9:2.54,k==0?9.:6.36,aa.y);
+    float boundary=eq.stripe(curb-.218,.067,aa.x);
+    float second=eq.stripe(curb-.424,.053,aa.x);
+    float centre=oneway || lanes<2.?0.:eq.stripe(abs(side)-.119,.059,aa.x);
+    float shoulder=k>0 && k<5?max(boundary,second):boundary;
+    yellow=k>0?shoulder:0.;
+    lineWeight=max(max(stripe*dashed*step(.52,curb),centre),shoulder);
+    track=smoothstep(.41,.07,abs(abs(u-.5)*lane-.749));
+    colour*=1.-track*.227;
+    glowing=k<3?eq.stripe(curb-.72,.026,aa.x)*eq.dash(chain,.43,6.14,aa.y):0.;
+}
+float paint=saturate(lineWeight*(.796+.27*damage)*smoothstep(.06,.25,damage));
+float3 chalk=lerp(float3(.775,.78,.74),float3(.986,.576,.033),yellow);
+colour=lerp(colour,chalk,paint);
+albedo=colour*(1.-.42*reflective);
+float dry=clamp(.33+.49*arm.g-.069*track-.132*paint,.22,.91);
+Rough=clamp(lerp(dry,.068+.08*damage,saturate(.79*wet+puddle*.72)),.058,.92);
+Gloss=.48+.11*reflective;
+Occ=.57+.43*arm.r;
+Nrm=eq.bump(grain,(path?.56:.81)*(1.-.79*puddle));
+Glow=glowing*float3(.037,.567,.913)*(.36+1.58*night)+paint*night*float3(.035,.034,.023);
+if(rain>.05)
+{
+    float2 d=frac(city*1.8)-.5;
+    float seed=eq.hash21(floor(city*1.8));
+    float age=frac(tick*1.73+seed*31.);
+    float radius=length(d);
+    float ripple=sin((radius-age*.36)*96.)*(1.-smoothstep(.014,.087,abs(radius-age*.36)))*(1.-age);
+    Nrm=normalize(Nrm+float3(d,.0)*ripple*rain*puddle*1.82);
+}
+return albedo;

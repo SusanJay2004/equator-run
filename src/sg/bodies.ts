@@ -1,4 +1,6 @@
 import {cabin} from './trafficCabin'
+import {roadPlate} from './roadPlate'
+import {crest} from './carDetails'
 import {lights} from './vehicleLamps'
 import {service,lightbar} from './serviceCar'
 import {valance,wing,hatch,freight} from './vehicleTrim'
@@ -66,10 +68,8 @@ export function label(b:Batch,w:Lettering,name:string,x:number,y:number,z:number
  const uv=w.map.get(name)
  if(uv)b.panel(x,y,z,width,h,yaw,c,G.letters,uv)
 }
-export function plate(b:Batch,w:Lettering,x:number,y:number,z:number,sign:number,id:number){
- const name=['SLX 8723','SP 7070','SGB 510','EQR 6','SGX 2070'][id%5]
- b.box(x,y,z,.473,.132,.025,black,G.dark)
- label(b,w,name,x,y,z+sign*.016,.398,.104,sign===1?pi:0,sign===1?0xfcede0:0xf5f8fa)
+export function plate(b:Batch,_w:Lettering,x:number,y:number,z:number,sign:number,_id:number,slim=false){
+ roadPlate(b,[x,y,z],sign,false,slim)
 }
 export function composite(d:Envelope,w:Lettering,lod:number,omitRubber=false,faces?:Faces){
  const b=new Batch()
@@ -208,8 +208,26 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number,faces?:Faces,boarding
   lights(b,id,lod,front,surface)
   if(medium){
    const y=lerp(D,upper(k*l),front?.322:.392)
-   plate(b,w,0,y,k*(l+.097),k,id)
-   if(near)b.box(0,upper(k*l)-.106,k*(l+.081),.049,.064,.021,alloy,G.silver)
+   plate(b,w,0,y,k*(l+.097),k,id,!near)
+   if(near){
+    const center=surface(0,front?.673:.654,front?.042:.047)
+    crest(b,...center,k,id)
+    // Rubber plinth bridges the curve between the plate and sheet metal.
+    b.box(0,y,k*(l+.053),.414,.088,.068,0x15181d,G.dark)
+    for(const e of [-1,1]){
+     const at=(u:number,v:number,q:number)=>surface(e*u,v,q)
+     const dim=id===7?.111:.078
+     const stalk=at(.679,.329,.024)
+     const face=at(.679,.329,.031)
+     b.tube(stalk,face,.0127,0x121821,G.dark,12)
+     b.tube(at(.679,.329,.0312),at(.679,.329,.0321),.0098,0x526875,212,10)
+     if(!front&&id!==4){
+      const sweep=(t:number,h=0)=>at(.681+t*dim,.239+.012*t+h,.021)
+      pipe(b,t=>sweep(t,-.003),5,.012,0x3c1311,G.dark,5)
+      pipe(b,t=>offset(sweep(t),0,0,.0081),5,.0088,0xa0130d,254,5)
+     }
+    }
+   }
   }
  }
  b.box(0,D+.015,0,B*1.627,.094,1.78*l,plastic,G.dark)

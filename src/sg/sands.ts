@@ -41,7 +41,7 @@ function hotel(q:Studio){
    for(let j=0;j<A.length-1;j++){
     const n=unit(cross(sub(D[j],A[j]),sub(A[j+1],A[j])))
     const col=[slate,pearl,0xd4cdb3,0x8e8576,0xac9b84][j]
-    b.quad(A[j],D[j],D[j+1],A[j+1],col,F.silver,[0,0,1,1],scale(n,side))
+    b.quad(A[j],D[j],D[j+1],A[j+1],col,F.parkSoffit,[i,j,i+1,j+1],scale(n,side))
     if(j===0||j===2)b.beam(A[j],D[j],.247,j===0?0xffe8bb:0xffb366,F.led)
    }
    if(side>0||!pool&&(i<12||i>13)){

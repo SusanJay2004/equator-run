@@ -137,7 +137,7 @@ export function goldenMile(m:Monuments){
   }})
  })
  m.site(x,z,288,q=>{
-  const tint=label??=pigment(owner!)
+  const tint=label??=pigment(owner??q)
   interchange(q,tint)
   buildHall({attach(b,l){
    const g=mileMesh(b)
@@ -148,6 +148,7 @@ export function goldenMile(m:Monuments){
   const scene=q.chunk.add(new T.Group(),L.solid)
   scene.matrix.copy(matrix);scene.matrixAutoUpdate=false
   const cabinet=new T.Group(),spot={...machineSpot,x:machineSpot.x+.53,z:machineSpot.z+1.382}
+  cabinet.name='ArcadeMachine'
   scene.add(cabinet)
   const ph=toBeach(spot)
   q.b.place(ph.x,ph.y,ph.z,angle,()=>q.b.box(0,.623,0,.739,.551,1.263,0x371b26,F.rubber))

@@ -1,0 +1,145 @@
+// Curtain walls in metres. Jamb width, spandrel depth, fins, blind height
+// and tenant colour stay tied to the building, not the moving camera.
+float3 dx=ddx(sg),dy=ddy(sg);
+float3 face=normalize(cross(dx,dy)+float3(.000000001,.000000001,0));
+face*=dot(sight,face)<0.?-1.:1.;
+float horizontal=abs(face.y);
+float2 look=float2(dot(sight.xz,float2(-face.z,face.x)),sight.y);
+float grazing=1.-saturate(dot(face,sight));
+float tone=frac(dot(round(Ink*255.),float3(.1877,.0671,.0411)));
+float3 stone=Texture2DSample(Cement,CementSampler,sg.xz*.086+uv*.172).rgb;
+float2 grit=Texture2DSample(CementN,CementNSampler,uv*.278).rg;
+int code=k-120;
+bool special=k>=208;
+bool old=code>=20&&code<=23;
+bool upper=code>=10;
+int kind=old?1:(code>=40?(code>=64?3:2):(code>=10?code-10:code));
+int profile=old?code-20:max(0,(code-40)%12);
+float rand=frac(tone+.327*profile);
+bool apt=kind==2 || old || (special&&(profile==3||profile==4));
+bool civic=kind==5;
+bool heritage=kind==1;
+bool factory=kind==4;
+bool shop=kind==6;
+float span=apt?3.16:(factory?4.18:3.74+rand*.24);
+float division=2.22+rand*1.24+(apt?.44:0.)+(factory?1.64:0.);
+if(special){span=apt?3.31:(profile==0?5.08:profile==1?4.607:profile==7?4.39:4.282);division=apt?2.28:2.76;}
+float2 grid=float2(uv.x/division,(special?sg.y:uv.y)/span);
+bool suite=(k==250 || k==247) && uv.x>249.;
+if(suite)grid=uv;
+float2 cell=frac(grid),id=floor(grid);
+float2 aa=clamp(.6*fwidth(grid),float2(.001,.001),float2(.25,.25));
+float seed=eq.hash21(id+rand*21.62);
+float lightKey=eq.hash21(id*1.293+rand*198.31);
+float blind=eq.hash21(id+float2(21.,14.)*rand);
+float2 ray=look/max(.153,1.-grazing);
+float2 nearEdge=(.5+(cell-.5)*sign(ray))/max(abs(ray),.0001);
+float travel=min(.394,min(nearEdge.x,nearEdge.y));
+float2 roomUV=clamp(cell-ray*travel,.015,.985);
+float2 tile=floor(float2(frac(seed*4.),seed)*4.);
+float2 at=(tile+roomUV)*.25;
+at.y=1.-at.y;
+float lod=clamp(log2(.071*max(.83,length(dx)+length(dy))*11.),0.,6.);
+float3 room=Texture2DSampleLevel(GlassRooms,GlassRoomsSampler,at,lod).rgb;
+float3 lights=lerp(float3(1.,.492,.233),float3(.539,.835,1.),smoothstep(.39,.85,seed));
+float lit=smoothstep(apt?.414:.535,apt?.446:.587,lightKey);
+float edgeDim=lerp(.19,1.,smoothstep(.345,.396,travel));
+float slat=step(.71,blind)*step(1.-.62*frac(blind*57.),cell.y);
+float blinds=.57+.28*abs(sin(111.*cell.y))*(1.-smoothstep(.011,.21,aa.y));
+room=lerp(room*edgeDim,float3(.349,.334,.31)*blinds,slat);
+float3 blueGlass=lerp(float3(.017,.041,.057),float3(.059,.107,.133),rand);
+float3 oilTint=lerp(blueGlass,lerp(blueGlass,ink,.39),apt?.64:.23);
+float2 radius=apt?float2(.392,.299):(heritage?float2(.352,.319):float2(.482,.442));
+radius.y-=.108*float(factory);
+float window=eq.border(cell,radius,aa);
+float socket=eq.border(cell,radius+.032,aa);
+float frame=eq.stripe(cell.x-.5,.009,aa.x)*(heritage||apt?1.:step(.72,rand));
+float header=eq.stripe(cell.y-.656,.009,aa.y)*float(heritage||civic);
+float inner=saturate(window-max(frame,header));
+float fin=1.-eq.border(cell,float2(.478,.486),aa);
+float inset=saturate(socket-inner);
+float3 concreteTint=lerp(ink,stone,.129)*(.84+.19*eq.noise((sg.xz+sg.y*.193)*.21));
+float3 facade=lerp(concreteTint,ink*(.72+.15*rand),float(!apt&&!factory));
+float3 pane=oilTint+room*(.13+.143*lit);
+pane*=1.-.236*night;
+float rim=pow(grazing,4.);
+pane+=float3(.044,.072,.081)*rim;
+albedo=lerp(facade,pane,inner);
+albedo=lerp(albedo,float3(.024,.033,.038),inset*.846);
+float bronze=step(.77,rand);
+albedo=lerp(albedo,lerp(float3(.061,.079,.091),float3(.135,.077,.038),bronze),fin*.69);
+float interiorLight=(.026+.945*night)*lit+.025;
+Glow=(room+.043)*lights*interiorLight*inner*edgeDim;
+Glow+=inner*float3(.006,.014,.019)*(1.-night);
+float caplight=step(.86,rand)*eq.stripe(cell.y-.051,.009,aa.y)*step(.763,frac((id.y+.25)*.25));
+Glow+=caplight*lerp(float3(.04,.39,.62),float3(1.,.38,.102),step(.923,rand))*(.19+1.69*night);
+Rough=lerp(.616,.099+seed*.063,inner)-.046*wet;
+Metal=lerp(.09,.31,inner)+.32*inset+.19*fin;
+Gloss=.562;
+Nrm=eq.bump(grit,(1.-inner)*.165);
+Nrm.x+=sin((cell.x-.5)*6.28)*.007*inner;
+Nrm.y+=cos((cell.y-.5)*6.28)*.005*inner;
+Nrm=normalize(Nrm);
+Occ=1.-.235*inset-.138*fin;
+
+if(suite)
+{
+    // These panes carry one hotel room in each modelled opening.
+    // Sheers and individual lights are kept stable across distant LODs.
+    float drape=frac(.446+blind*7.113);
+    float side=step(.43,blind);
+    float x=lerp(cell.x,1.-cell.x,side);
+    float hem=smoothstep(.38,.925,drape)*.743+.061;
+    float screen=1.-smoothstep(hem-aa.x,hem+aa.x,x);
+    float waver=sin(132.*cell.x+sin(cell.x*39.)+.325*cell.y);
+    float fabric=.441+.121*waver*(1.-smoothstep(.01,.15,aa.x));
+    float dim=eq.border(cell,float2(.474,.437),aa);
+    float middle=eq.stripe(cell.x-.49,.008,.008+aa.x);
+    float transom=eq.stripe(cell.y-.734,.009,.009+aa.y);
+    float gap=dim*(1.-.761*middle)*(1.-.53*transom);
+    float3 cloth=lerp(float3(.994,.879,.716),float3(.531,.445,.359),drape)*fabric;
+    float3 interior=lerp(room*1.332,cloth,screen);
+    float occupancy=smoothstep(.418,.457,lightKey+.088*eq.hash21(floor(id*.5)));
+    float amber=step(.872,frac(.57+seed*15.666));
+    float3 light=lerp(float3(1.,.556,.254),float3(.557,.798,1.),amber);
+    float3 tint=float3(.019,.052,.071)*(1.007+.312*blind)+.116*interior;
+    tint+=float3(.059,.079,.099)*rim;
+    albedo=lerp(float3(.063,.097,.118),tint,gap);
+    Glow=gap*(interior+.047)*light*(.026+night*occupancy*(.68+.792*seed));
+    Glow+=float3(.004,.008,.012)*gap;
+    Rough=.116+.018*lightKey+.057*(1.-gap);
+    Metal=.361-.067*gap;
+    Gloss=.567;
+    Nrm=normalize(float3(.008*sin(6.28*cell.x),.006*cos(6.28*cell.y),1.));
+    Occ=.821+.179*gap;
+}
+else if(k==248 || k==249)
+{
+    float theme=floor(uv.x);
+    float2 fracUV=frac(uv);
+    float slotEdge=min(min(fracUV.x,1.-fracUV.x),min(fracUV.y,1.-fracUV.y));
+    float2 local=clamp(fracUV+look*saturate(6.*slotEdge)*(k==249?.018:.079),.009,.991);
+    float index=fmod(theme,8.);
+    float2 surface=(float2(fmod(index,2.),floor(index*.5))+local)*float2(.5,.25);
+    surface.y=1.-surface.y;
+    float3 apartment=Texture2DSampleLevel(Units,UnitsSampler,surface,lod).rgb;
+    float3 pub=Texture2DSampleLevel(Shops,ShopsSampler,surface,lod).rgb;
+    float3 walk=Texture2DSampleLevel(Mall,MallSampler,surface,lod).rgb;
+    float3 display=theme>=16.?walk:theme>=8.?pub:apartment;
+    albedo=display*.73+float3(.009,.014,.015);
+    Glow=display*(.286+.722*night)*float3(1.,.86,.66);
+    Nrm=float3(0,0,1);
+    Rough=.178;
+    Metal=.081;
+    Occ=1.;
+}
+else if(abs(horizontal)>.56 || kind>7 || kind<0)
+{
+    albedo=ink*(.72+.63*stone);
+    Nrm=eq.bump(grit,.338);
+    Rough=.66-wet*.338;
+    Metal=.107;
+    Glow=0;
+    Occ=1.;
+}
+return albedo;

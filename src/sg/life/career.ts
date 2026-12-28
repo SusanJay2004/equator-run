@@ -3,7 +3,7 @@ import type {Profile} from '../../save'
 import type {Island} from '../island'
 import {Guidance} from '../guidance'
 import {landing,metres,modeLabel} from '../places'
-import type {Moment} from '../client/hud'
+import type {Moment} from '../moment'
 import {air,east,finales,flyer,harbour,landingSite,names,onSite,story,startAt,type Step} from './story'
 import {Patrol} from './patrol'
 

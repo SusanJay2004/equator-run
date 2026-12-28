@@ -6,7 +6,7 @@ export const calls=['赤隼','海燕','云豹','鲸鲨','金鸢','青鹭','白�
 export const badges=['#ff885f','#5cefc8','#d5a4ff','#66c6ff','#ffce62','#fa95b6','#bcf270','#e0eafd']
 export const version=4
 export const carTypes:Mode[]=['car','foot','boat','heli']
-export type NetPose=Pose&{mode:Mode;model:number;color:number;speed:number;actor?:number;tone?:number;steer?:number;stop?:number;grade?:number;bank?:number;roll?:number;pitch?:number;wheelie?:number;kit?:number;duck?:number;air?:boolean;step?:number;swim?:number;dance?:number;finish?:number;dents?:Dent}
+export type NetPose=Pose&{mode:Mode;model:number;color:number;speed:number;actor?:number;tone?:number;steer?:number;stop?:number;grade?:number;bank?:number;roll?:number;pitch?:number;wheelie?:number;kit?:number;duck?:number;air?:boolean;step?:number;swim?:number;axisF?:number;axisX?:number;vy?:number;dance?:number;finish?:number;dents?:Dent}
 export type Member=NetPose&{id:number;emote:number;lobby?:boolean}
 export type Standing={id:number;gate:number;time:number;out:boolean}
 export type GroupRace={id:number;track:number;owner:number;phase:'forming'|'countdown'|'live'|'ended';remaining:number;players:Standing[]}
@@ -37,6 +37,9 @@ export function packet(p:NetPose,kit=p.kit??0,dance=p.dance??0):NetPose{
  if(p.mode==='foot'){
   state.kit=kit;state.step=wrap(p.step||0);state.duck=p.duck||0
   state.swim=p.swim||0;state.air=!!p.air
+  if(p.axisF!==undefined)state.axisF=p.axisF
+  if(p.axisX!==undefined)state.axisX=p.axisX
+  if(p.air&&p.vy!==undefined)state.vy=p.vy
   if(dance)state.dance=dance
  }
  return state
@@ -46,7 +49,8 @@ export function validState(v:any):v is NetPose{
    (v.actor===undefined||Number.isInteger(v.actor)&&v.actor>=0&&v.actor<=3)&&
    (v.tone===undefined||Number.isInteger(v.tone)&&v.tone>=0&&v.tone<=0xffffff)&&
    (v.stop===undefined||Number.isFinite(v.stop)&&v.stop>=0&&v.stop<=1)&&
-   [v.roll,v.pitch,v.wheelie,v.steer,v.grade,v.bank].every(n=>n===undefined||typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=1)&&
+   (v.vy===undefined||Number.isFinite(v.vy)&&Math.abs(v.vy)<=150)&&
+   [v.axisX,v.axisF,v.roll,v.pitch,v.wheelie,v.steer,v.grade,v.bank].every(n=>n===undefined||typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=1)&&
    (v.kit===undefined||Number.isInteger(v.kit)&&v.kit>=0&&v.kit<8)&&(v.air===undefined||typeof v.air==='boolean')&&
    (v.step===undefined||Number.isFinite(v.step)&&Math.abs(v.step)<=3.142)&&
    (v.dance===undefined||Number.isInteger(v.dance)&&v.dance>=0&&v.dance<=3)&&

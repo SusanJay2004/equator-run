@@ -1,4 +1,5 @@
 import {passenger as rider} from './riders'
+import {seatPair,grip} from './seatShell'
 import {busCab} from './trafficCabin'
 import type {Faces} from './facialMesh'
 import {Batch,between,V,tone} from '../geometry'
@@ -30,9 +31,10 @@ export function vista(b:Batch,words:Lettering,d:Envelope,lod:number,pilot=false,
   return [Math.sign(u)*(x+out*sin(round)),y,k*(lerp(z,rim,a**4)+out*cos(round))]
  }
  const edge=(k:number,y:number,z:number,o=0):V=>[k*(w+o),y,z]
- b.box(0,.553,0,1.797,.673,10.973,trim,G.dark)
- b.box(0,.888,0,1.701,.12,11.582,trim,G.dark)
- if(detailed)interior(b,pilot,d,faces)
+ // Enclose the traction battery under the walking surface. The envelope
+ // above the wheel arches is handled separately in the near model.
+ b.box(0,.207,0,1.797,.121,10.973,trim,G.dark)
+ if(detailed)interior(b,pilot,d,words,faces)
  for(const k of [-1,1]){
   const loop=(u:number,y:number,h=0)=>face(k,2*u-1,y,h)
   const surf=(a:number,z:number,c:number,mat:number,out=0,m=1)=>{
@@ -178,38 +180,98 @@ export function vista(b:Batch,words:Lettering,d:Envelope,lod:number,pilot=false,
   label(b,words,'36',k*1.28,.787,-2.71,.657,.409,k*pi*.5,trim)
  }
 }
-function interior(b:Batch,pilot:boolean,d:Envelope,faces?:Faces){
- b.box(0,2.477,0,2.438,.271,11.591,0x3a414a,G.matte)
- b.box(0,.267,0,2.437,.074,11.563,0x363943,G.matte)
- b.box(0,2.591,0,2.461,.062,11.532,0x687383,G.matte)
+function interior(b:Batch,pilot:boolean,d:Envelope,words:Lettering,faces?:Faces){
+ const vinyl=110,anodised=111,rubberMat=112
+ const upper=(l:number,r:number,f:number,h:number)=>{
+  b.box((l+r)*.5,2.463,(f+h)*.5,r-l,.245,h-f,0x505e66,G.matte)
+  b.box((l+r)*.5,2.601,(f+h)*.5,r-l,.042,h-f,0x414d54,vinyl)
+ }
+ upper(-1.226,.356,-5.78,5.782)
+ upper(.356,1.226,-5.78,-3.371)
+ upper(.356,1.226,-.746,5.782)
+ b.box(0,.264,0,2.437,.08,11.563,0x424b54,vinyl)
+ // Light strips let passengers read the aisle and the drop to each door.
+ for(const s of [-1,1]){
+  for(const y of [.304,2.622]){
+   b.box(.318*s,y+.002,0,.028,.004,11.18,0x263543,G.matte)
+   b.box(.318*s,y+.005,0,.009,.003,11.13,0x65aaa4,G.interior)
+  }
+  for(const axle of [d.front,d.back]){
+   const mid=.971*s
+   b.box(mid,.691,axle,.487,.781,1.243,0x333f4c,rubberMat)
+   b.box(mid,1.094,axle,.494,.042,1.259,0x303442,G.matte)
+   b.box(mid,1.123,axle,.43,.019,1.166,0x395964,G.cushion)
+   b.box(.712*s,.79,axle,.018,.043,1.113,0x357975,G.matte)
+   for(let j=0;j<21;j++)b.box(.712*s,.578,axle-.523+.052*j,.019,.148,.019,0x111d26,G.dark)
+  }
+ }
+ for(const [a,c] of sideDoors){
+  const mid=(a+c)*.5
+  b.box(-.884,.305,mid,.702,.013,c-a-.055,0x26313a,rubberMat)
+  b.box(-1.164,.315,mid,.062,.017,c-a-.09,0xf9c341,G.matte)
+  const hand=[-.586,.98,a+.085] as V
+  b.tube([hand[0],.31,hand[2]],[-.586,2.262,hand[2]],.021,orange,anodised,10)
+  b.box(...hand,.206,.311,.135,0x263843,G.dark)
+  b.box(hand[0]+.079,1.029,hand[2],.064,.197,.103,0x297e73,G.interior)
+  b.box(hand[0]+.112,1.042,hand[2],.005,.031,.077,0x8df792,G.interior)
+ }
+ function stops(y:number,z:number,dir:number){
+  b.box(0,y,z,1.094,.216,.048,0x080f16,G.dark)
+  b.box(0,y+.093,z+.026*dir,1.048,.006,.006,0x38e5ce,G.interior)
+  const a=dir<0?0:pi
+  label(b,words,'36',-.401*dir,y,z+.028*dir,.162,.122,a,0xffc139)
+  label(b,words,pilot?'SUNTEC  CITY':'CHANGI  AIRPORT',.118*dir,y+.015,z+.028*dir,.666,.086,a,0xd6f9ff)
+  for(let j=0;j<7;j++)b.box((-.184+.102*j)*dir,y-.063,z+.028*dir,.079,.012,.003,j<2?0xffce5b:0x28a3aa,G.interior)
+ }
+ stops(2.248,5.183,-1)
+ stops(3.896,5.398,-1)
+ stops(3.916,-4.68,1)
+ stops(2.246,-4.29,1)
  b.box(.461,1.032,-5.584,1.459,.286,.414,trim,G.dark)
  b.box(0,1.263,5.446,2.344,2.126,.416,teal,G.matte)
  b.box(0,1.225,5.444,2.486,2.192,.411,0x244b53,G.dark)
  const passenger=(x:number,h:number,z:number,id:number)=>rider(b,x,h+.291,z,id,faces)
  let j=0
  for(const top of [false,true]){
-  const y=top?2.654:.525
+  const y=top?2.793:.479
   const roof=top?4.044:2.273
   for(const k of [-1,1]){
    b.box(.628*k,roof,0,.067,.028,11.337,0xd5faff,G.interior)
-   b.tube([.403*k,roof-.095,-5.52],[.403*k,roof-.095,5.417],.019,orange,G.cushion,5)
+   b.box(.9*k,roof-.037,0,.328,.077,11.331,graphite,G.dark)
+   b.box(.9*k,roof-.084,0,.022,.018,11.291,0x89dfeb,G.interior)
+   for(const [start,end] of k>0?[[-5.52,-3.377],[-.721,5.417]]:[[-5.52,5.417]])
+    b.tube([.403*k,roof-.095,start],[.403*k,roof-.095,end],.019,orange,anodised,10)
    for(let i=-6;i<=6;i++){
     const z=i*.817+.142
-    if(!top&&(z>4.16||z< -4.124||k===-1&&z> -1.858&&z<-.026)||k>0&&z> -3.24&&z< -1.34)continue
-    b.box(k*.764,y+.446,z+.209,.849,.608,.122,0x19699b,G.cushion)
-    b.box(k*.764,y+.733,z+.214,.835,.079,.14,0x82e1dc,G.cushion)
-    b.box(k*.764,y+.142,z,.839,.143,.448,0x1b83a3,G.cushion)
-    if(j%5<3)passenger(.951*k,y,z,j)
+    if(!top&&(z>4.16||z< -4.124||k===-1&&z> -1.858&&z<.171||
+     (z>d.front-.97&&z<d.front+1.217)||(z>d.back-.946&&z<d.back+1.177))||
+     k>0&&z> -3.715&&z<-.21)continue
+    seatPair(b,k,y,z,!top&&(i===-2||i===0||i===1||i===4))
+    if(!top&&i%3!==0)grip(b,.403*k,roof-.095,z)
+    if(i%3===0){
+     b.box(.33*k,y+.821,z-.021,.058,.122,.058,graphite,G.dark)
+     b.oval(.324*k,y+.839,z-.049,.023,.024,.013,0xff5a31,G.interior,7,4)
+    }
+    if(j%5<3||!top&&i===3&&k<0)passenger(.951*k,y,z,j)
     else if(j%7<2)passenger(.566*k,y,z,j)
-    if(i%3===0)b.box(.338*k,(y+roof)*.5,z,.033,roof-y,.032,orange,G.cushion)
+    if(i%3===0){
+     b.cyl(.338*k,(y+roof)*.5,z,.017,roof-y,orange,anodised,12)
+     for(const h of [y+.77,y+.888,roof-.115])b.cyl(.338*k,h,z,.021,.019,trim,G.dark,10)
+    }
     j++
    }
   }
  }
  for(let i=0;i<11;i++){
-  b.box(.76,.492+i*.209,-3.45+i*.196,.862,.178,.212,graphite,G.dark)
-  b.box(1.196,.561+i*.209,-3.45+i*.196,.012,.031,.209,i<8?green:red,G.interior)
+  const z=-3.061+i*.217,y=.408+i*.211
+  b.box(.768,y,z,.817,.212,.217,graphite,rubberMat)
+  b.box(.768,y+.106,z-.083,.787,.012,.032,i===0||i===10?amber:0x97ced0,G.cushion)
+  b.box(1.196,y+.078,z,.012,.031,.209,i<8?green:red,G.interior)
  }
- b.beam([1.176,1.201,-3.471],[1.176,3.451,-1.397],.031,orange,G.cushion)
+ b.tube([1.176,1.166,-3.142],[1.176,3.418,-.86],.019,orange,anodised,10)
+ for(const z of [-3.364,-2.159,-.795])b.tube([.358,2.58,z],[.358,3.529,z],.019,orange,anodised,10)
+ b.tube([.358,3.519,-3.364],[.358,3.519,-.795],.02,orange,anodised,12)
+ b.box(.359,3.016,-2.076,.018,.787,2.601,0x4d6379,G.glaze)
+ b.tube([.352,3.519,-3.364],[1.194,3.519,-3.364],.02,orange,anodised,10)
  if(!pilot)busCab(b,d,faces)
 }

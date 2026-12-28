@@ -1,0 +1,21 @@
+// The groom stores a different trichromatic absorption estimate per fibre.
+// Preserve the dark untreated roots, including on bleached tufts, and
+// vary the onset of the dye between neighbours to break up the hairline.
+float x=saturate(DistanceU);
+float hue=frac(SeedValue*347.313);
+float root=smoothstep(.008,.311+.151*hue,x);
+float cuticle=smoothstep(.545,.998,x);
+float3 rootTone=lerp(float3(.18,.152,.144),float3(1.,1.,1.),root);
+float3 tip=float3(1.09,1.026,.983);
+float3 shaft=RootDye.rgb*DyeAmount*FibreColor*rootTone*lerp(float3(1.,1.,1.),tip,cuticle);
+float pattern=lerp(.86,1.11,hue);
+float3 base=max(float3(.00032,.00021,.00026),shaft*pattern);
+// The exposed shaft wets before its protected root. Correlation along
+// a fibre avoids sparkling and maintains the dry dye variation.
+float hydration=saturate(Hydration);
+float slope=frac(SeedValue*769.837);
+float water=hydration*lerp(.426,1.,smoothstep(.044,.5,x+.063*slope));
+float bridge=.46+.54*smoothstep(.138,.633,hydration+.36*(hue-.57));
+float wick=water*(.84+.16*slope)*bridge;
+base*=1.-wick*float3(.342,.324,.288);
+return min(base,float3(.69,.67,.72));

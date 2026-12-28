@@ -109,10 +109,37 @@ export function teamKit(c:Cut,data:Faces,team:Team){
   tape(arms,a,lo+24,3,foil,C.trim,5.918,23)
   if(box){
    const mitt=new Batch()
-   mitt.oval(x*.001,.819,-.009,.073,.107,.095,stripe,C.leather,19,12)
-   mitt.oval(x*.001-side*.029,.872,-.06,.039,.061,.041,stripe,C.leather,13,8)
-   skirt(mitt,a,882,967,ink,C.knit,18,24,9)
-   tape(mitt,a,954,8,stripe,C.crest,19.81,21)
+   // Profile the closed fist from the impact face to the wrist. The
+   // seam around the rolled edge continues under the thumb gusset.
+   const roll=drape([[722,3,4,-8],[727,25,39,-7],[741,47,67,-8],[768,62,86,-8],
+    [796,67,89,-7],[832,63,81,-4],[858,56,71,-1],[882,49,57,1],
+    [898,45,52,1],[909,40,49,0]],x,()=>0,.868)
+   skirt(mitt,roll,722,909,stripe,C.leather,0,37,28)
+   const inner=-side*pi*.5
+   piece(mitt,roll,inner-1.17,inner+1.17,752,891,tone(ink,1.44),C.mesh,.96,22,19)
+   for(const t of [-1,1]){
+    const line=(y:number)=>inner+t*(1.162+.069*sin((y-755)*.024))
+    seam(mitt,roll,line,752,891,1.89,bone,C.trim,1.58,23)
+    for(let j=0;j<14;j++){
+     const h=758+j*9.34
+     mitt.tube(roll(line(h)-t*.078,h,1.82),roll(line(h+4.48)-t*.078,h+4.48,1.82),.000814,foil,C.knit,4)
+    }
+   }
+   const thumb=drape([[797,3,4,-68],[804,13,17,-68],[821,24,29,-68],
+    [849,28,34,-65],[876,26,30,-54],[894,19,23,-42],[906,6,6,-28]],x-side*43)
+   skirt(mitt,thumb,797,906,tone(stripe,.846),C.leather,0,20,13)
+   seam(mitt,thumb,()=>-side*.31,803,891,1.464,ink,C.trim,1.1,16)
+   for(const k of [1,-1]){
+    const a0=g+.352*k
+    const path=(h:number)=>g+(a0-g)*(1.-smooth(787,851,h))
+    seam(mitt,roll,path,786,851,3.671,bone,C.crest,1.847,16)
+    seam(mitt,roll,y=>path(y)+.094*k,805,858,.894,ink,C.trim,2.1,15)
+   }
+   skirt(mitt,a,882,967,ink,C.knit,20,28,9)
+   piece(mitt,a,g-1.68,g+1.68,893,949,tone(stripe,.61),C.leather,23.12,22,7)
+   tape(mitt,a,954,8,stripe,C.crest,21.11,21)
+   tape(mitt,a,891,3,bone,C.trim,22.61,26)
+   for(let k=-1;k<=1;k++)seam(mitt,a,y=>g+k*.194+(y-925)*.0061,910,937,2.61,foil,C.crest,24.238,8)
    c.add(side>0?B.wristR:B.wristL,mitt)
   }else{
    const hands=glove(data,!!male,side,toneSkin,C.skin,pool?undefined:{axis:x*.001,upper:1310,shape:a})

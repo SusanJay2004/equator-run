@@ -1,0 +1,32 @@
+// A continuous cylindrical wrap on the close bole. Small branches and
+// distance meshes use directional projections at the same physical scale.
+float2 q=float2(sg.x*.481+sg.z*.359,sg.y*-.704);
+float2 r=float2(-sg.x*.317+sg.z*.583,sg.y*-.781);
+float trunk=k==234?1.:0.;
+float axial=k==234 || k==236?1.:0.;
+float2 tex=axial>.5?float2(uv.x,-uv.y):q;
+float3 bark=Texture2DSample(Rind,RindSampler,tex).rgb;
+float2 grooves=Texture2DSample(RindN,RindNSampler,tex).xy;
+float2 arm=Texture2DSample(RindR,RindRSampler,tex).rg;
+float3 second=Texture2DSample(Rind,RindSampler,r).rgb;
+float speck=eq.noise(r*11.73);
+float patches=eq.noise(sg.xz*1.51+sg.y*.319);
+float moss=smoothstep(.48,.763,.48*patches+.26*speck+.26*(1.-arm.r));
+float ground=(1.-smoothstep(.023,.759,uv.y))*trunk;
+float soak=saturate(wet*(.41+.43*rain)+ground*.45);
+float3 dye=lerp(ink,float3(.123,.099,.084),.48*trunk);
+float3 barkHue=lerp(lerp(bark,second,.479),bark,axial);
+float3 fleck=float3(.074,.102,.036)*(.437+speck*.972);
+albedo=lerp(dye*(.434+float3(1.906,2.141,3.18)*barkHue),fleck,moss*.59);
+albedo*=lerp(1.,.59,soak)*(.682+.318*arm.r);
+Occ=.498+.502*arm.r;
+Rough=clamp(.27+.626*arm.g-.277*soak,.353,.944);
+Gloss=.257+.091*soak;
+Nrm=eq.bump(grooves,lerp(.391,.645,axial));
+if(k==235){
+    albedo=ink*(.708+.384*speck)*(.841+.184*arm.r)*(1.-.27*wet);
+    Occ=.685+.189*speck;
+    Rough=.813-.261*wet;
+    Gloss=.191;
+}
+return max(.001,albedo);

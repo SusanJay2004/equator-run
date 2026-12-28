@@ -12,4 +12,12 @@ __pycache__/
 dist/
 *.zip
 *.zip.sha256
+*.zip.???
+*.lnk
+*.pdb
+*.upipelinecache
+*.partial
+*.user
+.vs/
+*.sln.DotSettings.user
 *.local

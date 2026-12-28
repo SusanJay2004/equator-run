@@ -1,0 +1,186 @@
+float3 colours[10]={Swatch0.rgb,Swatch1.rgb,Swatch2.rgb,Swatch3.rgb,Swatch4.rgb,Swatch5.rgb,Swatch6.rgb,Swatch7.rgb,Swatch8.rgb,Swatch9.rgb};
+int3 mark=(int3)round(Ink.rgb*255.);
+if(mark.x==0 && mark.y==1 && mark.z>=0 && mark.z<10) albedo=eq.encoded(colours[mark.z]);
+if(k==48)
+{
+    // Small mobile journey display. Preserve a broad readable ribbon
+    // after the street view has reduced the panel to a few pixels.
+    float2 q=uv-.5;
+    float ticks=frac(.086*tick);
+    float2 grid=abs(frac(uv*float2(7.,16.))-.5);
+    float cells=1.-smoothstep(.011,.063,min(grid.x,grid.y));
+    float flow=sin(uv.y*11.+.193*tick)*.088+.139*cos(uv.y*6.12);
+    float way=1.-smoothstep(.009,.036,abs(q.x-flow));
+    float tile=step(.771,uv.y)+step(uv.y,.213);
+    float spot=1.-smoothstep(.019,.034,length(float2(q.x-flow,q.y*2.+.145)));
+    float meter=step(uv.y,.083)*step(.052,uv.y)*step(.083,uv.x)*step(uv.x,.368+.49*ticks);
+    float info=step(.864,uv.y)*step(uv.y,.916)*step(.113,uv.x)*step(uv.x,.53);
+    float card=1.-smoothstep(.071,.086,abs(uv.y-.143));
+    float3 oled=lerp(float3(.005,.028,.064)+cells*.026+float3(.039,.478,.385)*way,
+         float3(.006,.009,.019),tile);
+    oled+=float3(.498,.82,.69)*(spot+.33*info)+float3(.246,.54,.048)*meter;
+    oled+=card*float3(.051,.19,.246);
+    albedo=oled*.229;
+    Glow=oled*(.576-.293*night);
+    Metal=.187;Rough=.117;Gloss=.678;Alpha=1.;
+    return albedo;
+}
+if(k==49||k==50)
+{
+    Rough=k==49?.109:.29;
+    float3 v=normalize(Sight);
+    float glint=pow(abs(dot(v,normalize(float3(.765,-.553,.331)))),18.);
+    Gloss=.652;Metal=.493;Alpha=1.;
+    if(k==49)albedo+=float3(.084,.154,.306)*glint;
+    return albedo;
+}
+if(k==47)
+{
+    float3 diffuse=Texture2DSample(Visage,VisageSampler,uv).rgb*float3(.876,.844,.833);
+    float3 pigment=eq.encoded(Swatch7.rgb);
+    albedo=lerp(pigment*.927,diffuse,saturate(Ink.r));
+    albedo=lerp(albedo,float3(.042,.006,.009),smoothstep(.16,.86,Ink.b));
+    Rough=.549-.032*rain;
+    Gloss=.283;
+    Occ=1.-.66*saturate(.81*Ink.g+.63*Ink.b);
+    Alpha=1.;
+    Glow=albedo*float3(.121,.092,.085);
+    return max(float3(.0021,.0013,.0013),albedo);
+}
+float2 rest=DetailUV.xy+float2(.491,.269)*Anatomy.x;
+float2 plane=rest*float2(.721,1.174);
+float wear=Texture2DSample(Canvas,CanvasSampler,plane*3.8).g;
+float fibre=eq.noise(rest*474.);
+float fine=1.-smoothstep(.001,.0064,length(fwidth(plane)));
+float grain=(fibre-.5)*fine;
+float stitch=sin(plane.y*2741.)*cos(plane.x*2798.+fibre)*fine;
+int part=int(round(Anatomy.y));
+float dull=wet*(.52+.48*rain);
+Alpha=1.;
+Rough=.657;
+Gloss=.317;
+if(k==1 || k==10)
+{
+    albedo=lerp(albedo,eq.encoded(Swatch7.rgb),k==1?.923:.63);
+    Rough=.543-.039*rain+grain*.068;
+    Gloss=.317;
+    albedo*=.973+.063*eq.noise(rest*27.46)+.032*grain;
+    Glow=albedo*float3(.083,.058,.041);
+}
+else if(k==2||k==11)
+{
+    float2 combUV=float2(uv.x*53.+1.17*sin(uv.y*6.1),uv.y*2.46);
+    float comb=eq.noise(combUV);
+    float t=sin(saturate(uv.y)*3.14159);
+    float near=1.-smoothstep(.041,.142,length(fwidth(uv)));
+    float3 v=ddx(AbsPos)*ddy(uv.x)-ddy(AbsPos)*ddx(uv.x);
+    float3 tangent=v*rsqrt(max(1.e-10,dot(v,v)));
+    float width=dot(tangent,normalize(Sight+float3(.354,-.462,.445)));
+    float shine=exp(-width*width*19.1);
+    float haze=.292+.664*comb;
+    albedo*=.711+.194*t+.681*(comb-.48)*near;
+    albedo+=float3(.003,.002,.002);
+    Nrm=normalize(float3(.11*(comb-.5)*near,0,1.));
+    Rough=.526-.108*dull-.075*comb;
+    Gloss=.247+.118*t;
+    Glow=(albedo*.192+float3(.017,.019,.024))*shine*haze*(.27+.73*t)*(1.-.761*night);
+}
+else if(k==44)
+{
+    // Brushed black oxide, or a bright anodised spring bar.
+    float brush=sin(plane.x*3124.+grain*3.04)*fine;
+    albedo*=.94+.14*brush;
+    Rough=.284+.075*brush-.041*dull;
+    Metal=.811;
+    Gloss=.416;
+    Nrm=normalize(float3(.081*brush,0,1));
+}
+else if(k==4 || k==9 || k==5 || k==13)
+{
+    Rough=(k==4?.251:.143);
+    Gloss=.589;
+    Metal=k==4?.819:.122;
+}
+else if(k==6) {Glow=albedo*(.847+1.897*night);Rough=.21;Metal=.124;}
+else if(k==7) {albedo*=.371;Rough=.794;Occ=.652;}
+else
+{
+    float flax=eq.noise(rest*float2(34.3,217.1)+39.01);
+    float cotton=eq.noise(rest*float2(171.3,31.6)+67.82);
+    float nap=(flax+cotton-1.)*(.46+.54*fine);
+    float dye=.982+.061*(eq.noise(plane*19.465)-.5);
+    albedo*=dye+.264*(wear-.37)+grain*.233+nap*.084+stitch*.048;
+    Rough=.647+.075*grain+.044*nap-.119*dull;
+    if(k==31||k==40||k==42)
+    {
+        float tape=min(eq.dash(plane.x,.0005,.0062,.00041),eq.dash(plane.y,.0006,.0074,.00031));
+        albedo*=1.-.163*tape*fine;Rough-=.161;
+    }
+    if(k==32)
+    {
+        float twill=cos(plane.x*2671.+plane.y*2088.)*fine;
+        albedo+=float3(.025,.033,.037)*(.53+grain+.276*twill);
+        Rough+=.042;
+    }
+    if(k==33)
+    {
+        float2 v=(rest+float2(.0038*cos(plane.y*79.),.0043*sin(plane.x*91.)))*14.73;
+        v=mul(float2x2(.864,-.503,.503,.864),v);
+        float aa=clamp(length(fwidth(v))*.5,.012,.24);
+        v.x+=.5*fmod(abs(floor(v.y)),2.);
+        float2 petal=frac(v)-.5;
+        float rad=length(petal);
+        float spin=atan2(petal.y,petal.x+.0001);
+        float lobe=cos(spin*5.+.39*rad);
+        float flower=eq.stripe(rad-.22-.074*lobe,.023,aa);
+        float disk=1.-smoothstep(.063-aa,.063+aa,rad);
+        float filament=eq.stripe(rad-.11-.04*lobe,.012,aa);
+        float2 sprout=float2(abs(petal.x)-.348,.304-abs(petal.y));
+        float2 pin=float2(sprout.x+sprout.y,sprout.x-sprout.y);
+        float diamond=eq.stripe(length(pin*float2(.63,1.49))-.114,.016,aa);
+        float3 petals=lerp(eq.encoded(Swatch1.rgb),eq.encoded(Swatch2.rgb),.583);
+        albedo=lerp(albedo,petals,saturate(.791*flower+.43*filament+.62*diamond));
+        albedo=lerp(albedo,eq.encoded(Swatch2.rgb),disk);
+    }
+    if(k==35){Rough=.386-.109*dull;Gloss=.436;}
+    if(k==37||k==3) {Rough=.795;albedo*=.753;}
+    if(k==39){
+        float bandX=eq.dash(plane.x,.015,.061,min(.022,.003+fwidth(plane.x)*.53));
+        float bandY=eq.dash(plane.y,.014,.062,min(.022,.003+fwidth(plane.y)*.53));
+        float thinX=eq.dash(plane.x+.011,.0018,.061,min(.009,.00068+fwidth(plane.x)*.47));
+        float thinY=eq.dash(plane.y+.01,.0016,.062,min(.008,.00068+fwidth(plane.y)*.47));
+        albedo=lerp(albedo,eq.encoded(Swatch1.rgb),.217*(bandX+bandY)+.14*(thinX+thinY));
+        albedo+=eq.encoded(Swatch2.rgb)*(.061*thinX+.046*thinY);
+    }
+    if(k==43||k==34) {
+        float rib=sin(uv.x*611.23+grain*.42)*fine;
+        albedo*=(k==43?.763:.942)+.154*rib;
+        Rough=.731+.071*rib;
+        stitch+=.61*rib;
+    }
+    if(k==45) {
+        float loop=sin(plane.y*2671.)*fine;
+        albedo*=.817+.117*loop+.165*grain;
+        stitch+=.953*loop;
+        Rough=.574+.105*grain;
+    }
+    if(k==46) {
+        float grainLine=sin(2008.*(plane.x+.921*plane.y))*fine;
+        float2 track=plane*51.73;
+        float band=eq.stripe(frac(track.y+track.x*.54)-.5,.062,clamp(length(fwidth(track))*.57,.005,.49));
+        albedo*=1.+.136*grainLine+.103*band;
+        Rough=.384+nap*.055;
+        Gloss=.478;
+    }
+    if(k==36)albedo*=.858+.232*stitch;
+    albedo*=1.-dull*.147;
+    Nrm=normalize(float3(grain*.213+.072*nap,.149*stitch,1.));
+}
+// Hair and clothing are welded into one draw. Part indices are lost
+// there, so use the palette slot and material ID to spare caps, earpieces,
+// spectacle frames and hood lining during the crossover to real strands.
+if(k==2 && all(mark==int3(0,1,6)) && Tags.x<2.5)
+{
+    if(Features.y>.5 || (Features.x>.5 && DetailUV.y>1.549))Alpha=0.;
+}
+return max(float3(.0015,.0015,.0015),albedo);

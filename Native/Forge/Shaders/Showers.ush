@@ -1,0 +1,55 @@
+// Translucent particles with explicit world vertices and hardware depth
+// testing. UV1.x holds intensity. UV1.y selects the optical falloff.
+float2 q=uv*2.-1.;
+float d=dot(q,q);
+float w=1.;
+if(k==0)
+{
+    float trail=saturate(1.-q.y*q.y);
+    float spine=saturate(1.-q.x*q.x);
+    w=spine*spine*trail*(.46+.44*uv.y);
+}
+else if(k==1)
+{
+    float a=abs(sqrt(d)-.77);
+    w=1.-smoothstep(.036,.224,a);
+}
+else if(k==2)
+{
+    w=pow(saturate(1.-d),2.)*.26+exp(-d*21.)*.71;
+}
+else if(k==3)
+{
+    float blade=exp(-56.*q.y*q.y)*(1.-abs(q.x));
+    w=.357*blade+1.27*exp(-18.*d)+.148*pow(saturate(1.-d),3.);
+}
+else if(k==4)
+{
+    float cone=saturate(1.-abs(q.x)*(.64+uv.y));
+    w=pow(cone,3.)*pow(saturate(1.-abs(q.y)),1.63);
+}
+else if(k==6)
+{
+    // Wheel wake. Vary the fine mist within the plume, keeping the
+    // pressure centre soft instead of a bright line down each track.
+    float swirls=eq.noise(uv*4.7+float2(.142,.377));
+    swirls=swirls*.72+eq.noise(uv*13.9)*.28;
+    w=(.197+.643*swirls)*pow(saturate(1.-d*(.85+swirls*.35)),2.);
+}
+else if(k==7)
+{
+    float grain=eq.noise(uv*18.);
+    float arc=eq.noise(uv*5.48+.7);
+    float radial=abs(sqrt(d)-.778+.087*(grain-.5)+.142*(arc-.5));
+    float feather=saturate(fwidth(radial));
+    w=(1.-smoothstep(.016,.116+feather,radial))*smoothstep(.181,.64,arc*.69+grain*.31);
+}
+else
+{
+    float a=atan2(q.y,q.x+.00001);
+    float taper=max(.091,1.-sqrt(d)*(.82+sin(7.*a+cos(a*4.))*.256));
+    w=saturate(taper)*pow(saturate(1.-d),2.);
+}
+Alpha=saturate(w);
+Glow=Ink.rgb*max(Tags.x,0.);
+return float3(0.,0.,0.);

@@ -1,0 +1,440 @@
+// The articulated bodywork and the traffic LODs share a colour response.
+// Finish parameters are continuously adjustable in the garage.
+float3 p=float3(DetailUV,Anatomy.x);
+float2 lay=float2(p.x+.641*p.z,p.y+.314*p.z);
+float3 flatNormal=cross(ddx(AbsPos),ddy(AbsPos));
+flatNormal*=rsqrt(max(1.e-10,dot(flatNormal,flatNormal)));
+float nv=saturate(abs(dot(flatNormal,Sight)));
+float rim=pow(1.-nv,3.);
+float gap=length(CameraPosition-AbsPos)*.01;
+float detail=(1.-smoothstep(1.9,8.,gap))*isArticulated;
+float closeup=(1.-smoothstep(.9,3.6,gap))*isArticulated;
+float water=saturate(rain+smoothstep(.53,.95,wet)*.74);
+float3 coat=eq.encoded(Paint.rgb);
+float3 strip=eq.encoded(Band.rgb);
+float aa=max(.0003,fwidth(p.x));
+float letters=Texture2DSample(StreetType,StreetTypeSampler,st).a;
+float cloth=Texture2DSample(Canvas,CanvasSampler,lay*2.8).g;
+float glassy=.48;
+// The city-service clothing and steering rigs retain secondary UVs.
+float3 personal=Texture2DSample(Commuters,CommutersSampler,st).rgb;
+Alpha=1.;
+Buff=.109;
+Lacquer=0.;
+Rough=.37;
+int kind=int(round(Chassis.r));
+int pattern=int(round(Chassis.g));
+float2 crash=lerp(float2(CreaseL.r,CreaseR.r),float2(CreaseL.g,CreaseR.g),smoothstep(-.67,.67,p.z));
+float impact=lerp(crash.x,crash.y,smoothstep(-.57,.57,p.x))*(.77*smoothstep(1.47,2.296,abs(p.z))+.23*smoothstep(.74,.967,abs(p.x)));
+// Residents behind glass keep their actual face projection, mouth
+// occlusion and temple fade even when the whole bus is a single mesh.
+float2 castDx=ddx(uv),castDy=ddy(uv);
+[branch] if(k>=140&&k<=155)
+{
+    const float3 tone[16]={
+        float3(.459,.216,.128),float3(.511,.243,.139),float3(.344,.148,.089),float3(.652,.394,.293),
+        float3(.431,.205,.133),float3(.560,.311,.231),float3(.554,.293,.239),float3(.405,.191,.130),
+        float3(.437,.208,.130),float3(.573,.316,.223),float3(.517,.276,.198),float3(.625,.394,.320),
+        float3(.476,.243,.160),float3(.523,.298,.212),float3(.442,.223,.142),float3(.580,.344,.263)};
+    int face=clamp(k-140,0,15);
+    float3 diffuse;
+    [branch] if(face<4)diffuse=Texture2DSampleGrad(CabFace0,CabFace0Sampler,uv,castDx,castDy).rgb;
+    else if(face<8)diffuse=Texture2DSampleGrad(CabFace1,CabFace1Sampler,uv,castDx,castDy).rgb;
+    else if(face<12)diffuse=Texture2DSampleGrad(CabFace2,CabFace2Sampler,uv,castDx,castDy).rgb;
+    else diffuse=Texture2DSampleGrad(CabFace3,CabFace3Sampler,uv,castDx,castDy).rgb;
+    albedo=lerp(tone[face]*.853,diffuse*float3(.897,.857,.843),saturate(Ink.r));
+    albedo=lerp(albedo,float3(.041,.008,.006),smoothstep(.146,.829,Ink.b));
+    Rough=.591;
+    Gloss=.268;
+    Occ=1.-.621*saturate(.84*Ink.g+.67*Ink.b);
+    Glow=albedo*float3(1.,.897,.836)*(.14+.252*night);
+    return max(albedo,.0015);
+}
+if(k>=110&&k<=112)
+{
+    if(k==111){
+        Metal=.564;Rough=.291;Gloss=.578;Lacquer=.721;
+        float sleeve=eq.dash(p.y-.108,.011,.466,aa);
+        albedo*=.913+.087*cloth;
+        albedo+=float3(.163,.081,.041)*rim;
+        Glow=albedo*(.067+.16*night+.074*sleeve);
+    }else{
+        float2 cell=frac(p.xz*float2(38.,24.)+.5)-.5;
+        float clear=1.-smoothstep(.019,.063,length(fwidth(p.xz)));
+        float pip=1.-smoothstep(.089,.191,length(cell));
+        float speck=(eq.noise(p.xz*314.)-.45)*clear;
+        albedo*=.978+.386*speck;
+        float grid=eq.dash(p.z,.011,1.61,aa);
+        albedo*=1.-.441*grid-.218*pip*clear;
+        float nearDoors=smoothstep(.572,.966,-p.x)*step(p.y,.391);
+        float flap=eq.dash(p.x,.008,.042,aa);
+        albedo*=1.-.384*flap*nearDoors;
+        Nrm=normalize(float3(cell*.43*pip*clear,1.));
+        Rough=.517+.056*speck+.12*grid;
+        Glow=albedo*float3(.113,.134,.148)*(.81+night);
+        Occ=.78;
+    }
+    return max(albedo,.001);
+}
+if(k==28)
+{
+    float wave=eq.noise(uv*float2(34.,4.)+lay*81.);
+    albedo*=.706+.519*wave;
+    Occ=.806; Gloss=.292; Rough=.519;
+    Glow=albedo*(.088+.172*night);
+    return max(albedo,.0014);
+}
+if(k==210||k==1)
+{
+    // A pigment layer, metallic flake, then a colourless tight lobe.
+    float2 lateral=abs(p.xz);
+    float band=0.;
+    if(pattern==1)band=eq.stripe(lateral.x-.149,.09,aa);
+    if(pattern==2)band=eq.stripe(p.x-.427,.072,aa)+eq.stripe(p.x-.57,.019,aa);
+    if(pattern==3)band=eq.stripe(p.y-.479-.043*p.z,.052,max(aa,fwidth(p.y)))*smoothstep(.64,.82,abs(p.x));
+    if(pattern==4)band=eq.stripe(lateral.x-.328+.181*p.z,.082,aa);
+    if(pattern==5)band=1.-smoothstep(.58-aa,.58+aa,lateral.x+.22*sin(p.z*2.7));
+    if(pattern==6)band=eq.dash(p.x+p.z*.5,.085,.24,aa)*smoothstep(.76,1.55,p.z);
+    if(pattern==7)band=eq.stripe(abs(p.x)-.419-.108*p.z,.012,aa)+eq.stripe(abs(p.x)-.5-.108*p.z,.032,aa);
+    float3 dye=lerp(coat,strip,saturate(band));
+    if(kind==2)dye=lerp(dye,dye.zxy,.82*pow(1.-nv,1.63));
+    float primer=smoothstep(.084,.624,p.y);
+    float glints=eq.hash21(floor(lay*705.));
+    float flake=pow(abs(glints),19.)*detail;
+    float matte=kind==1?1.:0.;
+    float2 speckle=(float2(glints,eq.noise(lay*478.))-.5)*flake;
+    albedo=dye*(.74+.23*primer)*(1.-rim*.193)+lerp(dye,float3(1.,.94,.84),.44)*flake*(kind==3?.43:.088);
+    Metal=lerp(.48,.13,matte);
+    Gloss=.527;
+    Rough=lerp(.224,.498,matte)-.057*water;
+    Lacquer=lerp(.976,.223,matte);
+    Buff=lerp(.107,.32,matte)-.035*water;
+    Occ=.79+.21*primer;
+    float2 disturbance=speckle*.116;
+    if(water*detail>.018)
+    {
+        float2 cell=float2(p.x+.57*p.y,p.z+.891*p.y)*89.;
+        float2 c=floor(cell);
+        float2 off=frac(cell)-.5-(float2(eq.hash21(c),eq.hash21(c+4.1))-.5)*.409;
+        float fill=step(eq.hash21(c+9.),water)*detail;
+        float l=length(off);
+        float bead=(1.-smoothstep(.076,.197,l))*fill;
+        disturbance+=bead*off*1.42;
+        Buff=lerp(Buff,.048,bead);
+    }
+    if(impact>.001)
+    {
+        float crease=sin(p.x*29.+p.y*15.+4.*eq.noise(p.zy*9.));
+        float exposed=smoothstep(.126,.442,impact)*smoothstep(.763,.961,eq.noise(lay*83.)+.24*crease);
+        disturbance+=impact*float2(crease*.317,.115*cos(p.z*34.));
+        albedo=lerp(albedo,float3(.178,.19,.194),exposed);
+        Lacquer*=1.-exposed;
+        Rough+=.27*exposed;
+    }
+    Nrm=normalize(float3(disturbance,1.));
+}
+else if(k==211||k==226||k==12)
+{
+    float weave=sin(lay.x*694.)*sin(lay.y*791.);
+    float fac=.58+.22*closeup*weave;
+    albedo*=fac;Metal=.446;Rough=.332-.109*water;Occ=.65;
+    Lacquer=k==211?.746:.142;Buff=.138;
+    if(k==226)Alpha=1.-detail*smoothstep(.58,.9,weave);
+}
+else if(k==212||k==227||k==234||k==19||k==16)
+{
+    Rough=.197;Metal=.544;Lacquer=.873;Buff=.129;
+}
+else if(k==213||k==217||k==218||k==4||k==17||k==30)
+{
+    Metal=.89;Rough=.217+.06*(eq.noise(lay*572.)-.5)*closeup;
+    if(k==218){Metal=.522;Rough=.28;}
+    if(k==217)Lacquer=.543;
+    Occ=.91;
+}
+else if(k==18)
+{
+    // Integrate the spokes over a short shutter arc to suppress strobing.
+    int id=int(round(Tags.x));
+    float spokes=id==14?9.:id==8?10.:id==15?12.:(id==2||id==16||id==7)?6.:5.;
+    float radius=id==8?.559:id==7?.612:id==1?.671:id==17?.813:id==4?.693:id==16?.696:.74;
+    float2 hub=uv/(radius*.919);
+    float r=length(hub);
+    float phase=(atan2(hub.y,hub.x+.00001)+Axle.r)*.15915494;
+    float u=phase*spokes+.135*(1.-r);
+    float filterSize=.51*spokes*.15915494*(length(fwidth(hub))/max(.159,r)+abs(Axle.b)*.014);
+    float bw=clamp(filterSize,.005,.48);
+    float beam=eq.dash(u,.214,1.,bw);
+    if(id==1||id==4||id==5||id==16||id==17)
+    {
+        float fork=.036+.072*smoothstep(.22,.94,r);
+        beam=saturate(eq.dash(u-fork,.132,1.,bw)+eq.dash(u+fork,.132,1.,bw));
+    }
+    beam=lerp(beam,.24,smoothstep(.32,1.06,filterSize));
+    float edge=min(.27,.004+fwidth(r)*.545);
+    float hubCap=1.-smoothstep(.238-edge,.257+edge,r);
+    float metal=max(beam,max(hubCap,smoothstep(.935-edge,.935+edge,r)));
+    float ring=eq.stripe(r-.563,.226,edge);
+    float detailW=1.-smoothstep(.029,.212,filterSize);
+    float cut=eq.stripe(r-.451,.014,edge)+eq.stripe(r-.762,.014,edge);
+    float perforation=eq.stripe(r-.633,.023,edge)*eq.dash(phase*23.-r*3.,.241,1.,bw*3.);
+    perforation+=eq.stripe(r-.726,.019,edge)*eq.dash(phase*23.-r*3.,.245,1.,bw*3.);
+    float polish=.815+.159*cos(r*321.)*detailW;
+    float rotor=ring*(.116-.061*cut-.091*perforation*detailW)*polish;
+    float3 back=float3(.006,.008,.011)+rotor;
+    // Caliper is carried by the upright. Keep it still as the disc turns.
+    float2 padUV=hub-float2(.01,.662);
+    float pad=1.-smoothstep(.143-edge,.143+edge,length(padUV*float2(.487,1.)));
+    float3 caliper=id==17||id==14||id==15?float3(.53,.064,.019):
+        id==5||id==6?float3(.071,.081,.106):float3(.195,.102,.027);
+    back=lerp(back,caliper,pad);
+    float ridge=eq.stripe(r-.931,.013,edge);
+    float nick=eq.stripe(r-.224,.012,edge);
+    float lugs=eq.stripe(r-.169,.034,edge)*eq.dash(phase*5.,.179,1.,bw);
+    float profile=eq.dash(u-.068,.048,1.,bw)*detailW;
+    float3 face=lerp(float3(.24,.262,.296),float3(.092,.119,.143),float(id==17||id==14));
+    face*=.827+.652*profile-.586*nick;
+    face=lerp(face,float3(.032,.038,.043),1.-smoothstep(.074,.112+edge,r));
+    albedo=lerp(back,face,metal)+ridge*.105+lugs*.352*detailW;
+    Metal=.802;Rough=.413-.201*metal;Occ=.533+.444*metal;
+    Lacquer=.392*metal;Buff=.135;
+}
+else if(k==215||k==216||k==244||k==24||k==5)
+{
+    albedo*=.831+.167*detail*eq.noise(lay*321.);
+    Rough=.693-.181*wet;Gloss=.277;Occ=.769;
+    float groove=sin(uv.x*319.)*detail;
+    Nrm=normalize(float3(.106*groove,.048*groove,1.));
+}
+else if(k==223||k==23||k==27||k==26||k==22||k==3||k==214||k==233)
+{
+    albedo*=.878+.205*detail*(cloth-.31);
+    Rough=k==223||k==23?.493:.587;Gloss=.357;Occ=.805;
+    if(k==23||k==27){
+        float2 sw=float2(p.x+.541*p.z,p.y+.736*p.z);
+        float fuzz=eq.noise(sw*267.)-.5;
+        float atSeat=1.-smoothstep(.006,.019,length(fwidth(sw)));
+        float knit=eq.dash(sw.y+sw.x*.388,.002,.016,aa);
+        albedo*=.932+.27*fuzz*atSeat+.109*knit;
+        albedo+=.081*rim*ink;
+        Rough=.787-.073*knit;Gloss=.267;
+        Glow=albedo*(.072+.164*night);
+    }
+    Nrm=normalize(float3(0.,(cloth-.32)*detail*.132,1.));
+}
+else if(k==25||k==31||k==246)
+{
+    albedo*=personal*float3(.917,.841,.767);
+    Rough=.58;Gloss=.312;Occ=.859;
+    Glow=albedo*float3(1.,.926,.829)*(.079+.223*night);
+}
+else if(k==253)
+{
+    // A tinted projector lens set behind a bright, turned bezel.
+    float3 tint=albedo;
+    float narrow=1.-smoothstep(1.5,8.,gap);
+    float phase=dot(Sight,float3(.72,-.87,.36))*.373+lay.y*7.42;
+    float arc=pow(abs(sin(phase*3.142)),17.)*narrow;
+    float sheen=pow(saturate(1.-nv),1.77);
+    float3 optical=lerp(float3(.137,.182,.316),float3(.288,.391,.293),.5+.5*cos(phase*13.4));
+    albedo=tint*(.331+.716*sheen+.342*arc)+optical*(.06+.132*arc);
+    Glow=tint*(.026+.182*arc)*(1.-night*.41);
+    Rough=.106;Gloss=.712;Metal=.394;Lacquer=.969;Buff=.069;
+}
+else if(k==254)
+{
+    // Reflector facets, filtered before sub-pixel breakup at distance.
+    float2 q=lay*float2(117.,164.);
+    float fine=1.-smoothstep(.241,.643,max(length(ddx(q)),length(ddy(q))));
+    float facet=abs(frac(q.x+.5*floor(q.y))-.5)+abs(frac(q.y)-.5);
+    float ridge=pow(abs(sin(q.y*3.14159)),9.);
+    float contrast=.783+.217*nv+.388*rim+fine*(.281*ridge+.348*facet);
+    float3 enamel=albedo*contrast;
+    albedo=enamel+float3(.011,.014,.019)*(.43+rim);
+    Rough=.233-.057*wet+.088*fine*facet;
+    Gloss=.729;Metal=.418;Lacquer=.968;Buff=.085;
+    Glow=enamel*.118*night;
+}
+else if(k==252)
+{
+    // Moulded sidewall markings. Suppress strobing under rapid rotation.
+    float inkMask=Texture2DSampleGrad(RoadMarks,RoadMarksSampler,st,castDx,castDy).r;
+    float speedFade=1.-smoothstep(4.69,16.74,abs(Axle.b));
+    Alpha=saturate((inkMask-.35)*6.+.63)*speedFade;
+    albedo=ink*(.647+.085*detail-.23*water);
+    Rough=.582-.14*water;Gloss=.34;Occ=.841;
+}
+else if(k>=249 && k<=251)
+{
+    // Each vehicle has an independent fictional series number. Both
+    // ends share the same material instance and no per-car textures.
+    int series=int(round(Registration.r));
+    int serial=int(round(Registration.g));
+    int suffix=int(round(Registration.b));
+    bool reflective=suffix>=40;
+    bool compactTag=k==251;
+    int leading=(series%40==36 || compactTag)?2:3;
+    float pitch=.1012;
+    float u=st.x-.5+.5*(float(leading+4)*pitch+.055);
+    float split1=(float(leading)-.5)*pitch+.018;
+    float split2=split1+.0275+4.*pitch;
+    float spacer=(u>split1?.036:0.)+(u>split2?.019:0.);
+    int nearest=int(floor((u-spacer)/pitch+.5));
+    // Pick the group before rounding to a glyph. Within the two
+    // spacers, rounding alone repeats half a stem from the next group.
+    int slot=u>split2?leading+4:(u>split1?clamp(nearest,leading,leading+3):clamp(nearest,0,leading-1));
+    int symbol;
+    if(slot<leading) symbol=(slot==0?series/1600:slot==1?(series/40)%40:series%40);
+    else if(slot==leading+4) symbol=suffix%40;
+    else {
+        int digitSlot=slot-leading;
+        int denominator=digitSlot==0?1000:digitSlot==1?100:digitSlot==2?10:1;
+        symbol=(serial/denominator)%10;
+    }
+    float2 cell=float2(float(symbol%8),float(symbol/8));
+    float2 local=float2(u-spacer-float(slot)*pitch,st.y-.5);
+    float2 rate=float2(6.69,compactTag?1.369:1.429);
+    float2 address=(cell+clamp(.5+local*rate,.024,.976))*.125;
+    // Derivatives of the continuous metal sheet, never across glyphs.
+    float2 gradX=castDx*float2(1.,-1.)*(rate*.125);
+    float2 gradY=castDy*float2(1.,-1.)*(rate*.125);
+    float stamp=Texture2DSampleGrad(RoadMarks,RoadMarksSampler,address,gradX,gradY).r;
+    float resolution=1.-smoothstep(.053,.212,max(length(gradX),length(gradY)));
+    stamp*=resolution;
+    float2 edge=abs(st-.5);
+    float bevel=1.-smoothstep(.011,.035,min((.5-edge.x)*3.78,.5-edge.y));
+    float3 dark=float3(.0112,.0141,.0184);
+    float3 white=float3(.746,.776,.807);
+    float3 film=k==249?white:float3(.963,.61,.042);
+    float3 primer=reflective?film:dark;
+    float3 dye=reflective?dark:white;
+    float metalPowder=1.+.108*(eq.noise(st*float2(521.,176.))-.5)*detail;
+    albedo=lerp(primer,dye,stamp)*metalPowder;
+    albedo=lerp(albedo,float3(.067,.079,.083),bevel*.879);
+    float lift=(reflective?1.-stamp:stamp)*(.054+.228*night+.138*Lamps.g);
+    Glow=lerp(white,film,float(reflective))*lift;
+    Rough=.388+.097*bevel-.058*water;
+    Gloss=.502;Metal=.078+.658*bevel;
+    Lacquer=.322;Buff=.164;
+    Occ=.906;
+}
+else if(k==225||k==229||k==232||k==235||k==10)
+{
+    Alpha=letters;Rough=.463;Glow=albedo*(k==232?.358:.076+.324*night);
+}
+else if(k==2||k==21||k==29||k==245||k==228)
+{
+    albedo=lerp(float3(.013,.035,.048),float3(.114,.154,.174),rim);
+    if(k==245)albedo=lerp(float3(.029,.016,.089),float3(.051,.283,.334),nv);
+    Gloss=.671;Rough=.113;Metal=.536;Lacquer=1.;Buff=.073;
+}
+else if(k==219||k==220||k==221||k==222||k==230||k==231||k==238||(k>=6&&k<=9)||k==11||k==13||k==14)
+{
+    float power=.477+.231*night;
+    if(k==219||k==6)power=.69+5.33*max(night,Lamps.g);
+    if(k==220||k==7||k==11)power=(k==11?.142:.887+1.428*night)+6.54*Lamps.r;
+    if(k==221||k==9)power=1.745+1.618*night;
+    if(k==222||k==238||k==8)power=.065+5.3*step(.03,sin(8.*tick))*float(Lamps.b*sign(p.x)>.1||abs(Lamps.b)>1.5);
+    if(k==230||k==231||k==13||k==14)power=.14+9.*Strobe.r*step(.17,sin(18.3*tick)*((k==230||k==13)?1.:-1.));
+    Glow=albedo*power;Rough=.151;Metal=.176;Lacquer=.936;
+}
+else if(k==243||k==247||k==248)
+{
+    struct FDash
+    {
+        float number(float2 pt,int value,float filterW)
+        {
+            int code=value==0?63:value==1?6:value==2?91:value==3?79:value==4?102:value==5?109:value==6?125:value==7?7:value==8?127:value==9?111:80;
+            pt.x-=.071*(pt.y-.5);
+            float2 d=pt-.5,r=abs(d);
+            float y=d.y>.25?.94:d.y<-.25?.06:.5;
+            int across=d.y>.25?1:d.y<-.25?8:64;
+            int side=d.x>0.?(d.y>0.?2:4):(d.y>0.?32:16);
+            float a=max(abs(pt.y-y)-.056,r.x+abs(pt.y-y)*1.6-.326);
+            float b=max(abs(r.x-.337)*.54-.057,abs(r.y-.222)+abs(r.x-.337)-.196);
+            return 1.-smoothstep(-filterW,filterW,min((code&across)!=0?a:1.,(code&side)!=0?b:1.));
+        }
+    };
+    FDash screen;
+    float filterW=clamp(fwidth(uv.y),.004,.14);
+    float speed=floor(abs(Axle.z)*3.6+.5);
+    // The steering shaft covers the centre of the instrument binnacle.
+    float2 label=k==248?(uv-float2(.053,.378))*float2(8.76,3.02):(uv-float2(.061,.198))*float2(5.43,2.06);
+    int digit=label.x>2.?int(fmod(speed,10.)):label.x>1.?int(fmod(floor(speed*.1),10.)):int(floor(speed*.01));
+    float dim=((label.x<1.&&speed<100.)||(label.x<2.&&speed<10.))?.115:1.;
+    label.x-=clamp(floor(label.x),0.,2.);
+    float3 readout=float3(.002,.008,.014)+float3(.004,.027,.049)*step(.709,uv.x);
+    readout+=float3(.694,1.121,1.334)*dim*screen.number(label,digit,filterW);
+    float gear=CreaseL.b;
+    float2 ratio=k==248?(uv-float2(.824,.401))*float2(9.46,3.39):(uv-float2(.774,.218))*float2(6.2,2.36);
+    readout+=(gear<0.?float3(1.306,.104,.027):float3(.589,1.149,.113))*screen.number(ratio,int(gear<0.?10.:gear),filterW);
+    float2 revs=(uv-float2(.041,.761))*float2(1.096,6.85);
+    float displayBar=eq.border(revs,float2(.474,.456),float2(filterW,filterW*2.));
+    float on=step(revs.x,Strobe.b+.04)*.934+.061;
+    readout+=lerp(float3(.044,.816,1.47),float3(1.452,.127,.032),step(.84,revs.x))*on*displayBar*eq.dash(revs.x,.031,.046,.006);
+    readout+=eq.stripe(uv.y-.107,.007,filterW)*step(.044,uv.x)*step(uv.x,.668)*lerp(float3(.047,.272,.39),float3(1.47,.063,.004),Lamps.r);
+    if(k==247){
+        float2 sector=(uv-float2(.5,.428))*float2(1.584,1.);
+        float radius=length(sector);
+        float angle=atan2(sector.x,sector.y);
+        float sweep=eq.stripe(radius-.311,.014,filterW)*step(abs(angle),2.26);
+        float arrow=eq.stripe(angle-Axle.g*1.97,.018,filterW)*smoothstep(.152,.312,radius);
+        readout=float3(.003,.009,.017)+float3(.036,.543,.78)*(sweep+arrow);
+        readout+=float3(.441,.831,1.21)*eq.stripe(uv.y-.911,.019,filterW)*step(.073,uv.x)*step(uv.x,.925);
+        readout+=float3(1.254,.255,.032)*eq.stripe(uv.y-.089,.011,filterW)*step(.073,uv.x)*step(uv.x,.725);
+        readout+=float3(.35,.615,.836)*screen.number((uv-float2(.426,.31))*float2(6.54,3.68),int(abs(gear)),filterW);
+    }
+    Glow=readout*(1.17-.517*night);
+    albedo=float3(.002,.004,.007);Rough=.23;Lacquer=.68;Buff=.124;
+}
+else if(k==224||k==240||k==241||k==242)
+{
+    Glow=albedo*(.894+.632*night);
+    if(k==241)Glow*=.035+1.866*step(frac(uv.x),.034+abs(Axle.b)/88.);
+    Rough=.211;Lacquer=.887;
+}
+else if(k==239||k==236)
+{
+    albedo=k==239?strip:coat;Glow=albedo*Chassis.b*2.2;
+    Rough=.258;Metal=.442;
+}
+if(!isArticulated)
+{
+    float transit=1.-step(.11,abs(Tags.x-8.));
+    if(k==22)
+    {
+        float led=smoothstep(.69,.84,ink.g)*transit;
+        Glow=ink*(.158+.379*night+led*(1.52+.876*night));
+        Rough=.317;Gloss=.41;
+    }
+    else if(k==23||k==25||k==26||k==27||k==28||k==31)
+    {
+        // Roof strips and monitors bounce a cool fill into the small
+        // enclosed spaces. In daylight preserve the outside skylight.
+        float cabin=lerp(.062+.058*night,.083+.189*night,transit);
+        float top=step(2.52,p.y);
+        float head=smoothstep(0.,.53,p.y-lerp(.85,2.95,top));
+        float row=frac((p.z+.261)/.817);
+        float spill=.685+.315*smoothstep(.197,.369,abs(row-.527));
+        float shade=lerp(1.,.497+.408*head+.095*spill,transit);
+        albedo*=shade;
+        Glow=albedo*float3(1.,.956,.859)*cabin*spill;
+        if(k==31||k==25)Glow=albedo*float3(1.,.873,.769)*(.081+.279*night)*head;
+        if(k==25||k==31){Rough=.564;Gloss=.291;}
+        if(k==28){Rough=.511;Gloss=.227;Metal=.041;}
+    }
+    else if(k==2)
+    {
+        float floorLine=lerp(1.758,3.394,step(2.506,p.y));
+        float row=frac((p.z+.116)*1.22399);
+        float viewHeight=p.y-floorLine;
+        float rail=eq.stripe(viewHeight-.438,.026,.026);
+        float post=eq.stripe(row-.118,.027,.039);
+        float seat=eq.stripe(row-.489,.221,.071)*(1.-smoothstep(-.289,-.066,viewHeight));
+        float lit=.51+.398*night;
+        Glow+=transit*lit*(.031*float3(.153,.326,.6)+seat*float3(.007,.057,.082)+
+            .17*rail*float3(.463,.841,1.)+.044*post*float3(.886,.348,.04));
+        Rough+=.024;
+    }
+}
+return max(albedo,0.);

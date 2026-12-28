@@ -34,7 +34,7 @@ export const moments:Scene[]=[
 export type Album={best:number[];sheets:number[];photos:string[];pick:number;window:string;tint:number;voyages:number}
 export function readAlbum(q?:Partial<Album>|null):Album{
  const valid=(n:unknown,hi:number)=>typeof n==='number'&&Number.isInteger(n)&&n>=0&&n<=hi?n:0
- const proof=(s:unknown)=>typeof s==='string'&&s.length<58000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(s)?s:''
+ const proof=(s:unknown)=>typeof s==='string'&&s.length<58000&&(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(s)||/^EQR_[0-9]{13}\.png$/.test(s))?s:''
  const photos=moments.map((_,i)=>proof(q?.photos?.[i]))
  return {best:moments.map((_,i)=>valid(q?.best?.[i],100)),sheets:reels.map((_,i)=>valid(q?.sheets?.[i],600)),photos,
   window:proof(q?.window),tint:valid(q?.tint,3),pick:photos[valid(q?.pick,11)]?valid(q?.pick,11):photos.findIndex(Boolean),voyages:valid(q?.voyages,100000)}

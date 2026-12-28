@@ -100,7 +100,7 @@ export class Cut{
      else{j=leg+2;k=leg+1;q=smooth(.063,.196,y)}
     }else if(part==='sleeve'||(part==='glove'&&code.getX(i)===C.skin&&y>.9)){
      if(y<1.053){j=arm+2;k=arm+1;q=smooth(part==='glove'?.9:.864,.964,y)}
-     else if(y<1.342){j=arm+1;k=arm;q=smooth(1.097,1.269,y)}
+     else if(y<1.342){j=arm+1;k=arm;q=smooth(1.055,1.307,y)}
      else{j=arm;k=B.chest;q=smooth(1.364,1.518,y)*(1.-.754*smooth(this.ax-.052,this.ax+.069,Math.abs(x)))}
     }else if(part==='glove'){
      const height=.9-y,a=x>0?B.pipR:B.pipL

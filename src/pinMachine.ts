@@ -16,7 +16,7 @@ const paint=0x601f28,white=0xffe8ab,gold=0xffb14e,wood=0x754035
 const tones=[0xff4e81,0x23ebd2,0xffab32,0x23ebd2,0xff4e81]
 export const machineSpot=amPose(shopU(1)-1.942,24.826,2,Math.PI)
 const unit=.001524
-function housing(){
+export function housing(){
  const b=new Batch()
  b.box(0,-76,0,639,146,1056,paint,S.enamel)
  for(const s of sides){
@@ -48,7 +48,7 @@ function housing(){
  for(let j=0;j<14;j++)b.box(-262+40*j,109,-465,27,9,11,j%3===1?red:white,S.neon)
  return b
 }
-function mechanism(){
+export function mechanism(){
  const b=new Batch()
  for(const w of rails){
   const {x,y,x2,y2,r,kind}=w
@@ -90,7 +90,7 @@ function mechanism(){
  for(let j=0;j<9;j++)b.cyl(272,7,301-j*51,4.8,15,gold,S.neon,8)
  return b
 }
-function flipper(dir:number){
+export function flipper(dir:number){
  const b=new Batch(),x=dir*blade
  b.beam([0,14,0],[x,14,0],22,red,S.enamel,24)
  b.beam([0,26,0],[x,26,0],21,white,S.enamel,6)

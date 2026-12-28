@@ -1,0 +1,64 @@
+// The branch atlas contains translucent pale paper between leaflets.
+// Work in linear reflectance here (the art atlas was keyed in sRGB).
+float4 a=Texture2DSample(Forest,ForestSampler,st);
+float4 b=Texture2DSample(Flora,FloraSampler,st);
+float4 c=(k==0)?a:b;
+float paper=smoothstep(.119,.397,min(a.r,min(a.g,a.b)));
+float cut=(k==0)?a.a*(1.-paper):b.a;
+float coverageThreshold=lerp(.718,.41,smoothstep(4800.,22500.,distance(AbsPos,CameraPosition)));
+Alpha=saturate(.36+cut-coverageThreshold);
+float mixin=eq.noise(city*.157);
+float3 verdure=c.rgb*ink;
+float green=smoothstep(1.,1.69,verdure.g/max(verdure.r,.0003));
+albedo=verdure*lerp(float3(1.,.947,1.04),float3(.85,.748,1.079),green)*(.72+.43*mixin);
+albedo=lerp(albedo,albedo*float3(.72,.86,.77),1.-smoothstep(.46,.917,cut));
+albedo+=float3(.002,.005,.004);
+if(k==2){
+    Alpha=1.;
+    albedo=ink*float3(.139,.282,.086)*(.77+.36*uv.y);
+}
+if(k==3)
+{
+    float u=abs(2.*uv.x-1.);
+    float y=uv.y;
+    float edge=smoothstep(.817,1.,u);
+    float stalk=1.-smoothstep(.019,.053,u);
+    float rachis=sin(111.27*(y-u*.061));
+    Alpha=1.;
+    albedo=ink*(.753+.252*y+.067*rachis+.051*edge);
+    albedo=lerp(albedo,float3(.313,.44,.091),stalk*.653);
+    Nrm=normalize(float3(.348*(.5-uv.x),.135*rachis,.984));
+}
+if(k==4){
+    Alpha=1.;
+    float lip=1.-smoothstep(.0,.65,uv.y);
+    albedo=ink*float3(.846,.795,.721)*(.86+.173*uv.y);
+    albedo=lerp(albedo,float3(.568,.267,.041),lip*.53);
+}
+if(k>=5 && k<=7){
+    float live=saturate(.323+.571*uv.y+.106*mixin);
+    float velvet=eq.noise(city*1.2)*.36+eq.noise(city*4.17)*.17;
+    float coat=.676+velvet;
+    float finish=1.-.241*wet;
+    Alpha=1.;
+    if(k==5){
+        float vein=1.-smoothstep(.044,.181,abs(uv.x-.5));
+        albedo=ink*coat*float3(.797,.929,.702)*(.439+.757*live+.084*vein)*finish;
+    }else if(k==6){
+        albedo=ink*coat*float3(.94,.917,.926)*finish;
+    }else{
+        albedo=ink*coat*float3(.921,.774,.675)*finish;
+    }
+}
+Transmit=albedo*float3(.82,.95,.61);
+Rough=.62-.216*wet-.073*rain-.051*(k==3?1.:0.);
+Gloss=.29;
+Occ=.74+.226*mixin;
+if(k==5){
+    Transmit*=.716;
+    Occ*=.488+.512*uv.y;
+    Rough=.718-.264*wet;
+    Gloss=.242;
+}
+if(k==7)Transmit*=.105;
+return albedo;

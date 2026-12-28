@@ -57,8 +57,10 @@ function flyer(q:Studio){
   for(const m of [.771,2.653])pipe(cabin,t=>[m*v,cos(t*TAU)*1.924,sin(t*TAU)*1.924],12,.111,shell,F.silver,5)
  }
  const blades=q.chunk.static(arm,q.f.standard,L.solid)!
+ blades.name='Pier.Flyer'
  blades.position.set(x,y,z);blades.rotation.y=-dir;blades.matrixAutoUpdate=true
  const cabins=new T.InstancedMesh(cabin.geometry(true),q.f.standard,28)
+ cabins.name='Pier.Pod'
  q.chunk.add(cabins,L.solid,()=>{cabins.dispose();cabins.geometry.dispose()})
  const view=new T.Object3D()
  q.tick.push(time=>{

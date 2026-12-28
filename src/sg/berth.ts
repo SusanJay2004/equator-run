@@ -38,6 +38,7 @@ function saddle(q:Studio,phase:number,az:number){
  const hold=new Batch()
  hold.box(0,-H*.5,0,13,H,2.5,cream,137+Math.floor(phase*41))
  const motor=mesh(trolley),head=mesh(gear),cables=mesh(lines),box=mesh(hold,true)
+ for(const part of [motor,head,cables,box])part.userData.route=['Crane',1/.0124,4,882]
  const from=q.b.pos([0,0,0]),side=cos(az)
  q.tick.push((time,p)=>{
   if(Math.abs(p.x-from[0])>1256||Math.abs(p.z-from[2])>1162)return

@@ -135,7 +135,7 @@ export function scooterShell(b:Batch,c:Ink,detail=true){
   b.oval(0,.453,.807,.109,.164,.127,c,S.paint,N,7)
   cap(b,0,.567,.909,.062,verm,S.brake)
   b.box(0,.412,.953,.203,.089,.017,tyre,S.rubber)
-  b.panel(0,.411,.962,.189,.08,Math.PI,ivory,S.plate)
+  b.panel(0,.411,.962,.189,.08,Math.PI,ivory,251)
   // Convex leg shield and folded edge, with a narrow horn grille.
   const shield=(v:number,s:number):V=>[
    (.197+.088*sin(v*2.46))*s,.199+v*.761,

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import {loadCity} from './read'
 import {Island} from '../../src/sg/island'
-import {clearLanding} from '../../src/sg/street/guide'
+import {clearLanding} from '../../src/sg/street/landing'
 import {addresses,placeOf,roomLabel,type Entrance} from '../../src/sg/doorways'
 
 // Full-terrain check without graphics: every registered address must have a
-// dry landing and win over nearby handles. streetDoors.mjs tests a sample
-// after the solid street furniture and collision meshes have streamed in.
+// dry landing and win over nearby handles. Streaming collision is checked separately
+// with street furniture and mission props in the running client.
 const a=loadCity(),buildings=new Set<number>(),ids=new Set<string>()
 const kinds:Record<string,number>={},rooms:Record<string,number>={}
 const handles=new Set<string>()

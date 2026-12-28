@@ -5,9 +5,11 @@ import {K} from './lacquer'
 import {pipe,arc,pi,sculpt} from './loft'
 
 type Section=[number,number]
-export function forging(ax:Axis,side:number,rim:number,fast:boolean,hero=true){
+export function forging(ax:Axis,side:number,rim:number,fast:boolean,hero=true,interchangeable?:Batch){
  const {width,r}=ax
- const b=new Batch(),brake=new Batch()
+ const barrel=new Batch(),brake=new Batch()
+ let b=barrel
+ const face=interchangeable||barrel
  const half=width*.5
  const N=hero?58:20,R=r-.086
  const centre:V=[0,0,0]
@@ -34,11 +36,15 @@ export function forging(ax:Axis,side:number,rim:number,fast:boolean,hero=true){
  lathe(rows,rubber,K.rubber)
  const lip=half-.003
  const forged=rim===1?0xb68751:rim===2?0xd8d9d5:fast?0x8b8c96:0xc7c8ce
+ b=face
  lathe([[lip-.015,R+.008],[lip,R+.005],[lip+.004,R-.006],[lip+.001,R-.016],[lip-.018,R-.021]],forged,K.alloy)
+ b=barrel
  lathe([[lip-.009,R-.017],[-half+.015,R-.018],[-half,R],[-half+.012,R+.007]],0x151721,K.gloss)
  if(hero){
   lathe([[half-.003,r-.023],[half-.001,r-.025],[half-.003,r-.026]],0x3e4149,K.black)
+  b=face
   lathe([[lip+.004,R],[lip+.005,R-.004]],rim===1?0xd9901a:alloy,K.silver)
+  b=barrel
   for(let j=0;j<52;j++){
    const a=j*TAU/52
    for(const s of [-1,1]){
@@ -47,12 +53,36 @@ export function forging(ax:Axis,side:number,rim:number,fast:boolean,hero=true){
     b.beam(start,end,.0034,0x11141a,K.black,.0041)
    }
   }
-  for(const c of [0,pi]){
-   for(let j=0;j<14;j++){
-    const a=c+(j-7)*.051
-    b.beam(radial(half+.00044,r-.05,a),radial(half+.0006,r-.037,a+.008),j%3?.0037:.0071,0x4a4a50,K.black,.00281)
+  // Raised type lies on the outer wall, inside the shoulder radius.
+  // The two sides are read in opposite directions around the axle.
+  const mould=(word:string,centre:number,h:number)=>{
+   const mid=r-.0464,pitch=h*.826/mid
+   const norm:V=[side,0,0]
+   for(const [i,ch] of Array.from(word).entries()){
+    const glyph='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'.indexOf(ch)
+    if(glyph<0)continue
+    const u=glyph%8,v=Math.floor(glyph/8)
+    const from=centre-side*(i-word.length*.5)*pitch,to=from-side*pitch*.947
+    const at=(rad:number,angle:number)=>radial(half+.00119,rad,angle)
+    const lo=mid-h*.5,hi=mid+h*.5
+    b.quad(at(lo,from),at(lo,to),at(hi,to),at(hi,from),0x69696b,252,
+     [(u+.101)/8,1-(v+.936)/8,(u+.899)/8,1-(v+.064)/8],norm)
    }
   }
+  mould('EQUATOR',0,.0236)
+  mould(fast?'TYPHOON  RS':'STRAITS  E',pi,.0229)
+  const widthMm=Math.round(width*100)*10+5,ratio=Math.round(100*(r-R)/widthMm*200)*5
+  mould(String(widthMm)+'  '+ratio+'  R'+Math.round(R*2000/25.4),pi*.5,.0159)
+  mould('RADIAL  2070',-pi*.5,.0141)
+  for(const c of [0,pi,pi*.5,-pi*.5])for(let j=0;j<9;j++){
+   const a=c+.49+j*.068
+   b.beam(radial(half+.00041,r-.048,a),radial(half+.00056,r-.039,a+.013),j%3?.0021:.0047,0x47474d,K.black,.00121)
+  }
+  // Flush valve, compression nut and cap are part of the rolling hub.
+  const a=.284
+  b.tube(radial(lip-.022,R-.022,a),radial(lip-.001,R-.042,a),.0061,black,K.rubber,10)
+  b.tube(radial(lip-.002,R-.042,a),radial(lip+.008,R-.043,a),.007,alloy,K.alloy,9)
+  b.tube(radial(lip+.008,R-.043,a),radial(lip+.016,R-.044,a),.0069,0x363c42,K.gloss,8)
  }
  // Cross drilled carbon-ceramic disk, bell and bolt crowns.
  b.tube(radial(r0-.028,0,0),radial(r0,0,0),R-.053,0x72757b,K.brake,hero?42:19)
@@ -61,6 +91,7 @@ export function forging(ax:Axis,side:number,rim:number,fast:boolean,hero=true){
   const a=j*TAU/13
   b.tube(radial(r0+.003,.094,a),radial(r0+.013,.094,a),.0061,alloy,K.alloy,6)
  }
+ b=face
  const rod=(t:number,start:number,end:number,sweep:number,r0:number,r1:number,w:number,c:number)=>{
   const get=(i:number,j:number,k:number)=>{
    const x=lerp(start,end,i)+.012*Math.sin(i*pi)
@@ -108,5 +139,5 @@ export function forging(ax:Axis,side:number,rim:number,fast:boolean,hero=true){
  }
  brake.box(side*(r0+.054),.011,sideZ*(R-.09),.014,.137,.041,cc,K.gloss)
  brake.box(side*(r0+.062),.01,sideZ*(R-.09),.002,.091,.011,black,K.black)
- return {rim:b.geometry(true),caliper:brake.geometry(true)}
+ return {rim:barrel.geometry(true),caliper:brake.geometry(true)}
 }

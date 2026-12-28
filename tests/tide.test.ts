@@ -8,7 +8,7 @@ import {World} from '../src/world'
 import {Driver,neutral} from '../src/vehicles'
 import {landing} from '../src/liner'
 import {footwork} from '../src/backbeat'
-import {tideButton} from '../src/input'
+import {tideButton} from '../src/undertow'
 import {hasMaster} from '../src/midnight'
 import {payout} from '../src/undertow'
 const world=new World()

@@ -289,10 +289,15 @@ export class Commuter implements TrafficPose{
  old=bound();arrival=bound();travel=0
  private lastWheel=0;private lastPitch=0;private lastSteer=0;private lastRoll=0
  private display?:TrafficPose
- // One reusable view for rendering. Only interpolated channels are local,
- // all other properties follow this car, even across a change in detail.
+ // Keep the traffic solver's hot objects out of prototype chains.
+ // Discrete channels are copied without interpolating lights or paint.
  samplePose(alpha:number):TrafficPose{
-  const p=this.display??=Object.create(this) as TrafficPose
+  const p=this.display??={
+   id:this.id,x:this.x,y:this.y,z:this.z,yaw:this.yaw,half:this.half,width:this.width,
+   wheel:0,pitch:0,roll:0,steering:0,speed:0,color:0,model:0,brake:0,indicate:0,lights:0,siren:false
+  }
+  p.id=this.id;p.model=this.model;p.color=this.color;p.lights=this.lights;p.brake=this.brake
+  p.half=this.half;p.width=this.width;p.speed=this.speed;p.indicate=this.indicate;p.siren=this.siren
   const t=this.lifetime>0?clamp(alpha):1,a=this.old
   p.x=lerp(a.x,this.x,t);p.y=lerp(a.y,this.y,t);p.z=lerp(a.z,this.z,t)
   p.yaw=a.yaw+t*wrap(this.yaw-a.yaw)

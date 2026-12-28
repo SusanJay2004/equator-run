@@ -1,0 +1,101 @@
+// Wave slopes live in east/south. The ocean mesh tangents run north/east.
+float2 p=city;
+float2 px=ddx(p),py=ddy(p);
+float footprint=max(length(px),length(py));
+float2 A=normalize(float2(.945,.317));
+float2 B=float2(-A.y,A.x);
+float2 slope=0;
+float swell=0.;
+float wave=.534;
+float speed=.986;
+float amplitude=.037;
+float blur=0.;
+float2 shift=float2(.167,-.084)*tick;
+float2x2 turn=float2x2(.839,-.544,.544,.839);
+float roll=lerp(eq.noise(p*.076-shift*.39),.5,smoothstep(1.262,9.74,footprint));
+float drift=lerp(eq.noise(p*.173+shift*.82),.5,smoothstep(1.12,5.,footprint));
+float2 w=p+float2(3.86*roll,2.38*drift);
+// A narrow spread of directions. Use independent phase warps on each
+// octave so that distant low-frequency components never form a lattice.
+[unroll]
+for(int i=0;i<8;++i)
+{
+    float filterSize=wave*length(float2(dot(A,px),dot(A,py)));
+    float coverage=1.-smoothstep(.57,3.75,filterSize);
+    float2 field=float2(dot(A,w),dot(B,w))*wave;
+    float noisePhase=eq.noise(field*float2(.118,.217)-tick*float2(.132,.038));
+    float phase=dot(A,p)*wave-tick*speed+6.33*noisePhase+1.16*roll+.738*i;
+    float shape=cos(phase)+.104*cos(2.*phase+1.62);
+    float energy=amplitude*coverage;
+    slope+=energy*shape*A;
+    swell+=energy*sin(phase);
+    blur+=amplitude*(1.-coverage);
+    float2 C=mul(turn,A);
+    A=(i&1)==0?C:normalize(B*(-.779+float(i)*.037)+A*.663);
+    B=float2(-A.y,A.x);
+    amplitude*=.878;
+    wave*=1.881;
+    speed*=1.298;
+}
+float2 pier=city-float2(295.09,-84.73);
+float reach=length(pier);
+float impact=1.-smoothstep(.279,2.262,reach);
+float ring=sin(9.85*reach-tick*6.87+1.2*roll);
+float ripple=ring*(1.-smoothstep(.381,6.87,reach));
+slope+=pier/max(.19,reach)*(.087*ripple+.132*impact*(roll-.363));
+float band=eq.noise(p*.0039)*.55+.45*eq.noise(p*.013);
+float3 deep=float3(.005,.032,.043);
+float3 shallows=float3(.013,.115,.099);
+albedo=lerp(deep,shallows,band)*(.821+.186*roll+swell);
+albedo+=float3(.352,.487,.541)*impact*(.42+.258*ring+.513*eq.noise(pier*5.63+tick*4.18));
+Nrm=normalize(float3(-slope.y,slope.x,1./(.786+.782*rain)));
+Rough=clamp(.067+.045*roll+.092*rain+.526*blur+.211*impact,.061,.391);
+Gloss=.31;
+Metal=.046;
+Glow=albedo*(.042+night*.07)+float3(.128,.238,.281)*impact*(.467+.471*night);
+
+// The transparent spray is not present in screen-space reflections.
+// Trace the view reflected about the water plane through the crescent
+// of nozzles, then sample the same moving light pattern as Flight.
+float2 rel=p-float2(526.,64.);
+if(night>.003 && dot(rel,rel)<1230.*1230.)
+{
+    float2 along=float2(.9119,.4104);
+    float2 across=float2(-along.y,along.x);
+    float2 fwd=-sight.xz;
+    float towards=dot(along,fwd);
+    float denom=(towards<0.?-1.:1.)*max(.061,abs(towards));
+    float alongP=dot(rel,along);
+    float lateral=dot(rel,across);
+    float crossView=dot(fwd,across);
+    float t=-alongP/denom;
+    float s=clamp((lateral+crossView*t)/109.,-1.09,1.09);
+    t=(23.*s*s-alongP)/denom;
+    s=(lateral+crossView*t)/109.;
+    float surface=dot(slope,fwd);
+    float skew=dot(slope,across)*.928+(.561*drift+.439*roll-.5)*.083;
+    float s0=s+skew*saturate(t*.034);
+    float u=clamp(round(s0*6.)/6.,-1.,1.);
+    float pulse=.5+.5*sin(tick*1.623-u*8.773+2.651*sin(.757*tick));
+    float top=27.*(1.-.423*abs(u))*(.14+.83*pulse+.114*(.5+.5*sin(3.35*u+tick*.798)));
+    float height=max(0.,t*(sight.y+surface*.171));
+    float range=exp(-height/(top*.759+2.81));
+    float lamp=abs(s0-u);
+    float gleam=exp(-lamp*(51.-23.*saturate(t/260.)));
+    float hue=.5+.5*sin(u*5.43+.97*tick+1.032);
+    float3 jewel=lerp(float3(.053,.893,2.),float3(1.81,.082,.386),hue);
+    float gold=smoothstep(.24,.96,sin(tick*.921-4.183*u));
+    float3 reflection=lerp(jewel,float3(2.337,1.022,.167),gold);
+    float shimmer=.284+.444*saturate(.5+surface*11.)+.275*drift+.133*roll;
+    float vis=smoothstep(-3.,3.,t)*(1.-smoothstep(490.,1050.,t))*(1.-smoothstep(.98,1.12,abs(s0)));
+    float strength=night*(1.-smoothstep(.32,.73,rain))*vis*shimmer*range;
+    Glow+=reflection*(.051+.313*gleam)*strength;
+    // Warm grazing glints from the lit upper edge of the SkyPark.
+    float2 roof=p-float2(960.,246.);
+    float span=-dot(roof,along)/denom;
+    float edge=dot(roof+fwd*span,across)+skew*67.;
+    float h=span*(sight.y+surface*.545);
+    float mirror=exp(-abs(h-201.)/(16.+span*.029+max(0.,-span)));
+    Glow+=float3(.129,.072,.039)*night*mirror*shimmer*(1.-smoothstep(148.,169.,abs(edge)))*smoothstep(0.,63.,span);
+}
+return albedo;

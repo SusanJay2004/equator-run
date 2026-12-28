@@ -3,6 +3,7 @@ import {smooth,sin,cos,TAU,lerp,clamp} from '../math'
 import {pipe,arc,sculpt,changeY,pi,bezier,up,smoothChain,plus} from './loft'
 import {Coach,sgn,sq,bell,offset,band,black,satin,carbon,chalk,alloy,red,sky,daylight,amber} from './coach'
 import {K} from './lacquer'
+import {roadPlate} from './roadPlate'
 
 export function ends(c:Coach){
  for(const front of [true,false])end(c,front)
@@ -82,7 +83,7 @@ function end(c:Coach,front:boolean){
    b.beam(offset(badge,.026*x,.018,-.014),offset(badge,0,-.017,-.014),.0097,alloy,K.silver)
   }
   b.beam(offset(badge,0,-.017,-.014),offset(badge,0,.014,-.014),.0052,daylight,K.driving)
-  if(!fast)plate(c,point(0,.381,.049),true)
+  plate(c,point(0,fast?.391:.381,fast?.076:.049),true)
  }else{
   const rear=(u:number,t:number,d=0)=>{
    const k=(u*2-1)*(.821+.114*t)
@@ -176,10 +177,5 @@ function tail(c:Coach,s:number,p:Point){
  pipe(b,t=>p(s*(.729+.118*t),.154+.011*t,.017),9,.0061,red,K.tail,6)
 }
 function plate(c:Coach,p:V,front:boolean){
- const {b,w,fast}=c,dir=front?-1:1
- b.box(...p,.413,.132,.029,black,K.black)
- b.box(...offset(p,0,0,dir*.017),.396,.11,.009,0x161923,K.gloss)
- const uv=w.map.get(fast?'SJR 214':'SGX 2070')
- if(uv)b.panel(...offset(p,0,0,dir*.022),.355,.097,front?0:pi,0xf3ecca,K.plate,uv)
- if(!front)b.box(...offset(p,0,.061,.028),.209,.007,.011,0xfaf9ef,K.display)
+ roadPlate(c.b,p,front?-1:1,true)
 }

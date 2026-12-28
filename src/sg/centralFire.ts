@@ -101,6 +101,7 @@ function clockHands(q:Studio){
   b.box(0,j?.463:.731,0,j?.14:.092,j?1.413:1.898,.094,carbon,F.paint)
   const arm=b.mesh(q.f.standard,true)
   arm.position.set(...q.b.pos([0,20.824,-3.938-j*.122]))
+  arm.userData.route=['HillClock',j?12:1,24,483,true]
   arm.rotation.order='YXZ';arm.rotation.y=-hillBase.yaw
   q.chunk.add(arm,L.solid,()=>arm.geometry.dispose())
   q.tick.push(()=>{arm.rotation.z=TAU*q.city.hour/(j?12:1)})

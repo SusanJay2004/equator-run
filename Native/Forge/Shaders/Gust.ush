@@ -1,0 +1,30 @@
+// A broad travelling gust moves neighbouring sprays together. Smaller
+// oscillations come from their shared world position and flexible tips.
+// No per-frame random offsets, so motion vectors remain continuous.
+float3 p=AbsPos*.01;
+float2 wind=float2(-.853,.522);
+float before=dot(p.xy,wind);
+float across=dot(p.xy,float2(-wind.y,wind.x));
+// Climate blends can last minutes. Avoid rescaling absolute game time
+// when the squall arrives, which would snap the phase of the whole grove.
+float t=Stamp;
+float gale=saturate(SkyState.b);
+float gust=sin(.972*t-.313*before+.167*across)+.394*sin(1.77*t-.836*before+.376*p.z);
+float crown=sin(1.949*t-.861*before+p.z*.871)+.38*sin(2.46*t-1.537*before-.411*across);
+float tips=sin(3.18*t-2.698*before+p.z*1.34+across*.964);
+tips+=gale*.61*sin(6.81*t-3.42*before+p.z*2.77-across);
+crown+=gale*.362*sin(3.62*t-1.64*before+.77*p.z);
+float detail=saturate(1.-smoothstep(3620.,10850.,distance(AbsPos,CameraPosition)));
+float strength=lerp(.53,2.88,saturate(SkyState.b*1.02+SkyState.g*.202));
+float height=lerp(.36,1.,smoothstep(.27,6.,p.z));
+float limb=Tags.y>2.5?.61:1.;
+float3 offset=float3(wind*(gust*1.116+crown*.719+tips*.183*detail),.287*crown+.183*tips*detail);
+if(Tags.y>4.5 && Tags.y<7.5){
+    float range=distance(CameraPosition,AbsPos);
+    float sink=smoothstep(2940.,4540.,range);
+    float blade=Tags.y>6.5?0.:Tags.y>5.5?1.:saturate(SourceUV.y*SourceUV.y);
+    float pulse=sin(t*3.23-before*2.67)*.641+gust*.501+.135*tips;
+    float2 shift=wind*(strength*blade*(pulse+.493));
+    return float3(shift,-.074*dot(shift,shift)-sink*47.);
+}
+return offset*strength*height*limb*detail;

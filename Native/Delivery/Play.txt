@@ -1,0 +1,10 @@
+赤道 2070  ·  EQUATOR RUN
+Windows 版使用说明
+
+本版可免费安装、游玩和分享完整的安装包。请保留随附的署名和许可。地图、开源组件、字体及其他第三方内容各按其原有许可提供。完整来源见游戏目录中的 THIRD_PARTY_NOTICES.md。
+
+游戏中的角色、事件和未来城市均为虚构。地图经过简化，天气包含艺术模拟，不可用于导航或灾害预警。存档保存在本机。联机仅向受邀的玩家分享加入信息。选择实况天气会从 data.gov.sg 获取公开数据。
+
+随游戏提供的 Unreal Engine 技术仅可作为本游戏不可分割的已编译组件使用，且限于运行本游戏所需。不得依据本许可将其提取给其他产品、服务或项目使用。在适用法律允许的最大范围内，本游戏按现状提供。作者及其许可方不对随附引擎技术作任何陈述、担保或附加条件，亦不承担与该技术有关的责任。本说明不影响依法不可排除的权利。
+
+The bundled Unreal Engine technology is licensed only in object code as an inseparable part of this game and only as needed to play it. This permission does not extend to incorporating that technology into other products, projects or services. To the fullest extent applicable law allows, the game is provided as is. The developer and licensors expressly disclaim all representations, warranties, conditions and liabilities relating to the licensed engine technology. Existing third-party licenses remain in effect.

@@ -61,7 +61,7 @@ export class Sparks{
   this.index=0
  }
 }
-function flight(t:number,n:number,i:number,a:LED[],out:LED,ambient:boolean){
+export function flight(t:number,n:number,i:number,a:LED[],out:LED,ambient:boolean){
  if(ambient&&n===3){school(t,i,out);return}
  const q=a[i]
  if(!q){

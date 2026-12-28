@@ -15,7 +15,7 @@ function plate(b:Batch,side:number,width:number,depth:number,points:Shape,c:numb
  const edge:V[]=points.map(([z,y])=>[side*width*.001,y*.001,z*.001])
  blade(b,edge,[side*depth*.001,0,0],c,m,K.black,.066)
 }
-function mount(){
+export function mount(){
  const b=new Batch()
  for(const k of sides){
   plate(b,k,19,19,[[-25,47],[-21,28],[-11,-61],[-6,-69],[25,-67],[18,-8],[12,34],[30,46]],graphite,K.carbon)
@@ -45,7 +45,7 @@ function mount(){
  b.box(0,.028,-.18,.019,.009,.005,teal,K.display)
  return b
 }
-function shroud(){
+export function shroud(){
  const b=new Batch()
  loft(b,[[-.207,.073,.001,.003,.003],[-.204,.073,.018,.018,.018],[-.184,.074,.023,.021,.022],
   [-.102,.075,.023,.022,.022],[.007,.075,.023,.022,.022],[.027,.075,.022,.021,.022],

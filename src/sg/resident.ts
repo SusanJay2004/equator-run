@@ -206,12 +206,12 @@ function office(q:Variant){
  b.oval(...offset(pin,0,0,-.005),.006,.007,.003,piping,M.glow,8,5)
  return b
 }
-export function streetDress(index:number,lod:number,faces?:Faces){
+export function streetDress(index:number,lod:number,faces?:Faces,articulate=false){
  const q=npcLook(index,lod)
  if(lod===2){
   const head=new Batch()
   streetHair(head,q)
-  const mesh=join(cityWear(q,head,faces))
+  const mesh=join(cityWear(q,head,faces,articulate))
   shareSeams(mesh)
   return mesh
  }
@@ -318,8 +318,55 @@ export function parasol(){
 }
 export function phoneMesh(){
  const b=new Batch()
- b.box(0,0,0,.079,.148,.009,0x191c21,M.rubber)
- b.box(0,0,.005,.074,.14,.002,0x65dfff,M.glow)
- b.oval(.021,.047,-.004,.013,.013,.004,steel,M.metal,8,4)
+ // Black ceramic, a machined edge with antenna breaks and three folded
+ // lenses. The flat portion of the back is reserved for the fingertips.
+ const ring=(inset:number,z:number)=>{
+  const pts:V[]=[]
+  for(let corner=0;corner<4;corner++)for(let j=0;j<=6;j++){
+   const a=(corner+j/6)*Math.PI/2
+   const x=(corner===1||corner===2?-1:1)*.0287
+   const y=(corner<2?1:-1)*.0662
+   pts.push([x+cos(a)*(.0088-inset),y+sin(a)*(.0088-inset),z])
+  }
+  return pts
+ }
+ const bands=[ring(.0023,-.0043),ring(.0005,-.0036),ring(0,-.0029),ring(0,.0031),
+  ring(.00052,.0037),ring(.0018,.0046)]
+ const n=bands[0].length
+ for(let i=0;i<n;i++){
+  const k=(i+1)%n
+  b.tri([0,0,-.0043],bands[0][k],bands[0][i],0x263440,50)
+  b.tri([0,0,.0046],bands[5][i],bands[5][k],0x06080d,50)
+  for(let j=0;j<bands.length-1;j++){
+   const a=bands[j],z=bands[j+1]
+   b.quad(a[i],a[k],z[k],z[i],j===2?0x617386:j===1?0xc3d2d1:0x424650,M.metal)
+  }
+ }
+ b.panel(0,0,.00482,.0658,.138,Math.PI,0xffffff,48)
+ for(const [x,y] of [[.022,.0602],[.022,.044],[.0078,.0521]]){
+  const at=(z:number):V=>[x,y,z]
+  b.tube(at(-.0041),at(-.0082),.0076,0x10131a,M.rubber,14,.0072)
+  b.tube(at(-.0079),at(-.0092),.00728,0x96a9af,M.metal,16,.00674)
+  b.tube(at(-.009),at(-.0095),.0064,0x0c0e12,M.rubber,16)
+  b.tube(at(-.0094),at(-.0097),.0051,0x1a3762,49,16)
+  b.tube(at(-.00965),at(-.00984),.0032,0x07090e,50,13)
+  b.oval(x+.0024,y+.0028,-.00975,.00065,.00065,.00016,0xa8f4ef,M.metal,6,3)
+ }
+ b.tube([.0078,.065,-.004],[.0078,.065,-.0054],.0032,0xeeddbc,M.metal,13)
+ b.tube([-.013,.065,-.004],[-.013,.065,-.0053],.0016,0x0f131a,M.rubber,8)
+ for(const k of [-1,1]){
+  b.box(k*.03772,.031,0,.00069,k===1?.012:.026,.0034,steel,M.metal)
+  for(const y of [-.058,.059])b.box(k*.03741,y,0,.00033,.0011,.00647,0x16181b,M.rubber)
+ }
+ b.box(0,.066,.005,.0144,.0028,.00068,0x070710,M.rubber)
+ b.tube([.0041,.066,.0051],[.0041,.066,.00555],.00112,0x274672,49,9)
+ // Flush, split equator emblem on the back.
+ for(const side of [-1,1]){
+  for(let j=0;j<7;j++){
+   const hex=(t:number):V=>[side*.0059*cos(t),.019+side*.0059*sin(t),-.00441]
+   b.beam(hex(-1.224+j*.35),hex(-1.224+(j+1)*.35),.00087,steel,M.metal,.00033)
+  }
+ }
+ b.beam([-.008,.019,-.00449],[.008,.019,-.00449],.00071,steel,M.metal,.0003)
  return join([[12,b.geometry()]])
 }

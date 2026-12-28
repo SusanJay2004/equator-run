@@ -1,5 +1,6 @@
 import {Batch,V,unit,add} from '../geometry'
 import {sin,cos,lerp,TAU} from '../math'
+import {projector} from './carDetails'
 import {G} from './bodies'
 import {sky,daylight,amber,alloy,red,black} from './coach'
 import {pipe,sculpt} from './loft'
@@ -104,6 +105,10 @@ export function lights(b:Batch,id:number,lod:number,front:boolean,surface:Surfac
      b.oval(...c,.107,.106,.047,shade,G.dark,near?16:9,near?9:5)
      flat(hoop,.026,0xaea992,G.silver,.049,14)
     }
+    if(near){
+     const axis=unit([side*(offset<.6?.173:.365),.072,dir])
+     projector(b,point([offset,.67],.069),axis,rad*.793,front,stop)
+    }
     flat(hoop,near?.011:.017,main,light,.071,12)
     const small=hoop.map(([u,v]):P=>[offset+(u-offset)*.393,.67+(v-.67)*.412])
     flat(small,.019,front?0xffecc7:0xfb220c,stop,.076,12)
@@ -112,14 +117,41 @@ export function lights(b:Batch,id:number,lod:number,front:boolean,surface:Surfac
    if(medium){
     const {start,base,top}=mask
     const end=id===7?.938:.934
-    const plate=(t:number,v:number)=>{
-     const x=lerp(start,end,t),rise=.013*sin(t*3.14159)
-     const y=lerp(base+(1-t)*(id===16?.206:.017),top+rise,v)
-     return surface(side*x,y,.016+.013*sin(3.14*v))
+    const plate=(t:number,v:number,out=0)=>{
+     const flare=sin(t*3.14159)
+     const feather=id===7?.021:id===16?.061:id===6?.126:.094
+     const ell=sin(v*3.14159)
+     const lip=.011*(1-ell)**2
+     const x=lerp(start+(1-v)*feather+lip,end-.028*ell-.008*(1-v),t)
+     const lower=base+(1-t)*(id===16?.138:.037)+.032*t*t-.023*flare
+     const y=lerp(lower,top+.016*flare-.017*t,v)
+     return surface(side*x,y,.012+.019*ell+.005*flare+out)
     }
-    sculpt(b,plate,near?20:9,3,dark,G.dark,side>0===front)
+    sculpt(b,plate,near?19:9,near?6:3,dark,near?254:G.dark,side>0===front)
     if(near){
-     for(const k of [0,1])pipe(b,u=>plate(u,k),15,.0043,id===15?alloy:shade,id===15?G.silver:G.dark,4)
+     // Roll the reflector into a closed bezel, tucked into the paint.
+     for(const k of [0,1]){
+      const lip=(t:number,r:number)=>plate(t,k,-.022*r)
+      sculpt(b,lip,15,1,shade,G.dark,(k===1)===(side>0===front))
+      pipe(b,u=>plate(u,k,.001),15,.0041,id===15?alloy:shade,id===15?G.silver:G.dark,4)
+      sculpt(b,(t,v)=>plate(k,v,-.047*t),2,7,shade,G.dark,(k===1)===(side>0===front))
+      pipe(b,v=>plate(k,v),7,.0051,front?0x586a80:0x7e1c14,212,4)
+     }
+     // Individual projector lenses follow the curvature of the body.
+     const [a,h]=mask.fill[0],[u,v]=mask.fill[1]
+     const count=id===7||id===16?2:id===17?5:3
+     const radius=Math.min(.035,Math.max(.017,.379*Math.hypot(u-a,v-h)/count))
+     for(let j=0;j<count;j++){
+      const f=(j+.5)/count
+      const pos:P=[lerp(a,u,f),lerp(h,v,f)]
+      projector(b,point(pos,.058),unit([side*(.121+.337*pos[0]),.037,dir]),radius,front,stop)
+     }
+     for(let j=0;j<7;j++){
+      const t=.15+j*.104
+      const foot=plate(t,.204,.002)
+      const tip=plate(t+.028,.306,.0017)
+      b.beam(foot,tip,.0031,front?0x576c81:0x721014,G.emblem)
+     }
     }
    }
    if(id===2){

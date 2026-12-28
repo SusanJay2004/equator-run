@@ -24,7 +24,7 @@ export interface Action{
  flight?:{lead:number;vy:number;compression:number}
  clock:number;phase:number;speed:number;street?:boolean;feet?:Footing[];axisX?:number;axisF?:number
  eye?:T.PerspectiveCamera;gesture?:Gesture;greeting?:number;waveSide?:number;routine?:number;slide?:number;rest?:number;crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
- look?:number;pitch?:number;talk?:number;left?:number;right?:number;stride?:number;portrait?:number
+ kerb?:number;floorAt?:(x:number,z:number)=>number;driveLean?:number;crossLean?:number;look?:number;pitch?:number;talk?:number;left?:number;right?:number;stride?:number;portrait?:number
 }
 export type FittedActor={body:T.BufferGeometry;head:T.BufferGeometry[];kit?:number}
 export class Performer{

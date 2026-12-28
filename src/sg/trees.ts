@@ -52,20 +52,24 @@ export function spray(g:Batch,start:V,yaw:number,width:number,rise:number,reach:
   g.quad(start,b,e,m,c,code,[(u+h)*.5,v,h,k],[normal,right,right,high])
  }
 }
-function tree(g:Batch,b:Batch,kind:number,r:RNG,level:number){
+type Bough=(b:Batch,a:V,side:V,tip:V,tint:number,id:number)=>void
+export function tree(g:Batch,b:Batch,kind:number,r:RNG,level:number,crownSeed=0,sculpted=false,scaffold?:Bough){
  const close=level===0
  const old=kind===0
  const span=old?5.64:kind===2?3.22:4.84
  const length=old?4.27:3.53
  const wood=old?0x60554a:0x716259
  const [[root,foot,r0,r1],[,joint,r2,r3]]=mainStem(kind,r,level)
+ if(crownSeed)r=new RNG(crownSeed)
  if(level>=2){
   b.cyl(0,length*.776,0,.322,length*1.64,wood,F.bark,4,.147,false)
   for(let i=0;i<3;i++)spray(g,[0,length-.46,0],PI*i/3,span*2.49,old?8.1:6.99,.7,kind===2?2:6+r.int(4),0xcbd8d0,r.chance(.5))
   return
  }
- b.tube(root,foot,r0,wood,F.bark,close?9:5,r1,false)
- b.tube(foot,joint,r2,tone(wood,1.11),F.bark,close?8:5,r3,false)
+ if(!sculpted){
+  b.tube(root,foot,r0,wood,F.bark,close?9:5,r1,false)
+  b.tube(foot,joint,r2,tone(wood,1.11),F.bark,close?8:5,r3,false)
+ }
  if(close){
   for(let i=0;i<7;i++){
    const angle=i*.897
@@ -78,8 +82,11 @@ function tree(g:Batch,b:Batch,kind:number,r:RNG,level:number){
   const side=p(joint,yaw,span*r.range(.278,.46),r.range(.724,2.276))
   const tip=p(joint,yaw,span*r.range(.67,.91),r.range(2.1,3.72))
   const blend=between(foot,joint,r.range(.84,1.001))
-  b.tube(blend,side,.184,wood,F.bark,close?6:3,.109,false)
-  b.tube(side,tip,.129,wood,F.bark,close?5:3,.049,false)
+  if(scaffold)scaffold(b,blend,side,tip,wood,i)
+  else{
+   b.tube(blend,side,.184,wood,F.bark,close?6:3,.109,false)
+   b.tube(side,tip,.129,wood,F.bark,close?5:3,.049,false)
+  }
   const n=kind===2&&r.chance(.66)?2:r.int(2)
   const hue=kind===2?0xfff6ef:r.pick([0xc7d4b4,0xc1d6bc,0xc1d7d0,0xe1e1d8])
   const pad=span*r.range(.84,1.176)
@@ -158,7 +165,7 @@ export function coconut(g:Batch,b:Batch,start:V,h:number,rng:RNG,tall:boolean){
   }
  }
 }
-function palm(g:Batch,b:Batch,r:RNG,level:number){
+export function palm(g:Batch,b:Batch,r:RNG,level:number){
  const trunk=mainStem(3,r,level)
  for(const [a,z,ra,rb] of trunk)b.tube(a,z,ra,0x887667,F.bark,level===0?9:5,rb,false)
  const t=trunk.at(-1)![1]
@@ -217,7 +224,7 @@ export function streetPosts(r:Roadbed,tile:Sector,each:(street:Street,x:number,y
   }
  })
 }
-function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
+export function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
  const a=r.a
  const addTree=(x:number,z:number,kind:number,height:number,seed:number,distance=6.68,placed=false)=>{
   if(!placed&&onPromontory(x,z))return

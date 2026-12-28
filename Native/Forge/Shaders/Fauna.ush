@@ -1,0 +1,78 @@
+// The markings live in rest space so they follow every joint through
+// crouches, grooming, wing strokes and the two feeding performances.
+float3 bind=float3(DetailUV.xy,Anatomy.x);
+float2 p=float2(bind.x+.652*bind.y,bind.z+.167*bind.x);
+float2 q=float2(bind.x-.47*bind.z,bind.y+bind.z*.337);
+float2 frequency=fwidth(p)+fwidth(q);
+float fine=1.-smoothstep(.00048,.0049,max(frequency.x,frequency.y));
+float fibre=0.;
+Alpha=1.;
+Nap=0.;
+FibreTint=0.;
+float variant=Features.x;
+float value=variant<.5?1.:variant<1.5?.905:variant<2.5?1.094:.967;
+float3 dye=ink;
+float broad=eq.noise(p*29.+q*4.33)-.5;
+float coarse=eq.noise(p*72.8+q*8.42)-.5;
+if((k==11 && Features.y<.5)||(k==12 && Features.z<.5))Alpha=0.;
+if(k==8)
+{
+    float3 a=bind+float3(.013,-.007,.012)*(broad+.44*coarse);
+    float cloud=length((a-float3(.043,.329,.112))/float3(.207,.102,.088));
+    float honey=length((a-float3(-.042,.327,-.061))/float3(.189,.086,.082));
+    honey=min(honey,length((a-float3(.038,.255,.186))/float3(.156,.071,.056)));
+    float cuff=1.-smoothstep(.177,.218,a.y);
+    dye=lerp(dye,float3(.689,.189,.033)*(.883+.066*sin(219.*p.y+2.36*coarse+6.*broad)),1.-smoothstep(.926,1.07,honey));
+    dye=lerp(dye,float3(.024,.019,.025),1.-smoothstep(.938,1.068,cloud));
+    dye=lerp(dye,ink*.911,cuff);
+}
+if(Tags.x==1 && variant>3.5 && (k==1||k==8))
+{
+    float3 tabby=float3(.689,.218,.041)*(.926+.217*broad+.062*coarse);
+    float stripe=smoothstep(.517,.961,sin((bind.z+bind.x*.231+.024*coarse)*112.));
+    tabby*=1.-stripe*.28;
+    float cream=(k==1?smoothstep(.53,.796,ink.b):1.-smoothstep(.178,.254,bind.y));
+    dye=lerp(tabby,float3(.884,.742,.513),cream);
+}
+if(k==9)
+{
+    float2 scales=float2((bind.x+bind.y)*13.,bind.z*21.)+coarse*.157;
+    scales.y+=.5*floor(scales.x);
+    float spot=1.-smoothstep(.093,.241,length(frac(scales)-.5));
+    dye=lerp(dye,float3(.627,.476,.183),spot*.76);
+}
+if(k==1||k==8||k==10||k==2)
+{
+    float grain=k==2?367.:862.;
+    float2 drift=float2(p.x*.91+q.y*.646,p.y*.73-q.x*.572);
+    float2 fur=drift*float2(grain,83.)+broad*3.+coarse*1.31;
+    float bark=eq.noise(fur)-.5;
+    float plume=sin(33.*sin(6.283*drift.x*28.)+291.*drift.y+coarse);
+    fibre=lerp(.31*bark,.19*plume+.203*bark,k==2?1.:0.)*fine;
+    dye*=value*(1.+.207*broad+.217*coarse+fibre);
+    if(k==1 && Tags.x<.5)dye=dye*1.195+float3(.009,.006,.004);
+    Nrm=normalize(float3(fine*.367*bark,fine*.191*fibre,1.));
+    FibreTint=dye*.657+float3(.019,.018,.023);
+    float damp=Tags.x==0?1.-smoothstep(-1.374,-.622,sg.y):rain*.367;
+    Rough=lerp(k==2?.491:.789,.257,damp);
+    Nap=(k==2?.146:.318)*(1.-.73*damp);
+    Gloss=.346+.183*damp;
+}
+if(k==3||k==9)
+{
+    float2 cell=float2(p.x+.549*q.x,q.y-p.y*.429)*float2(192.,236.);
+    cell.x+=.5*floor(cell.y);
+    float2 grad=frac(cell)-.5;
+    float bump=1.-smoothstep(.284,.526,length(grad));
+    dye*=1.+.17*broad+fine*.23*(bump-.53);
+    Nrm=normalize(float3(grad*.694*fine*bump,1.));
+    Gloss=.53;Rough=.407+.137*coarse;
+}
+if(k==4||k==11||k==12||k==14)
+{
+    Rough=.276;Gloss=.568;dye*=1.+coarse*.137;
+    if(k==11)Metal=.36;
+}
+if(k==5||k==13){Rough=.085;Gloss=.714;dye=max(dye,.004);}
+if(k==6){Rough=.067;Glow=dye*.227;Gloss=.75;}
+return saturate(dye);

@@ -94,6 +94,7 @@ function earth(q:Studio){
  const orb=new Batch()
  relief(orb)
  const rotor=q.chunk.static(orb,q.f.standard,L.solid)!
+ rotor.name='Pier.Globe'
  rotor.position.set(GX,y+5.944,GZ);rotor.matrixAutoUpdate=true
  q.tick.push(t=>rotor.rotation.set(0,-az+-1.781+t*TAU/109,-.143,'YXZ'))
  const rng=new RNG(83313)

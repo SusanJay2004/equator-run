@@ -1,0 +1,245 @@
+if(k==215||k==216)
+{
+    float t=saturate(uv.y),x=2.*uv.x-1.;
+    float jitter=dot(sg.xz,float2(.1583,-.071));
+    float rise=(k==215?1.62:.336)*tick;
+    float2 base=float2(3.81*x+jitter,5.89*t-rise*1.94);
+    float bend=eq.noise(base*.516);
+    float2 advected=base+float2(1.63*bend-.776,.415*bend);
+    float field=eq.noise(advected);
+    float curl=eq.noise(advected*2.23+field*1.416+float2(.29,-rise*.64));
+    float eddy=eq.noise(advected*5.74+curl*.822);
+    float v=.51*field+.342*curl+.148*eddy;
+    float edge=smoothstep(0.,.083,t)*(1.-smoothstep(.79,1.,t))*(1.-smoothstep(.724,.987,abs(x)));
+    Metal=0.;Rough=1.;Gloss=0.;
+    if(k==215)
+    {
+        float contour=abs(x+.347*(bend-.5))+.869*t;
+        float heat=saturate(.364+v*1.184-t*.238-contour*.844);
+        Alpha=edge*smoothstep(.174,.379,heat)*.981;
+        albedo=float3(.192,.036,.011);
+        float3 flame=lerp(float3(.84,.023,.002),float3(1.,.239,.012),smoothstep(.21,.52,heat));
+        flame=lerp(flame,float3(1.,.794,.364),smoothstep(.495,.926,heat));
+        Glow=flame*(1.614+heat*heat*18.32)*(.953+.048*sin(7.31*tick+jitter));
+    }
+    else
+    {
+        float haze=abs(x)*(.984-.486*t)+.617*t+.494*(1.-v);
+        Alpha=.846*edge*(1.-smoothstep(.495,.988,haze));
+        albedo=lerp(float3(.013,.011,.012),float3(.211,.193,.186),saturate(v*.94+.316*t));
+        Glow=pow(1.-t,4.)*float3(.282,.047,.005);
+    }
+    return albedo;
+}
+if(k==217||k==218)
+{
+    float2 p=uv*2.-1.;
+    float r=length(p);
+    float phi=atan2(p.y,p.x+.0001);
+    float crust=eq.noise(uv*9.85+sg.xz*.756);
+    float fleck=eq.noise(uv*27.1+crust+(k==218?-tick*2.19:0.));
+    if(k==217)
+    {
+        Alpha=.912*(1.-smoothstep(.334,.983,r+.423*(crust-.39)+.232*fleck));
+        albedo=float3(.016,.009,.008)*(.401+crust);
+        Rough=.86;Gloss=.062;Metal=0.;
+    }
+    else
+    {
+        float spoke=eq.noise(float2(21.19*phi,12.71*r-17.61*tick));
+        float wet=1.-smoothstep(.08,1.,r);
+        Alpha=wet*saturate(.071+.357*fleck+pow(spoke,4.)*1.55);
+        albedo=float3(.486,.789,.916);
+        Glow=albedo*.256;
+        Rough=.224;Gloss=.37;Metal=0.;
+    }
+    return albedo;
+}
+if(k==220)
+{
+    float intensity=eq.noise(float2(sg.x*.672+sg.z*4.048,12.26*sg.y-tick*8.18));
+    Alpha=.724+intensity*.271;
+    albedo=lerp(float3(.143,.456,.657),float3(.736,.936,1.),intensity);
+    Glow=albedo*.393;
+    Rough=.184;Gloss=.719;Metal=.14;
+    return albedo;
+}
+if(k==214)
+{
+    float2 local=abs(uv*2.-1.);
+    float falloff=length(pow(local,1.+ink.g*3.));
+    float soft=1.-smoothstep(.168,1.,falloff);
+    Alpha=ink.r*soft;
+    albedo=float3(.006,.003,.0025);
+    Metal=0.;Rough=1.;Gloss=0.;
+    return albedo;
+}
+if(k==200)
+{
+    float v=saturate(uv.y);
+    float edge=pow(1.-saturate(abs(dot(normalize(cross(ddx(sg),ddy(sg))+float3(.0001,0,0)),sight))),2.66);
+    float ray=eq.noise(float2(uv.x*75.,uv.y*9.+4.2*tick));
+    albedo=ink*.096;
+    Alpha=smoothstep(.0,.21,v)*(.064+.176*edge+.45*pow(v,3.4))*(.764+ray*.278);
+    Glow=ink*(.636+night*.275);
+    Metal=0.;Rough=.91;Gloss=0.;
+    return albedo;
+}
+if(k==199)
+{
+    // Advect foam along the displacement of each sheet. Fade both
+    // physical edges so the falloff does not reveal the ribbon.
+    float t=saturate(uv.y);
+    float2 sweep=float2(uv.x*7.57,t*16.6-tick*13.19);
+    float fold=eq.noise(sweep*.545);
+    float crests=eq.noise(sweep+fold*.924);
+    float cell=eq.noise(sweep*float2(3.79,2.43)+float2(fold,2.56*crests));
+    float pixel=max(length(ddx(sweep)),length(ddy(sweep)));
+    float turbulence=lerp(cell,.485,smoothstep(.385,1.27,pixel));
+    float edge=sin(3.14159*uv.x);
+    float profile=smoothstep(0.,.091,t)*(1.-smoothstep(.25,1.,t))*saturate(edge*1.42);
+    float density=smoothstep(.237,.754,.293*fold+.317*crests+.39*turbulence);
+    albedo=lerp(float3(.079,.277,.296),float3(.692,.904,.921),density);
+    Glow=albedo*(.038+.045*night);
+    Rough=.283;Metal=.018;Gloss=.35;
+    Alpha=profile*density*(.459+.469*ink.r);
+    return albedo;
+}
+if(k==197)
+{
+    // Two families of capillary waves with a circular wake anchored
+    // on the swimmer. Fade fine ripples once the camera leaves the deck.
+    float pixel=max(length(ddx(city)),length(ddy(city)));
+    float nearFilm=1.-smoothstep(.018,.133,pixel);
+    float2 delta=city-PoolGuest.xy;
+    float d=length(delta);
+    float kick=smoothstep(.167,.975,PoolGuest.z);
+    float fade=saturate(PoolGuest.z*1.67)*(1.-smoothstep(.55,1.68+1.25*kick,d))*smoothstep(.172,.386,d);
+    float theta=dot(city,float2(1.086,.394));
+    float u=theta*5.165+tick*2.422;
+    float v=dot(city,float2(-4.267,8.611))-2.817*tick;
+    float a=eq.noise(city*1.234+tick*float2(-.168,.204));
+    float b=eq.noise(city.yx*6.937+tick*float2(.316,-.747));
+    float2 slope=float2(cos(u+4.*a)+.528*sin(v*.619),cos(v+3.*a)+.467*sin(1.2*u));
+    slope*=.0199;
+    float2 detail=city*16.64+float2(.929,.151)*tick;
+    float fragment=eq.noise(detail+.589*b);
+    slope+=nearFilm*.037*float2(a+.55*fragment-.775,b-.5);
+    slope+=delta/max(.037,d)*cos(16.*d-tick*8.63+1.789*b)*.112*fade;
+    float aeration=0.;
+    if(abs(city.x-3849.703)<7.514 && abs(city.y+1741.1)<12.58)
+    {
+        float2 local=city-float2(3849.703,-1741.1);
+        int lane=clamp(int(floor(.4*(local.x+7.5))),0,5);
+        float3 racer=lane==0?LaneA:lane==1?LaneB:lane==2?LaneC:lane==3?LaneD:lane==4?LaneE:LaneF;
+        float2 trail=float2(local.x-2.5*(lane-2.5),(local.y-racer.x)*racer.y);
+        float span=length(trail);
+        float belt=1.-smoothstep(.736,1.242,abs(trail.x));
+        float thrust=racer.z*exp(-.52*max(0.,trail.y))*(1.-smoothstep(.73,1.36,-trail.y))*belt;
+        float bow=abs(trail.x)-.284*max(0.,trail.y+.48);
+        float wake=sin(span*17.63-tick*10.792+b)+.676*cos(bow*27.14-tick*8.379+2.14*a);
+        float2 wave=trail/max(.06,span);
+        wave.y*=racer.y;
+        slope+=wave*wake*thrust*.139;
+        float bubbles=eq.noise(float2(31.58*trail.x,22.49*trail.y-1.94*tick)+2.157*fragment);
+        float sweep=abs(bow+.14*(fragment-.5));
+        aeration=exp(-4.54*sweep)*thrust*smoothstep(.352,.817,bubbles+.137*wake)*.928;
+    }
+    float2 drops=frac(city*3.613)-.5;
+    float age=frac(.949*tick+eq.hash21(floor(city*3.613)));
+    slope+=rain*nearFilm*drops*(.53-.48*age)*exp(-71.*abs(length(drops)-age*.47));
+    float3 waterN=normalize(float3(slope.x,1.,slope.y));
+    float3 r=reflect(-sight,waterN);
+    float fresnel=pow(saturate(1.-abs(dot(waterN,sight))),4.);
+    float3 horizon=lerp(float3(.369,.576,.734),float3(.006,.024,.068),night);
+    float3 sky=lerp(horizon,lerp(float3(.076,.31,.453),float3(.018,.066,.089),night),smoothstep(.02,.77,r.y));
+    float3 jade=lerp(float3(.016,.192,.239),float3(.005,.08,.099),night);
+    float crest=smoothstep(.56,.96,cos(17.4*d-tick*8.63+3.27*b));
+    float foam=saturate((.058+.52*kick)*fade*crest*smoothstep(.41,.856,fragment+.14*b)*nearFilm+aeration);
+    albedo=lerp(jade,sky,.18+.741*fresnel)+foam*float3(.42,.628,.691);
+    Gloss=.305;Rough=.158+.063*wet+.15*foam;Metal=.082;
+    Nrm=normalize(float3(-slope.x,-slope.y,1.));
+    Glow=sky*float3(.151,.265,.298)*(.183+fresnel)+night*float3(.002,.038,.064)+foam*.133;
+    Alpha=saturate(.401+.514*fresnel+.179*foam+.063*a);
+    return albedo;
+}
+if(k==194 || k==195 || k==198)
+{
+    float3 plane=normalize(cross(ddx(sg),ddy(sg))+float3(.0000001,.0000001,0));
+    float3 r=reflect(-sight,plane);
+    float edge=pow(1.-saturate(abs(dot(sight,plane))),4.);
+    float band=pow(saturate(1.-abs(r.y-.146)*7.3),3.);
+    float3 tint=k==195?float3(.059,.129,.106):float3(.037,.114,.162);
+    float3 env=lerp(tint,float3(.304,.497,.639),smoothstep(-.114,.54,r.y))*(1.-.846*night);
+    albedo=lerp(tint,env,.39+.53*edge);
+    Metal=.094;Gloss=.54;Rough=.093;
+    Alpha=(k==198?.171:.073)+.538*edge+.053*band;
+    Glow=env*(.087+.209*band);
+    return albedo;
+}
+if(k==191)
+{
+    // Integrate two sets of counter-rotating vanes. At distance,
+    // transition to a constant swept disk instead of strobing.
+    float2 p=uv*2.-1.;
+    float d=length(p);
+    float theta=atan2(p.y,p.x+.0001);
+    float sector=cos(theta*11.+d*2.379+tick*46.87)*.53+.47*cos(theta*8.-tick*35.91);
+    float pixel=max(length(ddx(p)),length(ddy(p)));
+    float occlusion=.366+sector*.293*(1.-smoothstep(.017,.166,pixel));
+    float mask=(1.-smoothstep(.883,.981,d))*smoothstep(.124,.267,d);
+    albedo=float3(.069,.081,.093)*(.73+occlusion*.27);
+    Glow=ink*mask*pow(d,6.)*(.026+.163*night);
+    Metal=.32;Rough=.224;Gloss=.513;
+    Alpha=occlusion*mask;
+    return albedo;
+}
+if(k==154)
+{
+    // The inner and outer sheets are separately tessellated. Their
+    // opacity follows advancing threads and bubbles rather than a tint.
+    float2 ray=city-float2(15326.,-8196.);
+    float angle=atan2(ray.y,ray.x);
+    float r=length(ray);
+    float falling=sqrt(.008+max(0.,1.-uv.y));
+    float height=sg.y;
+    float seed=sin(17.*angle+.254*height+tick*.87);
+    float2 flow=float2(231.*uv.x+.451*seed-.163*r,falling*17.218-6.078*tick);
+    float warp=eq.noise(flow*float2(.197,.618));
+    float broad=eq.noise(flow*float2(.84,.952)+warp*1.3);
+    float thin=eq.noise(flow*float2(2.307,1.72)+float2(.27*warp+.49*broad,.17*warp));
+    float foam=eq.noise(flow*float2(4.71,3.6)+thin);
+    float pixel=abs(ddx(flow.x))+abs(ddy(flow.x));
+    foam=lerp(foam,.47,smoothstep(.126,1.12,pixel));
+    thin=lerp(thin,.48,smoothstep(.186,1.86,pixel));
+    float core=.239*warp+.304*broad+.373*thin+.184*foam;
+    float stream=smoothstep(.297,.823,core);
+    float white=smoothstep(.537,.807,core);
+    float mist=1.-smoothstep(.456,6.826,height+2.*broad);
+    float fall=abs(dot(normalize(ray),sight.xz));
+    float profile=pow(1.-saturate(fall),2.18);
+    float3 spray=float3(.667,.852,.927);
+    albedo=lerp(float3(.057,.178,.193),spray,stream*stream+.209*mist);
+    Rough=.137+.346*white;
+    Gloss=.387;
+    Nrm=normalize(float3(.29*(thin-.5),.437*(warp-.5),1.));
+    float mistHue=.5+.5*sin(5.*angle+.139*height+tick*.556+.73*thin);
+    float3 dye=lerp(float3(.089,.683,.873),float3(.749,.089,.693),mistHue);
+    float shimmer=pow(saturate(.563+.437*cos(3.*angle-.573*height+tick*2.166+thin)),8.);
+    Glow=spray*(.081+white*.284+mist*.356+.168*profile)*(1.-.761*night);
+    Glow+=dye*night*(.12+.581*stream+.361*mist+.269*shimmer);
+    Alpha=saturate(.045+.386*stream+.167*white+.066*profile+.274*mist);
+    return albedo;
+}
+// Low iron glass with slight green edge absorption, laminating strips and
+// nickel joins. Street furniture behind it stays legible at viewing angles.
+float2 edge=abs(frac(uv)-.5);
+float trim=smoothstep(.491,.499,max(edge.x,edge.y));
+float nearGrazing=pow(1.-saturate(abs(dot(normalize(cross(ddx(AbsPos),ddy(AbsPos))),Sight))),4.);
+albedo=lerp(ink*.26+float3(.011,.047,.051),float3(.17,.23,.23),trim);
+Alpha=saturate(.09+.19*nearGrazing+.27*trim);
+Rough=.088+trim*.244;
+Gloss=.55;
+Metal=.12;
+Glow=albedo*.072;
+return albedo;

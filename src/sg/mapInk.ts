@@ -267,7 +267,7 @@ export function drawChart(c:Pen,a:Atlas,b:Bounds,options:{names?:boolean;grid?:b
   c.restore()
  }
 }
-const districts:[number,number,string,string][]=[
+export const districts:[number,number,string,string][]=[
  [-22750,2400,'大士港','TUAS'],[-16550,2400,'裕廊岛','JURONG ISLAND'],[-8728,-1974,'新加坡国立大学','NUS · KENT RIDGE'],
  [-7020,-7390,'武吉知马','BUKIT TIMAH'],[-18844,-6510,'南洋理工大学','NTU'],[-13340,-4830,'裕廊东','JURONG EAST'],
  [-9950,-12530,'武吉班让','BUKIT PANJANG'],[-7270,-16741,'兀兰','WOODLANDS'],[-2420,-14980,'义顺','YISHUN'],

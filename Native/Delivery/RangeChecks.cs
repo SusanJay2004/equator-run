@@ -1,0 +1,68 @@
+using System;
+using System.Net;
+using System.IO;
+
+namespace EquatorRun {
+    internal static class RangeChecks {
+        internal static void Run(string scratch) {
+            if(!LaunchRequirements.NeedsUpdate(null)
+                || !LaunchRequirements.NeedsUpdate(new Version(14,38,33135,0))
+                || LaunchRequirements.NeedsUpdate(new Version(14,44,35230,0))
+                || LaunchRequirements.NeedsUpdate(new Version(14,52,37029,0)))
+                throw new Exception("runtime prerequisite version");
+            if(LaunchRequirements.Probe(name=>new Version(14,52,37029,0))!=null
+               || LaunchRequirements.Probe(name=>name=="msvcp140.dll"?null:new Version(14,51,1,0))!="msvcp140.dll"
+               || LaunchRequirements.Probe(name=>name=="vcruntime140_1.dll"?new Version(14,38):new Version(14,51,1,0))!="vcruntime140_1.dll")
+                throw new Exception("runtime file diagnosis");
+            var bar=new InstallMeter();
+            float last=0;
+            foreach(var item in new []{new[]{1,3,10},new[]{2,0,10},new[]{2,3,10},new[]{1,5,10},new[]{2,5,10},
+                new[]{1,10,10},new[]{2,10,10},new[]{3,1,500},new[]{3,150,500},new[]{3,500,500}}) {
+                float result=bar.Fraction(item[0],item[1],item[2]);
+                if(result<last || result>1 || (result==1 && item[1]!=500))throw new Exception("non-monotone progress");
+                last=result;
+            }
+            if(last!=1f || Math.Abs(new InstallMeter().Fraction(4,47,100)-.47f)>.001)
+                throw new Exception("installed checks use the full bar");
+            var meter=new InstallMeter();
+            if(meter.Speed(1,209715200,1)!="" || meter.Speed(1,211812352,1001).Length<3 ||
+               meter.Speed(2,999999999,1002)!="" || meter.Speed(1,5000000000L,1088)!="")
+                throw new Exception("local volumes counted as network bytes");
+            var root=Path.Combine(scratch,"Win64");
+            var folder=Path.Combine(scratch,"赤道 2070");
+            Directory.CreateDirectory(folder);
+            foreach(bool legacy in new[]{false,true}){
+                var link=Shortcut.Write(folder,root,legacy);
+                Shortcut.CheckTarget(link,root,legacy);
+                try {
+                    Shortcut.Write(folder,root,legacy);
+                    throw new Exception("overwrote existing link");
+                } catch(IOException) { }
+                Shortcut.CheckTarget(link,root,legacy);
+            }
+            try {
+                Shortcut.Write(folder,scratch,false);
+                throw new Exception("missing game");
+            } catch(FileNotFoundException) { }
+            long start=3072;
+            if(Installer.Bounds(HttpStatusCode.OK,null,6000,6000,ref start)!=6000 || start!=0)
+                throw new Exception("Server ignored range");
+            start=182;
+            if(Installer.Bounds(HttpStatusCode.PartialContent,"bytes 182-287/6000",106,6000,ref start)!=288 || start!=182)
+                throw new Exception("Short partial slice");
+            start=288;
+            if(Installer.Bounds(HttpStatusCode.PartialContent,"bytes 288-5999/6000",-1,6000,ref start)!=6000 || start!=288)
+                throw new Exception("Last slice");
+            foreach(var item in new string[]{null,"","bytes 20-299/6000","bytes 288-300/600","bytes 288-287/6000",
+                "bytes 288-6000/6000","bytes 288-xxx/6000","bytes 288-589/*","bytes 288-9223372036854775807/6000",
+                "bytes 288-322/6000,419-448/6000","bytes 288-00000000311/6000 !"}) {
+                try { Installer.Bounds(HttpStatusCode.PartialContent,item,-1,6000,ref start); }
+                catch(InvalidDataException) { continue; }
+                throw new Exception("Range accepted "+item);
+            }
+            try { Installer.Bounds(HttpStatusCode.PartialContent,"bytes 288-589/6000",301,6000,ref start); }
+            catch(InvalidDataException) { return; }
+            throw new Exception("Incorrect size accepted");
+        }
+    }
+}

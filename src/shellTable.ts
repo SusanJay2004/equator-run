@@ -52,7 +52,7 @@ function iris(b:Batch,x:number,y:number,z:number,w:number,tint:number){
  }
  b.cyl(x,y+.004,z,w*.203,.009,pearl,S.stucco,8)
 }
-function carve(){
+export function carve(){
  const b=new Batch()
  b.box(0,.999,0,2.051,.061,.571,ink,S.teak)
  b.box(0,1.017,0,2.112,.019,.606,copper,S.gilt)
@@ -87,7 +87,7 @@ function carve(){
  return b
 }
 // A cowrie has a domed back and a tapered dark seam edged with small teeth.
-function cowrie(){
+export function cowrie(){
  const b=new Batch(),gold=0xe3a25d
  b.oval(0,0,0,.023,.014,.015,0xffedc5,S.stucco,10,7)
  b.oval(0,.0124,0,.018,.0025,.003,0x663526,S.matte,9,4)

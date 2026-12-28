@@ -191,10 +191,10 @@ function studio(b:Batch,f:Finish,r:RNG){
  })
 }
 
-export function collection(b:Batch,a:Profile){
+export function collection(b:Batch,a:Profile,only?:number){
  b.place(-.221,0,-1.817,-half,()=>{
   trophies(a).forEach(({earned,color:c},i)=>{
-   if(!earned)return
+   if(only===undefined?!earned:i!==only)return
    b.place((i%3-1)*.906,.22+(2-Math.floor(i/3))*.619,0,0,()=>{
     b.cyl(0,.027,0,.163,.054,gold,A.metal,12,.131)
     b.cyl(0,.092,0,.063,.083,brass,A.metal,10)

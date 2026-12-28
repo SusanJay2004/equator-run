@@ -1,7 +1,8 @@
 // Fittings live behind the glass, inside a surveyed building's footprint.
 // Keep them off the pavement collision index. A coarser building tile
 // carries the inner walls independently of these small displays.
-import {Batch,V} from '../geometry'
+import {Batch,type UV} from '../geometry'
+import {dressForm} from './dressForm'
 import {RNG,cos,sin,TAU} from '../math'
 import {F} from './fabric'
 import {displaySide,type Unit,type Front} from './shopPlan'
@@ -25,25 +26,11 @@ function plinth(b:Batch,width:number,h:number,d:number,colour:number,rim:number,
  b.panel(0,.246,front-.013,width-.065,.075,0,rim,F.silver)
  return h+.278
 }
-function frock(b:Batch,x:number,r:RNG){
- b.place(x,.441,0,r.range(-.451,.451),()=>{
-  const dress=r.pick(shirts)
-  const top=r.pick([ivory,onyx,white,dress])
-  b.cyl(0,.04,0,.247,.079,onyx,F.silver,8)
-  b.cyl(0,1.461,0,.082,.231,white,F.stone,6)
-  b.oval(0,1.648,-.022,.116,.159,.115,white,F.cloth,7,5)
-  b.cyl(0,1.287,0,.152,.354,dress,F.cloth,8,.242,true)
-  b.cyl(0,1.013,0,.176,.207,dress,F.cloth,8,.151,false)
-  b.cyl(0,1.028,0,.163,.057,brass,F.silver,8,.179)
-  b.cyl(0,.837,0,.254,.247,top,F.cloth,8,.179,false)
-  for(const s of [-1,1]){
-   const a:V=[s*.213,1.409,0],p:V=[s*.309,1.071,.026]
-   b.tube(a,p,.085,dress,F.cloth,6,.07,false)
-   b.tube(p,[s*.327,.813,-.152],.054,white,F.cloth,5,.032)
-   b.tube([s*.101,.785,0],[s*.134,.105,-.031*s],.092,top,F.cloth,6,.059,false)
-   b.box(s*.128,.117,-.073,.12,.126,.239,white,F.cloth)
-  }
- })
+// Gallery and the shop displays use the same sheet of sixteen local
+// photographs. The gutter keeps the neighbouring photo out of the mip.
+function gallery(id:number):UV{
+ const k=id&15,u=(k%4)*.25,v=.75-(k>>2)*.25
+ return [u+.003,v+.003,u+.247,v+.247]
 }
 function counter(b:Batch,top:number,size:number,h:number,r:RNG){
  for(const x of [-size*.291,size*.291])lamp(b,x,h-.963,.248,copper,h)
@@ -52,7 +39,18 @@ function counter(b:Batch,top:number,size:number,h:number,r:RNG){
  b.box(x,top+.213,0,.737,.426,.461,0x722022,F.paint)
  b.box(x,top+.391,-.115,.786,.151,.425,onyx,F.silver)
  b.box(x,top+.044,-.269,.68,.059,.199,silver,F.silver)
+ b.panel(x,top+.397,-.331,.743,.064,0,copper,F.brass)
  for(const s of [-1,1]){
+  const cx=x+.181*s
+  b.tube([cx,top+.399,-.321],[cx,top+.399,-.347],.046,brass,F.brass,8)
+  b.tube([cx,top+.399,-.342],[cx,top+.399,-.35],.036,ivory,F.porcelain,8)
+  b.beam([cx,top+.399,-.355],[cx+.022*s,top+.415,-.355],.007,dark,F.paint)
+  b.tube([cx,top+.239,-.268],[cx,top+.217,-.27],.02,brass,F.brass,6,.013,false)
+  b.tube([cx-.03*s,top+.264,-.306],[cx-.141*s,top+.274,-.352],.016,dark,F.rubber,6,.022)
+  for(let j=0;j<3;j++)b.panel(cx+s*(.092+.025*j),top+.398,-.334,.013,.012,0,j===0?ice:amber,F.strip)
+  b.cyl(cx,top+.182,-.269,.068,.003,0x874724,F.paint,8)
+  b.tube([cx+.069*s,top+.16,-.277],[cx+.105*s,top+.151,-.277],.011,white,F.porcelain,5,.009,false)
+  b.tube([cx+.105*s,top+.151,-.277],[cx+.067*s,top+.102,-.277],.009,white,F.porcelain,5,.012,false)
   b.cyl(x+.181*s,top+.284,-.261,.069,.118,silver,F.silver,6)
   b.cyl(x+.181*s,top+.123,-.269,.059,.114,white,F.porcelain,7,.083)
  }
@@ -62,7 +60,7 @@ function counter(b:Batch,top:number,size:number,h:number,r:RNG){
   b.cyl(m,top+y+.025,0,.113,.057,copper,F.brass,6)
  }
 }
-function tech(b:Batch,y:number,w:number,k:number){
+function tech(b:Batch,y:number,w:number,k:number,seed:number){
  if(k===1||k===11){
   const radius=.456
   for(const s of [-1,1]){
@@ -77,13 +75,33 @@ function tech(b:Batch,y:number,w:number,k:number){
   }
   return
  }
- for(const s of [-1,0,1])b.place(s*w*.314,y,0,-s*.267,()=>{
-  const span=w*.253
-  b.box(0,.052,0,.35,.043,.264,silver,F.steel)
-  b.box(0,.237,.017,.127,.362,.087,onyx,F.silver)
-  b.box(0,.53,0,span,span*.715,.082,dark,F.steel)
-  b.panel(0,.53,-.043,span*.935,span*.65,0,s===0?0x59e9f9:0xf2856d,F.strip)
-  b.panel(0,.472,-.045,span*.731,.076,0,dark,F.steel)
+ for(const s of [-1,0,1])b.place(s*w*.314,y,.068,-s*.187,()=>{
+  const span=w*.276,cy=span*.279+.316+(s===0?.056:0)
+  b.box(0,.024,0,.35,.048,.264,silver,F.steel)
+  b.box(0,(cy+.04)*.5,.069,.078,cy-.04,.063,onyx,F.silver)
+  b.box(0,cy,0,span,span*.579,.052,dark,F.steel)
+  b.panel(0,cy,-.027,span-.021,span*.559-.008,0,white,205,gallery(seed+5*s))
+  b.panel(0,cy-span*.289,-.03,span*.995,.014,0,silver,F.silver)
+  b.panel(-span*.386,cy-span*.289,-.033,.058,.009,0,ice,F.strip)
+  if(k===18){
+   const co=s===1?silver:onyx
+   b.box(0,.118,-.223,.256,.145,.092,co,F.silver)
+   b.box(.098,.127,-.259,.061,.143,.087,dark,F.rubber)
+   b.box(-.02,.199,-.204,.083,.059,.091,dark,F.silver)
+   b.cyl(.081,.207,-.248,.021,.024,copper,F.brass,7)
+   const lens=(a:number,d:number,rad:number,col:number,surface:number)=>
+      b.tube([-.019,.119,a],[-.019,.119,a-d],rad,col,surface,10)
+   lens(-.263,.083,.072,onyx,F.rubber)
+   lens(-.314,.012,.074,brass,F.brass)
+   lens(-.344,.015,.067,dark,F.silver)
+   lens(-.358,.009,.051,0x183545,F.glass)
+   lens(-.366,.005,.034,0x111b28,F.glass)
+  }else{
+   b.box(0,.014,-.226,Math.min(.417,span*.742),.028,.143,onyx,F.silver)
+   for(let row=0;row<4;row++){
+    b.tile(0,.03,-.273+row*.031,Math.min(.383,span*.653),.021,row===0?0x82aac1:0x646479,F.paint)
+   }
+  }
  })
 }
 
@@ -92,7 +110,10 @@ function bottle(b:Batch,x:number,y:number,z:number,c:number,id:number){
  const round=id%3===0
  if(round)b.cyl(x,y+h*.5,z,.071,h,c,F.glass,7,.053)
  else b.box(x,y+h*.5,z,.137,h,.119,c,F.glass)
- b.cyl(x,y+h+.029,z,.042,.076,id%2===0?brass:onyx,F.silver,5)
+ b.cyl(x,y+h+.012,z,.037,.024,copper,F.brass,7)
+ b.cyl(x,y+h+.049,z,.046,.055,id%2===0?brass:onyx,F.silver,7,.049)
+ b.panel(x,y+h*.479,z-.077,.051,.011,0,onyx,F.paint)
+ b.panel(x,y+h*.404,z-.077,.029,.008,0,copper,F.brass)
  b.panel(x,y+h*.476,z-.074,.08,.066,0,porcelainColour[id%3],F.ceramic)
 }
 const porcelainColour=[white,ivory,onyx]
@@ -112,15 +133,15 @@ function display(b:Batch,leaves:Batch,p:Front,u:Unit){
  b.place(front,0,pos,0,()=>{
   if(k===14||k===15||k===2){
    plinth(b,w,.183,d,0xd2bdad,brass,amber)
-   frock(b,-w*.226,r)
-   frock(b,w*.22,r)
+   if(w<1.698)dressForm(b,0,k,u.seed,false)
+   else for(const right of [false,true])dressForm(b,(right?.226:-.226)*w,k,u.seed,right)
    return
   }
   const high=k===1||k===11?.225:k===12?.926:.689
   const tint=k===12?brass:k===4?0xf3e8cd:k===3?0x432120:r.pick([oak,dark,0x192b34,white])
   const y=plinth(b,w,high,d,tint,cd?brass:silver,k===13?ice:amber)
   if(k===0||k===6||k===16||k===19||k===23||k===7||k===20||k===21)counter(b,y,w,h,r)
-  else if(k===1||k===11||k===13||k===5||k===18)tech(b,y,w,k)
+  else if(k===1||k===11||k===13||k===5||k===18)tech(b,y,w,k,u.seed)
   else if(k===12){
    lamp(b,0,h-.91,.414,brass,h)
    b.box(-w*.19,y+.166,0,.551,.338,.188,onyx,F.silver)
@@ -129,8 +150,21 @@ function display(b:Batch,leaves:Batch,p:Front,u:Unit){
    garden(leaves,front+w*.327,y+.336,pos,.604,r,12)
    for(let i=0;i<=8;i++)b.box(-w*.451+w*i*.113,y*.543,-d*.51,.041,high*.688,.037,brass,F.brass)
   }else if(k===22){
-   for(let j=0;j<6;j++)for(let i=0;i<3+j%2;i++)
-    b.box((j-2.5)*w*.149,y+.03+.067*i,0,w*.131,.058,.459,r.pick(shirts),F.cloth,r.range(-.182,.182))
+   for(const s of [-1,0,1]){
+    const x=w*s*.296,width=Math.min(.533,w*.257)
+    const cover=r.pick(shirts)
+    b.box(x,y+.236,.15,width,.472,.049,cover,F.cloth)
+    b.panel(x,y+.257,.124,width*.934,width*.534,0,ivory,204,gallery(u.seed+3*s))
+    b.panel(x,y+.088,.124,width*.69,.018,0,ivory,F.porcelain)
+    b.panel(x,y+.059,.124,width*.461,.012,0,brass,F.brass)
+    for(let j=0;j<2;j++)for(let i=0;i<2+j;i++){
+     const height=y+.021+.043*i
+     b.place(x+width*.267*(j*2-1),height,-.119,r.range(-.078,.078),()=>{
+      b.box(0,0,0,width*.469,.042,.307,r.pick(shirts),F.cloth)
+      b.panel(0,0,-.155,width*.441,.029,0,0xece5cd,F.porcelain)
+     })
+    }
+   }
   }else{
    for(const s of [-1,1]){
     const x=s*w*.286

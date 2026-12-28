@@ -1,3 +1,5 @@
+import {coachDistance} from './couplers'
+import {skyCar} from './skyCar'
 import {interiors} from './interiors'
 import * as T from 'three'
 import {V,unit as normalized,sub,add,between,scale,Batch,cross,tone} from '../geometry'
@@ -61,6 +63,32 @@ function coaster(q:Studio,index:number){
  const colour=index?0xe54534:0x1e6ddd
  const neon=index?0xff4a29:0x36e4ff
  const frames=Array.from({length:count+1},(_,i)=>line.frame(i/count*L))
+ // A gravity-derived normal is undefined at the crest of a vertical loop.
+ // Measure cant against a transported frame. Smooth the unwrapped roll,
+ // preserving a full barrel roll instead of flipping cars at the pole.
+ const ref=vector(frames[0].y),lastAxis=vector(frames[0].axis)
+ const roll:number[]=[],base:T.Vector3[]=[]
+ const delta=new T.Quaternion()
+ for(const f of frames){
+  const axis=vector(f.axis),target=vector(f.y)
+  ref.applyQuaternion(delta.setFromUnitVectors(lastAxis,axis)).normalize()
+  const turn=Math.atan2(axis.dot(ref.clone().cross(target)),ref.dot(target))
+  const old=roll.at(-1)??0
+  roll.push(turn+TAU*Math.round((old-turn)/TAU))
+  base.push(ref.clone())
+  lastAxis.copy(axis)
+ }
+ const seam=roll[count]-roll[0]
+ for(const [i,f] of frames.entries()){
+  let sum=0,weight=0
+  for(let j=-8;j<=8;j++){
+   const k=i+j,w=Math.exp(-j*j/13.17)
+   sum+=w*(roll[(k+count)%count]+Math.floor(k/count)*seam)
+   weight+=w
+  }
+  f.y=base[i].applyAxisAngle(vector(f.axis),sum/weight).normalize().toArray() as V
+  f.side=normalized(cross(f.y,f.axis))
+ }
  const times=[0]
  let last=-100
  for(let i=0;i<count;i++){
@@ -108,6 +136,7 @@ function coaster(q:Studio,index:number){
   unit.oval(.527*k,1.12,.191,.29,.428,.232,0x323245,F.cloth,7,5)
  }
  const n=7,cars=fleet(q,unit,n)
+ cars.userData.route=['Roller',53.4+index*.037,20,896]
  const period=times[count]
  q.tick.push(t=>{
   const tick=((t+7.45)*period/(53.4+index*.037))%period
@@ -115,8 +144,9 @@ function coaster(q:Studio,index:number){
   while(seg<count-1&&tick>=times[seg+1])seg++
   const dist=(seg+(tick-times[seg])/(times[seg+1]-times[seg]))*L/count
   for(let k=0;k<n;k++){
-   const frame=line.frame(dist-1.712*k)
-   face(cars,k,frame.p,frame.axis,frame.y)
+   const s=(dist-1.712*k+L)%L,t=s/L*count,m=Math.floor(t),a=frames[m],d=frames[m+1]
+   const dir=normalized(between(a.axis,d.axis,t-m))
+   face(cars,k,line.at(s),dir,normalized(between(a.y,d.y,t-m)))
   }
   cars.instanceMatrix.needsUpdate=true
  })
@@ -126,9 +156,26 @@ function coaster(q:Studio,index:number){
 // Continue them through the covered plaza where OSM omits the tunnel.
 function monorail(q:Studio){
  const {b}=q
- for(let k=0;k<2;k++){
-  const points=trainPaths[k].map(([x,z])=>[x,q.a.height.y(x,z)+10.586,z] as V)
+ const lines=trainPaths.map(track=>{
+  const points=track.map(([x,z])=>[x,q.a.height.y(x,z)+10.586,z] as V)
   const line=new Spine(points,false)
+  function stop(x:number,z:number){
+   let best=1e9,id=0
+   for(let i=0;i<=512;i++){
+    const p=line.at(i*line.L/512)
+    const d=(p[0]-x)**2+(p[2]-z)**2
+    if(d<best){best=d;id=i}
+   }
+   return id*line.L/512
+  }
+  const stops=[17.84,stop(-3454,3367),stop(-3622,3547),line.L-17.84].sort((a,b)=>a-b)
+  const duration=[0]
+  for(let i=1;i<stops.length;i++)duration.push(duration[i-1]+16+(stops[i]-stops[i-1])/12.511)
+  return {line,stops,duration,points}
+ })
+ const halfway=lines[0].duration[3],cycle=halfway+lines[1].duration[3]
+ for(let k=0;k<2;k++){
+  const {points}=lines[k]
   for(let j=0;j<points.length-1;j++){
    const p=points[j],t=points[j+1]
    if(Math.max(p[0],t[0])> -3229||Math.min(p[0],t[0])< -3368||p[2]<3200)continue
@@ -136,52 +183,26 @@ function monorail(q:Studio){
    b.beam(changeY(p,-.329),changeY(t,-.329),2.271,mint,F.strip,.124)
    if(j%3===0&&k===1)b.cyl(p[0],p[1]*.44,p[2],.611,p[1],0x99a3a5,F.stone,9,.911)
   }
-  const unit=new Batch(),paint=k?0x119bc3:0xc9424b
-  unit.box(0,.861,0,2.648,1.45,11.34,paint,F.paint)
-  unit.box(0,2.037,0,2.639,1.686,11.341,0x1c2d39,F.darkGlass)
-  unit.box(0,2.927,0,2.541,.36,11.266,pearl,F.paint)
-  unit.box(0,3.17,0,1.874,.246,7.954,neutral,F.silver)
-  for(const s of [-1,1]){
-   unit.oval(0,1.625,s*5.523,1.319,1.403,.912,0x1c2d39,F.darkGlass,12,8)
-   unit.box(s*1.328,1.254,0,.071,.114,11.124,mint,F.led)
-   unit.box(s*1.328,2.726,0,.07,.091,11.343,pearl,F.strip)
-   unit.box(s*1.328,.354,0,.071,.126,11.467,black,F.silver)
-   for(let t=-2;t<=2;t++){
-    unit.box(s*1.34,1.985,t*2.172,.042,1.381,.078,0x35383a,F.silver)
-    if(t!==0)unit.box(s*1.34,1.212,t*2.172,.056,1.831,.094,black,F.silver)
-   }
-   unit.oval(.772*s,1.075,-6.175,.241,.11,.134,0xb3f4ff,F.front,9,6)
-   unit.oval(.772*s,1.075,6.175,.241,.11,.134,0xff3607,F.rear,9,6)
-   q.w.name(unit,'SENTOSA',1.385*s,.831,0,3.43,.542,s*pi*.5,pearl)
-  }
+  const unit=skyCar(q,k?0x119bc3:0xc9424b)
   const count=6,coaches=fleet(q,unit,count)
-  function station(x:number,z:number){
-   let best=1e9,id=0
-   for(let i=0;i<=256;i++){
-    const p=line.at(i*line.L/256)
-    const d=(p[0]-x)**2+(p[2]-z)**2
-    if(d<best){best=d;id=i}
-   }
-   return id*line.L/256
-  }
-  const stops=[0,station(-3454,3367),station(-3622,3547),line.L].sort((a,b)=>a-b)
-  const duration=[0]
-  for(let i=1;i<stops.length;i++)duration.push(duration[i-1]+16+(stops[i]-stops[i-1])/12.511)
-  const cycle=duration.at(-1)!
+  coaches.userData.route=['Sentosa',cycle,8,1624]
   q.tick.push(time=>{
    for(let j=0;j<count/2;j++){
-    const t=(time+cycle*j*.33333+21.85+k*3.215)%cycle
+    const stamp=(time+cycle*(j*2+k)/6+21.85)%cycle
+    const leg=stamp<halfway?0:1,sign=leg?-1:1
+    const {duration,stops,line}=lines[leg]
+    const t=stamp-(leg?halfway:0)
     let id=0
     while(id<2&&t>=duration[id+1])id++
     const f=clamp((t-duration[id]-6.2)/(duration[id+1]-duration[id]-6.2))
-    const ratio=f-sin(TAU*f)*.06492
+    const ratio=f-sin(TAU*f)/TAU
     const dist=lerp(stops[id],stops[id+1],ratio)
+    // The terminal tracks join. The driver changes ends during the
+    // dwell, leaving the physical cars and their orientation in place.
     for(let part=0;part<2;part++){
-     const x=clamp(dist+(part===0?6.293:-6.293),.03,line.L-.03)
-     const p=line.at(x)
-     if(t<5.9&&id===0)p[1]-=74
-     const axis=normalized(sub(line.at(x+4.9),line.at(x-4.9)))
-     face(coaches,j*2+part,p,axis,up)
+     const x=coachDistance(t=>line.at(t),dist,sign*(part===0?12.614:-12.614),true)
+     const axis=normalized(sub(line.at(x+4.9*sign),line.at(x-4.9*sign)))
+     face(coaches,j*2+part,line.at(x),axis,up)
     }
    }
    coaches.instanceMatrix.needsUpdate=true

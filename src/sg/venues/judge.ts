@@ -32,6 +32,7 @@ export function judge(q:Studio,site:typeof courts[number]){
     gl_FragColor=vec4(c*glow,1.);
    }`
  })
+ slab.userData.court=site.id
  for(const side of [-1,1]){
   // Holographic score repeater on either side of the court. A four-
   // sided arrangement keeps one face visible on reverse and low shots.

@@ -15,6 +15,10 @@ import {garden,streetPosts} from './trees'
 import {Lettering} from './wordmarks'
 import {Streams,Sector,Chunk} from './stream'
 import {StreetLights} from './lights'
+import type {VergeAnchor} from './tilePackets'
+
+export const Trim={Bench:0,Bin:1,High:2,Low:3,Reed:4,Canna:5,ShortLamp:6,TallLamp:7,Post:8,Crossing:9,Stop:10,Shelter:11} as const
+type Detailer=(chunk:Chunk,anchor:VergeAnchor)=>void
 const iron=0x303438,alloy=0xbfc8c6,gun=0x414847,black=0x14181b,cream=0xffe4aa,aqua=0x64efff
 const PI=Math.PI
 const around=(x:number,y:number,z:number,r:number):V=>[x,y,z]
@@ -224,8 +228,9 @@ function canopy(b:Batch,text:Batch,plants:Batch,w:Lettering,s:typeof platforms[n
   garden(plants,k.x,s.y+3.382,k.z,rng.range(.177,.491),rng,11)
  }
 }
-function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:StreetLights,greens:T.ShaderMaterial){
+function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:StreetLights,greens:T.ShaderMaterial,detail?:Detailer){
  const b=new Batch(),t=new Batch(),plants=new Batch(),used:P[]=[]
+ const fit=(kind:number,x:number,y:number,z:number,yaw:number,height=1)=>detail?.(chunk,{kind,x,y,z,yaw,height})
  const a=r.a
  for(const p of platforms)if(p.tile===cellId(s.x,s.z)){
   canopy(b,t,plants,w,p)
@@ -256,6 +261,9 @@ function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:St
    if(!site)continue
    const {x:u,z:v,yaw,compact}=site
    const ground=a.height.y(u,v)+r.level(road)+.065
+   fit(compact?Trim.Stop:Trim.Shelter,u,ground,v,yaw)
+   if(!compact)for(const side of [-1,1])
+    fit(Trim.Bench,u+side*1.919*cos(yaw)-.167*sin(yaw),ground+.181,v+side*1.919*sin(yaw)+.167*cos(yaw),yaw,2.823/2.642)
    if(compact)boardingPole(b,t,w,u,ground,v,yaw,road.name)
    else shelter(b,t,w,u,ground,v,yaw,road.name,road.index%8)
    l.put(chunk,u,ground+2.9,v,compact?3:9,0xa7f4ff,compact?.218:.77)
@@ -267,6 +275,7 @@ function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:St
   for(const p of j.poles){
    const floor=r.a.height.y(p.x,p.z)+r.level(j.road)+.108
    if(j.rank){
+    fit(Trim.Crossing,p.x,floor,p.z,p.yaw+PI)
     signal(b,t,w,p.x,floor,p.z,p.yaw,p.side,p.long,true,key)
     l.put(chunk,p.x,floor+3.5,p.z,4,0xffc57d,.223)
    }else{
@@ -295,6 +304,7 @@ function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:St
    }
    return
   }
+  fit(tall?Trim.TallLamp:Trim.ShortLamp,x,height,z,dir+(side<0?PI:0))
   b.place(x,height,z,dir,()=>lamp(b,dir,side,tall,colour))
   l.put(chunk,tx,height+(tall?9:6),tz,tall?21:15,colour,tall?1.532:.964)
  },'lamp')
@@ -302,19 +312,28 @@ function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:St
   if(way.kind<1||way.kind>4||seed%6===4)return
   const k=dir-side*PI*.5,v=y+r.level(way)+.07
   const rng=new RNG(seed)
-  if(seed%7===0)bench(b,x,v,z,2.642,k)
-  else if(seed%7===5){
+  if(seed%7===0){
+   bench(b,x,v,z,2.642,k)
+   fit(Trim.Bench,x,v,z,k)
+  }else if(seed%7===5){
+   fit(Trim.Bin,x,v,z,k)
    b.cyl(x,v+.51,z,.291,1.057,iron,F.silver,9,.36)
    b.cyl(x,v+1.01,z,.346,.133,0x202329,F.grate,9)
    b.cyl(x,v+.82,z,.368,.044,0x02cfab,F.led,9)
   }else{
    const length=rng.range(1.55,4.77)
-   planter(b,plants,x,v,z,k,length,rng,seed%2===1)
+   const low=seed%2===1
+   const kind=low?(seed%4===1?Trim.Low:Trim.Canna):(seed%4===0?Trim.High:Trim.Reed)
+   fit(kind,x,v,z,k,length/3)
+   planter(b,plants,x,v,z,k,length,rng,low)
   }
   if(seed%3===0){
    for(let d=-3;d<=3;d+=1.53){
     const q=x+d*sin(dir)-side*1.414*cos(dir),u=z-d*cos(dir)-side*1.414*sin(dir)
-    if(!onLane(r,q,u,.212))bollard(b,q,v,u,seed%2===1)
+    if(!onLane(r,q,u,.212)){
+     fit(Trim.Post,q,v,u,k)
+     bollard(b,q,v,u,seed%2===1)
+    }
    }
   }
  },'bench')
@@ -322,6 +341,6 @@ function streetFittings(s:Sector,r:Roadbed,chunk:Chunk,m:Fabric,w:Lettering,l:St
  chunk.static(t,m.standard,L.glass)
  chunk.static(plants,greens,L.garden,3)
 }
-export function fixtures(stream:Streams,r:Roadbed,f:Fabric,words:Lettering,lights:StreetLights,greens:T.ShaderMaterial){
- stream.layer(cellSide,[99,149,205,282],(chunk,s)=>streetFittings(s,r,chunk,f,words,lights,greens),1.09,'street')
+export function fixtures(stream:Streams,r:Roadbed,f:Fabric,words:Lettering,lights:StreetLights,greens:T.ShaderMaterial,detail?:Detailer){
+ stream.layer(cellSide,[99,149,205,282],(chunk,s)=>streetFittings(s,r,chunk,f,words,lights,greens,detail),1.09,'street')
 }

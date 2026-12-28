@@ -1,0 +1,37 @@
+if(k>=200 && k<210)
+{
+    float3 print=Texture2DSample(VenueArt,VenueArtSampler,st).rgb;
+    float2 local=frac(st*float2(4.,2.));
+    float intensity=k==204?.572:k==205?.613:k==206?.411:.281;
+    float gleam=0.;
+    if(k==204)
+    {
+        // Silk takes a travelling highlight at the proscenium.
+        float crease=local.x*476.+1.247*sin(local.y*8.1+tick*.267);
+        float rippled=.52+.39*sin(crease*.48)+.09*sin(crease);
+        float front=exp(-12.*pow(abs(local.x-.417-.217*sin(tick*.427)),2.));
+        gleam=(.69+.35*rippled)*front*.239;
+        print*=.778+.288*rippled;
+    }
+    if(k==205)
+    {
+        float2 page=float2(frac(local.x*3.),local.y)-.5;
+        intensity*=1.-.673*dot(page,page);
+        gleam=.036*exp(-78.*pow(abs(page.x-.47*page.y+.55*sin(tick*.372)),2.));
+    }
+    Glow=print*(intensity+night*.487+gleam)+gleam*float3(.118,.078,.021);
+    Alpha=1.;
+    Rough=k==204?.54:.322;
+    Metal=.047;
+    return print*.648;
+}
+float coverage=Texture2DSample(StreetType,StreetTypeSampler,st).a;
+float3 letters=float3(1.,.951,.879);
+float bare=k==140?1.:0.;
+Alpha=lerp(1.,coverage,bare);
+albedo=lerp(lerp(ink,letters,coverage),ink,bare);
+Rough=.32;
+Metal=.16*(1.-coverage);
+float backlight=k==141?.0:k==143?.09+.44*night:.47+1.45*night;
+Glow=albedo*backlight*(.1+.9*coverage);
+return albedo;

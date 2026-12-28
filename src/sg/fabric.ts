@@ -17,7 +17,7 @@ export const F={
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
  worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177,shell:178,trellis:179,enamel:180,titanium:181,transitTap:182,curbA:183,curbB:184,reliefs:185,
- breeze:186,heatScreen:187,industrial:188
+ breeze:186,heatScreen:187,industrial:188,parkSoffit:189,railPane:190,impeller:191,concourse:192,seatCove:193
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;

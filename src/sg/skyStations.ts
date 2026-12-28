@@ -222,6 +222,7 @@ function ropeSystem(q:Studio,k:number){
  const fleet=new T.InstancedMesh(unit.geometry(true),q.f.standard,l.count)
  fleet.instanceMatrix.setUsage(T.DynamicDrawUsage)
  fleet.frustumCulled=false
+ fleet.userData.route=['Cable',l.cycle,9,1540]
  q.chunk.add(fleet,L.solid,()=>{fleet.dispose();fleet.geometry.dispose()})
  const mover=new T.Object3D()
  q.tick.push((time,eye)=>{

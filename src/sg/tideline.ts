@@ -37,6 +37,7 @@ function windows(q:Studio,y:Shipyard){
     gl_FragColor=vec4(env,.148+.489*edge);
    }`
  })
+ glass.userData.ship=true
  q.chunk.static(y.glass,glass,L.glass,4)
  q.chunk.cleanup(()=>glass.dispose())
  const frame=(b:Batch,t:T.Texture)=>{

@@ -51,13 +51,14 @@ test('front grilles and rear diffusers never cover the registration text',()=>{
   const d=dimensions(id),{coords,tags,indices}=composite(d,words,0,true).pack()
   for(const side of [-1,1]){
    const pos=(j:number)=>coords[j*5+2]*side
+   const tag=side<0?249:250
    const digits=[] as number[]
-   for(let j=0;j<tags.length/4;j++)if(tags[j*4+3]===G.letters&&pos(j)>d.half)digits.push(j)
+   for(let j=0;j<tags.length/4;j++)if(tags[j*4+3]===tag&&pos(j)>d.half)digits.push(j)
    assert.ok(digits.length>=4)
    const z=pos(digits[0]),cy=digits.reduce((sum,i)=>sum+coords[i*5+1],0)/digits.length
    for(let i=0;i<indices.length;i+=3){
     const a=indices[i],b=indices[i+1],c=indices[i+2]
-    if(Math.max(pos(a),pos(b),pos(c))<=z+.0001||tags[a*4+3]===G.letters)continue
+    if(Math.max(pos(a),pos(b),pos(c))<=z+.0001||tags[a*4+3]===tag)continue
     const x=coords[5*a],y=coords[5*a+1],u=coords[5*b]-x,v=coords[5*b+1]-y,f=coords[5*c]-x,g=coords[5*c+1]-y
     const det=u*g-v*f
     if(Math.abs(det)<1e-10)continue

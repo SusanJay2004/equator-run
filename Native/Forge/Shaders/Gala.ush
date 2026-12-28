@@ -1,0 +1,10 @@
+// A radiometric core with a soft diffraction lobe. Keep colour at the extremity.
+float2 q=uv*2.-1.;
+float rr=dot(q,q);
+float energy=max(0.,Tags.x);
+float core=exp2(-46.14*rr)*6.36+exp2(-12.6*rr)*.794;
+float fringe=(1.-smoothstep(.23,1.,rr))*.343/(1.+14.*rr);
+float rays=exp2(-1470.*abs(q.x*q.y)-7.06*rr)*smoothstep(1.93,4.22,energy)*.173;
+Glow=energy*((ink+.049)*core+ink*(fringe+rays));
+Alpha=saturate(1.-rr);
+return Glow;

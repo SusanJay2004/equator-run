@@ -1,0 +1,25 @@
+float2 rad=uv*2.-1.;
+float cycle=frac(Tags.x+tick/max(.001,Tags.y));
+float show=step(.02,Ink.b);
+float mist=step(.65,Ink.g);
+float gap=length(AbsPos-CameraPosition)*.01;
+float falloff=1.-smoothstep(.062,1.,dot(rad,rad));
+float pulse=smoothstep(.0,.068,cycle)*(1.-smoothstep(.78,1.,cycle));
+float opacity=falloff*falloff*pulse;
+float3 spray=lerp(float3(.826,.942,1.07),float3(.303,.52,.752),night);
+if(show>.5){
+    float badge=Ink.b*1.328125-.6041667;
+    float hue=.5+.5*sin(badge*5.43+.97*tick+2.304*cycle);
+    float3 jewel=lerp(float3(.053,.893,2.),float3(1.81,.082,.386),hue);
+    float gold=smoothstep(.24,.96,sin(tick*.921-4.183*badge));
+    spray=lerp(jewel,float3(2.337,1.022,.167),gold)*(.803+.753*sin(cycle*3.14));
+    opacity*=.43*(1.-smoothstep(.32,.73,rain))*night;
+    opacity*=1.-smoothstep(794.,1137.,gap);
+}else{
+    opacity*=.393*(1.-smoothstep(63.,211.,gap));
+    opacity*=lerp(1.,.049*(1.-smoothstep(.081,.74,rain)),mist);
+    spray*=.324+.85*falloff;
+}
+Glow=spray;
+Alpha=saturate(opacity);
+return spray;

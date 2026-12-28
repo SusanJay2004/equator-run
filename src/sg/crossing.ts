@@ -50,6 +50,7 @@ export function strideDeck(p:Motor,k:Input,dt:number){
  p.speed=dist(p,prev)/dt
 }
 export class Manifest{
+ effect?:(cue:import('../tide').RaidCue)=>void
  readonly guest:Motor
  private away=false
  constructor(readonly i:Island,readonly raid?:TideRaid,origin:Pose=landing){
@@ -94,6 +95,7 @@ export class Manifest{
     if(!this.away)strideDeck(p,u,dt)
     else this.i.p.travel(u,wet,dt)
    })
+   if(this.effect)for(const cue of r.sounds)this.effect(cue)
    r.sounds.length=0
   }
   this.sync()

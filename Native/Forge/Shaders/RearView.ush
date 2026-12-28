@@ -1,0 +1,12 @@
+// The three panels read different parts of one rear-facing render target.
+float center=k==1?1.:0.;
+float4 window=k==1?float4(.931,.075,-.862,.85):k==2?float4(.422,.107,-.422,.786):float4(1.,.107,-.422,.786);
+float2 v=uv-.5;
+float2 q=window.xy+window.zw*float2(uv.x,1.-uv.y);
+float3 back=Texture2DSample(Rear,RearSampler,q).rgb;
+float2 bounds=abs(v)*float2(1.,.31);
+float corners=length(max(0.,bounds-float2(.481,.135)));
+Alpha=center>.5?1.-step(.019,corners):1.-step(.504,length(v));
+Glow=(min(float3(7.,7.,7.),back)*float3(.644,.774,.846)+float3(.012,.018,.027))*(1.-.417*dot(v,v));
+Gloss=.25;Rough=.227;Metal=.068;
+return float3(.003,.004,.005);

@@ -1,5 +1,5 @@
 import {Batch,type V} from '../geometry'
-import {sin,cos,smooth,TAU,lerp} from '../math'
+import {sin,cos,smooth,TAU,lerp,clamp} from '../math'
 import {type Variant,hair,shell,belt,lining,piping,material as M} from '../seams'
 import {pi,pipe,sculpt,bezier,changeY} from './loft'
 import {Salon} from './groom'
@@ -193,7 +193,18 @@ function earphones(b:Batch){
   pipe(b,t=>[.1205*k,y+sin(5.73*t+.21)*.021,.008+cos(5.73*t+.21)*.021],24,.0012,piping,M.glow,4)
   b.box(k*.118,.099,.007,.006,.019,.004,silver,M.metal)
  }
- for(const z of [0,.017])pipe(b,t=>[.105*cos(pi*t),.119+.127*sin(pi*t),z],18,.0061,dark,M.rubber,6)
+ const curve=(t:number,z:number,r:number):V=>[(.103+r)*cos(pi*t),.119+(.111+r)*sin(pi*t),z+.003*sin(pi*t)]
+ for(const z of [-.004,.019]){
+  pipe(b,t=>curve(t,z,0),31,.00419,dark,M.rubber,7)
+  pipe(b,t=>curve(t,z,.00372),31,.00127,silver,M.metal,5)
+ }
+ // The sprung outer band stays clear of the crown. A padded sling
+ // carries the headset on two pivots and sits just inside the hair.
+ sculpt(b,(u,v)=>curve(.186+.628*v,lerp(-.006,.021,u),-.011-.003*cos(pi*(u-.5))),9,25,belt,35)
+ for(const z of [-.005,.02])pipe(b,t=>curve(.186+.628*t,z,-.011),28,.0021,dark,M.rubber,6)
+ for(const t of [.187,.813]){
+  for(const z of [-.004,.019])b.tube(curve(t,z,.001),curve(t,z,-.012),.0026,silver,M.metal,7)
+ }
 }
 function frames(b:Batch,shade:boolean,slim:boolean){
  const col=slim?brass:dark
@@ -215,7 +226,7 @@ function frames(b:Batch,shade:boolean,slim:boolean){
 function underHat(s:Salon,femme:boolean,straw:boolean){
  const r=s.rng
  const long=femme&&straw
- const n=long?41:29
+ const n=long?55:37
  for(let j=0;j<n;j++){
   const a=lerp(1.27,TAU-1.27,(j+r.range(-.17,.17))/(n-1)),x=sin(a),z=-cos(a)
   const h=long?r.range(-33,13):r.range(26,58)+52*(1-smooth(-.19,.61,z))
@@ -225,8 +236,8 @@ function underHat(s:Salon,femme:boolean,straw:boolean){
   ]
   if(long){
    path[3]=[86*x,94,7+108*z]
-   path[4]=[85*x,36,14+101*z]
-   path[5]=[81*x,h,3+89*z]
+   path[4]=[86*x+4.31*sin(4*a),40,13+99*z+4.03*cos(a*8)]
+   path[5]=[79*x-3.41*cos(3*a),h-9.1*cos(4*a),7+88*z+5.3*sin(a*4.)]
   }
   s.lock(path,r.range(6.12,10.25),long?7.237:4.928,hair,r.range(-1.417,.83),10,.772)
  }
@@ -255,9 +266,50 @@ function underHat(s:Salon,femme:boolean,straw:boolean){
   }
  }
 }
+// Measured occipital sections of the sixteen close-up heads. This layer
+// closes the silhouette between locks. It turns inward at the hairline and
+// around the pinna so individual tapered strands can break up its edge.
+function roots(b:Batch,id:number,style:number){
+ const cut=new Salon((id+5)%4,b,false,hair)
+ const r=cut.rng
+ const cap=style===4||style===5||style===6
+ const h=cap?164:223.7
+ const curve=drape([[28,52,61,3],[47,63,72,4],[67,69,81,4],
+   [88,74,96,5],[101,77,105,5],[120,79.4,112,5],[139,80.6,114,4.7],
+   [151,80.3,113.8,4.82],[162,79.3,111.5,4.6],[178,76,104.5,3.48],
+   [192,69.2,95,2.84],[206,57.5,78.5,1.76],[217,43,55,3.94],
+   [224,14,18,5],[225,.5,.7,5]],0,(a,y)=>.52*sin(28*a+.027*y)+.36*sin(13*a-.053*y),.915)
+ function edge(a:number){
+  const arc=Math.acos(clamp(cos(a),-1,1))
+  const low=33.+6.*sin(7*a+id)*sin(a*2)+5*(id%3)
+  return 166.-17.*smooth(.25,.99,arc)-42.*smooth(.91,1.34,arc)+29*smooth(1.27,1.508,arc)
+   -(136.-low)*smooth(1.78,2.381,arc)+1.73*sin(a*18.+id)
+ }
+ sculpt(b,(u,v)=>{
+  const a=u*TAU
+  const y=lerp(Math.min(h-1,edge(a)),h,v)
+  const lift=-(1.-smooth(.0,.117,v))*9.2
+  return curve(a,y,lift)
+ },68,37,hair,M.hair)
+ const N=cap?47:79
+ for(let j=0;j<N;j++){
+  const a=lerp(1.141,TAU-1.141,(j+r.range(-.37,.37))/(N-1))
+  const start=cap?158.:r.range(182.,211.)
+  const end=Math.min(start-14.,edge(a)+r.range(-4.,6.))
+  const spin=(id%2?-1:1)*r.range(.041,.217)
+  const chain:V[]=[]
+  for(let k=0;k<=5;k++){
+   const t=k/5,y=lerp(start,end,t)
+   const u=a+spin*(1.-t)+.022*sin(t*pi)
+   const p=curve(u,y,k===0?-3:k===5?-6:r.range(.12,1.87))
+   chain.push([1000*p[0],1000*p[1],1000*p[2]])
+  }
+  cut.lock(chain,r.range(1.97,4.71),r.range(1.035,2.215),hair,r.range(-.65,.56),8,.896)
+ }
+}
 function baseball(b:Batch,high:boolean){
  const base=high?154:151
- const crown=drape([[base,84,107,-1],[177,83,104,-2],[209,74,83,6],[229,44,50,6],[237,21,23,7],[239,1,2,7]],0,
+ const crown=drape([[base,88,120,4],[177,86,114,3.88],[209,74,87,5.7],[229,44,50,6],[237,21,23,7],[239,1,2,7]],0,
   (a,h)=>-1.6*(1.-smooth(161,231,h))*Math.pow(Math.abs(cos(a*3)),17),.967)
  skirt(b,crown,base,239,shell,31,0,36,14)
  skirt(b,crown,base,base+14,belt,35,-5.2,29,3)
@@ -281,7 +333,7 @@ function baseball(b:Batch,high:boolean){
  for(const dir of [-1,1])seam(b,crown,h=>dir*(.03+.0051*(h-181)),181,198,1.92,piping,38,5.4,4)
 }
 function boater(b:Batch){
- const crown=drape([[161,81,109,1],[185,94,108,8],[222,91,102,8],[234,86,98,8],[237,63,81,8],[238,0,0,8]])
+ const crown=drape([[161,87,119,4.8],[185,94,109,8],[222,91,102,8],[234,86,98,8],[237,63,81,8],[238,0,0,8]])
  const straw=0xd2a267
  skirt(b,crown,161,238,straw,34,0,29,14)
  skirt(b,crown,166,188,belt,35,2.3,29,3)
@@ -305,9 +357,9 @@ function hood(b:Batch){
  }
  seam(b,curve,pi,13,247,2.19,belt,34,1.61,16)
 }
-export function streetHair(b:Batch,q:Variant){
+export function streetHair(b:Batch,q:Variant,s=new Salon(q.design%4,b,false,hair)){
  const {style,femme,design:id}=q
- const s=new Salon(id%4,b,false,hair)
+ if(style!==9)roots(b,id,style)
  if(style===1||style===7)bob(s,style===7,id===5?17:-19)
  else if(style===2||style===3)pinned(s,id)
  else if(style===8){swept(s,id===10?1:-1,5);earphones(b)}

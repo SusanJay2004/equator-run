@@ -1,0 +1,39 @@
+// Local feature colours arrive as sRGB bytes. Lip motion controls the
+// soft shadow on both dental arches, not the mechanical jaw transform.
+float3 c=ink;
+float oral=smoothstep(.028,.521,Features.x);
+if(k==1){
+    float shut=smoothstep(.31,.892,Features.y);
+    Rough=lerp(.22,.598,shut);
+    Gloss=lerp(.638,.065,shut);
+    c*=lerp(.512,.134,shut);
+} else if(k==4){
+    float side=1.-smoothstep(.31,.512,abs(uv.x-.5));
+    float incisor=1.-smoothstep(.006,.13,uv.y);
+    float striation=eq.noise(uv*float2(18.7,2.9)+4.*Tags.x)-.5;
+    float fissure=1.-smoothstep(.21,.684,uv.y);
+    float hue=lerp(.144,.398,oral)*(.79+.21*side)*(.41+.59*fissure);
+    c*=hue*float3(1.-.255*incisor,1.-.142*incisor,1.+.018*incisor);
+    c*=lerp(.095,1.,oral)*(1.+.086*striation);
+    Occ=.39+.29*oral+.17*side;
+    Rough=.322+.074*striation;
+    Gloss=.166*oral;
+} else if(k==5){
+    Rough=.87;
+    Gloss=.025;
+    c*=.267;
+    Occ=.182;
+} else if(k==6){
+    float papillae=eq.noise(uv*46.62);
+    float groove=exp(-uv.x*uv.x*133.);
+    Rough=.499-.155*papillae;
+    Gloss=.218*oral;
+    c*=lerp(.064,.419,oral)*(.871+.26*papillae-.238*groove);
+    Occ=.41;
+    Nrm=normalize(float3(.142*(papillae-.5),.089*(eq.noise(uv*40.13)-.5),1.));
+} else {
+    Rough=.55;
+    Gloss=.193;
+    c*=.935;
+}
+return c;

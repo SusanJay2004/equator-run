@@ -1,0 +1,80 @@
+// The built-in sky view LUT and solar disc are evaluated in linear space.
+// Volumetric clouds and the height fog pass composite after this sky.
+// Directions are world north, east, up, independent of the camera roll.
+float3 view=-normalize(Ray.xyz);
+float3 base=max(0.,Aura.rgb + Daystar.rgb);
+float night=saturate(Air.x);
+float clear=saturate(1.-Air.y*.847-Air.z*Air.z*.728);
+float starLight=night*night*clear*smoothstep(.034,.52,view.z);
+float3 field=base;
+float px=clamp(max(length(ddx(view)),length(ddy(view))),.000065,.0041);
+float3 moon=normalize(Orb.xyz);
+float gaze=saturate(dot(view,moon));
+float lit=saturate(MoonInfo.y);
+float radius=MoonInfo.x*1.744;
+float3 delta=(view-moon*gaze)/radius;
+float radial=length(delta);
+float blur=clamp(.613*px/radius,.007,.241);
+
+if(starLight>.001)
+{
+    // Sparse procedural sky, rotated in equatorial space. The pole above
+    // Singapore is almost on the northern horizon. Keep the city sky dark.
+    float sp,cp,st,ct;
+    sincos(MoonInfo.z,sp,cp);
+    sincos(Libration.z,st,ct);
+    float meridian=cp*view.z-sp*view.x;
+    float3 eq=float3(ct*meridian-st*view.y,st*meridian+ct*view.y,cp*view.x+sp*view.z);
+    float3 cell=eq*38.73;
+    float3 ijk=floor(cell);
+    float3 a=frac(ijk*float3(.1191,.1031,.11369));
+    a+=dot(a,a.yzx+31.32);
+    float3 h=frac((a.xxy+a.yzz)*a.zyx);
+    float3 df=frac(cell)-(.176+.648*h);
+    float power=frac(73.13*h.x+29.527*h.z);
+    float size=lerp(.00031,.00078,power);
+    float sigma=38.73*max(size,.68*px);
+    float flux=exp2(-1.017*dot(df,df)/(sigma*sigma))*min(1.,1.29*size/px);
+    float3 tint=lerp(float3(.53,.746,1.),float3(1.,.843,.648),h.y);
+    field+=starLight*flux*(.181+1.814*power*power*power)*tint;
+
+    // The five bright planets are computed topocentrically. Their order
+    // here matches the simulation and has no dependency on the star grid.
+    float3 vectors[5]={Venus.rgb,Jupiter.rgb,Mars.rgb,Saturn.rgb,Mercury.rgb};
+    float3 dyes[5]={float3(1.,.93,.84),float3(1.,.862,.737),float3(1.,.511,.299),float3(1.,.876,.678),float3(.89,.963,1.)};
+    [unroll] for(int i=0;i<5;i++)
+    {
+        float m=max(.25,length(vectors[i]));
+        float3 diff=view-vectors[i]/m;
+        float rr=dot(diff,diff)/max(.00000073*m,px*px*.643);
+        field+=starLight*dyes[i]*(1.437*exp2(-rr)+.077*exp2(-.11*rr))*m;
+    }
+}
+if(moon.z>-.039 && gaze>.945)
+{
+    float3 tone=lerp(float3(1.,.501,.227),float3(.843,.928,1.),smoothstep(.004,.248,moon.z));
+    float visibility=smoothstep(-.027,.052,moon.z)*saturate(clear*1.58);
+    float halo=.077*pow(gaze,265.)+.168*pow(gaze,2045.);
+    field+=visibility*night*lit*tone*halo;
+    if(radial<1.255)
+    {
+        float3 up=normalize(LunarAxis.xyz-moon*dot(moon,LunarAxis.xyz));
+        float3 east=normalize(cross(up,moon));
+        float3 ball=float3(dot(delta,east),dot(delta,up),sqrt(saturate(1.-radial*radial)));
+        float s,c;
+        sincos(Libration.y,s,c);
+        float2 uv=float2(.5+(atan2(ball.x,ball.z*c-ball.y*s)+Libration.x)*.159154943,
+                         .5-asin(clamp(ball.y*c+ball.z*s,-1.,1.))*.318309886);
+        float lod=clamp(log2(max(1.,122.*px/radius)),0.,4.21);
+        float3 albedo=Texture2DSampleLevel(Maria,MariaSampler,uv,lod).rgb;
+        float3 normal=delta-moon*ball.z;
+        float3 side=normalize(Sol.xyz-moon*dot(moon,Sol.xyz)+.000003*east);
+        float ph=1.-2.*lit;
+        float angle=dot(normal,side*sqrt(saturate(1.-ph*ph))+moon*ph);
+        float light=smoothstep(-.042,.081,angle)*(.388+.612*pow(saturate(angle),.414));
+        float3 disk=tone*albedo*float3(3.92,4.074,4.183)*(light+.027*(1.-lit));
+        float weight=visibility*(1.-smoothstep(1.-blur,1.+blur,radial))*smoothstep(-.007,.019,view.z);
+        return lerp(field,base*lerp(1.,.215,night)+disk*lerp(.422,1.12,night),weight);
+    }
+}
+return field;

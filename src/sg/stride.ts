@@ -126,7 +126,7 @@ export class TurnSteps{
  }
 }
 
-interface Anchor{cycle:number;x:number;z:number;yaw:number}
+interface Anchor{cycle:number;x:number;z:number;yaw:number;course:number}
 export class Planted{
  private pins:(Anchor|undefined)[]=[]
  private turns=new TurnSteps()
@@ -136,13 +136,13 @@ export class Planted{
  reset(){
   this.turns.reset();this.previous=-1;this.pins.length=0;this.last=undefined
  }
- sample(p:{x:number;z:number;yaw:number;step:number;stride:number;axisX?:number;axisF?:number;ankleTurn?:number},id:number,clock:number,allow:boolean){
+ sample(p:{x:number;z:number;yaw:number;step:number;stride:number;speed?:number;axisX?:number;axisF?:number;ankleTurn?:number},id:number,clock:number,allow:boolean){
   if(id!==this.model||clock<this.previous||clock-this.previous>.21||!allow||
    this.last&&Math.hypot(p.x-this.last.x,p.z-this.last.z)>.88)this.reset()
   this.model=id;this.previous=clock;this.last={x:p.x,z:p.z}
   const c=cos(p.yaw),s=sin(p.yaw),g=smooth(.36,1.06,p.stride)
   const feet:Footing[]=[-1,1].map((side,i)=>{
-   const f=footing(p.step,p.stride,side,id,p.axisX,p.axisF,p.ankleTurn)
+   const f:Footing=footing(p.step,p.stride,side,id,p.axisX,p.axisF,p.ankleTurn)
    const {cycle:q,plant}=f
    // Travel directions and speeds can change within a planted step.
    // Hold its bearing in world space until toe-off. Blend out support
@@ -150,14 +150,35 @@ export class Planted{
    if(!allow||q>plant+.097||!g){this.pins[i]=undefined;return f}
    const x=p.x+c*f.x-s*f.ankle,z=p.z+s*f.x+c*f.ankle
    const pin=this.pins[i]
+   if(!pin&&g<.981)return f
    if(!pin||q<pin.cycle-.001){
-    this.pins[i]={cycle:q,x,z,yaw:p.yaw+f.open}
+    this.pins[i]={cycle:q,x,z,yaw:p.yaw+f.open,course:p.yaw}
     return f
    }
    pin.cycle=q
    const dx=pin.x-x,dz=pin.z-z,d=Math.hypot(dx,dz)
-   const fade=g*(1-smooth(plant-.021,plant+.096,q))
-   const hold=fade*Math.min(1,.118/Math.max(.0001,d))
+   const bend=Math.abs(wrap(pin.course-p.yaw))
+   // Finish the weight transfer at toe-off for normal forward strides.
+   // Free a foot sooner under torsion, especially when braking sideways.
+   const quiet=(1-smooth(.04,.31,Math.abs(p.axisX||0)))*(1-smooth(3.25,4.28,p.stride))*smooth(.3,.87,p.axisF??1)
+   const fade=g*(1-smooth(lerp(plant*.656,plant-.023,quiet),plant+.038,q))
+   // Acceleration changes the parametrised stride faster than the
+   // planted boot can follow. Keep additional reach for a straight
+   // launch and relinquish it for a sudden change of bearing.
+   const reachLimit=.111+(.153-.095*smooth(.061,.481,Math.abs(wrap(pin.yaw-p.yaw-f.open))))*(1-smooth(.619,.921,q/plant))
+   const stopping=smooth(.08,.42,1.-(p.speed??p.stride)/Math.max(.1,p.stride))
+   const pinned=stopping*(1-smooth(.39,.521,Math.hypot(pin.x-p.x,pin.z-p.z)))
+   const braking=pinned*(1-smooth(.204,.431,d)*smooth(.052,.267,bend))
+   // A sharp change of heading under load calls for a small recovery step.
+   // Unweight the boot before moving its contact, and release the ankle
+   // smoothly instead of snapping directly to the maximum reach.
+   const tension=smooth(.12,.53,Math.abs(wrap(pin.yaw-p.yaw-f.open)))
+   const rotation=tension*smooth(.061,.219,d)
+   if(rotation)f.lift=.051*rotation*g*(1-smooth(.71,1.096,q/plant))
+   const excess=Math.max(0,d-.64*reachLimit)
+   const settled=d-excess+.36*reachLimit*Math.tanh(excess/(.36*reachLimit))
+   const travel=lerp(Math.min(d,reachLimit),settled,tension)
+   const hold=fade*lerp(d>.0001?travel/d:1,1,braking)
    const yaw=clamp(wrap(pin.yaw-p.yaw-f.open),-.428,.428)
    f.x+=hold*(c*dx+s*dz)
    const reach=hold*(c*dz-s*dx)

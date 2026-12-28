@@ -142,7 +142,7 @@ class Stream{
  private lastX=-Infinity
  private lastZ=-Infinity
  private mode=-1
- constructor(public side:number,private range:number[],readonly build:(set:Chunk,s:Sector)=>void,private priority:number,readonly group:string){}
+ constructor(public side:number,readonly range:number[],readonly build:(set:Chunk,s:Sector)=>void,private priority:number,readonly group:string){}
  dirty(p:P,quality:number){
   const d=Math.min(48,this.side*.31)
   return quality!==this.mode||Math.abs(p.x-this.lastX)>d||Math.abs(p.z-this.lastZ)>d

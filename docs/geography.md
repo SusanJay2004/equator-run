@@ -1,12 +1,12 @@
 # 这座新加坡怎么建成
 
-[全岛入口](places.md) · [GeoJSON 点位](places.geojson) · [建筑与光影](art-direction.md) · [试玩](https://susanjay2004.github.io/equator-run/)
+[全岛入口](places.md) · [GeoJSON 点位](places.geojson) · [建筑与光影](art-direction.md) · [Windows 下载](https://github.com/SusanJay2004/equator-run/releases/latest)
 
 地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。衍生矢量数据库以 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。[素材与软件许可](../THIRD_PARTY_NOTICES.md) 逐项列出地形、植被、纹理和天气数据的来源及使用条件。
 
 ## 怎样对照真实地点
 
-在游戏里按 **M** 打开地图，按 **F** 搜索中英文地名、路名或经纬度。点选地点后，**E** 规划路线，**Enter** 直接前往。[全岛入口表](places.md) 同时提供试玩链接与地图坐标。下面几个例子能看出镜头位置和地标本身的区别。
+在游戏里按 **M** 打开地图，按 **F** 搜索中英文地名、路名或经纬度。按一次 **Enter** 结束输入，在结果列表里选中目的地，按 **E** 规划路线，或按 **Enter** 可直接前往。[全岛入口表](places.md) 同时提供检索词与地图坐标。下面几个例子能看出镜头位置和地标本身的区别。
 
 | 入口 | 纬度 N | 经度 E | 到达后能看到什么 |
 |---|---:|---:|---|
@@ -22,7 +22,7 @@
 
 室内、高架、空中和水上的入口只在表里投影到经纬度。不同楼层的活动可以落在同一个平面坐标上。打开地图时，游戏会把车辆吸附到适合通行的位置。实际落点可能与表中参考点相差几米。
 
-## v5.0.0 数据规模
+## v6.0.0 数据规模
 
 | 加载后可检查的项目 | 数量 | 统计口径 |
 |---|---:|---|
@@ -48,21 +48,21 @@ node --import tsx tools/geography/viaducts.ts --check
 
 地图上的 150 处目的地之外，沿街还可以从门口走进建筑。[门牌生成器](../src/sg/doorways.ts)沿底层外墙寻找能落脚、靠近人行道的开间，避开共用墙、穿楼通道和专门建模的场馆。它在本版数据里登记了 186,566 个入口，分属 99,815 个建筑 ID。一栋带骑楼的楼里可以有好几家店。
 
-| 门面所属的室内类型 | 入口数 | 试玩地址 |
+| 门面所属的室内类型 | 入口数 | 门店举例 |
 |---|---:|---|
-| 公寓 | 92,544 | [Botanic 63](https://susanjay2004.github.io/equator-run/#inside-botanic-63) |
-| 餐厅、咖啡店 | 32,375 | [Noir](https://susanjay2004.github.io/equator-run/#inside-noir) · [Kopi Lab](https://susanjay2004.github.io/equator-run/#inside-kopi) |
-| 服饰、香氛、书店 | 35,962 | [South Pier](https://susanjay2004.github.io/equator-run/#inside-south-pier) · [Solstice](https://susanjay2004.github.io/equator-run/#inside-solstice) · [远洋书局](https://susanjay2004.github.io/equator-run/#inside-bookshop) |
-| 电子商店、生活选物店 | 21,803 | [Relay](https://susanjay2004.github.io/equator-run/#inside-relay) · [照相馆](https://susanjay2004.github.io/equator-run/#inside-studio) |
-| 酒店、写字楼大堂 | 3,882 | [Edge Hotel](https://susanjay2004.github.io/equator-run/#inside-edge-hotel) · [Robinson 77](https://susanjay2004.github.io/equator-run/#inside-robinson-77) |
+| 公寓 | 92,544 | Botanic 63 |
+| 餐厅、咖啡店 | 32,375 | Noir · Kopi Lab |
+| 服饰、香氛、书店 | 35,962 | South Pier · Solstice · 远洋书局 |
+| 电子商店、生活选物店 | 21,803 | Relay · 照相馆 |
+| 酒店、写字楼大堂 | 3,882 | Edge Hotel · Robinson 77 |
 
-这些数字统计游戏内的门牌。商号、楼层和家具摆放由游戏设定，十种室内共用一套[布局规则](../src/sg/street/plan.ts)。现实中的同址商家和户型可能完全不同。上表的[十个试玩入口](../src/sg/street/address.ts)各选了一家，发给同学就能从屋里开始。
+这些数字统计游戏内的门牌。商号、楼层和家具摆放由游戏设定，十种室内共用一套[布局规则](../src/sg/street/plan.ts)。现实中的同址商家和户型可能完全不同。靠近入口按 **E** 进门。也可以打开暂停菜单的「城市生活」，从附近的门面里挑一家。
 
 运行 `node --import tsx tools/sg/doorCount.ts` 可以重新计算全岛门牌，检查位置重叠和出门落脚点。室外还会加载路灯、柱子和交通工具，实机进出只做了[分区抽查](testing.md)。街上的短路缘允许轮胎跨越，路桩、护栏和高墙另行参与[车身碰撞](../src/sg/bumper.ts)。
 
 ## 从地理坐标到游戏坐标
 
-世界单位为米，原点在滨海湾附近。局部投影取东为正 X、南为正 Z、高度为 Y。经纬度变换集中在 [atlas.ts](../src/sg/atlas.ts)，旋转镜头、行驶和寻路都直接使用米制坐标。
+模拟器以米为单位，原点在滨海湾附近。UE 场景使用厘米，随角色移动重设局部原点。局部投影取东为正 X、南为正 Z、高度为 Y。经纬度变换集中在 [atlas.ts](../src/sg/atlas.ts)，旋转镜头、行驶和寻路都直接使用米制坐标。
 
 ```text
 x = (longitude − 103.852) × 111292
@@ -115,6 +115,6 @@ node --import tsx tools/sg/locations.ts
 ## 气象和天空
 
 - 新加坡时钟从设备时间换算到 UTC+8。[太阳位置](../src/sg/climate.ts) 按当地日期、时间与角色经纬度近似求解，参考 [NOAA 太阳计算公式](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF)。
-- [雨量读数](https://data.gov.sg/datasets/d_6580738cdd7db79374ed3152159fbd69/view) 与 [两小时分区预报](https://data.gov.sg/datasets/d_3f9e064e25005b0e42969944ccaf2e7a/view) 来自新加坡公共数据接口。正常同步时每五分钟更新。客户端按游戏中所在位置匹配，优先使用 7.4 公里内、距当前不足 20 分钟的有效雨量记录，然后考虑当前时段的分区预报。无需浏览器定位。
+- [雨量读数](https://data.gov.sg/datasets/d_6580738cdd7db79374ed3152159fbd69/view) 与 [两小时分区预报](https://data.gov.sg/datasets/d_3f9e064e25005b0e42969944ccaf2e7a/view) 来自新加坡公共数据接口。正常同步时每五分钟更新。客户端按游戏中所在位置匹配，优先使用 7.4 公里内、距当前不足 20 分钟的有效雨量记录，然后考虑当前时段的分区预报。无需读取电脑的位置。
 - 两个来源都无效时，界面标明「离线模拟」。云层、能见度、路面积水、闪电、彩虹和雨滴由渲染器合成。降雨范围和强度与街头实际体验可能有差异。
 - 月球、月相和五颗亮行星使用 [Astronomy Engine](https://github.com/cosinekitty/astronomy)。月面纹理来自 [NASA CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/)。为便于在街景中辨认，月球视直径约放大到 1.74 倍。背景星野为艺术效果。

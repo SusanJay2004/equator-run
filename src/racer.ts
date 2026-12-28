@@ -28,7 +28,7 @@ const halfShape=(c:Chord,s:number)=>{
  return [f(0,k),f(.37,k+.052),f(.79,lerp(k,h,.47)),f(.94,h-.079),f(1,h-.048),
   f(1,h),f(.94,h+.034),f(.86,lerp(h,u,.672)),f(.52,u-.027),f(.41,u),f(.268,u+.018),f(0,u+.031)]
 }
-const bars=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg']
+export const bars=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg']
 function number(b:Batch,id:number,x:number,y:number,z:number,scale:number,paint:number){
  for(let i=0;i<2;i++){
   const digit=i===0?Math.floor(id/10):id%10
@@ -105,7 +105,7 @@ export function racerHull(id:number){
  return b
 }
 function yMid(v:V[]){return (v[0][1]+v[v.length-1][1])*.5}
-function handle(id:number){
+export function handle(id:number){
  const b=new Batch(),[base,band]=kitColors[id]
  b.tube([-.168,0,0],[.168,0,0],.029,silver,S.chrome)
  b.box(0,.007,0,.191,.107,.104,ink,S.rubber)

@@ -1,0 +1,56 @@
+// The projection box faces down, so local +Z is along the street and
+// +Y across it. Soft edge occlusion survives indirect lighting at dusk.
+float2 p=abs((Sheet.xy-.5)*2.);
+float nearContact=1.-smoothstep(.012,1.,length(p));
+float level=nearContact;
+float3 body=float3(.00033,.00049,.00072);
+Coarseness=.711;
+if(Tint.x>.875)
+{
+    // Drying contact marks. The large stain and its secondary droplets
+    // use different falloffs, so they retain their shape from a distance.
+    float2 v=(Sheet-.5)*2.;
+    float a=atan2(v.y,v.x+.00001);
+    float seed=Tint.z*72.34;
+    float s=length(v);
+    float rim=.571+.072*sin(a*5.+seed)+.088*cos(a*7.-seed)+.041*cos(a*11.+seed);
+    float hit=1.-smoothstep(rim-.068,rim+.015,s);
+    float2 uv=v*5.;
+    float2 island=floor(uv);
+    float2 c=frac(sin(float2(dot(island,float2(43.,2.7)),dot(island,float2(11.,7.9)))+seed)*2398.);
+    float dotSize=.046+c.x*c.y*.187;
+    float drop=(1.-smoothstep(dotSize*.62,dotSize+.017,length(frac(uv)-(.27+.46*c))))*step(.363,c.y);
+    level=max(hit,drop*(1.-smoothstep(.682,.95,s)));
+    body=lerp(float3(.079,.003,.0022),float3(.203,.009,.005),smoothstep(.204,.691,s));
+    Coarseness=.378;
+}
+else if(Tint.x>.365)
+{
+    float q=Tint.x>.65?1.:0.;
+    float2 a=lerp(float2(.83,.691),float2(.796,.414),q);
+    float2 delta=abs(p-(a-.147));
+    float chassis=length(max(p-a+.473,0.))-.279;
+    float penumbra=1.-smoothstep(-.05,.377,chassis);
+    float core=1.-smoothstep(-.235,.186,chassis);
+    float w=lerp(.567,.003,q);
+    float2 patch=(p-float2(.583+Tint.b*.113,w))*lerp(float2(6.84,4.81),float2(6.68,2.47),q);
+    float wheels=1.-smoothstep(.182,1.,length(patch));
+    level=saturate(penumbra*.261+.493*core+.492*wheels);
+}
+else if(Tint.x>.292)
+{
+    // Displaced water is a change of roughness before a change of albedo.
+    float cuts=smoothstep(.027,.081,min(abs(p.y-.259),abs(p.y-.567)));
+    float feather=(1.-smoothstep(.627,.994,p.y))*(1.-smoothstep(.638,.991,p.x));
+    float sidewall=sin(p.x*30.+p.y*5.)*smoothstep(.57,.91,p.y);
+    level=feather*(.67+.33*cuts+.057*sidewall);
+    Coarseness=.634;
+    body=float3(.011,.014,.018);
+}
+else if(Tint.x>.13)
+{
+    float shape=.57*max(p.x,p.y)+.43*length(p);
+    level=1.-smoothstep(.175,.93,shape);
+}
+Coverage=level*Tint.y;
+return body;

@@ -35,6 +35,7 @@ export function separation(a:Body,b:Body){
 export interface Ramp extends Pose{half:number;width:number;rise:number}
 export class Traveller extends Motor{
  grade=0;bank=0;heave=0;lean=0;stopping=0;stride=0
+ kerb=0;driveLean=0;crossLean=0
  axisX=0;axisF=1;ankleTurn=0;jumpSide=0;touchSpeed=0
  offroad=false
  lane?:Street
@@ -43,6 +44,7 @@ export class Traveller extends Motor{
  get terrain(){return this.access.floor}
  place(p:Pose){
   this.move(p)
+  this.kerb=this.driveLean=this.crossLean=0
   this.axisX=0;this.axisF=1;this.ankleTurn=this.jumpSide=this.touchSpeed=0
   this.grade=this.bank=this.heave=this.stride=this.lean=this.stopping=this.timeSafe=0
   this.safe=this.pose()
@@ -212,12 +214,12 @@ export class Traveller extends Motor{
  travel(k:Input,wet:number,dt:number,obstacles:readonly Body[]=[],ramps:readonly Ramp[]=[]){
   const f=this.terrain,mode=this.mode
   this.invuln=max(0,this.invuln-dt);this.touchSpeed=this.landed=this.impact=0;this.drowned=false
-  const x=this.x,z=this.z,yaw=this.yaw
+  const x=this.x,y=this.y,z=this.z,yaw=this.yaw
   const ped=mode==='foot',car=mode==='car'
   const pace=ped&&!k.cameraFoot?.725/max(1,hypot(k.gas,k.steer)):1
   const control=ped?{...k,gas:k.gas*pace,steer:k.steer*pace}:k
   this.stopping=decay(this.stopping,k.brake||k.gas*this.speed<-.18?1:0,13,dt)
-  const oldStep=this.step,wasAir=this.air
+  const oldStep=this.step,wasAir=this.air,vx0=this.vx,vz0=this.vz
   this.integrateVelocity(dt,control,motorRoof(x,this.y,z)?wet*.109:wet,this.offroad,this.grade)
   if(mode==='boat')this.y=seaLevel+.021+.076*sin(this.step*.75)
   const [half,width,height]=envelope(this.model,this.mode),top=height-this.duck*.511
@@ -251,13 +253,27 @@ export class Traveller extends Motor{
    // A key reversal or a mouse flick changes velocity in camera space.
    // Let the body catch up without delaying input, view or collision.
    const u=hypot(this.vx,this.vz),s=sin(this.yaw),c=cos(this.yaw)
-   const lateral=this.speed>.23?(c*this.vx+s*this.vz)/u:0
-   const forward=this.speed>.23?(s*this.vx-c*this.vz)/u:0
+   // During braking the contact foot is still turned across the path.
+   // Keep its heading until the stride relaxes instead of swivelling a
+   // planted forefoot by 80 degrees as soon as a wall stops the root.
+   const retain=this.stride>.772
+   const lateral=this.speed>.23?(c*this.vx+s*this.vz)/u:retain?this.axisX:0
+   const forward=this.speed>.23?(s*this.vx-c*this.vz)/u:retain?this.axisF:1
    const target=bearing(lateral,forward),limit=dt*11.3
    this.axisX=decay(this.axisX,lateral,18.3,dt)
    this.axisF=decay(this.axisF,forward,18.3,dt)
    this.ankleTurn+=clamp(decay(0,target-this.ankleTurn,24,dt),-limit,limit)
    this.lean=decay(this.lean,clamp(wrap(this.yaw-yaw)/(3.506*dt),-1,1)*smooth(.42,3.28,this.speed),11,dt)
+   // The upper body reacts to actual acceleration after collision, not
+   // to held buttons. A change of view alone cannot pitch the spine.
+   const ax=(this.vx-vx0)/Math.max(.001,dt),az=(this.vz-vz0)/Math.max(.001,dt)
+   const planted=!(this.air||wasAir||this.swim>.16)
+   // The root is a collision location and must clear the riser
+   // immediately. Carry the remaining height through the knees.
+   const lift=y-this.y
+   this.kerb=planted&&Math.abs(lift)<.34?clamp(decay(this.kerb+lift,0,16.81,dt),-.159,.141):0
+   this.driveLean=decay(this.driveLean,planted?clamp((s*ax-c*az)/31,-1,1):0,9.81,dt)
+   this.crossLean=decay(this.crossLean,planted?clamp((c*ax+s*az)/23,-1,1):0,9.26,dt)
    this.step=oldStep+this.speed*dt*stepRate(this.speed)
    if(!wasAir&&this.air)this.jumpSide=jumpLead(oldStep)
    if(wasAir&&!this.air&&this.jumpSide&&this.speed>.196&&this.swim<.087){

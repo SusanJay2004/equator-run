@@ -12,7 +12,7 @@ export function readJournal(data?:unknown):Journal{
  return Array.from({length:assignmentCount},(_,i)=>{
   if(!Array.isArray(data))return null
   const o=data[i]
-  if(!o||typeof o.photo!=='string'||o.photo.length>58240||!/^data:image\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(o.photo))return null
+  if(!o||typeof o.photo!=='string'||o.photo.length>58240||!/^EQR_\d{12,16}\.png$/.test(o.photo)&&!/^data:image\/(?:webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(o.photo))return null
   if(!Number.isInteger(o.score)||o.score<1||o.score>100)return null
   const number=(v:unknown,d:number,top:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=top?v:d
   return {photo:o.photo,score:o.score,time:number(o.time,0,period),lens:round(number(o.lens,110,1200)),f:Math.floor(number(o.f,1,3)),view:o.view===1?1:0}

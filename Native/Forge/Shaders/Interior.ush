@@ -1,0 +1,157 @@
+// The address transform is fixed at the door. Surface scale is in metres,
+// unaffected by the tower's facing angle or the length of a counter.
+float3 dp=(AbsPos-StoreOrigin.rgb)*.01;
+float2 uvForward=StoreAxis.xy;
+float2 uvRight=float2(-uvForward.y,uvForward.x);
+float3 p=float3(dot(dp.xy,uvRight),dp.z,-dot(dp.xy,uvForward));
+float3 f=abs(normalize(cross(ddx(p),ddy(p))+float3(0,1.e-10,0)));
+bool flat=f.y>max(f.x,f.z);
+float2 plane=flat?p.xz:float2(f.x>f.z?p.z:p.x,-p.y);
+float2 dx=ddx(plane),dy=ddy(plane);
+float pixel=max(length(dx),length(dy));
+float dust=eq.noise(plane*33.);
+float patina=eq.noise(plane*2.713);
+float depth=saturate((-p.z)/max(.1,StoreSize.x));
+float edges=min(StoreSize.y*.5-abs(p.x),min(p.z+StoreSize.x,-p.z));
+float joint=saturate((.13-min(max(p.y,0.),max(.0,edges)))/.13);
+float low=flat?saturate(1.-max(.0,edges)/.35):saturate(1.-max(0.,p.y)/.35);
+float3 detail=1.;
+float2 bump=.5;
+float shine=0.;
+float nearField=1.-smoothstep(.003,.051,pixel);
+Lacquer=0.; Buff=.08;
+Rough=.59;
+if(k==10||k==11||k==17)
+{
+    bool floorBoard=k==10;
+    float2 a=floorBoard?plane*.274:(!flat?plane.yx:plane)*float2(.532,.824);
+    if(floorBoard)
+    {
+        float3 tex=Texture2DSample(Parquet,ParquetSampler,a).rgb;
+        detail=lerp(1.,clamp(tex/float3(.48,.35,.244),.128,2.5),.93);
+        bump=Texture2DSample(ParquetN,ParquetNSampler,a).rg;
+    }
+    else
+    {
+        float3 tex=Texture2DSample(Timber,TimberSampler,a).rgb;
+        detail=lerp(1.,clamp(tex/float3(.228,.166,.112),.11,2.45),.79);
+        bump=Texture2DSample(TimberN,TimberNSampler,a).rg;
+    }
+    if(k==17)
+    {
+        float2 r=plane*72.;
+        float2 mesh=smoothstep(.26,.34,abs(frac(r)-.5));
+        detail*=1.-nearField*(.706*mesh.x*mesh.y+.133*sin(r.x*6.283));
+    }
+    Rough=(floorBoard?.29:.401)+.116*(dust-.35);
+    Lacquer=k==17?0.:floorBoard?.53:.36;
+    Buff=.228+.062*patina;
+    Nrm=eq.bump(bump,floorBoard?.47:.516);
+    albedo*=detail;
+}
+else if(k==12||k==13||k==14)
+{
+    float2 a=plane*(k==12?.386:k==13?.342:.516);
+    if(k==12)
+    {
+        float3 tex=Texture2DSample(Stone,StoneSampler,a).rgb;
+        detail=lerp(1.,clamp(tex/float3(.532,.422,.337),.162,2.41),.953);
+        bump=Texture2DSample(StoneN,StoneNSampler,a).rg;
+    }
+    else
+    {
+        float3 tex=Texture2DSample(Cement,CementSampler,a).rgb;
+        detail=lerp(1.,clamp(tex*3.34,.463,1.7),k==14?.47:.209);
+        bump=Texture2DSample(CementN,CementNSampler,a).rg;
+        if(k==13)
+        {
+            float n=eq.noise(a*2.6+.411*eq.noise(a*6.));
+            float vein=abs(sin(8.45*n+eq.noise(a*12.)+.231*eq.noise(a*36.)));
+            detail*=1.-.38*(1.-smoothstep(.002,.082+pixel,vein))-.11*(1.-smoothstep(.0,.32,vein));
+        }
+    }
+    if(k!=14)
+    {
+        float2 tile=plane*(k==12?1.048:.621);
+        float2 seam=abs(frac(tile-.5)-.5);
+        float edge=(1.-smoothstep(.00064,.0013+pixel*.72,min(seam.x,seam.y)))*nearField;
+        detail*=1.-edge*.49;
+        Lacquer=.64-.5*edge;
+        Buff=.104+edge*.351;
+        Rough=(k==13?.171:.267)+.241*edge+.069*dust;
+    }
+    else Rough=.81;
+    Nrm=eq.bump(bump,k==14?.426:k==13?.103:.24);
+    albedo*=detail;
+}
+else if(k==15||k==30)
+{
+    float2 a=plane*(k==30?.57:1.317);
+    float3 tex=Texture2DSample(Canvas,CanvasSampler,a).rgb;
+    bump=Texture2DSample(CanvasN,CanvasNSampler,a).rg;
+    albedo*=lerp(1.,clamp(tex/float3(.49,.574,.68),.18,1.87),.79);
+    Rough=.866+.116*dust;
+    Nrm=eq.bump(bump,.79);
+    Gloss=.346;
+}
+else if(k==16)
+{
+    float h=plane.x*34.;
+    float row=eq.hash21(float2(floor(h),floor(-plane.y*3.)));
+    albedo*=.47+.913*row;
+    albedo*=1.-.63*nearField*(1.-smoothstep(.003,.086,frac(h)));
+}
+else if(k==20||k==31||k==29||k==36)
+{
+    Metal=k==20?.879:k==29?.829:.945;
+    Rough=k==20?.233:k==31?.163:.092;
+    Rough+=.046*dust+.037*patina;
+    if(k==36||k==29){albedo=lerp(albedo,float3(.75,.8,.86),.75);Rough=.061;}
+    if(k==20)albedo*=.98+.044*nearField*sin(plane.y*1184.);
+}
+else if(k==21||k==32||k==28)
+{
+    Rough=k==21?.203:.186;
+    Lacquer=.809;
+    Buff=.136;
+    if(k==28)
+    {
+        float2 a=plane*float2(4.45,8.9);
+        a.x+=floor(a.y)*.5;
+        float2 d=abs(frac(a)-.5);
+        float seam=smoothstep(.464-min(.021,pixel),.497,max(d.x,d.y));
+        albedo=lerp(albedo*(.945+.073*eq.hash21(floor(a))),float3(.571,.529,.491),.642*seam);
+        Lacquer*=1.-seam;
+        Rough+=seam*.49;
+    }
+}
+else if(k==25||k==26)
+{
+    // The texture holds twelve independent pieces of printed artwork.
+    // Keep a derivative-based filter even on single-mip dynamic signage.
+    float2 sm=min(.000921,abs(ddx(st))*.202+abs(ddy(st))*.202);
+    float3 printInk=Texture2DSample(Menu,MenuSampler,st+sm).rgb+
+                    Texture2DSample(Menu,MenuSampler,st-sm).rgb+
+                    Texture2DSample(Menu,MenuSampler,st+sm*float2(-1,1)).rgb+
+                    Texture2DSample(Menu,MenuSampler,st+sm*float2(1,-1)).rgb;
+    albedo=printInk*.25;
+    if(k==26){Glow=albedo*1.14;albedo*=.29;}
+    Rough=k==26?.213:.691;
+    Gloss=.277;
+}
+else if(k==22||k==23||k==35)
+{
+    float energy=k==22?9.73:k==23?3.62:4.312;
+    Glow=albedo*energy;
+    Rough=.286;
+}
+else if(k==27)
+{
+    Gloss=.58;
+    Rough=.413+.156*dust;
+    albedo*=.911+.183*patina;
+}
+else if(k==33){Glow=ink*.314;Rough=.61;}
+Occ=(1.-.28*low-.103*low*joint)*(.954+.046*dust);
+Glow+=albedo*float3(1.,.791,.586)*(.036+.043*depth)*Occ*(1.-.831*Metal);
+return max(.00031,albedo);

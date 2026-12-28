@@ -1,0 +1,28 @@
+// Fountain equations are solved per vertex from the measured nozzle to the
+// landing point. The artist's path length is retained in metres.
+float show=step(.02,Ink.b);
+float cycle=frac(Tags.x+Stamp/max(.001,Tags.y));
+float bow=Anatomy.y*cycle*(1.-cycle);
+float3 movement=float3(DetailUV,Anatomy.x)*cycle+float3(0.,0.,bow);
+if(show>.5){
+    float s=Ink.b*1.328125-.60416667;
+    float burst=.5+.5*sin(Stamp*1.623-s*8.773+2.651*sin(.757*Stamp));
+    float arc=.5+.5*sin(3.35*s+Stamp*.798);
+    float scale=.14+.83*burst+.114*arc;
+    movement.z*=scale;
+    movement.xy+=float2(.41,-.91)*5.92*sin(.57*Stamp+6.11*s)*sin(cycle*3.14159);
+}
+float mist=step(.65,Ink.g);
+movement+=mist*float3(.146,.548,.107)*cycle*cycle;
+float3 A=AbsPos+100.*movement;
+float3 view=CameraPosition-A;
+float gap=length(view);
+float3 front=view/max(gap,.01);
+float3 horizontal=normalize(cross(front,abs(front.z)<.996?float3(0.,0.,1.):float3(0.,1.,0.)));
+float3 vertical=normalize(cross(horizontal,front));
+float width=Ink.r*(show>.5?103.:17.6);
+width*=1.+mist*(1.+cycle*1.749);
+width=clamp(width,min(.00083*gap,57.),show>.5?176.:47.);
+float2 face=SourceUV*2.-1.;
+float3 offset=width*(horizontal*face.x+vertical*face.y);
+return 100.*movement+offset;

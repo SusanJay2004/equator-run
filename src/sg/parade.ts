@@ -1,3 +1,4 @@
+import {linkJoint} from '../twoLinks'
 import {TurnSteps} from './stride'
 import {steps} from './rhythm'
 import type {Pose} from '../math'
@@ -7,7 +8,12 @@ import {palette,cuts,cut} from '../wardrobe'
 import {unitHash} from './atlas'
 import type {GroundContacts} from './contacts'
 
+export type TableBeat={
+ side:number;hand:number;nod:number;smile:number;lean:number;tilt:number
+ attend:number;speech:number;jaw:number
+}
 export interface Walker extends Pose{
+ talk?:TableBeat
  seed:number;look:number;speed:number;phase:number
  role?:'clerk'|'security'|'delivery'
  response?:import('./encounter').Response
@@ -53,6 +59,8 @@ function shoe(phase:number,k:number,m:number,run:number,length:number){
  footfall.lift=m*lift
  return footfall
 }
+const shoulder=new T.Vector3(),lap=new T.Vector3(),elbowPole=new T.Vector3(),gesture=new T.Vector3()
+const armRest=new T.Vector3(0,-1,0),armUp=new T.Vector3(0,1,0),direction=new T.Vector3()
 const v=new T.Vector3(),scale=new T.Vector3(),q=new T.Quaternion(),euler=new T.Euler()
 const root=new T.Matrix4(),local=new T.Matrix4(),chest=new T.Matrix4(),working=new T.Matrix4(),hinge=new T.Matrix4(),prop=new T.Matrix4()
 function part(m:T.Matrix4,x:number,y:number,z:number,a=0,b=0,c=0,s=1){
@@ -194,6 +202,7 @@ export class Parade{
   const dance=p.routine?steps(t+(p.clockBias||0),p.routine,seed):undefined
   const swish=(dance?.sway??0)+(1-m)*sin(clock*.823)*.014+m*.023*s
   const seated=p.seat!==undefined
+  const talk=seated&&!action?p.talk:undefined
   const rest=seated||dance||p.swim?0:1.-m,weight=seed%3===0?-1:1
   const walkingHip=.816+.057*s*s
   const movingHip=lerp(walkingHip,.747+.097*c*c,run)
@@ -225,8 +234,8 @@ export class Parade{
   const vowel=spoken*clamp(.284+.274*sin(cadence)+.142*sin(cadence*.397))
   const alarmed=flinch+.647*alarm*(1-flinch)
   const gaze=clock+.193*sin(clock*.653),j=Math.floor(gaze),u=smooth(.04,.139,gaze-j)
-  data[i++]=Math.max(.741*flinch,vowel)
-  data[i++]=hello*(.67+.176*sin(clock*3.19))
+  data[i++]=Math.max(.741*flinch,vowel,talk?.jaw??0)
+  data[i++]=Math.max(hello*(.67+.176*sin(clock*3.19)),talk?.smile??0)
   data[i++]=alarmed
   data[i]=lerp(sin((j-1)*2.472),sin(j*2.472),u)*(.946-.533*spoken)
   if(action?.kind==='fall'){
@@ -259,11 +268,13 @@ export class Parade{
    }
    return
   }
-  const lean=seated?-.116+.021*sin(clock*1.565):-.026-.052*m-.147*run+.009*sin(clock*2.42)
-  chest.multiplyMatrices(root,part(local,swish,hip,0,lean,-shrug+rest*(.104+.038*sin(clock*.55))*weight,-.51*swish-.024*rest*weight))
+  const breath=sin(clock*(1.18+.073*(seed%5)))
+  const settle=rest*sin(clock*.623+seed%8)
+  const lean=seated?-.116+.021*sin(clock*1.565)-(talk?.lean??0):-.034-.052*m-.147*run+.009*breath-.031*rest*unitHash(seed+71)
+  chest.multiplyMatrices(root,part(local,swish+.017*weight*rest,hip+.0027*breath*rest,0,lean,-shrug+rest*(.131+.062*sin(clock*.55))*weight,-.51*swish-.038*rest*weight-.029*settle))
   this.write(0,chest)
-  const down=dance?dance.nod:seated?-.083+.062*sin(clock*.776):p.phone?-.29:-lean*.67
-  working.multiplyMatrices(chest,part(local,0,jawHeight(female),jawForward,down+.03*sin(clock*2.35)-.149*flinch-.107*hello*(.5+.5*cos((action?.age||0)*8.2)),shrug+p.look-.119*rest*weight+(seated?.212*sin(clock*.902):0),.018*cos(clock*1.43)))
+  const down=dance?dance.nod:seated?-.083+.062*sin(clock*.776):p.phone?-.37:-lean*.69-.028*rest-.033*settle
+  working.multiplyMatrices(chest,part(local,0,jawHeight(female),jawForward,down+.03*sin(clock*2.35)+(talk?.nod??0)-.149*flinch-.107*hello*(.5+.5*cos((action?.age||0)*8.2)),shrug+p.look-.121*rest*weight+.052*settle+(seated?.212*sin(clock*.902):0),.018*cos(clock*1.43)+(talk?.tilt??0)))
   this.write(1,working)
   contact.put(p.x,p.y,p.z,p.yaw,.446,.531,.394)
   const pivot=lod>0&&!seated&&!dance&&p.speed<.87
@@ -311,17 +322,36 @@ export class Parade{
    let upper=-a*(.496+.431*run)*m-.184-.264*run
    let elbow=.292+.219*m+(.821-.266*a)*run+.043*sin(clock*1.97)
    const item=(p.umbrella||p.phone)&&i===1
-   if(seated){
-    const raise=sin(clock*1.93+k)*.5+.5
-    upper=.743+.088*sin(clock*1.26+k)
-    elbow=1.167+.152*raise+(i===1&&seed%4===0?.576*raise**3:0)
+   if(seated&&!item&&!hello&&!flinch){
+    // Both hands follow their own thigh as stature, chair and foot
+    // position vary. The elbow pole keeps the sleeve outside the torso.
+    const mid=.579+.063*sin(clock*.264+k+seed)
+    shoulder.set(k*(female?.18:.194)*build,.416,0).applyMatrix4(chest)
+    lap.set(x+.012*k,hip-.404*cos(thigh)*mid+.115,-.404*sin(thigh)*mid).applyMatrix4(root)
+    if(talk&&k===talk.side&&talk.hand>.001){
+     // Bend from the shoulder. Keep the right/left wrist clear of the
+     // chest, behind the near rim of the smallest table and above it.
+     gesture.set(k*(.227+.037*sin(4.172*t)),hip+.362+.06*sin(7.676*t+seed),-.312+.047*cos(4.865*t))
+     gesture.applyMatrix4(root)
+     lap.lerp(gesture,talk.hand)
+    }
+    elbowPole.set(.468*k,-1,.452).transformDirection(root)
+    const bend=linkJoint(shoulder,lap,elbowPole,.268*height,.303*height)
+    const limb=(a:T.Vector3,b:T.Vector3)=>{
+     q.setFromUnitVectors(armRest,direction.subVectors(b,a).normalize())
+     q.multiply(new T.Quaternion().setFromAxisAngle(armUp,-p.yaw))
+     working.compose(a,q,scale.setScalar(height))
+    }
+    limb(shoulder,bend);this.write(a0+2,working)
+    limb(bend,lap);this.write(a0+3,working)
+    continue
    }
-   if(item){upper=p.umbrella?.3:.413;elbow=p.umbrella?1.978:1.929}
+   if(item){upper=p.umbrella?.327:.374;elbow=p.umbrella?1.806:1.866}
    if(!item){
-    upper+=rest*(-.063+.138*k*weight+.034*sin(.741*clock))
-    elbow+=rest*(.114-.143*k*weight)
+    upper+=rest*(-.101+.114*k*weight+.064*sin(.741*clock+k))
+    elbow+=rest*(.239-.172*k*weight+.076*cos(clock*1.27+k))
    }
-   let hand=seated?-.197*k:item?-.154*k:-.067*k
+   let hand=seated?-.197*k:item?-.154*k:-(.107+.018*breath+.061*rest)*k
    let spread=0
    if(flinch){
     upper=lerp(upper,1.343,flinch);elbow=lerp(elbow,1.306,flinch)
@@ -335,13 +365,13 @@ export class Parade{
    const ax=(female?.18:.194)*build
    const wave=dance?.arm(k)
    if(wave){upper=wave.forward;elbow=wave.elbow}
-   working.multiplyMatrices(chest,part(local,k*ax,.416,.0,upper,wave?wave.roll:item?.316:(.068+.126*rest)*k,wave?wave.out:(.117+.052*run+.013*sin(.812*clock+k))*k+spread))
+   working.multiplyMatrices(chest,part(local,k*ax,.416-.012*rest-.005*breath*rest,.0,upper,wave?wave.roll:item?(p.umbrella?-.076:.297):(.077+.223*rest)*k,wave?wave.out:(.117+.052*run+.013*sin(.812*clock+k)+(item?0:rest*(.074+.013*breath)))*k+spread))
    this.write(a0+2,working)
    hinge.multiplyMatrices(working,part(local,0,-.268,0,elbow,.031*k,hand))
    this.write(a0+3,hinge)
    if(item){
     const grip=this.point.set(0,-.294,0).applyMatrix4(hinge)
-    part(prop,grip.x,grip.y+(p.umbrella?0:.043),grip.z,p.umbrella?-.086:-.426,-p.yaw-.216,p.umbrella?.063:-.04,height)
+    part(prop,grip.x,grip.y+(p.umbrella?0:.043),grip.z,p.umbrella?-.086:-.303,-p.yaw-.216,p.umbrella?.063:-.04,height)
     this.write(12,prop)
    }
   }

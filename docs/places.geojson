@@ -19,7 +19,7 @@
     "english": "Kampong Gelam · Rooftops",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#roofs",
+    "search": "roofs",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -38,7 +38,7 @@
     "english": "Robinson Road",
     "group": "地标",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#robinson",
+    "search": "robinson",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -57,7 +57,7 @@
     "english": "Merlion Park",
     "group": "地标",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#merlion",
+    "search": "merlion",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -76,7 +76,7 @@
     "english": "LIME • PLUM · Fullerton",
     "group": "海湾",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#drink=1",
+    "search": "drink=1",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -95,7 +95,7 @@
     "english": "TEH TARIK · Fullerton",
     "group": "海湾",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#drink=2",
+    "search": "drink=2",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -114,7 +114,7 @@
     "english": "ICE KACHANG · Fullerton",
     "group": "海湾",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#drink=3",
+    "search": "drink=3",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -133,7 +133,7 @@
     "english": "SUGAR CANE · Fullerton",
     "group": "海湾",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#drink=4",
+    "search": "drink=4",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -152,7 +152,7 @@
     "english": "COCONUT SHAKE · Fullerton",
     "group": "海湾",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#drink=5",
+    "search": "drink=5",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -171,7 +171,7 @@
     "english": "Light Letters · Merlion Park",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#letters",
+    "search": "letters",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -190,7 +190,7 @@
     "english": "Marina Bay Sands",
     "group": "地标",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#sands",
+    "search": "sands",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -209,7 +209,7 @@
     "english": "Gardens by the Bay",
     "group": "地标",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#gardens",
+    "search": "gardens",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -228,7 +228,7 @@
     "english": "Sentosa · Siloso Beach",
     "group": "地标",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#sentosa",
+    "search": "sentosa",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -247,7 +247,7 @@
     "english": "Sentosa Boardwalk",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#gateway",
+    "search": "gateway",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -266,7 +266,7 @@
     "english": "WEAVE · Resorts World",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#weave",
+    "search": "weave",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -285,7 +285,7 @@
     "english": "Singapore Oceanarium",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#oceanarium",
+    "search": "oceanarium",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -304,7 +304,7 @@
     "english": "Tide 88 · Future Waterfront",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#beacon",
+    "search": "beacon",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -323,7 +323,7 @@
     "english": "Sentosa · Sky Gardens",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#trail",
+    "search": "trail",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -342,7 +342,7 @@
     "english": "Universal Studios Singapore",
     "group": "地标",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#uss",
+    "search": "uss",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -361,7 +361,7 @@
     "english": "NUS · University Town",
     "group": "校园",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#nus",
+    "search": "nus",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -380,7 +380,7 @@
     "english": "NTU · The Hive",
     "group": "校园",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#ntu",
+    "search": "ntu",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -399,7 +399,7 @@
     "english": "Tuas Port",
     "group": "街区",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#tuas",
+    "search": "tuas",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -418,7 +418,7 @@
     "english": "Tuas · Berth 01",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#quayside",
+    "search": "quayside",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -437,7 +437,7 @@
     "english": "Jewel Changi Airport",
     "group": "地标",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#jewel",
+    "search": "jewel",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -456,7 +456,7 @@
     "english": "Jewel · Rain Vortex",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#concert",
+    "search": "concert",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -475,7 +475,7 @@
     "english": "The Helix",
     "group": "海湾",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#helix",
+    "search": "helix",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -494,7 +494,7 @@
     "english": "Singapore Flyer",
     "group": "海湾",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#flyer",
+    "search": "flyer",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -513,7 +513,7 @@
     "english": "Event Plaza · Spectra",
     "group": "海湾",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#spectra",
+    "search": "spectra",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -532,7 +532,7 @@
     "english": "Rain Oculus",
     "group": "海湾",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#oculus",
+    "search": "oculus",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -551,7 +551,7 @@
     "english": "Lotus Gallery · ArtScience Museum",
     "group": "海湾",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#gallery",
+    "search": "gallery",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -570,7 +570,7 @@
     "english": "ArtScience Museum",
     "group": "海湾",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#lotus",
+    "search": "lotus",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -589,7 +589,7 @@
     "english": "Esplanade – Theatres on the Bay",
     "group": "海湾",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#esplanade",
+    "search": "esplanade",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -608,7 +608,7 @@
     "english": "Cloud Forest",
     "group": "海湾",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#forest",
+    "search": "forest",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -627,7 +627,7 @@
     "english": "Marina Barrage",
     "group": "海湾",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#barrage",
+    "search": "barrage",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -646,7 +646,7 @@
     "english": "Raffles Place",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#blue",
+    "search": "blue",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -665,7 +665,7 @@
     "english": "Lau Pa Sat",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#market",
+    "search": "market",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -684,7 +684,7 @@
     "english": "Chinatown",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#chinatown",
+    "search": "chinatown",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -703,7 +703,7 @@
     "english": "Pagoda Street",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#pagoda",
+    "search": "pagoda",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -722,7 +722,7 @@
     "english": "Singapore River Cruise",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#boat",
+    "search": "boat",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -741,7 +741,7 @@
     "english": "South Wind · Studio",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#prints",
+    "search": "prints",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -760,7 +760,7 @@
     "english": "QUAY 96.2 · Clarke Quay",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#mix",
+    "search": "mix",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -779,7 +779,7 @@
     "english": "Clarke Quay",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#clarke",
+    "search": "clarke",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -798,7 +798,7 @@
     "english": "Read Bridge",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#read",
+    "search": "read",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -817,7 +817,7 @@
     "english": "Orchard Road",
     "group": "街区",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#orchard",
+    "search": "orchard",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -836,7 +836,7 @@
     "english": "Bussorah Street · Kampong Gelam",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#gelam",
+    "search": "gelam",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -855,7 +855,7 @@
     "english": "Kampong Glam · Haji Lane",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#haji",
+    "search": "haji",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -874,7 +874,7 @@
     "english": "Sultan Mosque · Bussorah",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#sultan",
+    "search": "sultan",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -893,7 +893,7 @@
     "english": "Little India",
     "group": "街区",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#little-india",
+    "search": "little-india",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -912,7 +912,7 @@
     "english": "Former House of Tan Teng Niah",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#kerbau",
+    "search": "kerbau",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -931,7 +931,7 @@
     "english": "National Stadium",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#stadium",
+    "search": "stadium",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -950,7 +950,7 @@
     "english": "Kallang Basin",
     "group": "空中",
     "mode": "直升机",
-    "play": "https://susanjay2004.github.io/equator-run/#kallang",
+    "search": "kallang",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -969,7 +969,7 @@
     "english": "Joo Chiat Road",
     "group": "街区",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#jalan",
+    "search": "jalan",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -988,7 +988,7 @@
     "english": "Koon Seng Road",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#koon",
+    "search": "koon",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1007,7 +1007,7 @@
     "english": "Jurong Lake Gardens",
     "group": "自然",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#jurong",
+    "search": "jurong",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1026,7 +1026,7 @@
     "english": "Singapore Botanic Gardens",
     "group": "自然",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#botanic",
+    "search": "botanic",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1045,7 +1045,7 @@
     "english": "Palawan Beach",
     "group": "自然",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#palawan",
+    "search": "palawan",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1064,7 +1064,7 @@
     "english": "Tanjong Beach",
     "group": "自然",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#beach",
+    "search": "beach",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1083,7 +1083,7 @@
     "english": "Changi Beach Park",
     "group": "自然",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#changi",
+    "search": "changi",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1102,7 +1102,7 @@
     "english": "Woodlands Waterfront",
     "group": "自然",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#woodlands",
+    "search": "woodlands",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1121,7 +1121,7 @@
     "english": "Sembawang Park",
     "group": "自然",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#garden",
+    "search": "garden",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1140,7 +1140,7 @@
     "english": "Mandai",
     "group": "自然",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#mandai",
+    "search": "mandai",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1159,7 +1159,7 @@
     "english": "NTU · Gaia",
     "group": "校园",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#gaia",
+    "search": "gaia",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1178,7 +1178,7 @@
     "english": "NTU · School of Art, Design & Media",
     "group": "校园",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#adm",
+    "search": "adm",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1197,7 +1197,7 @@
     "english": "NUS · Kent Ridge",
     "group": "校园",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#kent",
+    "search": "kent",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1216,7 +1216,7 @@
     "english": "Marina Bay",
     "group": "空中",
     "mode": "直升机",
-    "play": "https://susanjay2004.github.io/equator-run/#flight",
+    "search": "flight",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1235,7 +1235,7 @@
     "english": "Sentosa Island",
     "group": "空中",
     "mode": "直升机",
-    "play": "https://susanjay2004.github.io/equator-run/#sentosa-air",
+    "search": "sentosa-air",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1254,7 +1254,7 @@
     "english": "Kent Ridge",
     "group": "空中",
     "mode": "直升机",
-    "play": "https://susanjay2004.github.io/equator-run/#aircampus",
+    "search": "aircampus",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1273,7 +1273,7 @@
     "english": "Singapore Strait",
     "group": "空中",
     "mode": "直升机",
-    "play": "https://susanjay2004.github.io/equator-run/#strait",
+    "search": "strait",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1292,7 +1292,7 @@
     "english": "Central Catchment",
     "group": "空中",
     "mode": "直升机",
-    "play": "https://susanjay2004.github.io/equator-run/#reservoir",
+    "search": "reservoir",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1311,7 +1311,7 @@
     "english": "Marina Reservoir",
     "group": "水上",
     "mode": "快艇",
-    "play": "https://susanjay2004.github.io/equator-run/#bay",
+    "search": "bay",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1330,7 +1330,7 @@
     "english": "Sentosa Cove",
     "group": "水上",
     "mode": "快艇",
-    "play": "https://susanjay2004.github.io/equator-run/#coast",
+    "search": "coast",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1349,7 +1349,7 @@
     "english": "Toa Payoh · 105 Lorong 1",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#home",
+    "search": "home",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1368,7 +1368,7 @@
     "english": "Toa Payoh · Chess",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#chess",
+    "search": "chess",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1387,7 +1387,7 @@
     "english": "Dragon Playground · Lorong 6",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#dragon",
+    "search": "dragon",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1406,7 +1406,7 @@
     "english": "Joo Chiat Community Club",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#jade",
+    "search": "jade",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1425,7 +1425,7 @@
     "english": "Wisma Geylang Serai",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#tides",
+    "search": "tides",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1444,7 +1444,7 @@
     "english": "Smith Street · South Fist",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#spar",
+    "search": "spar",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1463,7 +1463,7 @@
     "english": "TOA PAYOH",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#court=1",
+    "search": "court=1",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1482,7 +1482,7 @@
     "english": "ANG MO KIO",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#court=2",
+    "search": "court=2",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1501,7 +1501,7 @@
     "english": "MARINE PARADE",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#court=3",
+    "search": "court=3",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1520,7 +1520,7 @@
     "english": "Yishun Ring Road",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#shuttle",
+    "search": "shuttle",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1539,7 +1539,7 @@
     "english": "Lower Delta Road",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#delta",
+    "search": "delta",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1558,7 +1558,7 @@
     "english": "Marine Drive",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#marine",
+    "search": "marine",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1577,7 +1577,7 @@
     "english": "Katong Swimming Complex",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#pool",
+    "search": "pool",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1596,7 +1596,7 @@
     "english": "51 Old Airport Road",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#hawker",
+    "search": "hawker",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1615,7 +1615,7 @@
     "english": "Central Fire Station · 62 Hill Street",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#ember",
+    "search": "ember",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1634,7 +1634,7 @@
     "english": "Golden Mile · 800 Beach Road",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#amber",
+    "search": "amber",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1653,7 +1653,7 @@
     "english": "Tideline · Marina Bay Cruise Centre",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#liner",
+    "search": "liner",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1672,7 +1672,7 @@
     "english": "Undertow · Marina South",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#tide",
+    "search": "tide",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1691,7 +1691,7 @@
     "english": "Marina Bay Cruise Centre",
     "group": "地标",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#mbcc",
+    "search": "mbcc",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1710,7 +1710,7 @@
     "english": "Marina Boulevard",
     "group": "生活",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#dash",
+    "search": "dash",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1729,7 +1729,7 @@
     "english": "South Motor Club · Marina Coastal Drive",
     "group": "生活",
     "mode": "驾驶",
-    "play": "https://susanjay2004.github.io/equator-run/#spiral",
+    "search": "spiral",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1748,7 +1748,7 @@
     "english": "Hill Street · Central Fire Station",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#central-fire",
+    "search": "central-fire",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1767,7 +1767,7 @@
     "english": "Koon Seng Road",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#peony",
+    "search": "peony",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1786,7 +1786,7 @@
     "english": "Rivoli · East Coast Road",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#rivoli",
+    "search": "rivoli",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1805,7 +1805,7 @@
     "english": "Angsana Green · East Coast Park",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#pearl",
+    "search": "pearl",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1824,7 +1824,7 @@
     "english": "Sands SkyPark",
     "group": "空中",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#skypark",
+    "search": "skypark",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1843,7 +1843,7 @@
     "english": "Supertree Grove · OCBC Skyway",
     "group": "空中",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#canopy",
+    "search": "canopy",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1862,7 +1862,7 @@
     "english": "Supertree Grove · OCBC Skyway",
     "group": "空中",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#canopy-north",
+    "search": "canopy-north",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1881,7 +1881,7 @@
     "english": "Infinity Pool",
     "group": "空中",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#infinity",
+    "search": "infinity",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1900,7 +1900,7 @@
     "english": "SkyPark · Wingsuit",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#wing",
+    "search": "wing",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1919,7 +1919,7 @@
     "english": "Sentosa · Island Guide",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#island",
+    "search": "island",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1938,7 +1938,7 @@
     "english": "Imbiah Sky Deck",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#rainbell",
+    "search": "rainbell",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1957,7 +1957,7 @@
     "english": "Village Sky Pool",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#oria",
+    "search": "oria",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1976,7 +1976,7 @@
     "english": "Southern Lookout Deck",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#twintowers",
+    "search": "twintowers",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -1995,7 +1995,7 @@
     "english": "Siloso Water Sports",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#wake",
+    "search": "wake",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2014,7 +2014,7 @@
     "english": "HarbourFront",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#post=1",
+    "search": "post=1",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2033,7 +2033,7 @@
     "english": "Imbiah Ridge",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#post=2",
+    "search": "post=2",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2052,7 +2052,7 @@
     "english": "Siloso Point",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#post=3",
+    "search": "post=3",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2071,7 +2071,7 @@
     "english": "Palawan Beach",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#post=4",
+    "search": "post=4",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2090,7 +2090,7 @@
     "english": "Central Beach Bazaar",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#post=5",
+    "search": "post=5",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2109,7 +2109,7 @@
     "english": "Village Sky Court",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#post=6",
+    "search": "post=6",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2128,7 +2128,7 @@
     "english": "Southern Lookout",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#post=7",
+    "search": "post=7",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2147,7 +2147,7 @@
     "english": "Universal Studios Singapore",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#post=8",
+    "search": "post=8",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2166,7 +2166,7 @@
     "english": "Tanjong Beach",
     "group": "海岛",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#post=9",
+    "search": "post=9",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2185,7 +2185,7 @@
     "english": "Imbiah Ridge",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#monsoon",
+    "search": "monsoon",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2204,7 +2204,7 @@
     "english": "Village Sky Court",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#monsoon=1",
+    "search": "monsoon=1",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2223,7 +2223,7 @@
     "english": "Southern Lookout",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#monsoon=2",
+    "search": "monsoon=2",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2242,7 +2242,7 @@
     "english": "09047 · Orchard Stn / Tang Plaza",
     "group": "巴士",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#bus36=1",
+    "search": "bus36=1",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2261,7 +2261,7 @@
     "english": "09037 · Bef Cairnhill Rd",
     "group": "巴士",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#bus36=2",
+    "search": "bus36=2",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2280,7 +2280,7 @@
     "english": "08138 · Concorde Hotel",
     "group": "巴士",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#bus36=3",
+    "search": "bus36=3",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2299,7 +2299,7 @@
     "english": "08057 · Dhoby Ghaut Stn",
     "group": "巴士",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#bus36=4",
+    "search": "bus36=4",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2318,7 +2318,7 @@
     "english": "08069 · Bencoolen Stn Exit B",
     "group": "巴士",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#bus36=5",
+    "search": "bus36=5",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2337,7 +2337,7 @@
     "english": "04179 · Aft Bras Basah Stn Exit A",
     "group": "巴士",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#bus36=6",
+    "search": "bus36=6",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2356,7 +2356,7 @@
     "english": "02049 · Raffles Hotel",
     "group": "巴士",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#bus36=7",
+    "search": "bus36=7",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2375,7 +2375,7 @@
     "english": "02151 · Suntec Convention Ctr",
     "group": "巴士",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#bus36=8",
+    "search": "bus36=8",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2394,7 +2394,7 @@
     "english": "Chinatown · Equator Express",
     "group": "高架",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#train=1",
+    "search": "train=1",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2413,7 +2413,7 @@
     "english": "Clarke Quay · Equator Express",
     "group": "高架",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#train=2",
+    "search": "train=2",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2432,7 +2432,7 @@
     "english": "Marina Bay · Equator Express",
     "group": "高架",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#train=3",
+    "search": "train=3",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2451,7 +2451,7 @@
     "english": "Bay Gardens · Equator Express",
     "group": "高架",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#train=4",
+    "search": "train=4",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2470,7 +2470,7 @@
     "english": "Changi · Equator Express",
     "group": "高架",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#train=5",
+    "search": "train=5",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2489,7 +2489,7 @@
     "english": "Mount Faber · Coast Express",
     "group": "高架",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#train=6",
+    "search": "train=6",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2508,7 +2508,7 @@
     "english": "Tanjong Pagar · Coast Express",
     "group": "高架",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#train=7",
+    "search": "train=7",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2527,7 +2527,7 @@
     "english": "Shenton Way · Coast Express",
     "group": "高架",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#train=8",
+    "search": "train=8",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2546,7 +2546,7 @@
     "english": "Marine Parade · Coast Express",
     "group": "高架",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#train=9",
+    "search": "train=9",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2565,7 +2565,7 @@
     "english": "East Coast · Coast Express",
     "group": "高架",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#train=10",
+    "search": "train=10",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2584,7 +2584,7 @@
     "english": "Midnight Relay · East Coast Park",
     "group": "生活",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#relay",
+    "search": "relay",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2603,7 +2603,7 @@
     "english": "Sentosa · Cable Car",
     "group": "缆车",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#cable-sentosa",
+    "search": "cable-sentosa",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2622,7 +2622,7 @@
     "english": "HarbourFront · Cable Car",
     "group": "缆车",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#cable",
+    "search": "cable",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2641,7 +2641,7 @@
     "english": "Mount Faber · Cable Car",
     "group": "缆车",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#faber",
+    "search": "faber",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2660,7 +2660,7 @@
     "english": "Sensoryscape · Cable Car",
     "group": "缆车",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#sensory",
+    "search": "sensory",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2679,7 +2679,7 @@
     "english": "Imbiah Lookout · Cable Car",
     "group": "缆车",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#imbiah",
+    "search": "imbiah",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2698,7 +2698,7 @@
     "english": "Siloso Point · Cable Car",
     "group": "缆车",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#siloso",
+    "search": "siloso",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2717,7 +2717,7 @@
     "english": "SMOOTH-COATED OTTER",
     "group": "动物",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#wild=1",
+    "search": "wild=1",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2736,7 +2736,7 @@
     "english": "CALICO CAT",
     "group": "动物",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#wild=2",
+    "search": "wild=2",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2755,7 +2755,7 @@
     "english": "ORIENTAL PIED HORNBILL",
     "group": "动物",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#wild=3",
+    "search": "wild=3",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2774,7 +2774,7 @@
     "english": "RED JUNGLEFOWL",
     "group": "动物",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#wild=4",
+    "search": "wild=4",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2793,7 +2793,7 @@
     "english": "WHITE-THROATED KINGFISHER",
     "group": "动物",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#wild=5",
+    "search": "wild=5",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2812,7 +2812,7 @@
     "english": "WATER MONITOR",
     "group": "动物",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#wild=6",
+    "search": "wild=6",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2831,7 +2831,7 @@
     "english": "Robinson Road · McCallum Street",
     "group": "街区",
     "mode": "步行",
-    "play": "https://susanjay2004.github.io/equator-run/#street",
+    "search": "street",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },
@@ -2850,7 +2850,7 @@
     "english": "Pulau Ubin",
     "group": "水上",
     "mode": "快艇",
-    "play": "https://susanjay2004.github.io/equator-run/#ubin",
+    "search": "ubin",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   }

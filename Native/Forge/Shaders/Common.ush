@@ -1,0 +1,57 @@
+// Local shader functions. The packed group is independent from the
+// per-face tag, so no interpolated colour ever selects a material branch.
+struct FEquatorMath
+{
+    float hash21(float2 p)
+    {
+        float3 p3=frac(float3(p.xyx)*float3(.1031,.103,.0973));
+        p3+=dot(p3,p3.yzx+33.33);
+        return frac((p3.x+p3.y)*p3.z);
+    }
+    float noise(float2 p)
+    {
+        float2 cell=floor(p),f=frac(p);
+        f=f*f*(3.-2.*f);
+        return lerp(lerp(hash21(cell),hash21(cell+float2(1,0)),f.x),
+                    lerp(hash21(cell+float2(0,1)),hash21(cell+1),f.x),f.y);
+    }
+    float stripe(float x,float halfWidth,float aa)
+    {
+        return 1.-smoothstep(halfWidth-aa,halfWidth+aa,abs(x));
+    }
+    float dash(float t,float size,float repeat,float aa)
+    {
+        return stripe((frac(t/repeat+.5)-.5)*repeat,.5*size,aa);
+    }
+    float border(float2 uv,float2 radius,float2 aa)
+    {
+        float2 d=abs(uv-.5);
+        float2 v=1.-smoothstep(radius-aa,radius+aa,d);
+        return v.x*v.y;
+    }
+    float3 encoded(float3 c) { return pow(saturate(c),2.2); }
+    float3 bump(float2 packed,float strength)
+    {
+        float2 p=(packed*2.-1.)*strength;
+        return normalize(float3(p,sqrt(max(.001,1.-dot(p,p)))));
+    }
+};
+FEquatorMath eq;
+float2 uv=SourceUV.xy;
+float3 sg=float3(AbsPos.y,AbsPos.z,-AbsPos.x)*.01;
+float2 city=sg.xz;
+float3 sight=float3(Sight.y,Sight.z,-Sight.x);
+float3 ink=eq.encoded(Ink.rgb);
+float night=saturate(SkyState.r);
+float wet=saturate(SkyState.g);
+float rain=saturate(SkyState.b);
+int k=int(round(Tags.y));
+float2 st=float2(uv.x,1.-uv.y);
+float tick=Stamp;
+float3 albedo=ink;
+Glow=0;
+Rough=.64;
+Metal=0;
+Gloss=.47;
+Occ=1.;
+Nrm=float3(0,0,1);

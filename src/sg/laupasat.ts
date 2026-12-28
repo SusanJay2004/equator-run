@@ -68,6 +68,7 @@ function lantern(q:Studio){
     m.position.set(...b.pos([0,y,-2.414]));m.rotation.y=-(theta+az)
     for(const [i,g] of arms.entries()){
      const hand=new T.Mesh(g,q.f.standard)
+     hand.userData.route=['MarketClock',i?12:1,24,452,true]
      hand.position.z=i*-.054;m.add(hand);hands.push(hand)
     }
     chunk.add(m,L.solid)
@@ -273,6 +274,7 @@ function rafters(q:Studio){
   b.cyl(at[0],5.477,at[2],.31,.233,cream,F.silver,12)
   const fan=q.chunk.add(new T.Mesh(geometry,q.f.standard),L.small)
   fan.position.set(...b.pos(at))
+  fan.userData.route=['Fan',TAU/(1.786+.056*j),18,157]
   q.tick.push(t=>{fan.rotation.y=t*(1.786+.056*j)+j*.363})
  }
  b.cyl(0,7.14,0,1.12,3.61,0x4d5e51,F.perforated,12)

@@ -112,6 +112,22 @@ export class Batch {
  }
  private base:V=identity
  private ca=1;private sa=0;private angle=0
+ // A longitudinal strip of a curved tube. Vertices coincide at U=0 and
+ // U=1 but the two ends must retain different UVs for the tangent frame.
+ strandRing(row:V[],normals:V[],v:number,ink:Ink,surface:number,previous?:number){
+  const n=row.length,base=this.vertices
+  if(n!==normals.length||n<3||previous!==undefined&&previous+n+1!==base)throw Error('Invalid strand')
+  const col=color(ink)
+  while(this.size+12*(n+1)>this.a.length||this.used+6*n>this.idx.length)this.grow()
+  for(let i=0;i<=n;i++)this.vertex(row[i%n],normals[i%n],col,surface,i/n,v)
+  if(previous!==undefined)for(let i=0;i<n;i++){
+   const a=previous+i,c=base+i,f=this.idx,k=this.used
+   f[k]=a;f[k+1]=a+1;f[k+2]=c+1
+   f[k+3]=a;f[k+4]=c+1;f[k+5]=c
+   this.used+=6
+  }
+  return base
+ }
  get count(){return this.used/3}
  get vertices(){return this.size/12}
  place(x:number,y:number,z:number,yaw:number,draw:()=>void){
@@ -135,7 +151,7 @@ export class Batch {
  }
  quad(a:V,b:V,c:V,d:V,ink:Ink=white,s=0,uv:UV=uv0,normals?:V[]|V){
   const n=normals||unit(cross(sub(b,a),sub(d,a))),list=Array.isArray(n[0])?n as V[]:undefined
-  if(this.size+48>this.a.length)this.grow()
+  if(this.size+48>this.a.length||this.used+6>this.idx.length)this.grow()
   const base=this.size/12,col=color(ink)
   this.vertex(a,list?list[0]:n as V,col,s,uv[0],uv[1]);this.vertex(b,list?list[1]:n as V,col,s,uv[2],uv[1])
   this.vertex(c,list?list[2]:n as V,col,s,uv[2],uv[3]);this.vertex(d,list?list[3]:n as V,col,s,uv[0],uv[3])
@@ -143,7 +159,7 @@ export class Batch {
   f[j]=base;f[j+1]=base+1;f[j+2]=base+2;f[j+3]=base;f[j+4]=base+2;f[j+5]=base+3;this.used=j+6
  }
  tri(a:V,b:V,c:V,ink:Ink,s=0,n=unit(cross(sub(b,a),sub(c,a)))){
-  if(this.size+36>this.a.length)this.grow()
+  if(this.size+36>this.a.length||this.used+3>this.idx.length)this.grow()
   const k=this.size/12,col=color(ink)
   this.vertex(a,n,col,s,0,0);this.vertex(b,n,col,s,1,0);this.vertex(c,n,col,s,.5,1)
   const j=this.used;this.idx[j]=k;this.idx[j+1]=k+1;this.idx[j+2]=k+2;this.used=j+3
@@ -151,7 +167,7 @@ export class Batch {
  // A UV triangle rather than a rectangular atlas swatch. Keep both the
  // sculpted normals and the per-corner tint when merging a mesh into a batch.
  patch(a:SurfacePoint,b:SurfacePoint,c:SurfacePoint,s:number){
-  if(this.size+36>this.a.length)this.grow()
+  if(this.size+36>this.a.length||this.used+3>this.idx.length)this.grow()
   const k=this.size/12
   this.vertex(a.p,a.n,a.c,s,a.u,a.v)
   this.vertex(b.p,b.n,b.c,s,b.u,b.v)

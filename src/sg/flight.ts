@@ -10,13 +10,15 @@ import {Lettering} from './wordmarks'
 const carbon=0x141e25,blade=0x293b41,pearl=0xd6d7d2,ice=0x86e2ff
 function fan(b:Batch,x:number,y:number,z:number,R:number,c:number,colour:number){
  b.place(x,y,z,0,()=>{
-  lathe(b,[0,0,0],[[-.24*R,.71*R,blade,F.steel],[-.24*R,.96*R,colour,F.led],[-.18*R,R,c,F.paint],[.18*R,R,c,F.silver],[.26*R,.92*R,carbon,F.silver],[.18*R,.76*R,blade,F.silver],[-.24*R,.71*R]],12,c)
-  b.cyl(0,0,0,R*.31,R*.34,carbon,F.grate,7)
+  lathe(b,[0,0,0],[[-.24*R,.71*R,blade,F.steel],[-.24*R,.96*R,colour,F.led],[-.18*R,R,c,F.paint],[.18*R,R,c,F.silver],[.26*R,.92*R,carbon,F.silver],[.18*R,.76*R,blade,F.silver],[-.24*R,.71*R]],28,c)
+  b.cyl(0,0,0,R*.31,R*.34,carbon,F.grate,16)
   b.cyl(0,-R*.14,0,R*.151,.096,ice,F.led,8)
-  for(let i=0;i<9;i++){
-   const r=TAU*i/9
-   b.quad(arc([0,.096,0],.18*R,r),arc([0,.111,0],.749*R,r+.231),arc([0,-.08,0],.739*R,r+.601),arc([0,-.05,0],.17*R,r+.432),0x283137,F.silver)
+  b.tile(0,.024,0,R*1.54,R*1.54,colour,F.impeller,0,[0,0,1,1])
+  for(let i=0;i<5;i++){
+   const r=TAU*i/5
+   b.beam(arc([0,-.107*R,0],.176*R,r),arc([0,-.132*R,0],.769*R,r+.43),.041*R,blade,F.silver,.097*R)
   }
+  for(const side of [-1,1])pipe(b,t=>arc([0,.111*R,0],1.003*R,side*pi/2+t*.87-.435),9,.019*R,colour,F.led,5)
  })
 }
 export function airTaxi(w:Lettering,f:Fabric,style=0){
@@ -39,15 +41,29 @@ export function airTaxi(w:Lettering,f:Fabric,style=0){
    const a=u*TAU,d=v*2-1,r=Math.pow(Math.max(0,1-d*d),.57)
    return [1.471*cos(a)*r,(1.09*sin(a)+.176)*r+.117*d,4.47*d]
   }
-  sculpt(b,profile,18,15,c,F.paint)
-  b.oval(0,.547,-.287,1.457,1.017,3.456,0x1c3441,F.darkGlass,20,8)
-  b.oval(0,-.314,-.018,1.406,.721,3.431,blade,F.silver,16,6)
-  b.oval(0,-.782,.42,.913,.346,2.829,carbon,F.grate,12,4)
+  sculpt(b,profile,38,43,c,F.paint)
+  b.oval(0,.547,-.287,1.457,1.017,3.456,0x1c3441,F.darkGlass,42,19)
+  b.oval(0,-.314,-.018,1.406,.721,3.431,blade,F.silver,36,12)
+  b.oval(0,-.782,.42,.913,.346,2.829,carbon,F.grate,28,11)
   b.oval(0,.097,-4.071,.718,.171,.306,0x94dfff,F.front,12,4)
   b.box(0,.21,3.562,2.57,.212,.884,carbon,F.silver)
   b.box(0,.303,4.035,1.683,.106,.099,0xff342c,F.bulb)
+  // Metal mullions arch over the panoramic canopy.
+  for(const j of [-.55,-.089,.38,.728]){
+   const r=Math.sqrt(1-j*j)
+   pipe(b,v=>[cos(pi*v)*1.468*r,.547+1.025*r*sin(pi*v),-.287+j*3.456],22,.037,blade,F.steel,6)
+  }
+  b.box(0,-1.094,.82,.956,.086,1.332,carbon,F.steel)
+  for(let i=0;i<9;i++)b.box(0,-1.145,.293+.134*i,.752,.023,.051,0x6a787c,F.silver)
+  b.oval(0,1.478,.093,.173,.143,.264,0xff5846,F.beacon,10,6)
   for(const side of [-1,1]){
    const S=side
+   pipe(b,t=>[S*(.621+.216*sin(pi*t)),-.983-.047*sin(pi*t),-1.977+t*4.103],18,.046,carbon,F.silver,6)
+   for(let j=0;j<3;j++){
+    b.oval(S*.923,-.563,-1.72+.181*j,.096,.051,.043,ice,F.led,7,4)
+   }
+   b.beam([S*.756,-.001,2.477],[S*1.847,.041,3.886],.336,c,F.paint,.128)
+   b.beam([S*1.439,.151,3.761],[S*1.731,1.731,4.016],.075,ink,F.led,.086)
    stroke(b,[[S*.54,.21,-4.055],[S*1.245,.309,-2.688],[S*1.455,.212,.212],[S*1.193,.168,2.4],[S*1.16,.152,3.912]],.057,ink,F.led,4,10)
    b.beam([S*.743,.026,-.681],[S*3.778,.394,2.43],.663,c,F.silver,.19)
    b.beam([S*.67,-.123,-1.842],[S*2.238,.312,-1.363],.54,c,F.silver,.178)
@@ -78,17 +94,17 @@ function commuter(a:Atlas,route:V[],seconds:number,offset:number,bank:number):Cu
   return {x:u.x,y:u.y,z:u.z,yaw:Math.atan2(dir.x,-dir.z),tilt}
  }
 }
-const bayRoute:V[]=[
+export const bayRoute:V[]=[
  [290,65,49],[315,48,242],[417,56,448],[546,59,311],[734,62,89],[743,68,-148],
  [508,69,-213],[248,69,-180],[50,86,-211],[-103,116,-324],[136,143,-430],[541,99,-331],[661,81,-203],[406,64,-41]
 ]
-const rightLane:V[]=[
+export const rightLane:V[]=[
  [-451,54,943],[-405,50,875],[-312,52,720],[-206,55,549],[-107,57,405],[-48,48,398],
  [103,57,463],[242,64,458],[266,69,347],[258,77,163],[293,83,-35],[486,91,-96],
  [695,103,134],[432,123,564],[313,142,692],[110,171,884],[-42,230,1139],
  [-217,261,1409],[-487,331,1474],[-853,334,1285],[-724,362,1143],[-457,243,1008],[-450,112,961]
 ]
-const alongOrchard:V[]=[
+export const alongOrchard:V[]=[
  [-3104,77,-2544],[-2682,68,-2337],[-2531,61,-2257],[-2427,71,-2206],[-2255,69,-2122],
  [-2050,94,-2016],[-1611,138,-1856],[-1036,256,-1801],[-954,277,-2714],[-2311,283,-2871],[-2987,267,-2796]
 ]

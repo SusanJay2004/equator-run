@@ -16,7 +16,7 @@ import {Pedestrians} from './pedestrians'
 import {Atmosphere} from './climate'
 import {Follow} from './follow'
 
-export type Parked=CarPose&{mode:Exclude<Mode,'foot'>;durability:number;boost:number;power:number;paintCode?:number;id:number;runningLights?:number}
+export type Parked=CarPose&{mode:Exclude<Mode,'foot'>;durability:number;boost:number;power:number;paintCode?:number;id:number;runningLights?:number;plate?:number}
 export type Visit={point:P;yaw?:number;y?:number;mode?:Mode;model?:number;onLane?:boolean}
 export interface Account{
  model:number;colors:number[];tune:number[];finishes:number[];kit?:number
@@ -28,7 +28,7 @@ const groundPose=(p:Pose)=>({x:p.x,z:p.z,y:p.y,yaw:p.yaw})
 export interface TripResult{message?:string;vehicle?:string;effect?:'enter'|'exit'|'snap';hot?:boolean}
 /** Geographic state is independent of the renderer, so the same fixed-rate
  * integrator can be exercised with the headless road and traffic tests. */
-const channels=['x','y','z','step','stride','axisX','axisF','ankleTurn','lean','grade','heave','bank','wheel','pitch','roll','steering','frontWheel','sideWheel','wheelie','duck','swim'] as const
+const channels=['x','y','z','step','stride','axisX','axisF','ankleTurn','driveLean','crossLean','kerb','lean','grade','heave','bank','wheel','pitch','roll','steering','frontWheel','sideWheel','wheelie','duck','swim'] as const
 export class Island{
  readonly r:Roadbed
  readonly n:Network
@@ -52,6 +52,9 @@ export class Island{
  private toAvoid:Body[]=[]
  private currentPaint?:number
  private currentId=0
+ // Cosmetic identity follows a vehicle when its traffic object is
+ // replaced by an independently driven rig and then a parked mesh.
+ currentPlate=8191
  readonly input=neutral()
  clock=0
  step=0
@@ -85,14 +88,14 @@ export class Island{
  // paint, parked cars and safe return point intact, including roof levels.
  borrow(){
   const p=this.p
-  const point=p.pose(),all=this.parked.slice(),oldId=this.currentId,oldPaint=this.currentPaint
+  const point=p.pose(),all=this.parked.slice(),oldId=this.currentId,oldPaint=this.currentPaint,oldPlate=this.currentPlate
   const state={...p.car(),mode:p.mode,durability:p.durability,power:p.power,boost:p.boost,safe:p.safe,lastRoad:p.lastRoad}
   const mode=this.follow.mode,yaw=this.follow.yaw
   let used=false
   return ()=>{
    if(used)return
    used=true
-   this.currentId=oldId;this.currentPaint=oldPaint
+   this.currentId=oldId;this.currentPaint=oldPaint;this.currentPlate=oldPlate
    this.parked.splice(0,this.parked.length,...all)
    p.mode=state.mode;p.model=state.model;p.place(point)
    Object.assign(p,state)
@@ -106,7 +109,7 @@ export class Island{
   if(!cars[model])model=0
   p.model=model;p.color=db.colors[model]??cars[model].color;p.power=db.tune[model]||0
   p.finish=db.finishes[model]||0;p.dents=factory();p.durability=p.boost=100
-  this.currentPaint=undefined;this.currentId=0
+  this.currentPaint=undefined;this.currentId=0;this.currentPlate=8191
  }
  sync(snap=true){
   const p=this.p
@@ -171,7 +174,7 @@ export class Island{
  private take(z:Parked){
   const p=this.p
   p.mode=z.mode;p.model=z.model;p.color=z.color;p.power=z.power
-  this.currentPaint=z.paintCode;this.currentId=z.id
+  this.currentPaint=z.paintCode;this.currentId=z.id;this.currentPlate=z.plate??-z.id
   p.place(groundPose(z))
   p.durability=z.durability;p.boost=z.boost;p.finish=z.finish||0
   p.dents=z.dents?[...z.dents]:factory()
@@ -221,7 +224,7 @@ export class Island{
    }
    const v=c.model===17?3:c.model===16?1:c.model>=14?0:c.model
    this.traffic.cars.splice(this.traffic.cars.indexOf(c),1)
-   this.take({...groundPose(c),id:this.parkedId++,mode:'car',model:v,color:cars[v].color,
+   this.take({...groundPose(c),id:this.parkedId++,plate:c.id,mode:'car',model:v,color:cars[v].color,
     paintCode:c.color,durability:100,power:0,boost:100})
    return {message:'已上车',vehicle:p.name,effect:'enter',hot:true}
   }
@@ -231,7 +234,7 @@ export class Island{
   if(!to)return {message:p.mode==='boat'?'靠近码头再上岸':'两边都被挡住了，往前开一点'}
   if(this.parked.length>12)this.parked.shift()
   this.parked.push({...p.car(),mode:p.mode,paintCode:this.currentPaint,boost:p.boost,
-   power:p.power,durability:p.durability,id:this.currentId||this.parkedId++})
+   power:p.power,durability:p.durability,id:this.currentId||this.parkedId++,plate:this.currentPlate})
   p.mode='foot';p.place(to);p.durability=100
   this.sync(false);this.follow.set(p.yaw)
   return {message:'已下车',effect:'exit'}
@@ -286,6 +289,13 @@ export class Island{
  populate(){this.previous=undefined;this.flow(1/60,1/60)}
  advance(control:Input,dt:number,drive=true,street=drive){
   const p=this.p
+  // Start a stride with the rear shoe already loaded. Do not resume
+  // an arbitrary mid-swing phase left over from the last stop or car.
+  if(drive&&p.mode==='foot'&&!p.air&&p.swim<.04&&p.speed<.018&&p.stride<.018){
+   const reverse=control.gas<0
+   const left=(this.active===1||this.active===2)!==reverse
+   p.step=Math.PI*((left?1:0)+.522)
+  }
   if(drive)this.remember()
   else this.previous=undefined
   this.lastTick=dt;this.clock+=dt;this.step++

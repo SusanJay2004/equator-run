@@ -8,6 +8,7 @@ const H=new T.Vector3(),facing=new T.Vector3(),reach=new T.Vector3(),axis=new T.
 const hinge=new T.Vector3(),bone=new T.Vector3(),rest=new T.Vector3(),direction=new T.Vector3()
 const spindle=new T.Vector3(),twist=new T.Vector3()
 const upper=new T.Quaternion(),lower=new T.Quaternion(),link=new T.Quaternion(),order=new T.Euler()
+const reachProbe=new T.Vector3()
 const soles=[0,1].map(()=>({ankle:new T.Vector3(),foot:new T.Quaternion(),open:0,free:0}))
 
 // Heel strike, flat support, toe roll and knee recovery. Keep the pivot
@@ -29,7 +30,7 @@ function ankle(m:Performer,p:Action,i:number,amount:number){
  const toes=.221*(1-smooth(0,plant*.32,q)+smooth(.80,.974,swing))
  const pitch=amount*lerp(tilt*(1.-.219*side),heel-toes,back)*(1.-.836*f.shift)
  const c=cos(pitch),a=sin(pitch)
- const y=Math.max(.108*c+.074*a,.107*c-.156*a,.091*c-.191*a)+.0014
+ const y=Math.max(.108*c+.074*a,.107*c-.156*a,.091*c-.191*a)+.0014-.00072*smooth(.055,.39,-pitch)
  const pivot=pitch<0?-.157:.074
  const travel=pivot*(1-c)+.107*a
  const rem=i?p.right||0:p.left||0
@@ -149,7 +150,7 @@ export function streetPose(m:Performer,p:Action){
  const lead=move*.725*(p.feet?.[0].toe??bearing(across,ahead))
  // Shift the balance point from heel strike to toe-off, in the direction
  // of motion. A permanent forward offset forces the pelvis down on turns.
- const centre=(.064*cos(a*2-1.963)*s-.018)*r*(1-.741*back)
+ const centre=(.023*cos(a*2-1.963)*s-.013)*r*(1-.741*back-.357*side)
  const sway=lerp(lean,S*(.033-.017*r)-centre*across,s)+balance*.42
  hip.position.x=lerp(hip.position.x,sway,w)
  hip.position.z=lerp(hip.position.z,lerp(.016-.004*breath,-.019+centre*ahead,s),w)
@@ -165,6 +166,17 @@ export function streetPose(m:Performer,p:Action){
  b[B.crown].rotation.y+=.214*lead
  b[B.crown].rotation.x-=move*(.19*back+.09*side)
  b[B.crown].rotation.z-=move*.126*across
+ // Angular momentum passes through the waist and rib cage. Let the neck
+ // compensate the forward lean so a sprint does not force the eyes down.
+ const launch=(p.driveLean||0)*w,corner=(p.crossLean||0)*w
+ const brace=Math.hypot(launch,corner)*.5
+ waist.rotation.x-=.134*launch+.063*move*smooth(5.7,9.6,speed)*(1-back)
+ chest.rotation.x-=.075*launch
+ waist.rotation.z-=.167*corner
+ chest.rotation.z-=.083*corner
+ b[B.neck].rotation.x+=.061*launch+.038*move*smooth(5.7,9.6,speed)*(1-back)
+ b[B.crown].rotation.x+=.082*launch
+ b[B.crown].rotation.z+=.129*corner
  // Let the shoulders and eyes lead a stationary pivot.
  hip.rotation.y-=.692*pivot
  waist.rotation.y+=.272*pivot
@@ -179,34 +191,61 @@ export function streetPose(m:Performer,p:Action){
  b[B.crown].rotation.z+=rest*(.037*own+.021*sin(t*.95))
  b[B.crown].rotation.y+=rest*(.136*own+.092*sin(.719*rhythm))
  b[B.neck].rotation.x+=rest*(.038+.027*sin(t*.74))
+ // Match shoulder swing to the first harmonic of the opposing knee.
+ // The relative timing changes from a long walking support to the very
+ // brief ground contact of a sprint. Backpedalling uses a forefoot strike.
+ const strideUp=smooth(1.47,3.18,speed)
+ const full=smooth(5.7,9.6,speed)
+ const reverse=smooth(.068,.605,back)
+ const timing=-1.492+.314*strideUp+1.059*r+.237*full
+ const phase=a+lerp(timing,-1.856+.216*strideUp+.731*r+.129*full,reverse)
+ const free=move*(1-smooth(0,.283,p.greeting||0))
+ const energy=free*(1-.629*side-.308*back)
+ const spread=[.964,1.025,.928,1.058][id]
+ const fold=[.052,-.023,.102,-.061][id]
+ const counter=energy*((1-2*reverse)*sin(phase+.216)*(.064+.043*r)+(.089-.034*r)*C)
+ chest.rotation.y+=counter
+ b[B.neck].rotation.y-=counter*.42
+ b[B.crown].rotation.y-=counter*.56
  for(let i=0;i<2;i++){
   const dir=i?1:-1,arm=B.armL+i*4,k=dir*own
   const fall=.071*sin(rhythm*1.673+k)+.031*cos(rhythm*2.081)
   const relax=rest*(1-smooth(.001,.294,p.greeting||0))
   b[arm].rotation.x+=relax*(.069-k*.119+fall*.47)
-  b[arm].rotation.z+=relax*dir*(.052+.037*k)
+  b[arm].rotation.z+=relax*dir*(.114+.037*k)
   b[arm].rotation.y-=relax*dir*.142
   b[arm+1].rotation.x+=relax*(.207+.089*k-fall)
-  b[arm+1].rotation.z-=relax*dir*(.081+.043*k)
+  b[arm+1].rotation.z-=relax*dir*(.042+.043*k)
   b[arm+2].rotation.y-=relax*dir*.18
   b[arm+3].rotation.z-=relax*dir*(.149+.076*k)
-  // At toe-off the opposite leg is recovering. Drive the hand
-  // forward on the supporting side, never with the leading knee.
-  const free=move*(1-smooth(0,.283,p.greeting||0))
-  const pulse=dir*sin(a-.092)*(1-.593*side-.297*back)
-  const drive=pulse*(1-2*smooth(.068,.605,back))
+  // A small scapular glide precedes the upper arm. The wrist follows
+  // the elbow, sweeping in only after it has passed the belt.
+  const pulse=dir*(1-.586*side-.269*back)*(1-2*reverse)
+  const lead=pulse*sin(phase+.237)
+  const drive=pulse*sin(phase+.022)
+  const trailing=pulse*sin(phase-.326)
+  const lift=drive*drive
+  b[arm].position.z-=free*lead*(.017+.012*r)
+  b[arm].position.y+=free*(.007+.005*r)*(lift-.202)+rest*dir*.0057*easy
   const upper=b[arm].rotation,lower=b[arm+1].rotation
-  upper.x=lerp(upper.x,-.154+.201*r+(.437+.322*r)*drive,free)
-  upper.y=lerp(upper.y,dir*(.167+.116*r+.081*drive),free)
-  upper.z=lerp(upper.z,dir*(.111+.063*r+.109*side),free)
-  lower.x=lerp(lower.x,.493+.878*r+(.183+.162*r)*drive-.121*back,free)
-  lower.z=lerp(lower.z,-dir*(.057+.086*r+.043*drive),free)
+  upper.x=lerp(upper.x,-.177+.125*r+(.376+.668*r)*drive*spread+.184*r*Math.pow(Math.min(0,drive),2),free)
+  upper.y=lerp(upper.y,dir*(.021+.052*r+.076*trailing),free)
+  upper.z=lerp(upper.z,dir*(.136+.085*r+.086*side+.098*back*side-.046*drive),free)
+  lower.x=lerp(lower.x,.388+1.168*r+(.139+.112*r)*trailing-.079*back+fold,free)
+  lower.z=lerp(lower.z,dir*(.051-.036*trailing-.013*r),free)
+  const loose=1-smooth(.031,.316,p.greeting||0)
+  upper.x+=loose*(.137*launch*drive-.113*brace)
+  upper.z+=loose*(.152*brace*dir-.104*corner)
+  lower.x+=loose*brace*.178
+  b[arm+2].rotation.y+=free*dir*(.031*drive+.063*brace)
+  b[arm+2].rotation.x+=free*(.067*trailing-.049*launch)
+  b[arm+3].rotation.z-=dir*free*(brace*.152+r*(.186+.092*trailing+fold))
   ankle(m,p,i,s)
  }
  separateBoots(move)
- const body=lerp(.919-.026*cos(a*2),.924-.038*cos(2*a-1.5),r)
+ const body=lerp(.917-.024*cos(a*2),.914-.029*cos(2*a-1.5),r)-.018*side
  const landing=(p.flight?.compression||0)*w
- let high=lerp(.938+.0027*breath,body,s)-landing*(.14-.039*r)
+ let high=lerp(.938+.0027*breath,body,s)-landing*(.14-.039*r)-.044*brace+(p.kerb||0)/m.scale
  waist.rotation.x-=.179*landing
  chest.rotation.x-=.061*landing
  b[B.crown].rotation.x+=.117*landing
@@ -225,8 +264,21 @@ export function streetPose(m:Performer,p:Action){
   const dx=foot.x-H.x-hip.position.x,dz=foot.z-H.z-hip.position.z
   const dy=high+H.y-foot.y-.018,d=Math.hypot(dx,dz)
   const available=Math.sqrt(Math.max(.018,reach*reach-dy*dy))
-  if(d<=available)continue
-  const shift=Math.min(d-available,.1)*move/d
+  if(d<=available-.155)continue
+  // In flight, carry the knee a little higher rather than snapping
+  // the trunk toward a straight, non-load-bearing leg. On the ground
+  // the horizontal ankle is fixed and the pelvis absorbs the impact.
+  const swing=smooth(0,.875,soles[i].free)
+  const target=reach-.022*swing
+  const free=swing*move
+  if(free>0){
+   const h=high+H.y
+   const len=Math.hypot(d,h-foot.y)
+   const adjust=free*Math.max(0,1-target/Math.max(.09,len))
+   foot.x-=dx*adjust;foot.z-=dz*adjust
+   foot.y+=Math.max(0,h-foot.y)*adjust
+  }
+  const shift=.029*Math.tanh(Math.max(0,d-available)/.047)*move*(1-free)/Math.max(d,.01)
   ox+=dx*shift;oz+=dz*shift
  }
  hip.position.x+=ox
@@ -235,6 +287,15 @@ export function streetPose(m:Performer,p:Action){
  // of the supporting hip is respected even at the lip of a kerb.
  for(let i=0;i<2;i++){
   const foot=soles[i].ankle
+  if(p.floorAt){
+   // Recovery and boot separation can change the final ankle position
+   // by several centimetres. Respect both edges of the rotated tread.
+   const clear=(h:number,z:number)=>{
+    reachProbe.set(0,-h,z).applyQuaternion(soles[i].foot).add(foot)
+    return p.floorAt!(reachProbe.x*m.scale,reachProbe.z*m.scale)/m.scale+.0013-reachProbe.y
+   }
+   foot.y+=Math.max(0,clear(.107,-.156),clear(.108,.074))
+  }
   H.copy(b[B.thighL+3*i].position).applyQuaternion(hip.quaternion)
   const dx=H.x+hip.position.x-foot.x,dz=H.z+hip.position.z-foot.z
   const cap=foot.y-H.y+Math.sqrt(Math.max(.07,reach*reach-dx*dx-dz*dz))

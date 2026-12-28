@@ -1,0 +1,588 @@
+float3 dx=ddx(sg),dy=ddy(sg);
+float3 face=normalize(cross(dx,dy)+float3(.00000001,.00000001,0));
+float3 m=abs(face);
+float2 planes=m.y>.655?city:(m.x>m.z?float2(sg.z,-sg.y):float2(sg.x,-sg.y));
+float2 boxUV=planes*.279;
+float3 stone=Texture2DSample(Cement,CementSampler,boxUV).rgb;
+float2 mortar=Texture2DSample(CementN,CementNSampler,boxUV).rg;
+float aspect=saturate(abs(dot(face,sight)));
+float rim=pow(1.-aspect,3.);
+float noise=eq.noise(planes*4.244);
+float patina=eq.noise(planes*.47);
+float damp=wet*(.29+.71*m.y);
+float track=1.-smoothstep(.007,.056,fwidth(uv.y));
+float3 tint=ink;
+Rough=.564;
+if(k==3||k==11||k==58||k==78||k==132||k==175)
+{
+    albedo=lerp(float3(.012,.036,.047),ink,.25)+float3(.027,.061,.07)*rim;
+    Rough=.092+.064*noise;
+    Metal=.245;
+    Gloss=.6;
+    Glow=.057*albedo;
+}
+else if(k==153 && length(city-float2(-18843.,-6328.))<82.)
+{
+    // NTU. Narrow courses of cast concrete, grooves interrupted at
+    // each horizontal pour. Keep the grain aligned around the curves.
+    float cast=sg.y*7.82+.109*patina+.17*eq.noise(sg.xz*.316)+.021*noise;
+    float visible=1.-smoothstep(.137,.774,fwidth(cast));
+    float shadow=eq.stripe(frac(cast)-.438,.079,.063);
+    float pour=1.-.144*eq.stripe(frac(sg.y*.592)-.48,.011,.014);
+    float3 slip=float3(1.222,.891,.652)*lerp(ink,float3(.386,.338,.312),.25);
+    float wave=sin(cast*6.283185);
+    albedo=slip*(.729+.414*stone+.157*patina+.047*noise);
+    albedo*=pour*(1.+(.091*wave-.259*shadow)*visible)*(1.-.187*damp);
+    Nrm=eq.bump(mortar,.36);
+    Nrm.y+=.218*visible*cos(cast*6.283185);
+    Nrm=normalize(Nrm);
+    Metal=.014;
+    Rough=.772-.342*damp;
+    Occ=1.-.18*shadow*visible;
+}
+else if(k==9 && sg.y>.14 && length(city-float2(278.61,-86.644))<3.6)
+{
+    float veins=eq.noise(planes*float2(8.32,3.7)+patina);
+    float fleck=eq.noise(planes*198.7);
+    albedo=ink*(.913+.149*stone+.038*veins+.051*(fleck-.5));
+    Rough=.523+.124*veins-.149*damp;
+    Nrm=eq.bump(mortar,.134);
+    Glow=albedo*(.016+.056*night);
+    Metal=.013;
+}
+else if(k==189)
+{
+    float2 seam=abs(frac(uv)-.5);
+    float grove=smoothstep(.466,.498,max(seam.x,seam.y));
+    float arc=saturate(uv.y*.231);
+    float spot=pow(.5+.5*cos(uv.x*2.094),2.);
+    float glow=.145+.791*exp(-2.51*abs(uv.y-1.927))+.486*spot*(1.-arc);
+    albedo=ink*(.961+.075*patina-.154*grove);
+    Metal=.624;
+    Rough=.339-.072*damp;
+    Glow=float3(1.13,.673,.336)*(glow+.046)*night*(1.-.34*grove);
+}
+else if(k==9||k==65||k==70||k==67||k==150||k==153||k==156||k==167||k==170||k==177||k==180)
+{
+    float course=smoothstep(.971,.991,frac(planes.y*.346));
+    albedo*=.916+.087*noise-.093*course;
+    Rough=.263+.117*noise-.128*damp;
+    Metal=.346;
+    if(k==156){
+        float2 frame=abs(frac(uv*float2(9.,14.))-.5);
+        albedo=lerp(albedo*.35,float3(.32,.47,.499),smoothstep(.455,.499,max(frame.x,frame.y)));
+        Rough=.152;Metal=.53;
+    }
+}
+else if(k==10 || k==71 || k==89 || k==73 || k==90 || k==129 || k==181 || k==187 || k==188 || k==115 || k==87)
+{
+    float scratch=eq.noise(planes*float2(.39,184.3));
+    float rib=k==90?.117*sin(planes.x*177.):0.;
+    albedo*=.87+.086*patina+scratch*.132+rib;
+    Metal=k==71?.69:.84;
+    Rough=clamp(.139+.114*patina+.09*scratch-.115*damp,.088,.561);
+    if(k>=187){
+        float fin=abs(frac(uv.x*(k==187?7.657:2.346))-.5);
+        albedo*=1.-smoothstep(.28,.48,fin)*.43;
+        Metal=.51;Rough=.42;
+    }
+}
+else if((k==88||k==59||k==86||k==85)&&abs(city.x-870.149)<116.&&abs(city.y-2295.36)<123.)
+{
+    float2 delta=city-float2(870.14914,2295.35992);
+    float2 deck=float2(dot(delta,float2(.590887314,.806754103)),dot(delta,float2(-.806754103,.590887314)));
+    if(k==88)
+    {
+        float2 panes=deck*.938;
+        float2 border=abs(frac(panes)-.5);
+        float width=max(border.x,border.y);
+        float blur=clamp(fwidth(width),.0005,.221);
+        float glass=1.-smoothstep(.482-blur,.486+blur,width);
+        float r=length(deck);
+        float rotation=atan2(deck.y,deck.x+.0001)+tick*.097;
+        float needle=pow(.5+.5*cos(12.*rotation),7.);
+        float ray=smoothstep(.824,.974,needle)*(1.-smoothstep(1.87,4.11,r));
+        float ring=1.-smoothstep(.013,.052,min(abs(r-3.58),abs(r-1.217)));
+        float shimmer=.625+.375*cos(.574*tick+dot(floor(panes),float2(.458,1.01)));
+        float pulse=.5+.5*cos(2.4*r-tick*3.14159);
+        float3 lagoon=lerp(float3(.015,.055,.154),float3(.021,.486,.604),shimmer);
+        float3 dial=lerp(lagoon,float3(.954,.438,.111),saturate(ring+.832*ray));
+        albedo=float3(.009,.022,.041)+.043*glass*dial;
+        Metal=.196;Rough=.177;Gloss=.466;
+        Glow=glass*dial*(.163+.38*pulse+.296*shimmer+ray*.174)+float3(.143,.074,.022)*(1.-glass);
+    }
+    else if(k==59)
+    {
+        float2 p=deck*2.614;
+        float f=eq.noise(p+.394*tick);
+        float2 norm=float2(sin(p.y+1.362*tick+5.*f),cos(p.x-tick*.818+8.*f));
+        float foam=0.;
+        [unroll] for(int i=0;i<4;i++){
+            float2 swimmer=float2(69.62+(i-1.5)*2.804,5.36*sin(tick*.28+i*1.747));
+            float2 v=deck-swimmer;
+            float d=length(v)+.01;
+            float wave=sin(19.*d-7.526*tick+1.916*f);
+            float force=.632*(1.-smoothstep(.178,1.477,d));
+            norm+=force*v/d*(1.14*wave+.165);
+            foam+=smoothstep(.676,.989,wave)*force*(.55+.25*norm.y);
+        }
+        float2 edge=abs(frac(deck*6.72+.139*norm)-.5);
+        float grout=smoothstep(.413,.498,max(edge.x,edge.y));
+        albedo=lerp(float3(.003,.081,.113),float3(.019,.32,.363),f);
+        Nrm=normalize(float3(norm*.099,1.));
+        Glow=albedo*(.124+night*.51+.162*grout)+float3(.113,.226,.314)*foam;
+        Rough=.153;Metal=.149;Gloss=.512;
+    }
+    else if(k==86)
+    {
+        float cell=eq.hash21(floor(planes*float2(.58,.33)));
+        Glow=float3(.49,.226,.084)*step(.33,cell)*(.076+night*.734)*(1.-rim);
+        albedo=lerp(tint,float3(.038,.113,.143),.516);
+        Rough=.113;Metal=.528;
+    }
+    else
+    {
+        float band=abs(frac(sg.y*.769+.27)-.5);
+        albedo*=1.-.093*(1.-smoothstep(.002,min(.136,.009+fwidth(sg.y)),band));
+        Rough=.297;Metal=.154;
+    }
+}
+else if(k==13||k==14||k==33||k==37||k==54||k==88||k==130||k==131||k==151||k==165||k==172||k==174||k==182)
+{
+    float intensity=k==14?1.54:k==13?.971:k==33?.226:.522;
+    if(k==151){
+        float phase=length(city-float2(1328.,449.))*.144+sg.y*.145;
+        tint=lerp(tint,.5+.5*cos(phase+float3(.12,2.28,4.47)-.27*tick),.434);
+        intensity*=1.+.45*sin(phase-1.45*tick);
+    }
+    if(k==174)intensity=.273*night;
+    if(k==172)intensity*=.064+2.3*pow(abs(sin(tick*2.239)),18.);
+    if(k==165)intensity*=.61+.107*cos(sg.y*26.);
+    Glow=tint*intensity*(.985+2.31*night);
+    Rough=.254;
+    Metal=.064;
+}
+else if(k==25||k==26||k==146||k==147||k==148||k==149||k==183||k==184)
+{
+    float phase=fmod(SignalTime+float(k==147||k==149||k==184||k==26)*23.,46.);
+    int active=phase<19.?0:phase<21.45?1:2;
+    float3 go=float3(.007,1.,.333),stop=float3(1.,.018,.005),amber=float3(1.,.336,.008);
+    float3 light=active==0?go:active==1?amber:stop;
+    float power=2.44+night*.927;
+    albedo=float3(.009,.014,.019); Rough=.233;
+    if(k==25 || k==26)
+    {
+        // The original signal mesh stores the lens, from bottom to top,
+        // as an uncorrected byte (0,128,255). A separate round optic is
+        // shaded underneath each visor, even when the diode is dark.
+        int cell=int(round(Ink.r*2.));
+        float3 filterHue=cell==0?go:cell==1?amber:stop;
+        float2 q=uv-.5;
+        float radial=length(q);
+        float aa=clamp(fwidth(radial)*.71,.001,.127);
+        float disc=1.-smoothstep(.365-aa,.376+aa,radial);
+        float ring=eq.stripe(radial-.404,.022,aa);
+        float grid=leds.grille(uv*float2(39.,39.));
+        float frost=.46+.32*pow(saturate(1.-radial*2.),2.)+.054*cos(radial*286.);
+        float live=cell==active?1.:0.;
+        float3 enamel=filterHue*float3(.061,.062,.046);
+        albedo=lerp(albedo,.008+enamel*frost*(.873+.206*grid),disc)+ring*.038;
+        Glow=filterHue*(.002+live*power)*disc*(.801+.199*frost)*grid;
+        Glow+=light*live*ring*.142;
+        Metal=.12+ring*.56;
+        Rough=.36-disc*.208;
+        Nrm=normalize(float3(q.x,-q.y,1.19));
+    }
+    else if(k==148 || k==149)
+    {
+        bool crossNow=phase>=22.18&&phase<44.928;
+        Glow=(crossNow?go:stop)*power*leds.person(phase,uv);
+        Rough=.241;
+    }
+    else if(k==183 || k==184)
+    {
+        bool clearNow=phase>=22.18&&phase<44.928;
+        float flash=clearNow&&phase>=36.528?.5+.5*smoothstep(-.64,.34,cos((44.928-phase)*6.283)) : 1.;
+        Glow=(clearNow?go:stop)*flash*(.245+.381*night);
+    }
+    else Glow=light*(.772+.41*night);
+}
+else if(k==15||k==16||k==17||k==18||k==27)
+{
+    Glow=ink*(k==15?.54+1.66*night:k==16?.48+3.13*night:k==27?1.18:3.42*step(.35,sin(tick*19.)*(k==17?1.:-1.)));
+    Rough=.156;
+}
+else if(k==19||k==21||k==144||k==145||k==164||k==163)
+{
+    float2 animation=st;
+    if(k==145){
+        float2 sub=float2(4,2);
+        float2 block=floor(st*sub);
+        float index=fmod(block.x+4.*block.y+floor(tick*.06+eq.hash21(block)*.79),8.);
+        animation=(float2(fmod(index,4.),floor(index/4.))+frac(st*sub))/sub;
+    }
+    float level=clamp(log2(max(length(dx),length(dy))*42.),0.,6.);
+    if(k==144||k==145)albedo=Texture2DSampleLevel(Ads,AdsSampler,animation,level).rgb;
+    if(k==164)albedo=Texture2DSampleLevel(Heritage,HeritageSampler,st,level).rgb*(.73+.61*stone);
+    if(k==163)albedo=Texture2DSampleLevel(Units,UnitsSampler,st,level).rgb;
+    if(k==19||k==21)albedo=Texture2DSampleLevel(Lantern,LanternSampler,st,level).rgb;
+    Glow=albedo*(k==164?.039*night:k==163?.27+.85*night:.663+night*.876);
+    Rough=k==164?.761:.176;
+}
+else if(k==201||k==202||k==203)
+{
+    // Glazed tiles and varnished menu boards share a clamped local UV.
+    // Reuse the sheet sampler so these don't reserve more sampler slots.
+    float2 addr=saturate(float2(uv.x,1.-uv.y));
+    float3 motif;
+    if(k==201)motif=Texture2DSample(Keong,LanternSampler,addr).rgb;
+    else if(k==202)motif=Texture2DSample(Pasar,LanternSampler,addr).rgb;
+    else motif=Texture2DSample(Taste,LanternSampler,addr).rgb;
+    float d=eq.noise(uv*817.31)-.5;
+    albedo=motif*(.873+d*.045);Glow=motif*(.237+.195*night);
+    Rough=(k==201?.294:.389)+.058*d;
+    Gloss=.321;Metal=0.;
+    Nrm=normalize(float3(.018*d,.012*(eq.noise(uv*466.)-.5),1.));
+}
+else if(k==231||k==232||k==234||k==235)
+{
+    float2 addr=(k<=232)?float2(uv.x,.4375-uv.y*1.125):float2(.5*st.x,.5+.5*st.y);
+    float3 film=Texture2DSample(Podium,LanternSampler,addr).rgb;
+    albedo=film*.562;
+    Glow=film*(k==232?.069:k==234?.206:k==235?.512+.232*night:.644+night*.497);
+    Rough=.366; Gloss=.281;Metal=.04;
+}
+else if(k==233||k==238)
+{
+    float panel=round(Ink.r*255.);
+    float2 margin=min(uv,1.-uv);
+    float2 angle=float2(-face.z*sight.x+face.x*sight.z,sight.y);
+    float2 img=clamp(uv+.061*angle*saturate(4.*min(margin.x,margin.y)),.007,.993);
+    float3 tintPanel;
+    if(k==233)
+    {
+        panel=clamp(panel-48.,0.,11.);
+        float2 frameUV=(float2(fmod(panel,3.),floor(panel/3.))+float2(img.x,1.-img.y))/float2(3.,4.);
+        tintPanel=Texture2DSample(Cabinet,LanternSampler,frameUV).rgb;
+    }
+    else
+    {
+        float2 frameUV=(float2(fmod(panel,2.),floor(panel/2.))+float2(img.x,1.-img.y))/float2(2.,4.);
+        tintPanel=Texture2DSample(Units,UnitsSampler,frameUV).rgb*float3(.858,.85,.749);
+    }
+    Glow=tintPanel*(k==233?.623+.437*night:.11+night*smoothstep(.18,.36,Ink.g));
+    albedo=tintPanel*.421+.08*rim;
+    Gloss=.282;Rough=.161;Metal=.124;
+}
+else if(k==236)
+{
+    float band=pow(saturate(.5+.5*sin(tick*2.87+sg.y*.83+city.y*.254-city.x*.251)),4.);
+    Glow=ink*(.59+.488*night+1.62*band);
+    Rough=.242;
+}
+else if(k==237)
+{
+    float row=floor(uv.x*44.);
+    float h=.35+.25*sin(row*.39+tick*4.)+.202*sin(row*2.38-tick*3.85)+.163*sin(tick*7.55+row);
+    float mask=(1.-step(h,uv.y))*step(.08,frac(uv.x*44.))*step(.128,frac(uv.y*18.));
+    Glow=lerp(float3(.007,.013,.029),lerp(float3(.03,.817,1.),float3(1.,.092,.291),uv.y),mask)*(.72+.668*night);
+    albedo=Glow*.421;Rough=.219;
+}
+else if(k==239)
+{
+    float2 deltaCity=city-float2(1455.7,-1849.3);
+    float2 plane=float2(.79776*deltaCity.x-.60297*deltaCity.y,.60297*deltaCity.x+.79776*deltaCity.y);
+    float2 joint=abs(frac(plane*1.838)-.5);
+    float s=min(.236,.897*length(fwidth(plane)));
+    float seam=smoothstep(.479-s,.496+s,max(joint.x,joint.y));
+    float Onyx=1.-smoothstep(.043-s,.092+s,abs(abs(plane.y)-10.73));
+    albedo=lerp(ink,float3(.131,.05,.031),Onyx)*(.715+.614*stone-.328*seam);
+    Glow=albedo*float3(.107,.071,.049);
+    Rough=.227+.113*noise;Metal=.08;
+}
+else if(k>=223&&k<=230)
+{
+    uint width,height;
+    Gallery.GetDimensions(width,height);
+    float aspectPhoto=float(width)/max(1.,float(height));
+    float target=(k<227)?1.5:1.82;
+    float2 fit=float2(min(1.,target/aspectPhoto),min(1.,aspectPhoto/target));
+    float2 coords=(st-.5)*fit/(k<227?1.093:1.)+.5;
+    float3 printColour=Texture2DSampleLevel(Gallery,GallerySampler,coords,0).rgb;
+    int stock=(k-223)%4;
+    float light=dot(printColour,float3(.257,.628,.115));
+    if(stock==1)printColour=pow(saturate(printColour*float3(1.18,.98,.722)),.89)*.976+.012;
+    if(stock==2)printColour=lerp(light.xxx,printColour,.764)*float3(.676,.948,1.142)+float3(.006,.013,.031);
+    if(stock==3)printColour=pow(light,1.073)*float3(1.,.997,.951)+.008;
+    float3 fibre=printColour*(.976+.024*noise);
+    albedo=fibre*.163;Glow=fibre*1.41;
+    Rough=.54;Gloss=.058;
+}
+else if(k==221)
+{
+    float3 felt=Texture2DSample(Tilt,LanternSampler,st).rgb;
+    float varnish=.197*noise+.803;
+    albedo=felt*varnish*.613;
+    Glow=felt*(.562+.334*night);
+    Rough=.233+.047*noise;Gloss=.32;Metal=.074;
+}
+else if(k==222)
+{
+    float3 reflected=reflect(-sight,face);
+    float bands=.5+.5*cos(reflected.y*15.93+reflected.z*2.18);
+    float3 surface=Texture2DSampleLevel(Tilt,LanternSampler,.5+.465*reflected.xz,2.98).rgb;
+    float3 env=lerp(surface*.56,float3(.46,.764,1.),smoothstep(-.15,.69,reflected.y));
+    albedo=env*.294+ink*.192;
+    Glow=env*.596+pow(bands,18.)*.729+rim*float3(.43,.61,.72);
+    Metal=.977;Gloss=.552;Rough=.086;
+}
+else if(k==219)
+{
+    float3 sign=Texture2DSample(Watch,LanternSampler,st).rgb;
+    albedo=sign*(.618+.049*noise);
+    Glow=sign*(.306+.998*night);
+    Gloss=.216;Rough=.482;
+}
+else if(k==204||k==205)
+{
+    float3 paper=Texture2DSample(Gallery,LanternSampler,float2(uv.x,1.-uv.y)).rgb;
+    albedo=paper*(k==204?.78:.253);
+    Glow=paper*(k==204?.227:1.306);
+    Rough=k==204?.529:.396;
+    Gloss=k==204?.275:.083;
+}
+else if(k==213)
+{
+    float wax=eq.noise(planes*728.2);
+    float vein=eq.stripe(frac(planes.x*61.+planes.y*32.)-.5,.036,.057);
+    albedo=ink*(.84+.159*wax+.132*vein+.221*rim);
+    Rough=.371+.141*patina;
+    Gloss=.395;
+    Nrm=eq.bump(mortar,.098);
+    Glow=.19*albedo;
+}
+else if(k==206||k==211)
+{
+    float2 grain=planes*(m.y>.756?float2(.287,.722):float2(.488,.311));
+    float3 heart=Texture2DSample(Timber,TimberSampler,grain).rgb;
+    float2 pore=Texture2DSample(TimberN,TimberNSampler,grain).rg;
+    float varnish=eq.noise(grain*float2(7.,142.));
+    albedo=ink*(.441+1.781*heart+.113*varnish);
+    Rough=.314+.069*noise+.061*heart.g;
+    float wf=1.-smoothstep(.14,.63,max(fwidth(grain.x),fwidth(grain.y))*95.);
+    if(k==211){
+       float2 twine=frac(planes*76.);
+       albedo*=1.-.39*wf*max(eq.stripe(twine.x-.5,.077,.039),eq.stripe(twine.y-.5,.077,.039));
+       Rough+=.276;
+    }
+    Gloss=.383;
+    if(m.y>.9&&k==206&&abs(sg.y-37.258)<.004){
+       float2 planks=planes*float2(4.991,.663);
+       planks.y+=eq.hash21(floor(planks.xx));
+       float2 edge=abs(frac(planks)-.5);
+       float2 pixel=clamp(.62*fwidth(planks),.0003,.096);
+       float2 joint=smoothstep(float2(.494,.499)-pixel,float2(.494,.499)+pixel,edge);
+       float gap=max(joint.x,joint.y);
+       albedo*=(.908+.159*eq.hash21(floor(planks)))*(1.-.366*gap);
+       Rough+=.149*gap;
+    }
+    Nrm=eq.bump(pore,.313);
+}
+else if(k==207)
+{
+    float2 repeat=planes*float2(2.733,2.733);
+    float2 edge=abs(frac(repeat)-.5);
+    float moss=smoothstep(.482,.497,max(edge.x,edge.y));
+    float3 under=Texture2DSample(Porcelain,PorcelainSampler,planes*.512).rgb;
+    float fade=eq.hash21(floor(repeat));
+    albedo=lerp(ink*(.617+.067*fade+under*.657),float3(.207,.186,.178),moss*.727);
+    Rough=.171+.099*noise+.247*moss;
+    Gloss=.587;
+    Nrm=eq.bump(mortar,.022);
+}
+else if(k==208||k==212)
+{
+    float relief=.743+stone.r*.431+.053*noise;
+    if(k==212){
+       float2 motif=float2(planes.x*4.214,planes.y*2.346);
+       motif.y+=.5*floor(motif.x);
+       float2 v=frac(motif)-.5;
+       float a=atan2(v.y,v.x);
+       float radius=length(v*float2(.943,1.12));
+       float edge=eq.stripe(radius-(.222+.132*sin(a*6.)),.012,.016);
+       float stem=eq.stripe(abs(v.x)-.128*sin(6.28*v.y),.007,.012);
+       float flower=1.-smoothstep(.054,.068,radius);
+       relief+=.175*edge+.11*stem+.32*flower;
+    }
+    albedo=ink*relief;
+    Nrm=eq.bump(mortar,.146);
+    Rough=.781;
+}
+else if(k==209)
+{
+    float2 pattern=uv*4.;
+    float2 local=frac(pattern)-.5;
+    float edge=max(abs(local.x),abs(local.y));
+    float trim=eq.stripe(edge-.416,.019,.008)+eq.stripe(edge-.467,.009,.008);
+    float2 cell=frac(pattern*8.)-.5;
+    float diamond=abs(cell.x)+abs(cell.y);
+    float flower=smoothstep(.291,.341,diamond)*(1.-smoothstep(.416,.456,diamond));
+    float3 wool=Texture2DSample(Canvas,CanvasSampler,planes*1.374).rgb;
+    float3 palette=fmod(floor(pattern.y)+floor(pattern.x),2.)>.5?float3(.013,.141,.135):float3(.349,.076,.037);
+    float3 ground=lerp(palette,float3(.788,.511,.267),.564*flower+.307*step(.41,edge));
+    albedo=lerp(ground,float3(.638,.386,.169),trim)*(.517+wool*1.17);
+    Rough=.887;
+}
+else if(k==210)
+{
+    albedo=ink*(.721+.773*stone);
+    Nrm=eq.bump(mortar,.466);
+    Rough=.803;
+}
+else if(k==192)
+{
+    // Radial travertine paving. The angular origin is the waterfall,
+    // which is off the centre of the building.
+    float2 relative=city-float2(15326.,-8196.);
+    float r=length(relative);
+    float theta=atan2(relative.y,relative.x);
+    float2 square=float2(1.042*dot(relative,float2(.92,.391)),1.042*dot(relative,float2(-.391,.92)));
+    float2 radius=float2(theta*13.0507+.5,r*.851);
+    float2 lattice=r>21.52?square:radius;
+    float2 d=abs(frac(lattice)-.5);
+    float2 pixel=clamp(fwidth(lattice)*.64,.00017,.236);
+    float2 joint=smoothstep(.497-pixel,.497+pixel,d);
+    float grout=max(joint.x,joint.y);
+    float granule=eq.hash21(floor(lattice));
+    float vein=eq.noise(planes*float2(1.192,.368)+patina*.73);
+    float thread=abs(eq.noise(planes*.493+2.3*vein)-.619);
+    float kohl=1.-smoothstep(.013,.048,thread);
+    float2 pp=relative*float2(18.69,13.45);
+    float grit=eq.noise(pp);
+    float ring=eq.stripe(abs(r-16.08)-3.732,.321,.011);
+    float brass=eq.stripe(abs(r-16.08)-3.254,.026,.009);
+    float3 marble=lerp(float3(.317,.257,.183),float3(.581,.53,.436),.411+.27*patina+.21*vein);
+    marble*=.92+granule*.071+.112*grit+.029*kohl;
+    marble=lerp(marble,float3(.076,.081,.087),ring*.746);
+    albedo=lerp(marble,float3(.769,.459,.124),brass)*(1.-.232*grout);
+    Rough=.122+.067*stone.b+granule*.037+.114*grout;
+    Nrm=eq.bump(mortar,.031);
+    Metal=.057+.658*brass;
+    Gloss=.593;
+    float nearLight=exp(-max(0.,r-8.)*.104);
+    float cyan=.5+.5*sin(5.*theta+tick*.556+1.34+grit*.177);
+    float3 hue=lerp(float3(.074,.563,.812),float3(.763,.096,.68),cyan);
+    float edge=.34+.271*rim+.138*vein;
+    Glow=night*(.053*albedo+hue*nearLight*edge*.592);
+}
+else if(k==193)
+{
+    float2 boardUV=float2(uv.y,uv.x);
+    float seatGap=eq.stripe(frac(uv.x*6.887)-.5,.016,.013);
+    float3 walnut=Texture2DSample(Timber,TimberSampler,boardUV*float2(.731,.458)).rgb;
+    albedo=ink*(.536+walnut*1.573)*(1.-.584*seatGap);
+    Rough=.426+.057*noise;
+    Gloss=.38;
+    Nrm=eq.bump(Texture2DSample(TimberN,TimberNSampler,boardUV*.516).rg,.237);
+    Glow=albedo*night*.09;
+}
+else if(k==60 || k==134 || k==155 || k==171)
+{
+    float2 timberUV=planes*float2(.193,.422);
+    float3 wood=Texture2DSample(Timber,TimberSampler,timberUV).rgb;
+    float seam=eq.stripe(frac(planes.y*6.21)-.5,.018,.012);
+    albedo=ink*(.317+wood*1.882)*(1.-.38*seam);
+    Rough=lerp(.633,.176,damp);
+    Nrm=eq.bump(Texture2DSample(TimberN,TimberNSampler,timberUV).xy,.587);
+}
+else if(k==32||k==135||k==166||k==97||k==64)
+{
+    float3 cloth=Texture2DSample(Canvas,CanvasSampler,planes*.971).rgb;
+    albedo=ink*(.51+cloth*1.244);
+    Rough=.811;
+}
+else if(k==160||k==161||k==173)
+{
+    float2 mosaic=planes*(k==173?float2(3.3,8.1):float2(6.18,6.18));
+    if(k==173)mosaic.x+=.5*fmod(floor(mosaic.y),2.);
+    float2 edge=abs(frac(mosaic)-.5);
+    float sampleEdge=smoothstep(.435,.498,max(edge.x,edge.y));
+    float3 tile=Texture2DSample(Porcelain,PorcelainSampler,uv*.288).rgb;
+    albedo=lerp(ink*(.763+eq.hash21(floor(mosaic))*.291),.217+stone*.243,sampleEdge*.696);
+    if(k==161)albedo=lerp(albedo,albedo*tile*2.,.41);
+    Rough=k==173?.686:.248;
+}
+else if(k==152)
+{
+    // Jet core underneath the spray. Break up smooth highlights along
+    // the actual path and entrain air as the stream approaches the basin.
+    float3 dir=sg-float3(280.26,5.92,-86.461);
+    float merlion=1.-step(18.653,length(dir));
+    float u=lerp(sg.y*-.18,dir.x*.067,merlion);
+    float swash=eq.noise(float2(uv.x*7.13,21.*u-tick*15.72));
+    float foam=.296+.441*swash+.249*smoothstep(.64,1.,u)*merlion;
+    albedo=lerp(float3(.112,.246,.324),float3(.714,.921,1.),foam);
+    Nrm=normalize(float3(.416*(swash-.5),.337*(noise-.5),1.));
+    Metal=.057;Gloss=.483;Rough=.147+foam*.267;
+    Glow=albedo*float3(.53,.871,1.132)*(.127+.594*night);
+}
+else if(k==196)
+{
+    // The projected caustics and swimming-lane marks sit on the basin,
+    // 1.3 to 1.45 m below the second, independently shaded water sheet.
+    bool lanes=sg.y<8.;
+    float surface=lanes?1.63:sg.y>155.?207.214:72.748;
+    float deep=saturate((surface-sg.y)*.717);
+    float edgeAA=max(length(dx),length(dy));
+    float2 a=planes*12.5;
+    float tile=eq.hash21(floor(a));
+    float2 grid=abs(frac(a)-.5);
+    float seam=smoothstep(.458,.498,max(grid.x,grid.y))*(1.-smoothstep(.014,.1,edgeAA));
+    float2 w=city+float2(.126,.314)*tick;
+    float warp=eq.noise(planes*2.54+tick*.21);
+    float2 flow=.781*planes+float2(.192,-.098)*tick+.238*warp;
+    float ridges=abs(eq.noise(flow*4.33)-.51);
+    ridges=min(ridges,abs(eq.noise(5.91*flow.yx-.512*tick)-.415));
+    float net=pow(saturate(1.-6.82*ridges),3.)*(1.-smoothstep(.042,.21,edgeAA));
+    float marks=0.;
+    if(lanes && m.y>.7)
+    {
+        float2 pool=city-float2(3849.703,-1741.1);
+        bool east=city.x>3831.;
+        bool north=city.y< -1735.;
+        float span=east?2.5:north?16.277/7.:20.52/8.;
+        float across=east?pool.x+7.5:city.y+(north?1746.895+8.1385:1723.588+10.26);
+        float along=east?pool.y:city.x-(north?3800.84:3802.536);
+        float end=(east?12.5:25.)-abs(along);
+        float gap=abs(frac(across/span)-.5)*span;
+        float stripe=1.-smoothstep(.089,.119,gap);
+        float crossbar=(1.-smoothstep(.082,.122,abs(end-1.918)))*(1.-smoothstep(.421,.481,gap));
+        marks=max(crossbar,stripe*smoothstep(1.81,1.918,end));
+    }
+    float3 glaze=lerp(float3(.103,.551,.647),float3(.024,.287,.361),deep);
+    glaze=lerp(glaze*lerp(.672,1.147,tile),float3(.165,.677,.712),seam*.51);
+    glaze=lerp(glaze,float3(.003,.036,.073),marks*.92);
+    albedo=glaze*(.611+.337*warp+.581*net);
+    Glow=albedo*float3(.137,.366,.479)*(.46+night)+net*float3(.057,.125,.161);
+    Nrm=normalize(float3((noise-.5)*.081,(warp-.5)*.052,1.));
+    Rough=.352;Gloss=.33;Metal=0.;
+}
+else if(k==136)
+{
+    float pulse=eq.noise(city*float2(.346,1.274)+tick*.22);
+    albedo*=.411+.55*pulse;
+    Nrm=normalize(float3(.154*(noise-.5),.144*(pulse-.5),1));
+    Metal=.17;Rough=.089;
+}
+else
+{
+    float glaze=k==12?.645:.39;
+    float panel=k==162?.193*(1.-smoothstep(.698,.755,frac(uv.y*11.66)))*track:0.;
+    float seam=smoothstep(.453,.492,abs(frac(planes.y*.423)-.5));
+    albedo*=.616+.823*stone-.086*seam-panel;
+    albedo*=1.-.182*damp;
+    Nrm=eq.bump(mortar,(k==12?.091:.413)*(1.-.46*damp));
+    Rough=clamp(.249+glaze+.144*patina-.421*damp,.126,.872);
+}
+Occ*=.934+.066*noise;
+return max(0.,albedo);

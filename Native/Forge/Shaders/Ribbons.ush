@@ -1,0 +1,31 @@
+// One continuous strip per representative fibre. Break up the specular
+// response across its width and resolve to a stable mean at distance.
+float u=saturate(uv.x);
+float x=saturate(uv.y);
+float seed=Tags.y*(1./255.);
+float grain=frac(seed*217.7293);
+float thin=1.-smoothstep(.128,.586,fwidth(u));
+float strand=u*10.6+sin(seed*34.+x*4.193)*.461;
+float comb=eq.noise(float2(strand+seed*468.,x*3.18));
+float groove=sin(6.283185*strand+.529*comb)*.5+.5;
+float edge=min(u,1.-u);
+float core=smoothstep(.013,.13,edge);
+float r=smoothstep(.008,.321+grain*.111,x);
+float end=smoothstep(.53,1.,x);
+float3 pigment=lerp(float3(.324,.272,.241),float3(1.,1.,1.),r);
+float scaleDye=Tags.x<.5?.316:Tags.x<1.5?.238:Tags.x<2.5?.402:.529;
+float3 shaft=albedo*pigment*(.731+.216*grain+.123*end)*scaleDye;
+float variation=lerp(.93,.738+.44*comb+.067*groove,thin);
+float3 dp=ddx(AbsPos)*ddy(uv.x)-ddy(AbsPos)*ddx(uv.x);
+float3 tangent=dp*rsqrt(max(dot(dp,dp),1.e-10));
+float3 light=normalize(Sight+float3(.431,.129,.537));
+float bend=dot(light,tangent);
+float broad=exp(-pow(abs(bend-.137),2.)*13.);
+float peak=exp(-pow(abs(bend+.027),2.)*65.);
+Glow=(.0233*broad+.0175*peak)*(shaft+.074)*(.348+.63*r)*(1.-.653*night)*variation;
+Nrm=normalize(float3(.151*(comb-.54)*thin,0,1.));
+Rough=.526+.0485*grain-.084*wet-.059*core;
+Gloss=.142+grain*.089;
+Occ=.684+.308*r;
+Alpha=lerp(1.,core+.29*comb,thin);
+return max(float3(.0011,.0009,.0013),shaft*variation);

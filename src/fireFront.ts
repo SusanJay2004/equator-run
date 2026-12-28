@@ -23,7 +23,7 @@ const titles=[
  ['海风机库','HARBOUR   AIR','HANGAR   C','#142632','#fed448']
 ]
 type TypeSheet={big:UV;plate:UV;small:UV;unit:UV;cordon:UV;badge:UV}
-function facadeType(id:number,d:Display,sign:FleetSigns){
+export function facadeType(id:number,d:Display,sign:FleetSigns){
  const sheet=document.createElement('canvas')
  sheet.width=1536;sheet.height=768
  const c=sheet.getContext('2d')!
@@ -159,7 +159,7 @@ function balcony(b:Batch,words:Batch,s:TypeSheet,id:number,at:Aim,loft:number){
   b.box(-1.054,.493,-1.252,.243,.028,.026,red,S.cloth)
  })
 }
-function details(c:Call,b:Batch,words:Batch,s:TypeSheet){
+export function details(c:Call,b:Batch,words:Batch,s:TypeSheet){
  const id=c.id,width=c.width,r=width*.5
  const depth=[2.531,1.729,2.573,6.382,2.273][id],tint=tones[id]
  const sign=(x:number,y:number,z:number,w:number,h:number,ink:UV)=>{
@@ -268,7 +268,7 @@ function details(c:Call,b:Batch,words:Batch,s:TypeSheet){
  for(const q of c.seats)balcony(b,words,s,id,q,depth)
 }
 
-function cordon(c:Call,b:Batch,words:Batch,s:TypeSheet){
+export function cordon(c:Call,b:Batch,words:Batch,s:TypeSheet){
  const road=offWall(c.wall,c.truck)
  for(const t of [-1,1]){
   // Leave the centre channel clear for the arriving appliance.

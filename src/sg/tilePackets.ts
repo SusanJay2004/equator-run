@@ -12,7 +12,11 @@ export type Surface={
  batch:BatchData;material:number;layer:number;order:number
  custom:boolean;range:number;counts?:Int32Array
 }
+// Compact instance transform. In the street volume "height" is the
+// length ratio along the original east-west axis of the local mesh.
+export type VergeAnchor={kind:number;x:number;y:number;z:number;yaw:number;height:number}
 export type TilePacket={
+ fixtures?:VergeAnchor[]
  key:string;surfaces:Surface[];walls:Shell[];guests?:Walker[]
  bulbs:{x:number;y:number;z:number;r:number;c:number;power:number}[]
 }

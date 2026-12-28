@@ -1,0 +1,123 @@
+// Hardware shares a single material across shelters, lights, seats,
+// accessible crossing pedestals and bioretention planters.
+float2 face=float2(sg.x+.672*sg.z,sg.y-.411*sg.z);
+float cloud=eq.noise(face*4.19);
+float scuff=eq.noise(face*40.7);
+float2 uvM=uv*float2(.674,.559)+.22*face;
+float d=distance(CameraPosition,AbsPos);
+float close=1.-smoothstep(610.,2380.,d);
+float patina=.889+.11*cloud+.04*scuff;
+float drops=smoothstep(.653,.756,eq.noise(face*137.))*close*wet;
+float r=wet*(.174+.196*cloud)+.19*drops;
+float ao=.746+.236*cloud;
+albedo=ink*patina;
+Rough=.528+.122*cloud-.412*r;
+Gloss=.378+.163*r;
+Metal=.348;
+if(k==0 || k==20){
+    float2 grain=Texture2DSample(CementN,CementNSampler,uvM*.82).xy;
+    float scratch=eq.noise(float2(face.y*226.,(face.x+face.y*.069)*2.62));
+    albedo*=.94+.082*scratch+.047*scuff;
+    Metal=k==0?.878:.576;
+    Rough=(k==0?.322:.405)+.121*scratch-.263*r;
+    Nrm=eq.bump(grain,.047+.056*close+.127*drops);
+}
+else if(k==21){
+    albedo*=.721;
+    Rough=.779-.283*r;
+    Gloss=.243;
+    Metal=0.;
+}
+else if(k==22){
+    Metal=.214;
+    Rough=.292+.117*cloud-.307*r;
+    Gloss=.558;
+}
+else if(k==23){
+    float2 board=uv*float2(.562,.748)+float2(.39,.105);
+    float3 grain=Texture2DSample(Timber,TimberSampler,board).rgb;
+    float2 relief=Texture2DSample(TimberN,TimberNSampler,board).rg;
+    albedo=ink*(float3(.438,.423,.411)+float3(2.511,3.476,4.61)*grain)*patina*(1.-.34*wet);
+    Nrm=eq.bump(relief,.412+.079*wet);
+    Rough=.551+.17*scuff-.723*r;
+    Metal=.01;
+}
+else if(k==5 || k==6 || k==15 || k==17){
+    Metal=.063;
+    Rough=.22;
+    float intensity=k==17?lerp(.66,4.844,night):k==15?1.371:1.942;
+    Glow=ink*intensity*(.81+.19*cloud);
+}
+else if(k==7 || k==8){
+    float2 cell=(k==8?uv:face)*float2(6.1,7.39);
+    float2 fWall=abs(frac(cell)-.5);
+    float band=smoothstep(.473,.497,max(fWall.x,fWall.y));
+    float seam=1.-smoothstep(.005,.027,abs(frac(cell.x*7.)-.5));
+    albedo*=.68+eq.hash21(floor(cell))*.267;
+    albedo+=float3(.327,.346,.405)*close*(band*.52+seam*.211);
+    Rough=.216+.076*scuff-.197*r;
+    Metal=.77;
+    Gloss=.569;
+}
+else if(k==9 || k==10 || k==19){
+    float2 cut=frac(uv*float2(8.,3.))-0.5;
+    float2 z=abs(frac(face*42.)-.5);
+    float vent=k==10?smoothstep(.241,.369,length(cut)):k==19?smoothstep(.253,.308,abs(frac(uv.y*8.)-.5)):smoothstep(.217,.293,z.x);
+    albedo*=lerp(.49,.121+.879*vent,close);
+    Occ=.311+.689*vent;
+    Rough=.421+.219*vent-.241*r;
+    Metal=.512;
+}
+else if(k==11){
+    float2 f=abs(uv-.5);
+    float frame=step(.419,max(f.x*.927,f.y));
+    float code=eq.hash21(float2(floor(uv.x*61.),floor(uv.y*3.)));
+    float plate=(1.-frame)*step(code,.564)*step(.148,uv.y)*step(uv.y,.768);
+    albedo=lerp(albedo,float3(.007,.014,.013),(.153*frame+.774*plate)*close);
+    Metal=.279;
+}
+else if(k==12){
+    float2 tiny=frac(face*196.)-.5;
+    float pearl=smoothstep(.231,.473,length(tiny))*close;
+    albedo*=1.+.175*pearl;
+    Glow=ink*(.087+.193*night);
+    Metal=.167;
+    Rough=.247;
+}
+else if(k==13 || k==14){
+    float2 p=uv-.5;
+    float symbol=0.;
+    if(k==13){
+        p.x=(p.x+.132)*1.977;
+        float t=length(p);
+        symbol=(1.-smoothstep(.024,.039,abs(frac(t*7.3+.079)-.5)/7.3))*step(abs(p.y),p.x*.941)*step(t,.483);
+        symbol=max(symbol,1.-smoothstep(.039,.063,length(p)));
+    }else{
+        // Three repeating leaves around the collection mark.
+        float theta=atan2(p.y,p.x)+1.571;
+        float q=floor((theta+1.04719755)/2.0943951)*2.0943951;
+        float2 a=length(p)*float2(cos(theta-q),sin(theta-q));
+        float arc=1.-smoothstep(.041,.062,abs(a.x-.269+.195*a.y));
+        float head=step(abs(a.x-.244),.146-abs(a.y-.158)*.789)*step(.115,a.y);
+        symbol=max(head,arc*step(-.202,a.y)*step(a.y,.207));
+    }
+    float brightness=lerp(.24,symbol,close);
+    albedo=ink*(.087+.864*brightness);
+    Glow=ink*brightness*(.145+.322*night);
+    Metal=.033;
+    Rough=.384;
+}
+else if(k==16 || k==18){
+    float2 patch=face*.861;
+    float3 grains=Texture2DSample(Cement,CementSampler,patch).rgb;
+    float2 relief=Texture2DSample(CementN,CementNSampler,patch).xy;
+    albedo*=.373+1.572*grains;
+    albedo*=k==18?.684:1.;
+    Nrm=eq.bump(relief,k==18?.934:.511);
+    Metal=0.;
+    Rough=.812-.797*r;
+    Occ=ao;
+}
+else Gloss=.261;
+Rough=clamp(Rough,.075,.93);
+return max(.001,albedo);

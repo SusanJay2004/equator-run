@@ -5,6 +5,26 @@ import {F} from '../fabric'
 // 310105, Lorong 1 Toa Payoh. The existing 10-storey block retains its
 // footprint, with a fictional braced community deck straddling its roof.
 export const roof105={x:-324.2,y:37.25,z:-6015.52}
+export function apartmentShell(shell:Batch,x=0,y=0,z=0){
+  const dark=0x203839,bone=0xe3ddc4,green=0x258476
+  shell.place(x,y,z,0,()=>{
+   shell.box(-2.7,1.614,1.8,16.034,3.49,15.058,bone,F.ceramicWall)
+   shell.box(-2.7,3.52,1.8,16.992,.291,16.104,0x995643,F.clay)
+   for(let i=-1;i<=1;i++){
+    shell.box(-2.7+i*5.013,1.763,9.389,3.604,1.781,.127,0xea9d52,F.window)
+    shell.box(-2.5+i*6.51,.755,-9.408,5.812,.37,3.279,dark,F.solar)
+    shell.box(-19.812+4.28*i,.615,3.75,2.297,1.237,6.774,green,F.leaf)
+   }
+   shell.box(-24.966,1.327,-7.65,5.47,2.67,5.53,green,F.slab)
+   shell.box(13.75,1.611,3.5,5.334,3.311,4.405,bone,F.tiles)
+   for(const side of [-1,1]){
+    shell.box(0,.619,side*11.943,57.97,1.163,.112,green,F.paint)
+    shell.box(side*29,.619,0,.113,1.163,24.121,green,F.paint)
+   }
+   shell.box(21.51,3.468,4.465,5.938,.181,8.366,0x763e29,F.wood)
+   for(const u of [18.857,24.177])for(const v of [.45,8.36])shell.box(u,1.684,v,.195,3.39,.193,dark,F.steel)
+  })
+}
 export function terrace(m:Monuments){
  const {x,y,z}=roof105
  m.site(x,z,1050,q=>{
@@ -25,24 +45,9 @@ export function terrace(m:Monuments){
    }
   })
   const shell=new Batch()
-  shell.place(x,y,z,0,()=>{
-   shell.box(-2.7,1.614,1.8,16.034,3.49,15.058,bone,F.ceramicWall)
-   shell.box(-2.7,3.52,1.8,16.992,.291,16.104,0x995643,F.clay)
-   for(let i=-1;i<=1;i++){
-    shell.box(-2.7+i*5.013,1.763,9.389,3.604,1.781,.127,0xea9d52,F.window)
-    shell.box(-2.5+i*6.51,.755,-9.408,5.812,.37,3.279,dark,F.solar)
-    shell.box(-19.812+4.28*i,.615,3.75,2.297,1.237,6.774,green,F.leaf)
-   }
-   shell.box(-24.966,1.327,-7.65,5.47,2.67,5.53,green,F.slab)
-   shell.box(13.75,1.611,3.5,5.334,3.311,4.405,bone,F.tiles)
-   for(const side of [-1,1]){
-    shell.box(0,.619,side*11.943,57.97,1.163,.112,green,F.paint)
-    shell.box(side*29,.619,0,.113,1.163,24.121,green,F.paint)
-   }
-   shell.box(21.51,3.468,4.465,5.938,.181,8.366,0x763e29,F.wood)
-   for(const u of [18.857,24.177])for(const v of [.45,8.36])shell.box(u,1.684,v,.195,3.39,.193,dark,F.steel)
-  })
+  apartmentShell(shell,x,y,z)
   const proxy=q.chunk.static(shell,q.f.standard)!
+  proxy.name="Roof105"
   q.tick.push(()=>proxy.visible=m.interior!=='home')
   const doorX=-310.58,doorZ=-6009.6,alt=q.r.floor(doorX,doorZ+1)
   q.place(doorX,alt,doorZ,0,()=>{

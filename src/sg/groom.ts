@@ -90,6 +90,7 @@ export class Salon{
   const dye=this.dye===undefined?c:tone(this.dye,.704+Math.min(1.432,(c>>>16&255)*.00715+(c>>>8&255)*.00472))
   const pigment=this.swatch===undefined?tone(dye,rng.range(.872,1.082)):this.swatch
   const curve:{p:V,d:V,x:V,z:V,a:number,h:number}[]=[]
+  let strip:number|undefined
   let prevD:V|undefined
   let prev:V[]|undefined,previousN:V[]=[],u:V|undefined
   for(let j=0;j<=n;j++){
@@ -111,10 +112,11 @@ export class Salon{
     row.push(scale(v,.001))
     normals.push(unit(add(scale(x,h*cos(angle)),scale(z,a*sin(angle)))))
    }
-   if(prev)for(let i=0;i<m;i++){
+   if(this.swatch!==undefined)strip=b.strandRing(row,normals,t,pigment,2,strip)
+   else if(prev)for(let i=0;i<m;i++){
     const l=(i+1)%m
-    if(this.swatch===undefined)this.strands.push(...prevD!,...prevD!,...d,...d)
-    b.quad(prev[i],prev[l],row[l],row[i],pigment,this.swatch===undefined?M.hair:2,[i/m,(j-1)/n,(i+1)/m,t],[previousN[i],previousN[l],normals[l],normals[i]])
+    this.strands.push(...prevD!,...prevD!,...d,...d)
+    b.quad(prev[i],prev[l],row[l],row[i],pigment,M.hair,[i/m,(j-1)/n,(i+1)/m,t],[previousN[i],previousN[l],normals[l],normals[i]])
    }
    prevD=d;prev=row;previousN=normals;u=x
   }
@@ -342,6 +344,16 @@ function monsoon(s:Salon,surface:Scalp){
    [x+shift*.364,lerp(169,y,.48),z-2.53],
    [x+r*3,y,z+1.72+r*3.8]
   ]
+  // Carry the fringe over the part in a single flowing arc. A large
+  // reversal at the third knot used to fold several dark bundles under
+  // the key light, especially on the outer side of the fringe.
+  const old=locks[3]
+  const guide=locks[2],out=locks[4]
+  guide[0]=lerp(guide[0],lerp(locks[1][0],out[0],.217),.776)
+  guide[2]=lerp(guide[2],lerp(locks[1][2],out[2],.782)-5.53,.617)
+  locks[3]=[lerp(guide[0],out[0],.367)-2.68+shift*.236,
+             lerp(guide[1],out[1],.428)+2.761+shift*.141,
+             Math.min(lerp(guide[2],out[2],.61)-7.25,old[2]-.947)]
   const w=j%3===1?rng.range(.39,1.01):rng.range(2.11,4.45)
   const c=rng.pick(j%6===2?smoke:silver)
   s.lock(locks,w,w*rng.range(.38,.72),c,.31+r*.653,29,1.173)

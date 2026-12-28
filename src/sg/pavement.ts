@@ -9,9 +9,11 @@ import {Stem,type Plant} from './stems'
  * reads the same interleaved vertex buffer as the rasteriser. Each resident
  * mesh is indexed lazily, on the first approach to its bounding box.
  */
-type Geo={
+export type SolidGeometry={
  a:Float32Array,index:Uint16Array|Uint32Array,tag:Uint8Array,
  x0:number,z0:number,x1:number,z1:number,road:boolean,custom:boolean,
+}
+type Geo=SolidGeometry&{
  pages?:Map<number,Page>
  pending?:{start:number;tiles:Map<number,Page>}
 }
@@ -99,6 +101,9 @@ export class Pavement{
   const {min,max}=g.boundingBox
   const source:Geo={x0:min.x,z0:min.z,x1:max.x,z1:max.z,
    a:v.data.array as Float32Array,index:g.index.array as Uint16Array|Uint32Array,tag:tag.data.array as Uint8Array,road,custom}
+  return this.packed(source)
+ }
+ packed(source:SolidGeometry){
   this.sources.add(source)
   this.dirty=true
   return ()=>{this.forget(source);this.sources.delete(source);this.dirty=true}

@@ -1,0 +1,19 @@
+# Only the authored UE project, art recipes and gameplay code belong in Git.
+/Equator/Binaries/
+/Equator/Intermediate/
+/Equator/DerivedDataCache/
+/Equator/Saved/
+/Equator/.vs/
+/Equator/.idea/
+/Equator/Content/Generated/
+/Equator/Content/IsleData/
+/Equator/Content/Runtime/
+/Equator/Content/Developers/
+/Equator/Config/DefaultEditorPerProjectUserSettings.ini
+/Equator/*.sln
+/Equator/*.slnx
+/Equator/*.vcxproj*
+/Equator/*.suo
+/Equator/Plugins/*/Binaries/
+/Equator/Plugins/*/Intermediate/
+/Output/

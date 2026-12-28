@@ -22,7 +22,7 @@ const material:Record<number,number>={
  [G.paint]:K.coat,[G.glass]:K.gloss,[G.dark]:K.black,[G.silver]:K.silver,[G.rubber]:K.rubber,[G.head]:K.head,
  [G.tail]:K.tail,[G.turn]:K.indicator,[G.lamp]:K.driving,[G.letters]:K.label,[G.brake]:K.tail,
  [G.grille]:K.mesh,[G.red]:K.policeR,[G.blue]:K.policeB,[G.matte]:K.black,[G.emblem]:K.silver,
- [G.spoke]:K.silver,[G.disk]:K.alloy,[G.glaze]:K.glass,[G.interior]:K.display,[G.cushion]:K.leather,[G.rider]:K.rider
+ [G.spoke]:K.silver,[G.disk]:K.alloy,[G.glaze]:K.glass,[G.interior]:K.display,[G.cushion]:K.leather,[G.rider]:K.rider,249:249,250:250
 }
 const dark=0x111921,leather=0x333945,blue=0x166a81,metal=0xc6d1cf,amber=0xff9c35,
  cyan=0x43e7e5,red=0xff3520,chalk=0xf7fff7
