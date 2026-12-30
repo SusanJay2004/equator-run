@@ -41,3 +41,18 @@ test('2070 / clearance envelopes meet continuously across approach roads',()=>{
  }
  assert.ok(matched>1500)
 })
+
+test('over a road viaduct a crossing path must clear buses, under it pedestrians must clear the soffit',()=>{
+ let bayfront=0,total=0
+ for(const {upper,lower,i,t,j,u} of crossings(r,true)){
+  const diff=r.value(upper,i,t)-r.value(lower,j,u)
+  assert.ok(diff>=5.08||diff< -3.55,'walk '+upper.index+' and carriageway '+lower.index+' are '+diff+' m apart')
+  if(upper.index===180714){
+   assert.ok(diff-.482>4.68)
+   bayfront++
+  }
+  total++
+ }
+ assert.equal(bayfront,2)
+ assert.ok(total>20)
+})

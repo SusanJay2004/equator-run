@@ -82,11 +82,11 @@ namespace EquatorRun {
         static string Option(bool compatible) {return compatible?"-dx11":"";}
         internal static string Write(string destination,string root,bool compatible) {
             var exe=Catalog.PathUnder(root,Catalog.Exe);
-            if(!File.Exists(exe))throw new FileNotFoundException("未找到 Equator.exe。");
-            if(String.IsNullOrEmpty(destination)||!Directory.Exists(destination))throw new IOException("未找到桌面文件夹。");
+            if(!File.Exists(exe))throw new FileNotFoundException("未找到 Equator.exe");
+            if(String.IsNullOrEmpty(destination)||!Directory.Exists(destination))throw new IOException("未找到桌面文件夹");
             var path=Path.Combine(destination,compatible?"赤道 2070 · DX11.lnk":"赤道 2070.lnk");
             if(File.Exists(path)||Directory.Exists(path))
-                throw new IOException("已有同名快捷方式，已保留原文件。");
+                throw new IOException("桌面已有同名快捷方式，已保留");
             var temp=Path.Combine(destination,".eq-"+Guid.NewGuid().ToString("N")+".lnk");
             var link=(ILink)new ShellLink();
             bool saved=false;

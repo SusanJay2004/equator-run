@@ -43,7 +43,9 @@ test('Packets with non-numeric positions and impossible modes are ignored',()=>{
  const r=new Room();r.enter()
  const m=r.tick(1).states[0]
  assert.equal(validState({...m,x:Infinity}),false)
- assert.equal(validState({...m,mode:'plane'}),false)
+ assert.equal(validState({...m,mode:'submarine'}),false)
+ assert.equal(validState({...m,mode:'plane',speed:135.6}),true)
+ assert.equal(validState({...m,mode:'plane',speed:150}),false)
  assert.equal(validState({...m,model:21}),false)
  r.message(0,{type:'pose',state:{...m,x:100000}},5)
  assert.equal(r.tick(6).states[0].x,m.x)

@@ -1,3 +1,4 @@
+import {fieldReserve} from './cape'
 import * as T from 'three'
 import {bazaar,postcards} from './islandGuide'
 import {openApproach} from './airspace'
@@ -73,7 +74,8 @@ export function tree(g:Batch,b:Batch,kind:number,r:RNG,level:number,crownSeed=0,
  if(close){
   for(let i=0;i<7;i++){
    const angle=i*.897
-   b.tube(p(root,angle,r.range(.46,.87),.251),p(foot,angle,.113,-.941),.05,wood,F.bark,5,.189,false)
+   const landing=p(root,angle,r.range(.46,.87),.251)
+   if(!sculpted)b.tube(landing,p(foot,angle,.113,-.941),.05,wood,F.bark,5,.189,false)
   }
  }
  const count=old?6:5
@@ -228,7 +230,7 @@ export function trees(r:Roadbed,tile:Sector,places:Spot[],budget=320){
  const a=r.a
  const addTree=(x:number,z:number,kind:number,height:number,seed:number,distance=6.68,placed=false)=>{
   if(!placed&&onPromontory(x,z))return
-  if(onApron(x,z)||onPlinth(x,z))return
+  if(onApron(x,z)||onPlinth(x,z)||fieldReserve(x,z))return
   if(x< -8750&&x> -8940&&z> -2143&&z< -1975&&inShape(x,z,riady))return
   if(x>826&&x<921&&z< -1543&&z> -1631&&ladderSites.some(p=>(p.x-x)**2+(p.z-z)**2<7.28**2))return
   if(x>2905&&x<2960&&Math.hypot(x-2933,z+877)<26)return

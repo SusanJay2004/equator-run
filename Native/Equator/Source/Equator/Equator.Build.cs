@@ -10,6 +10,7 @@ public class Equator : ModuleRules
             "ProceduralMeshComponent", "HairStrandsCore", "Slate", "SlateCore", "ApplicationCore",
             "Projects", "DeveloperSettings", "AudioMixer", "ImageWrapper"
         });
+        PrivateDependencyModuleNames.Add("Renderer");
         if (Target.bBuildEditor)
         {
             PrivateDependencyModuleNames.AddRange(new[] {

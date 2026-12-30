@@ -195,23 +195,27 @@ def teeth(index,rig,head,small=False):
     def spow(x,power=.562):return np.sign(x)*np.abs(x)**power
     v,t=np.meshgrid(np.linspace(-np.pi/2,np.pi/2,rows),np.arange(columns)*2*np.pi/columns,indexing='ij')
     vert=spow(np.sin(v),.764)
-    flat=spow(np.cos(v),.413)
+    flat=spow(np.cos(v),.218)
     # A flatter incisal edge, rounded distal corner and gentle lingual
     # taper. V is zero at the edge on both arches.
     for lower in [0,1]:
         for sign in [-1,1]:
-            for k,(cx,w) in enumerate([(4.08,4.068),(11.48,3.326),(18.03,3.25),(23.23,2.15)]):
-                edge=spow(np.cos(t)) * flat
-                taper=1.-.106*(.5+.5*vert)**3
+            for k,(cx,w) in enumerate([(4.08,4.139),(11.48,3.389),(18.03,3.317),(23.23,2.063)]):
+                # Broad contacts between the central incisors taper to a
+                # smaller contact on the lateral and the canine. Keep the
+                # incisal embrasures open when the smile widens.
+                edge=spow(np.cos(t),.449+.032*k)*flat
+                taper=1.-.076*(.5+.5*vert)**4
                 dx=w*edge*taper
                 x=(cx+dx)*sign*(1.-lower*.114)
-                corner=np.maximum(0.,edge)**2*(.368+.175*k)
-                canine=1.63*abs(edge)**1.28 if k==2 else 0.
+                corner=np.maximum(0.,edge)**2*(.265+.17*k)
+                canine=1.27*abs(edge)**1.43 if k==2 else 0.
                 asym=np.sin((index+1)*3.11+sign*(k+1)*1.7)
-                tip=[-3.266,-2.733,-3.188,-2.332][k]+.16*asym
+                tip=[-3.263,-2.534,-3.029,-2.361][k]+.207*asym
                 if lower:tip=-tip-1.41
                 y=(1.-2.*lower)*(tip+(1.+vert)*(5.86-.64*lower)+(.92-.92*vert)*(corner+canine)*.5+.081*edge*asym)
-                z=5.64+2.31*flat*spow(np.sin(t))+.0154*x*x+.097*asym+2.32*lower+.263*vert
+                z=5.64+2.31*flat*spow(np.sin(t),.505)+.0154*x*x+.129*asym+2.32*lower+.263*vert
+                z+=.154*edge*asym+.107*np.cos(2.36*np.pi*edge)*np.exp(-((vert+.18)/.71)**2)
                 p=np.stack([x,y,z],axis=-1).reshape(-1,3)+pos
                 q=grid(rows,columns,True)
                 if sign*(1-2*lower)>0:q=q[:,::-1]

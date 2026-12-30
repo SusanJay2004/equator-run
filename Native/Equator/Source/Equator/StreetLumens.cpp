@@ -75,8 +75,15 @@ void FStreetFX::Mount(TArray<FSource>& Pool,TArray<FSpill>& List,int32 Budget,bo
             const bool House=Local>=36800&&Local<36830;
             const bool Key=House&&(Local==36800||Local==36802||Local==36806||Local==36808);
             const bool Board=Local==36900;
-            Bulb->SetCastShadows(Quality>=2 && (Key||Board) && FVector::DistSquared(Camera,L.Pos)<FMath::Square(885.));
-            Bulb->SetSpecularScale(House?(Key?.213f:.082f):
+            const bool Courtesy=Local==81394 || Local==81395;
+            // A single high bay fixture anchors the aircraft and its crew.
+            const bool Bay=Local==81102 || Local==81108;
+            const bool Soffit=Local==81200 || Local==81202;
+            const bool Apron=Local==81211 || Local==81212;
+            const double Distance2=FVector::DistSquared(Camera,L.Pos);
+            Bulb->SetCastShadows(Quality>=2 && (((Key||Board) && Distance2<FMath::Square(885.)) ||
+                (Bay && Distance2<FMath::Square(2730.)) || (Apron && Distance2<FMath::Square(1820.))));
+            Bulb->SetSpecularScale(Courtesy?.097f:Soffit?0.f:Apron?.416f:House?(Key?.213f:.082f):
                 (L.Id<0 && L.Tint.R>.99f && L.Tint.G<.026f?.055f:.765f));
         }
         Bulb->SetSourceRadius(L.Size);
@@ -146,10 +153,14 @@ void FStreetFX::Headlamps(const FSimFrame& State)
             const FVector Pos(N(1),N(2),N(3));
             const float Radius=float(N(6));
             const float Distance=FVector::Distance(Pos,Camera);
-            if (Distance>4600.f+Radius||Radius<20.f)continue;
+            // Keep the floodlights visible from final approach without
+            // increasing the number of lights in the pool.
+            const int32 FixtureKey=int32(N(0));
+            const float Falloff=FixtureKey>=81100 && FixtureKey<81300 && Quality>=2?8200.f:0.f;
+            if (Distance>4600.f+Falloff+Radius||Radius<20.f)continue;
             const int32 C=int32(N(4));
             const FLinearColor Color=FLinearColor::FromSRGBColor(FColor((C>>16)&255,(C>>8)&255,C&255));
-            const float Energy=float(N(5))*(1.f-FMath::SmoothStep(2800.f+Radius,4600.f+Radius,Distance));
+            const float Energy=float(N(5))*(1.f-FMath::SmoothStep(2800.f+Radius+.48f*Falloff,4600.f+Radius+Falloff,Distance));
             if (Energy<.01f)continue;
             FSpill Local{-800000-int64(N(0)),Pos,Color,Energy,Radius,float(N(7))};
             Local.Score=.113f*FMath::Max(0.f,1.f-Distance/2100.f);

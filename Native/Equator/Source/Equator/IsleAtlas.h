@@ -3,6 +3,7 @@
 #include "QuayMesh.h"
 #include "ShopOpening.h"
 #include "Async/Future.h"
+#include "Misc/QueuedThreadPool.h"
 
 class FIsleVolume;
 struct FIsleEntry
@@ -46,9 +47,29 @@ private:
         FIsleEntry Address;
         int32 File;
         float Bias;
+        float Extent;
+        bool bSite;
         bool bTree;
         bool bStreet;
         bool bTurf;
+        bool bOutlook;
+
+        // Ranges for regular tiles include the corners. Distance to the
+        // *edge* prioritises the road or deck underfoot at a tile seam.
+        float Rank(float DX,float DZ) const
+        {
+            const float Edge=bSite ? FMath::Max(0.f,FMath::Sqrt(DX*DX+DZ*DZ)-Extent)
+                : FMath::Sqrt(FMath::Square(FMath::Max(0.f,FMath::Abs(DX)-Extent)) +
+                              FMath::Square(FMath::Max(0.f,FMath::Abs(DZ)-Extent)));
+            const float Trim=(bTree || bStreet || bTurf) ? 36.f : 0.f;
+            // A distant view must never delay the actual playable street.
+            const float Priority=Bias*Edge + FMath::Min(22.f,Address.Bytes*.000001f) + Trim;
+            return bOutlook ? FMath::Max(265.f,Priority) : Priority;
+        }
+        float RankAt(const FVector& Eye) const
+        {
+            return Rank(Address.X-float(.01*Eye.Y),Address.Z+float(.01*Eye.X));
+        }
     };
     struct FMounted
     {
@@ -67,7 +88,9 @@ private:
     TArray<FCell> Index;
     TArray<FRequest> Queue;
     TArray<FJob> Active;
+    TUniquePtr<FQueuedThreadPool> Readers;
     TMap<int32,FMounted> Live;
+    TMap<int32,int32> Alternates;
     TSet<int32> Wanted;
     TSet<int32> Rejected;
     void Plan(const FVector& Point);

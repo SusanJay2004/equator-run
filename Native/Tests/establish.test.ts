@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {loadCity} from '../../tools/sg/read'
+import {airfield,cape} from '../../src/sg/cape'
 import {establish,views} from '../Sim/establish'
 
 test('production gameplay never selects the developer river or street cameras',()=>{
@@ -36,4 +38,34 @@ test('fixed-step city cameras hold their exact survey marks at the centre of eac
    prior=[...f]
   }
  })
+})
+
+test('coastal survey tracks cover the working port, airfield, arcades and station before portrait IDs',()=>{
+ const names=new Set(views.map(v=>v.name))
+ for(const key of ['TransitShed','TuasRoads','SeaWall','HillStreet','ControlTower','PetrelField','SouthBasin','BluePier','NightKopi'])assert.ok(names.has(key),key)
+ assert.ok(views.length<=920-870)
+})
+
+test('the moving lens never enters the raised Tekong runway or apron',()=>{
+ const lens=new Float64Array(7)
+ let frames=0
+ for(const [i,v] of views.entries())for(let step=1;step<=420;step++){
+  establish(lens,870+i,step)
+  if(!airfield(lens[1]/100,-lens[0]/100))continue
+  frames++
+  assert.ok(lens[2]/100>=cape.y+.92,v.name+' on '+step+' only clears runway by '+(lens[2]/100-cape.y))
+ }
+ assert.ok(frames>=400)
+})
+
+test('establishing shots clear the terrain even away from the raised airfield',()=>{
+ const a=loadCity(),lens=new Float64Array(7),low=new Map<string,number>()
+ for(const [i,v] of views.entries())for(let step=1;step<=420;step++){
+  establish(lens,870+i,step)
+  const x=lens[1]/100,z=-lens[0]/100
+  if(airfield(x,z))continue
+  const height=lens[2]/100-a.height.y(x,z)
+  if(height<.33)low.set(v.name,Math.min(height,low.get(v.name)??Infinity))
+ }
+ assert.deepEqual([...low],[])
 })

@@ -1,0 +1,111 @@
+// One wave spectrum shared by displacement and lighting. X is east,
+// Y is south. Height is in metres, horizontal derivatives are slopes.
+struct FEquatorSwell
+{
+    float sheltered(float2 world)
+    {
+        float bay=length((world-float2(359.,7.))*float2(.00071,.00076));
+        float harbour=length((world-float2(-3697.,3749.))*float2(.00032,.00087));
+        return 1.-smoothstep(.516,1.06,min(bay,harbour));
+    }
+    float3 component(float2 xy,float time,float2 direction,float waveNumber,float offset,float amplitude)
+    {
+        float2 k=direction*waveNumber;
+        float phase=dot(k,xy)-sqrt(9.81*waveNumber)*time+offset;
+        float a,b;
+        sincos(phase,a,b);
+        float height=a-.107*(1.-2.*a*a);
+        float rise=b*(1.+.428*a);
+        return amplitude*float3(height,k*rise);
+    }
+    float3 waves(float2 xy,float time,float roughWeather,float calm,float rangeM)
+    {
+        float slow=sin(dot(xy,float2(.068,.134))-.289*time);
+        float crossSea=sin(dot(xy,float2(.274,-.076))+.227*time);
+        float3 level=component(xy,time,float2(.891,.454),.612,.317*slow,.046)*
+            (1.-smoothstep(44.,158.,rangeM));
+        level+=component(xy,time,float2(.528,.849),1.426,2.35+.227*crossSea,.028)*
+            (1.-smoothstep(26.,76.,rangeM));
+        level+=component(xy,time,float2(-.393,.919),2.748,3.61+.63*slow,.014)*
+            (1.-smoothstep(15.,41.,rangeM));
+        level+=component(xy,time,float2(.983,-.184),4.94,1.729-.43*crossSea,.0083)*
+            (1.-smoothstep(8.,23.,rangeM));
+        return level*(.87+roughWeather*1.08)*(1.-.624*calm);
+    }
+    float nearBody(float2 offset,float kind)
+    {
+        float scale=kind>1.5?.156:1.;
+        return step(.5,kind)*(1.-smoothstep(.572,1.733,length(offset)*scale));
+    }
+    // Sample the four shared corners as integers. At far islands a fused
+    // multiply in a fractional lattice can give two values to a shared
+    // corner. Foam makes even tiny discontinuities conspicuous.
+    float froth(float2 spot)
+    {
+        uint2 cell=asuint(int2(floor(spot)));
+        uint u=0x9e3779b9u, v=0x68bc21ebu;
+        uint4 seed=cell.x*u+cell.y*v+uint4(0u,u,v,u+v);
+        seed^=seed>>16;
+        seed*=0x7feb352du;
+        seed^=seed>>15;
+        seed*=0x846ca68bu;
+        seed^=seed>>16;
+        float4 corner=float4(seed>>8)*(1./16777216.);
+        float2 t=frac(spot);
+        t=t*t*(3.-2.*t);
+        float2 row=lerp(corner.xz,corner.yw,t.x);
+        return lerp(row.x,row.y,t.y);
+    }
+    // Closest strip of the recorded centreline. Keep along-course
+    // distance, distance from the keel, age and thrust at that strip.
+    // Extend only the bow, never project the stern down today's heading.
+    float4 track(float2 p,float2 start,float2 course,float thrust,
+                 float3 a,float3 b,float3 c,float3 d)
+    {
+        float3 path[4]={a,b,c,d};
+        float2 rel=p-start;
+        float aft=-dot(rel,course);
+        float across=abs(dot(rel,float2(course.y,-course.x)));
+        float4 best=float4(aft,across,0.,thrust*(1.-smoothstep(.0,2.3,aft)));
+        float m=dot(rel,rel);
+        if(aft<0.) m=across*across;
+        float lengthSoFar=0.;
+        float last=thrust;
+        [unroll]
+        for(int j=0;j<4;j++){
+            float2 v=path[j].xy-start;
+            float dd=dot(v,v);
+            float u=saturate(dot(p-start,v)/max(.0001,dd));
+            float2 normal=p-start-u*v;
+            float dist2=dot(normal,normal);
+            float part=sqrt(dd);
+            if(dd>.0001 && dd<784.){
+                // At an inside turn two strips have the same radial
+                // distance but a different age and distance astern.
+                // Blend all attributes across that bisector.
+                float nearest=min(m,dist2);
+                float band=.043+.134*min(16.,sqrt(nearest));
+                float mixWeight=smoothstep(-band,band,m-dist2);
+                float4 candidate=float4(lengthSoFar+part*u,sqrt(dist2),.25*(float(j)+u),
+                                        lerp(last,path[j].z,u));
+                best=lerp(best,candidate,mixWeight);
+                m=nearest;
+            }
+            last=path[j].z;
+            lengthSoFar+=part;
+            start=path[j].xy;
+        }
+        // An uninitialised or stationary history has no stern wash.
+        best.w*=1.-smoothstep(.661,1.,best.z);
+        return best;
+    }
+    float bow(float4 sampleAt,float t)
+    {
+        float aft=sampleAt.x;
+        float hull=sampleAt.y-.317*max(aft+3.47,0.)-.247;
+        float band=exp(-hull*hull*1.865);
+        return (.068*cos(hull*3.73)+.018*sin(6.3*hull+4.2*t))*sampleAt.w*band*
+            smoothstep(-4.01,-2.7,aft)*(1.-smoothstep(4.,20.,aft));
+    }
+};
+FEquatorSwell ocean;

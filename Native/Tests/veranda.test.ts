@@ -33,11 +33,14 @@ test('shop door approaches and the 4.8 m pedestrian spine stay open',()=>{
 })
 
 test('stalls cast real shadows and use the same surfaces for collisions',()=>{
- const from=h.city.acts.length-sites.length
+ const visited=new Set<number>()
  let dining=0,merchants=0,faces=0
- for(const [i,p] of sites.entries()){
-  const id=from+i,t=h.city.acts[id]
-  assert.ok(Math.hypot(t.x-p.x,t.z-p.z)<.001)
+ for(const p of sites){
+  const ids=h.city.acts.flatMap((t,id)=>Math.hypot(t.x-p.x,t.z-p.z)<.001?[id]:[])
+  assert.equal(ids.length,1,'unique pitch '+p.at)
+  const id=ids[0],t=h.city.acts[id]
+  assert.ok(!visited.has(id),'duplicate pitch '+p.at)
+  visited.add(id)
   const g=h.draw({key:'site_'+id,x:t.x,z:t.z,side:t.r,weight:1,group:'site'})
   assert.ok(partsOf(g,id).length>0)
   assert.equal(g.bulbs.length,1)

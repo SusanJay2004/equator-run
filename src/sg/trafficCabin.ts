@@ -1,5 +1,7 @@
 import {Batch,V,add,between,tone} from '../geometry'
 import {TAU,sin,cos} from '../math'
+import {frontAxis,frontGuest,frontCoat} from './trafficSeats'
+import {foldedLeg} from './seated'
 import {driverHead,driverStyle} from './driverHead'
 import type {Faces} from './facialMesh'
 import {G} from './bodies'
@@ -57,7 +59,7 @@ function grip(b:Batch,c:V,k:number,skin:number):V{
 function occupant(b:Batch,x:number,seat:number,z:number,d:Envelope,wheel:V,faces?:Faces){
  const driver=x>0,side=driver?1:-1,id=d.model+(driver?0:29)
  const {skin,form}=driverStyle(id),patrol=d.model===6
- const jacket=d.model===8?0x5793a5:patrol?0x21324d:[0x244959,0x914540,0xd3c89c,0xb5d1dd,0x202539,0x49537b,0x9f6236][(id*3+1)%7]
+ const jacket=frontCoat(d.model,id)
  const seam=tone(jacket,.741),band=patrol?0x8dc7e8:d.model===17?0xc3e951:0x92bfc3
  const phone=!driver&&id%3===0
  const shoulder=seat+.325+(form%2?.014:-.009)
@@ -120,7 +122,7 @@ function occupant(b:Batch,x:number,seat:number,z:number,d:Envelope,wheel:V,faces
    b.tube(between(elbow,wrist,.806),between(elbow,wrist,.89),.031,carbon,G.dark,8,.029)
    b.box(...add(between(elbow,wrist,.848),[-.027,.007,.008]),.012,.037,.033,0x647383,G.silver)
   }
-  b.tube([x+k*.098,seat,z],[x+k*.105,seat+.044,z-.362],.084,0x222630,G.dark,8,.067)
+  foldedLeg(b,x,seat,z,k,id,false)
  }
 }
 
@@ -130,7 +132,7 @@ export function busCab(b:Batch,d:Envelope,faces?:Faces){
  b.box(.683,1.176,-4.704,.477,.702,.113,trim,G.cushion)
  b.oval(.683,1.482,-4.699,.184,.122,.075,carbon,G.dark,9,6)
  steering(b,wheel)
- occupant(b,.683,.906,-4.899,d,wheel,faces)
+ b.seat(0,()=>occupant(b,.683,.906,-4.899,d,wheel,faces))
  b.tube([.335,.845,-4.524],[.335,1.718,-4.524],.022,0xff9512,G.matte,6)
  b.tube([.335,1.718,-4.524],[.335,1.718,-5.589],.022,0xff9512,G.matte,6)
  b.box(.288,1.326,-5.472,.184,.114,.087,carbon,G.dark,-.341)
@@ -138,7 +140,7 @@ export function busCab(b:Batch,d:Envelope,faces?:Faces){
 }
 
 export function driverAxis(d:Envelope){
- return d.model===8?[.683,-4.918]:[d.beam*([1,7,16].includes(d.model)?.485:.443),d.roof0+.152]
+ return frontAxis(d)
 }
 
 export function cabin(b:Batch,d:Envelope,faces?:Faces){
@@ -168,7 +170,7 @@ export function cabin(b:Batch,d:Envelope,faces?:Faces){
    b.beam(add(pad,[t*.135,-.181,-.081]),add(pad,[t*.135,.223,-.081]),.006,seam,G.cushion)
   }
   b.box(k*(B-.208),belt-.188,(z+a)*.5,.133,.361,z-a-.146,trim,G.dark)
-  if(k>0||id===5||id%3===1)occupant(b,k*seats,y+.068,knee+.02,d,wheel,faces)
+  if(k>0||frontGuest(id))b.seat(k>0?0:1,()=>occupant(b,k*seats,y+.068,knee+.02,d,wheel,faces))
  }
  steering(b,wheel)
  b.box(0,belt+.021,dash+.209,.239,.127,.026,carbon,G.dark)

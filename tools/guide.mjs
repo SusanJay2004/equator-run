@@ -15,12 +15,12 @@ const browserPath=process.env.CHROME_PATH||[
  '/usr/bin/chromium','/usr/bin/google-chrome',
  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 ].find(existsSync)
-const shots=pageCode.match(/href="https:\/\/github.com\/SusanJay2004\/equator-run\/releases\/download\/v6\.0\.0\/EquatorRun-6\.0\.0-Setup\.exe"/g)||[]
+const shots=pageCode.match(/href="https:\/\/github.com\/SusanJay2004\/equator-run\/releases\/download\/v7\.0\.0\/EquatorRun-7\.0\.0-Setup\.exe"/g)||[]
 assert.equal(shots.length,2)
 if(frames)mkdirSync(frames,{recursive:true})
 const b=await chromium.launch({executablePath:browserPath,headless:true})
 try{
- for(const [width,height] of [[1536,864],[1280,720],[880,670],[393,852],[320,635],[915,412]]){
+ for(const [width,height] of [[1536,864],[1280,720],[880,670],[393,852],[320,635],[915,412],[812,375],[667,375],[568,320]]){
   const page=await b.newPage({viewport:{width,height},reducedMotion:'reduce'})
   page.setDefaultTimeout(7500)
   const errors=[]
@@ -46,17 +46,24 @@ try{
   const screen=async (id,sel)=>{
    if(!frames)return
    const path=join(frames,'preview-'+width+'-'+id+'.png')
-   if(sel)await page.locator(sel).screenshot({path})
-   else await page.screenshot({path})
+   if(sel)await page.locator(sel).screenshot({path,timeout:30000})
+   else await page.screenshot({path,timeout:30000})
   }
   const layout=await page.evaluate(()=>({
    overflow:document.documentElement.scrollWidth-innerWidth,
    missing:[...document.images].filter(n=>n.loading!=='lazy'&&!n.naturalWidth).map(n=>n.src),
-   info:[...document.querySelectorAll('h1,.hero .cta,header,.hero .watch,.hero .version')].map(n=>[n.tagName,n.getBoundingClientRect().right,n.getBoundingClientRect().bottom])
+   info:[...document.querySelectorAll('h1,.hero .cta,header,.hero .watch,.hero .version,.hero .reel')].map(n=>[n.tagName,n.getBoundingClientRect().right,n.getBoundingClientRect().bottom])
   }))
   assert.equal(layout.overflow,0,JSON.stringify(layout))
   assert.deepEqual(layout.missing,[])
   assert.ok(layout.info.every(v=>v[1]<=width+1))
+  if(height<=620 && height<width){
+   assert.ok(layout.info.every(v=>v[2]<=height+1),JSON.stringify(layout))
+   assert.ok(await page.evaluate(()=>{const box=k=>document.querySelector(k).getBoundingClientRect()
+    const r=box('.reel'),v=box('.version'),w=box('.hero .watch')
+    return [v,w].every(b=>b.bottom<=r.top || b.right<=r.left || b.top>=r.bottom)
+   }))
+  }
   await screen('hero')
   for(let i=0;i<4;i++){
    await page.locator('.reel .next').click()
@@ -73,7 +80,7 @@ try{
   const album=page.locator('.gallery button')
   await album.first().scrollIntoViewIfNeeded()
   await page.locator('.gallery button img').evaluateAll(list=>Promise.all(list.map(img=>{img.loading='eager';return img.decode()})))
-  assert.equal(await album.count(),12)
+  assert.equal(await album.count(),16)
   await screen('gallery','#frames')
   await page.locator('.strip .next').click()
   await page.waitForFunction(()=>document.querySelector('.gallery').scrollLeft>1)
@@ -126,6 +133,18 @@ try{
   if(width===393){
    await page.goto(home+'?place=train%3D9#map')
    await page.waitForFunction(()=>document.querySelector('#copy')?.textContent==='train=9')
+   for(const id of ['hill-police','keppel-walk','brani-court','tekong','tekong-base','petrel','petrel-bay']){
+    await page.goto(home+'?place='+id+'#map')
+    assert.equal(await page.locator('#copy').textContent(),id)
+    assert.equal(await m.getAttribute('aria-label'),json.features.find(p=>p.id===id).properties.name)
+   }
+   for(const frame of ['takeoff','swell','keppel','taxi']){
+    await page.goto(home+'?frame='+frame+'#frames')
+    await page.locator('#viewer[open]').waitFor()
+    const src=await page.locator('.screen img').evaluate(async el=>{await el.decode();return el.getAttribute('src')})
+    assert.equal(src,'docs/native/'+frame+'.webp')
+    await page.keyboard.press('Escape')
+   }
    await page.goto(home+'?frame=lan#frames')
    await page.locator('#viewer[open]').waitFor()
    assert.match(await page.locator('#caption').innerText(),/林岚/)

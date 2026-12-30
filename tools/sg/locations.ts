@@ -24,8 +24,9 @@ const geo={type:'FeatureCollection',name:'赤道 2070 · EQUATOR RUN',attributio
 const groups=[...new Set([...shelves,...places.map(p=>p.group)])].filter(g=>places.some(p=>p.group===g))
 const lines=[
  '# 赤道 2070 · 全岛入口','',
- '在 Windows 客户端按 **M** 打开地图，按 **F** 输入表内的检索词，也可以用 **Ctrl+V** 粘贴。选中结果后按一次 **Enter** 结束输入，再按 **Enter** 前往，或按 **E** 导航。'+points.size+' 个入口也能在 [GeoJSON 地图](places.geojson) 上查看。','',
- '坐标取自角色、车辆或镜头的起始点。比如“滨海湾金沙”从对岸看酒店，“空中花园”才在楼顶。空中、水上、轨道和演出地点可能共用平面位置。请勿将这些坐标用于实际导航。','',
+ '在游戏里按 **M** 打开地图，按 **F** 搜索，支持 **Ctrl+V** 粘贴检索词。按 **Enter** 结束输入，再按一次即可出发。想自己开过去，改按 **E** 导航','',
+ '在 [GeoJSON 地图](places.geojson) 上看全部 '+points.size+' 个起点','',
+ '“滨海湾金沙”从对岸望向酒店，“空中花园”从楼顶出发。表里的经纬度标记游戏起点，同一处上空、水面和轨道可能共用坐标，仅供游玩','',
  groups.map(g=>'['+g+'](#'+g+')').join(' · '),'',
  '地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) · [处理说明](geography.md) · [返回首页](../README.md)'
 ]

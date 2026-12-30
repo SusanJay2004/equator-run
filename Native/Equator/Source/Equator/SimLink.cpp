@@ -1,5 +1,6 @@
 #include "SimLink.h"
 #include "Equator.h"
+#include "PlayPacing.h"
 #include "QuayMesh.h"
 #include "HAL/RunnableThread.h"
 #include "HAL/FileManager.h"
@@ -28,6 +29,51 @@ bool OpenFramePipe(void*& Local,void*& Child)
     return FPlatformProcess::CreatePipe(Local,Child);
 #endif
 }
+}
+
+#if PLATFORM_WINDOWS && !WITH_EDITOR
+namespace
+{
+// Both sides of the pipe are on the input path. A hidden city process can
+// otherwise run at background speed even when the player is driving.
+void SetPlaySpeed(HANDLE Handle,bool bRequest,bool& bOwned)
+{
+    if (!Handle || (!bRequest && !bOwned)) return;
+    static_assert(FPlayPacing::Speed==PROCESS_POWER_THROTTLING_EXECUTION_SPEED);
+    PROCESS_POWER_THROTTLING_STATE Policy{};
+    Policy.Version=PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+    if (!::GetProcessInformation(Handle,ProcessPowerThrottling,&Policy,sizeof(Policy))) return;
+    const auto Next=FPlayPacing::Control(bRequest,bOwned,Policy.ControlMask,Policy.StateMask);
+    if (Next==Policy.ControlMask)
+    {
+        if (!bRequest || (Policy.StateMask & FPlayPacing::Speed)) bOwned=false;
+        return;
+    }
+    Policy.ControlMask=Next;
+    if (::SetProcessInformation(Handle,ProcessPowerThrottling,&Policy,sizeof(Policy)))
+        bOwned=bRequest;
+}
+}
+#endif
+
+void FSimLink::UpdatePlaySpeed(bool bActive,bool bPaused)
+{
+#if PLATFORM_WINDOWS && !WITH_EDITOR
+    if (!Process.IsValid()) return;
+    const double Now=FPlatformTime::Seconds();
+    if (Now>=NextPowerCheck)
+    {
+        SYSTEM_POWER_STATUS Power{};
+        bMains=::GetSystemPowerStatus(&Power) && Power.ACLineStatus==1 && !Power.SystemStatusFlag;
+        NextPowerCheck=Now+1.;
+    }
+    const bool bRequest=FPlayPacing::Request(bActive,bPaused,bMains);
+    if (bRequest==bRequested) return;
+    bRequested=bRequest;
+    SetPlaySpeed(::GetCurrentProcess(),bRequest,bOwnClient);
+    SetPlaySpeed(Process.Get(),bRequest,bOwnCity);
+    UE_LOG(LogEquator,Verbose,TEXT("Active play request=%d client=%d city=%d"),int(bRequest),int(bOwnClient),int(bOwnCity));
+#endif
 }
 
 FSimLink::~FSimLink(){Finish();}
@@ -193,6 +239,7 @@ void FSimLink::Stop(){bRun.Store(false);}
 void FSimLink::Finish()
 {
     if (bFinished) return;
+    UpdatePlaySpeed(false,true);
     bFinished=true;
     if (Process.IsValid())
     {

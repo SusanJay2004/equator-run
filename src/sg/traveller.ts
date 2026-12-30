@@ -1,4 +1,5 @@
 import {bearing,stepRate,jumpLead} from './stride'
+import {swimRate} from './crawl'
 import {Bumper} from './bumper'
 import {alongside} from './roadstead'
 import {Pose,P,abs,atan2,clamp,cos,decay,dist,hypot,max,min,offset,sin,smooth,wrap} from '../math'
@@ -15,37 +16,27 @@ import {padHeight} from './port'
 import {seaLevel} from './ground'
 import {openSites} from './interiors'
 
-/** Return the shortest exit vector along either box's axes.
- * Include orientation for buses alongside cars in an adjacent lane. */
-export function separation(a:Body,b:Body){
- const x=a.x-b.x,z=a.z-b.z
- const c=abs(cos(a.yaw-b.yaw)),s=abs(sin(a.yaw-b.yaw))
- let best=Infinity,nx=0,nz=0
- for(let i=0;i<2;i++){
-  const f=i?b:a,g=i?a:b
-  const vx=sin(f.yaw),vz=-cos(f.yaw)
-  const ax=x*vx+z*vz,az=-x*vz+z*vx
-  const u=f.half+c*g.half+s*g.width-abs(ax),v=f.width+s*g.half+c*g.width-abs(az)
-  if(u<=0||v<=0)return
-  if(u<best){best=u;nx=ax>0?vx:-vx;nz=ax>0?vz:-vz}
-  if(v<best){best=v;nx=az>0?-vz:vz;nz=az>0?vx:-vx}
- }
- return {x:nx,z:nz,push:best}
-}
+import {separation,transmit,roofLevel,rollingSpeed} from './impulse'
+export {separation} from './impulse'
+
 export interface Ramp extends Pose{half:number;width:number;rise:number}
 export class Traveller extends Motor{
  grade=0;bank=0;heave=0;lean=0;stopping=0;stride=0
+ radioHeight=0
  kerb=0;driveLean=0;crossLean=0
  axisX=0;axisF=1;ankleTurn=0;jumpSide=0;touchSpeed=0
  offroad=false
+ roof?:Body
  lane?:Street
  timeSafe=0
  constructor(readonly access:AccessPoint,p:Pose){super(p)}
  get terrain(){return this.access.floor}
  place(p:Pose){
+  this.roof=undefined
   this.move(p)
   this.kerb=this.driveLean=this.crossLean=0
   this.axisX=0;this.axisF=1;this.ankleTurn=this.jumpSide=this.touchSpeed=0
+  this.radioHeight=0
   this.grade=this.bank=this.heave=this.stride=this.lean=this.stopping=this.timeSafe=0
   this.safe=this.pose()
   this.classify()
@@ -117,10 +108,35 @@ export class Traveller extends Motor{
    if(!any)break
   }
  }
+ carryOn(b:Body,old:Pose){
+  if(this.mode!=='foot'||this.air||this.roof!==b)return
+  const a=wrap(b.yaw-old.yaw),dx=this.x-old.x,dz=this.z-old.z
+  this.x=b.x+dx*cos(a)-dz*sin(a)
+  this.z=b.z+dz*cos(a)+dx*sin(a)
+  this.y+=b.y-old.y
+  this.walls(this.terrain,.247,.246,1.733)
+ }
  private traffic(obstacles:readonly Body[],half:number,width:number,top:number){
+  const ped=this.mode==='foot',standing=this.roof
+  let level=-Infinity
+  this.roof=undefined
   for(const b of obstacles){
    const d=half+b.half+1.106
-   if(abs(b.x-this.x)>d||abs(b.z-this.z)>d||b.y-this.y>top||this.y-b.y>(b.half>4?4.32:1.68))continue
+   if(abs(b.x-this.x)>d||abs(b.z-this.z)>d||b.y-this.y>top||this.y-b.y>(b.half>4?4.51:2.52))continue
+   if(ped){
+    const y=roofLevel(b,this.x,this.z,false,.145)
+    if(y!==undefined){
+     if(this.y+(b===standing?.276:.066)>=y){
+      if(level<y){this.roof=b;level=y}
+      continue
+     }
+    }else if(b.mobile&&b.model!==undefined){
+     if(this.y>=b.y+envelope(b.model)[2]-.076)continue
+     // Let the trailing edge of the capsule clear the door while
+     // stepping off. A side impact from street height still blocks.
+     if(standing===b&&this.y>b.y+.626)continue
+    }
+   }
    const raw=separation({x:this.x,y:this.y,z:this.z,yaw:this.yaw,width,half,speed:this.speed},b)
    if(!raw)continue
    const {x,z,push}=raw
@@ -133,13 +149,14 @@ export class Traveller extends Motor{
     this.walls(this.terrain,half,width,top)
     if((this.x-ax)*x+(this.z-az)*z<step*.24)break
    }
-   const v=-this.vx*x-this.vz*z+b.speed*(sin(b.yaw)*x-cos(b.yaw)*z)
+   const v=-this.vx*x-this.vz*z+rollingSpeed(b,x,z)
    if(v>0){
     if(this.mode!=='foot')this.hit(v*.92,-x,-z,sin(this.yaw)*(b.x-this.x)-cos(this.yaw)*(b.z-this.z))
-    const dv=v*(this.mode==='foot'?.843:1.081)
+    const dv=this.mode==='car'?transmit(this.body(),b,x,z,v):v*(ped?.843:1.081)
     this.vx+=x*dv;this.vz+=z*dv
    }
   }
+  return level
  }
  private aerial(f:Footing,dt:number,prev:P){
   const a=f.r.a,x=this.x,z=this.z
@@ -160,9 +177,17 @@ export class Traveller extends Motor{
   h=max(h,deck??-Infinity)
   this.y=max(this.y,h)
   this.grounded=this.y<=h+.043&&(deck!==undefined||!a.water(x,z))
+  this.radioHeight=this.grounded?0:max(.05,this.y-h)
+  if(this.mode==='plane'){
+   // Ease the wing tips and nose clear on approach. The gear is
+   // level for the last few centimetres, including high speed rolls.
+   const slope=smooth(.024,5.7,this.radioHeight)
+   this.roll=clamp(this.roll,-.85*slope,.85*slope)
+   this.pitch=clamp(this.pitch,-.47*slope,.49*smooth(.035,1.44,this.radioHeight))
+  }
   if(this.y===h&&this.vy<0)this.vy=0
  }
- private land(f:Footing,dt:number,ramps:readonly Ramp[]){
+ private land(f:Footing,dt:number,ramps:readonly Ramp[],roof:number){
   const ped=this.mode==='foot'
   const x=this.x,z=this.z
   const water=f.wet(x,z,this.y)
@@ -188,7 +213,10 @@ export class Traveller extends Motor{
    }
    this.onRamp=!!launch
   }
-  const ledge=!this.air&&this.y-ground>.422
+  if(ped)ground=max(ground,roof)
+  // Do not slide down the steep side windows in a few ticks. The
+  // feet leave the roof lip and gravity carries the body past the door.
+  const ledge=!this.air&&this.y-ground>(ped&&roof===ground?.061:.422)
   if(ledge){this.air=true;this.vy=0;this.jumpDistance=0}
   if(this.air){
    this.vy-=dt*16
@@ -223,6 +251,36 @@ export class Traveller extends Motor{
   this.integrateVelocity(dt,control,motorRoof(x,this.y,z)?wet*.109:wet,this.offroad,this.grade)
   if(mode==='boat')this.y=seaLevel+.021+.076*sin(this.step*.75)
   const [half,width,height]=envelope(this.model,this.mode),top=height-this.duck*.511
+  // Gather the last stride against a wall. Only the inward velocity
+  // component winds down. Turning away, clearing the lip of a jump or
+  // moving parallel to a wall leaves the player's own speed intact.
+  if(ped&&f.mesh&&!this.air&&!this.roof&&this.swim<.1){
+   const margin=1.251
+   const h=f.mesh.bump(x,y,z,width+margin,.346,top,true)
+   if(h.push>0){
+    const incoming=-(this.vx*h.x+this.vz*h.z)
+    const rate=max(0,margin-h.push)*5.32
+    const ease=max(0,incoming-rate)
+    this.vx+=h.x*ease;this.vz+=h.z*ease
+   }
+   // Read the nearest point on each car, not a box inflated at its four
+   // corners. Leave an escape path beside buses and anticipate a car
+   // that's still rolling towards the player's feet.
+   for(const b of obstacles){
+    if(b.model===undefined||b.y-y>top||y-b.y>(b.half>4?4.25:1.42))continue
+    const dx=x-b.x,dz=z-b.z
+    if(abs(dx)>b.half+b.width+1.6||abs(dz)>b.half+b.width+1.6)continue
+    const c=cos(b.yaw),s=sin(b.yaw),u=dx*c+dz*s,v=dz*c-dx*s
+    const a=u-clamp(u,-b.width,b.width),t=v-clamp(v,-b.half,b.half)
+    const d=hypot(a,t)
+    if(d<.01||d>width+margin)continue
+    const nx=(a*c-t*s)/d,nz=(a*s+t*c)/d
+    const speed=rollingSpeed(b,nx,nz)
+    const rate=max(0,(d-width)*5.32-clamp(speed,-9,1.84))
+    const ease=max(0,-(this.vx*nx+this.vz*nz)-rate)*smooth(0,.451,width+margin-d)
+    this.vx+=nx*ease;this.vz+=nz*ease
+   }
+  }
   const south=(car||ped)&&southBlock(x,z)
   const n=max(1,Math.ceil(hypot(this.vx,this.vz)*dt/min(car?width<.55?.144:.176:south?.272:.594,width*.776)))
   const period=dt/n
@@ -234,7 +292,7 @@ export class Traveller extends Motor{
    if(south)deckContact(this,prev)
    this.walls(f,half,width,top)
    if(ped&&this.y>20)skyContact(this,prev)
-   this.traffic(obstacles,half,width,top)
+   const roof=this.traffic(obstacles,half,width,top)
    this.odometer+=dist(this,prev)
    if(mode==='boat'){
     const tip=offset(this,this.yaw,this.speed>=0?half*.82:-half*.82)
@@ -244,8 +302,8 @@ export class Traveller extends Motor{
      this.vx*=-.28;this.vz*=-.28;this.speed*=-.28
      break
     }
-   }else if(mode==='heli')this.aerial(f,period,prev)
-   else this.land(f,period,ramps)
+   }else if(this.flying)this.aerial(f,period,prev)
+   else this.land(f,period,ramps,roof)
   }
   if(ped){
    const d=hypot(this.x-x,this.z-z)
@@ -274,7 +332,9 @@ export class Traveller extends Motor{
    this.kerb=planted&&Math.abs(lift)<.34?clamp(decay(this.kerb+lift,0,16.81,dt),-.159,.141):0
    this.driveLean=decay(this.driveLean,planted?clamp((s*ax-c*az)/31,-1,1):0,9.81,dt)
    this.crossLean=decay(this.crossLean,planted?clamp((c*ax+s*az)/23,-1,1):0,9.26,dt)
-   this.step=oldStep+this.speed*dt*stepRate(this.speed)
+   const rate=this.speed*stepRate(this.speed)
+   const waterRate=this.swim>.001?swimRate(this.speed):rate
+   this.step=oldStep+dt*(rate+this.swim*(waterRate-rate))
    if(!wasAir&&this.air)this.jumpSide=jumpLead(oldStep)
    if(wasAir&&!this.air&&this.jumpSide&&this.speed>.196&&this.swim<.087){
     // Start the support interval on the foot that is reaching forward.

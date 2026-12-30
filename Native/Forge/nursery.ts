@@ -11,7 +11,7 @@ const axis:V=[0,1,0]
 // Secondary scaffold, small branches and the lighter current-season flush.
 // The primary branches and stem always come from the street survey.
 function flush(g:Batch,b:Batch,kind:number,r:RNG){
- const [lower,upper]=mainStem(kind,treeSeed(kind))
+ const [,upper]=mainStem(kind,treeSeed(kind))
  const h=upper[1],wood=kind===0?0x635948:0x817461
  const spread=[5.64,4.84,3.22][kind]
  const count=kind===0?11:8
@@ -41,16 +41,7 @@ function flush(g:Batch,b:Batch,kind:number,r:RNG){
    }
   }
  }
- // Grooved buttress roots. Offset the lower endpoints below the soil
- // to avoid separate floating root discs on the slight verge slopes.
- for(let i=0;i<15;i++){
-  const a=TAU*i/15
-  const root=at(lower[0],a,r.range(.59,.94),.337)
-  const knot=at(lower[0],a,.369,r.range(.491,.789))
-  const mount=at(lower[1],a,.17,r.range(-.442,.161))
-  b.tube(root,knot,.063,wood,16,7,.113,false)
-  b.tube(knot,mount,.126,tone(wood,r.range(.84,1.02)),16,7,.089,false)
- }
+
 }
 
 // Individual folded leaflets and old leaf scars on the ringed trunk.
@@ -95,6 +86,32 @@ function pinnae(g:Batch,b:Batch){
  }
 }
 
+// Give the dominant limb room on one side. Shrink the shaded scaffold
+// consistently at every detail level. Positions along the main axis and
+// the lower trunk stay fixed, as do the collision and clearance bounds.
+function crownHabit(batch:ReturnType<Batch['pack']>,kind:number,form:number){
+ if(kind===3)return batch
+ const {coords:c,dirs}=batch,a=1.748*form+kind*.548
+ const u=cos(a),v=sin(a)
+ const flat=kind===0?[.092,.249,.174][form]:[.021,.102,.016][form]
+ const narrow=kind===1?.212:kind===2?.132:.098
+ const foot=kind===0?4.27:3.53
+ for(let j=0;j<c.length;j+=5){
+  const y=c[j+1],x=c[j],z=c[j+2],r=Math.hypot(x,z)
+  if(r<.472||y<2.39)continue
+  const k=clamp((r-.472)*.65)*clamp((y-2.39)*.493)
+  const sun=clamp(.5+.49*(u*x+v*z)/r)
+  const span=1-k*(narrow*(1.-sun)+.044*(.5+.5*cos(1.158*x+z*.616+a)))
+  const rise=1.-k*(flat+.071*sun)
+  c[j]=x*span;c[j+2]=z*span
+  if(y<=foot)continue
+  c[j+1]=foot+rise*(y-foot)
+  const b=j/5*3,n=unit([dirs[b]/span,dirs[b+1]/rise,dirs[b+2]/span])
+  for(let i=0;i<3;i++)dirs[b+i]=Math.round(n[i]*127)
+ }
+ return batch
+}
+
 export function sapling(kind:number,variant=0):Detail[]{
  if(!Number.isInteger(kind)||kind<0||kind>3)throw Error('Tree kind '+kind)
  if(!Number.isInteger(variant)||variant<0||variant>2||kind===3&&variant)throw Error('Tree variant '+variant)
@@ -107,13 +124,13 @@ export function sapling(kind:number,variant=0):Detail[]{
   }else{
    const branch=variant?13069*kind+1063*variant+509:0
    tree(g,b,kind,seed,level,branch,i<2,i>=2?undefined:
-    (b,a,side,tip,tint,j)=>bough(b,a,side,tip,tint,j+variant*11,.184,close?2:0))
+    (b,a,side,tip,tint,j)=>bough(b,a,side,tip,tint,j+variant*11,.156+.043*cos(j*4.47+variant),close?2:0))
    if(i<2){
     barkRings(b,kind,variant,close)
     epiphytes(g,b,kind,variant,close)
    }
    if(close)flush(g,b,kind,new RNG(98101+kind*13241+branch))
   }
-  return {screen,parts:[{name:'Bark',group:0,mesh:b.pack()},{name:'Leaves',group:2,mesh:g.pack()}]}
+  return {screen,parts:[{name:'Bark',group:0,mesh:crownHabit(b.pack(),kind,variant)},{name:'Leaves',group:2,mesh:crownHabit(g.pack(),kind,variant)}]}
  })
 }

@@ -57,16 +57,16 @@ export function clubTickets(g:Driver,d:Waypoint):Ticket|undefined{
    const message=g.shifts.start({kind:n===7?'bus':'taxi',id:n===7?0:db.taxi%3})
    if(message)g.notify(message)
   }})
-  rows.push({head:'电幻游艺  ·  弹珠机',tag:'最佳 '+db.pins.best,note:'三球一局，目标 '+pinGoal+'。左手 A，右手 D，按住空格后松开。',go:()=>new Pinball(g)})
+  rows.push({head:'电幻游艺  ·  弹珠机',tag:'最佳 '+db.pins.best,note:'三球一局，目标 '+pinGoal+' 分　A、D 控制左右挡板，按住空格再松开发球',go:()=>new Pinball(g)})
   mileDoors.forEach(({name,zone,code},j)=>rows.push({head:name,tag:zone+'  /  '+code,go:()=>hall(j)}))
-  return {title:'黄金坊 · '+mileDoors[n].name,latin:'GOLDEN MILE  /  800 BEACH ROAD',detail:'选择楼层，或到店门口按 E。三楼的电幻游艺开到深夜。',rows}
+  return {title:'黄金坊 · '+mileDoors[n].name,latin:'GOLDEN MILE  /  800 BEACH ROAD',detail:'在这里选楼层，或到店门口按 E 进店，三楼的电幻游艺营业到深夜',rows}
  }
  if(d.id!=='spiral')return
  const p=g.i.p,where=deckVisit(p)?eventsNear(parkedView(p)):undefined
  const at=(point:Pose,title:string):Waypoint=>({...d,...atQuay(point),mode:'foot',title})
  const trials:Rows=Array.from({length:10},(_,j)=>{
   const r=db.spiral,best=j<2?r.time[j]:r.marks[j-2]
-  return {head:trialName(j),note:j<2?'按住 W 沿光门驾驶，转向可接管。':lessons[j-2].task+' · '+lessons[j-2].par+' 秒',
+  return {head:trialName(j),note:j<2?'按住 W 穿过光门，转动方向就能接管驾驶':lessons[j-2].task+' · '+lessons[j-2].par+' 秒',
    tag:best?j<2?fmtTime(best/1000):best+' 分':j<2?'环道计时':'泊车学校',go:()=>new DrivingSchool(g,d,j)}
  })
  const floors:Rows=floorNames.map((head,j)=>({head,tag:'P'+(j+1)+'  /  电梯',go:()=>at(visitFloor(j),head)}))
@@ -77,7 +77,7 @@ export function clubTickets(g:Driver,d:Waypoint):Ticket|undefined{
  const sections=[trials,floors,food,garage,dance]
  const focus=where?.page==='food'?food:where?.page==='show'?garage:where?.page==='party'?dance:where?.page==='lift'?floors:trials
  return {title:where?.msg??d.title,latin:'SOUTH MOTOR CLUB  /  MARINA COASTAL DRIVE',
-  detail:'E 切换辅助和独立驾驶。环道计时共 24 道门。泊车时按住提示的方向键，停稳 0.83 秒。',
+  detail:'E 切换辅助驾驶和手动驾驶　环道要过 24 道门，泊车按住提示的方向键，停稳 0.83 秒',
   rows:[...focus,...sections.filter(a=>a!==focus).flat(),{head:'从大道驶入',tag:'P1',go:()=>d}]}
 }
 

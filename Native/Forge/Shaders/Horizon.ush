@@ -1,0 +1,79 @@
+// Distant court blocks nest just inside their detailed counterparts.
+// Activate them before the nearest corner of each full tile unloads.
+Alpha=1.;
+Rough=.786;
+Gloss=.29;
+if(k==0){
+    Alpha=planRange>landR ? survey.a : 0.;
+    albedo=district*(1.-.126*wet);
+    Glow=roadFire;
+    Occ=.842;
+}else if(k==7){
+    // ISM culling uses eye distance, but the forest survey pages use
+    // horizontal range. Keep a lower canopy present through both cuts.
+    float crownDist=max(planRange,.925*length(float2(planRange,aboveFloor)));
+    float grove=smoothstep(.675*forestR,1.039*forestR,crownDist);
+    float metres=sqrt(max(.00001,length(cross(ddx(sg),ddy(sg)))));
+    float speckle=1.-smoothstep(.34,1.59,metres);
+    float tuft=1.-smoothstep(1.3,4.9,metres);
+    // Everything is rooted in survey coordinates. A passing aircraft
+    // reveals individual lit branches before a group becomes full trees.
+    float2 pos=float2(city.x*.871+city.y*.492,city.y*.871-city.x*.492);
+    float mass=eq.noise(pos*.065+float2(13.67,6.87));
+    float leaves=eq.noise(pos*.49+mass*.729);
+    float crown=eq.noise(city*.147+float2(.31,.91)*mass);
+    float edge=lerp(.5,eq.noise(city*1.173),speckle);
+    float ridge=lerp(.5,.53*leaves+.47*crown,tuft);
+    float light=saturate(.5+1.841*(ridge-.5)+.829*(edge-.5)+.49*(mass-.5));
+    // uv.y is the interpolated distance to this crown's outline.
+    // A soft line of small sunlit branch tips breaks up the facets.
+    // Fade out the smallest cutouts at the same footprint as their colour.
+    float shoulder=smoothstep(.083,.591,uv.y+.137*uv.x);
+    float fringe=lerp(.064,.238,tuft);
+    float tips=(.488*edge+.322*ridge+.19*mass)-.484;
+    float outline=smoothstep(-.022,fringe,uv.y+tips*(.763*tuft+.259));
+    float canopy=.076+.158*shoulder+.381*ridge+.239*edge+.32*mass;
+    Alpha=grove*canopy*(.241+.759*outline);
+    float level=.192+.26*districtTone+.908*light+.146*mass;
+    albedo=ink*level*(.553+.317*shoulder+.129*uv.y)*(.87+.214*greener);
+    albedo*=float3(.812+.331*light,.881+.187*light,1.064-.133*light);
+    Nrm=normalize(float3((leaves-.5)*tuft*.95,(edge-.5)*1.27,1.));
+    Gloss=.135;
+    Rough=.913;
+    Occ=.379+.296*shoulder+.216*light+.087*mass;
+    Glow=roadFire*.114;
+}else{
+    int levelBand=k>3?k-3:k;
+    float beginAt=levelBand==1 ? detailR.x : levelBand==2 ? detailR.y : detailR.z;
+    Alpha=planRange>beginAt ? 1. : 0.;
+    if(k>3){
+        // Roof equipment and service voids at an oblique angle.
+        float roofCell=eq.hash21(floor(uv/float2(8.4,7.7)));
+        albedo=ink*(.664+.233*roofCell+.127*districtTone);
+        Occ=.864;
+    }else{
+        float heightBand=1.-exp(-max(.0,uv.y)*.059);
+        float classH=levelBand==1 ? 3.13 : levelBand==2 ? 3.29 : 3.865;
+        float2 grid=uv/float2(3.897,classH);
+        float2 footprintAA=fwidth(grid);
+        float2 centre=abs(frac(grid)-.5);
+        float2 window=1.-smoothstep(float2(.367,.286)-footprintAA*.47,
+            float2(.367,.286)+footprintAA*.47,centre);
+        float glazing=lerp(window.x*window.y,.43,smoothstep(.414,1.17,max(footprintAA.x,footprintAA.y)));
+        float3 glassColour=lerp(float3(.039,.066,.078),float3(.156,.257,.312),heightBand);
+        albedo=lerp(ink*.799,glassColour,glazing)*(.533+.45*heightBand);
+        Rough=.733-.271*glazing;
+        Occ=.725+.179*heightBand;
+        float occupation=eq.hash21(floor(grid)+floor(Ink.rg*17213.));
+        float lit=smoothstep(.467,.69,occupation)*glazing;
+        float3 room=lerp(float3(1.,.589,.261),float3(.65,.872,1.),eq.hash21(floor(grid*.473)));
+        float floors=eq.hash21(float2(floor(grid.y),floor(Ink.r*1201.)));
+        float spreadAA=smoothstep(.671,1.634,max(footprintAA.x,footprintAA.y));
+        float occupancyZone=eq.noise(city*.0277+float2(.031,.27)*uv.y);
+        float bay=lit*(.339+.874*occupation)*(.541+.926*floors);
+        float level=lerp(bay,.076+.186*occupancyZone,spreadAA);
+        float3 cityColour=lerp(room,float3(.963,.743,.536),spreadAA);
+        Glow=cityColour*night*level*(.641+.723*occupancyZone)*(.92+.187*heightBand);
+    }
+}
+return albedo;

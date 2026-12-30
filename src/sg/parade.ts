@@ -1,5 +1,9 @@
 import {linkJoint} from '../twoLinks'
-import {TurnSteps} from './stride'
+import {Stroke} from './crawl'
+import {railHeight} from './stretcherPath'
+import {counterPose} from './counter'
+import {exitPose} from './cabinAid'
+import {TurnSteps,recover,stepMetres} from './stride'
 import {steps} from './rhythm'
 import type {Pose} from '../math'
 import * as T from 'three'
@@ -14,24 +18,28 @@ export type TableBeat={
 }
 export interface Walker extends Pose{
  talk?:TableBeat
+ board?:{fold:number;duck:number;progress:number;tilt:T.Quaternion}
  seed:number;look:number;speed:number;phase:number
- role?:'clerk'|'security'|'delivery'
+ role?:'clerk'|'security'|'delivery'|'medic'
+ care?:{tend:number;grip:number;cot:Pose;contact?:Pose;reach?:number}
  response?:import('./encounter').Response
  style?:number;officer?:boolean
+ passenger?:{face:number;coat:number}
+ means?:'resident'|'executive';removed?:boolean
  phone?:boolean;umbrella?:boolean;idle?:number
  seat?:number;routine?:number;clockBias?:number;swim?:number
 }
 export const wardrobe=(a:Walker)=>a.style??cut(a.seed)
 const stature=(seed:number,female:boolean)=>(female?.991:1.061)*(.955+.107*unitHash(seed+28))
-function cycle(speed:number,run:number){
+function cycle(speed:number){
  // Distance per full left/right cycle, in unscaled body space. Cadence
  // increases first, then flight time as a walk becomes a run.
- const walk=.519+.674*smooth(.018,1.044,speed)+.108*smooth(1.117,1.77,speed)
- return lerp(walk,clamp(.483*speed+.371,1.71,2.822),run)
+ const walk=.519+.674*smooth(.018,1.044,speed)+.154*smooth(1.117,1.83,speed)
+ return lerp(walk,2*stepMetres(speed),smooth(1.12,1.91,speed))
 }
 export function gait(a:Walker,meters:number){
  const height=stature(a.seed,!!cuts[wardrobe(a)][2])
- return meters*TAU/(height*cycle(a.speed,smooth(1.94,3.8,a.speed)))
+ return meters*TAU/(height*cycle(a.speed))
 }
 // During support the planted foot moves by exactly the distance the root
 // advanced. At the ends of support it rolls around the heel and toe. During
@@ -41,17 +49,22 @@ function shoe(phase:number,k:number,m:number,run:number,length:number){
  let t=phase/TAU-(k>0?.25:.75)
  t-=Math.floor(t+.5)
  const support=Math.min(.61,.67/length)
+ const flat=Math.min(.307,Math.max(.256,length*.094))
  let forward=-t*length,ankle=0,lift=0
  if(Math.abs(t)<=support*.5){
-  ankle=.226*smooth(.259,.335,forward)-.369*smooth(.255,.335,-forward)
+  ankle=.226*smooth(flat,.335,forward)-.369*smooth(flat,.335,-forward)
  }else{
   const u=((t<0?t+1:t)-support*.5)/(1-support)
   forward+=length*(smooth(0,1,u)-(t<0?1:0))
+  // The foot follows the same drive, recovery and extension as the
+  // playable rigs, scaled to the shorter shin and individual stature.
   const swing=sin(Math.PI*u)
-  lift=(.092+.188*run)*swing*swing*(1+.296*cos(Math.PI*u))
+  if(run)forward=lerp(forward,-recover(support+u*(1-support),support,.5*support,length),run)
+  const rise=smooth(.003,.347,u)*(1-smooth(.347,.908,u))
+  lift=lerp(.092*swing*swing*(1+.296*cos(Math.PI*u)),.309*rise,run)
   const reach=support*.5*length
-  const back=-.369*smooth(.255,.335,reach),front=.226*smooth(.259,.335,reach)
-  ankle=lerp(back,front,smooth(.225,.864,u))-(.171+.599*run)*sin(Math.PI*smooth(0,.687,u))
+  const back=-.369*smooth(flat,.335,reach),front=.226*smooth(flat,.335,reach)
+  ankle=lerp(back,front,smooth(.225,.864,u))-(.171+.647*run)*sin(Math.PI*smooth(0,.687,u))
  }
  const pivot=ankle>0?.073:-.185
  footfall.forward=m*(forward-.117*sin(ankle)+pivot*(cos(ankle)-1))+(1-m)*k*.061
@@ -59,8 +72,45 @@ function shoe(phase:number,k:number,m:number,run:number,length:number){
  footfall.lift=m*lift
  return footfall
 }
+const ease=new T.Quaternion()
 const shoulder=new T.Vector3(),lap=new T.Vector3(),elbowPole=new T.Vector3(),gesture=new T.Vector3()
 const armRest=new T.Vector3(0,-1,0),armUp=new T.Vector3(0,1,0),direction=new T.Vector3()
+const swimmer=new Stroke()
+const axis=new T.Vector3(),orient=new T.Matrix4(),socket=new T.Vector3()
+
+// Use a wrist target relative to the wearer's shirt. Move the hand out
+// around the ribs on the way up. Rotate the original links to retain
+// the twist of the sleeve and the exact shoulder-to-elbow distance.
+function restArm(k:number,height:number,carry:number,x:number,y:number,z:number){
+ shoulder.setFromMatrixPosition(working)
+ lap.set(0,-.303,0).applyMatrix4(hinge)
+ const u=carry*(1-carry)
+ gesture.set(x+.064*u*k,y,z-.391*u).applyMatrix4(chest)
+ lap.lerp(gesture,carry)
+ lap.addScaledVector(axis.setFromMatrixColumn(chest,2),-.312*u*(1-carry))
+ // Let the forearm come forwards. Projecting the elbow ahead of
+ // the ribs turns a relaxed grip into a pair of raised wings.
+ const high=smooth(.183,.309,y)
+ const belt=Math.abs(x)>.096
+ const across=belt?0:smooth(.219+.323*high,.856+.134*high,carry)
+ elbowPole.set(k*(.173+.206*across),-1,(belt?.212:.095)-(.287+.142*high)*across).transformDirection(chest)
+ const bend=linkJoint(shoulder,lap,elbowPole,.268*height,.303*height)
+ const blend=smooth(0,.229,carry)
+ const aim=(m:T.Matrix4,a:T.Vector3,b:T.Vector3)=>{
+  axis.setFromMatrixColumn(m,1).normalize().negate()
+  q.setFromUnitVectors(axis,direction.subVectors(b,a).normalize())
+  ease.identity().slerp(q,blend)
+  q.setFromRotationMatrix(orient.extractRotation(m)).premultiply(ease)
+  m.compose(a,q,scale.setScalar(height))
+ }
+ aim(working,shoulder,bend)
+ socket.set(0,-.268,0).applyMatrix4(working)
+ aim(hinge,socket,lap)
+}
+// Approximate thigh radius halfway to the knee, with the heel of the hand.
+function styleThickness(id:number){
+ return [0,1,5,6,8,12].includes(id)?.103:id===9?.094:.098
+}
 const v=new T.Vector3(),scale=new T.Vector3(),q=new T.Quaternion(),euler=new T.Euler()
 const root=new T.Matrix4(),local=new T.Matrix4(),chest=new T.Matrix4(),working=new T.Matrix4(),hinge=new T.Matrix4(),prop=new T.Matrix4()
 function part(m:T.Matrix4,x:number,y:number,z:number,a=0,b=0,c=0,s=1){
@@ -79,11 +129,41 @@ export function costume(seed:number,tint:number,role?:Walker['role']){
  if(seed%11===1)c[6]=0x867973
  if(role==='security')c.splice(0,6,0x102945,0x29506d,0xa4f5ff,0x10151b,0x1d354b,0x1a1d26)
  if(role==='clerk')c.splice(0,5,0xccc2ad,0x1d5654,0xffb667,0x191914,0x201e20)
+ if(role==='medic')c.splice(0,6,0x17897e,0xe5edf4,0xdde944,0x163447,0x1d4a52,0x14222c)
  if(role==='delivery')c.splice(0,5,0xce4f12,0x253646,0xe0ee57,0x191914,0x202329)
  return c
 }
+const startQ=new T.Quaternion(),seatQ=new T.Quaternion()
+const blendMatrix=new T.Matrix4(),limbEnd=new T.Vector3()
+function easeIntoSeat(a:Float32Array,at:number,walk:Float32Array,w:number){
+ const read=(from:Float32Array,i:number,rot:T.Quaternion)=>{
+  blendMatrix.set(from[i],from[i+1],from[i+2],0,from[i+4],from[i+5],from[i+6],0,
+   from[i+8],from[i+9],from[i+10],0,0,0,0,1)
+  blendMatrix.extractRotation(blendMatrix)
+  rot.setFromRotationMatrix(blendMatrix).normalize()
+ }
+ const size=Math.hypot(a[at],a[at+4],a[at+8])
+ for(let j=0;j<12;j++){
+  const u=12*j,i=at+u
+  read(walk,u,startQ);read(a,i,seatQ)
+  const m=blendMatrix.makeRotationFromQuaternion(startQ.slerp(seatQ,w)).elements
+  const parent=j===3||j===5||j===7||j===9?j-1:j===10?3:j===11?7:-1
+  if(parent>=0){
+   const r=at+12*parent,d=j>=10?.364:j===3||j===7?.404:.268
+   limbEnd.set(a[r+3]-d*a[r+1],a[r+7]-d*a[r+5],a[r+11]-d*a[r+9])
+  }
+  for(let h=0;h<3;h++){
+   const k=i+h*4
+   a[k]=size*m[h];a[k+1]=size*m[4+h];a[k+2]=size*m[8+h]
+   a[k+3]=parent>=0?limbEnd.getComponent(h):lerp(walk[u+h*4+3],a[k+3],w)
+  }
+ }
+}
 export class Parade{
  data=new Float32Array(stride*4*room)
+ // Additional rotations for the two articulated hands of the last sample.
+ // Positive opens the palm, negative curls the fingers around an object.
+ readonly gesture=[0,0]
  private base=0
  private turns=new WeakMap<Walker,{track:TurnSteps;last:number}>()
  private pivot=[-1,1].map(k=>({x:k*.113,z:-k*.061,ankle:-k*.061,open:0,lift:0}))
@@ -116,23 +196,30 @@ export class Parade{
   // The dropped phone/umbrella frees one transform for the support plane.
   this.data[plane]=p.x;this.data[plane+1]=p.z
   this.data[plane+2]=slopeX;this.data[plane+3]=slopeZ
-  part(root,p.x,p.y+(r.air||0),p.z,pitchAt,-p.yaw,bankAt,height)
-  const hip=lerp(.877,.133+.007*force,down)+settle+.146*fold*(1-rise)
-  const flat=1.629+.007*force
-  const pitch=lerp(-.022,flat,fallen)+.098*shock-.792*brace-1.293*fold+(2.063-flat)*rise
+  const exit=r.cabin?exitPose(r.cabin,r.home):undefined
+  const seated=exit?.sitting??0
+  if(exit)height=lerp(height,.907,seated)
+  part(root,p.x+(exit?.x??0),p.y+(r.air||0),p.z+(exit?.z??0),pitchAt,-p.yaw,bankAt,height)
+  const low=lerp(.877,.133+.007*force,down)+settle+.146*fold*(1-rise)
+  const hip=exit?lerp(low,exit.hip/height,seated):low
+  // Leave the impact pose on the ground. As the pad rises the shoulders
+  // settle squarely on it and the forearms rest inside the side rails.
+  const bed=smooth(.037,.648,r.air||0)
+  const flat=lerp(1.629+.007*force,1.591,bed)
+  const pitch=lerp(lerp(-.022,flat,fallen)+.098*shock-.792*brace-1.293*fold+(2.063-flat)*rise,-.273,seated)
   const breathing=(.015-.0114*active)*sin(clock*1.93)
   const twist=sign*(.081+.093*force)
   chest.multiplyMatrices(root,part(local,-.078*roll,hip,0,pitch+breathing,
-    twist*down+.338*roll,-.065*active*sign+.222*roll+sign*shock*.227*violent))
+    twist*down*(1-bed)+.338*roll,-.065*active*sign*(1-bed)+.222*roll+sign*shock*.227*violent))
   this.write(0,chest)
   const tuck=1-smooth(landed-.156,landed+.112,age)
   working.multiplyMatrices(chest,part(local,0,jawHeight(female),jawForward,
-   (.096-.239*tuck)*active-.132*shock-.427*lift+.021,
+   (.096-.239*tuck)*active-.132*shock-.427*lift+.021-.413*seated,
    (.24+.198*force)*active*sign+.041*sin(clock),.074*sign*down))
   this.write(1,working)
   // Grounding is local: the skull, shoulder blades and heels aren't
   // covered by a single circular shadow when a body is horizontal.
-  const grounded=1-smooth(.034,.554,r.air)
+  const grounded=(1-smooth(.034,.554,r.air))*(1-seated)
   contact.put(p.x,p.y,p.z,p.yaw,.438+.151*down,.503+.453*down,.604*grounded,0,false,pitchAt,bankAt)
   if(active*grounded>.03){
    const pt=this.point.set(0,.123,.012).applyMatrix4(working)
@@ -143,16 +230,16 @@ export class Parade{
   for(let j=0;j<2;j++){
    const side=2*j-1,k=side*sign,i=2+j*4
    const variation=unitHash(p.seed+31*j)*.05
-   const length=lerp(k>0?.514+.131*force+variation:.76-.41*variation,.202,fold)
-   const forward=lerp(.061*side,length,fallen)*(1-rise)+.061*side*rise
-   const heel=lerp(.012,k>0?.516+.238*force:1.098+.149*force,active)
+   const length=lerp(lerp(k>0?.514+.131*force+variation:.76-.41*variation,.202,fold),.751+.008*k,bed)
+   const forward=lerp(lerp(.061*side,length,fallen)*(1-rise)+.061*side*rise,.377,seated)
+   const heel=lerp(lerp(lerp(.012,k>0?.516+.238*force:1.098+.149*force,active),1.212+.107*k,bed),.278,seated)
    const kick=shock*(k>0?.037+.147*violent:.094*violent)
-   const y=.118*cos(heel)+.076*sin(heel)+kick
+   const y=lerp(.118*cos(heel)+.076*sin(heel)+kick,(exit?.feet??0)/height,seated)
    const span=clamp(Math.hypot(hip-y,forward),.091,.7679)
    const u=.404,v=.364
    const a=Math.atan2(forward,hip-y)+Math.acos(clamp((u*u+span*span-v*v)/(2*u*span),-1,1))
    const knee=Math.acos(clamp((u*u+v*v-span*span)/(2*u*v),-1,1))-Math.PI
-   working.multiplyMatrices(root,part(local,.088*side-.072*roll,hip,0,a,-side*(.174+.077*k)*down,.023*side))
+   working.multiplyMatrices(root,part(local,.088*side-.072*roll,hip,0,a,-side*lerp(.174+.077*k,.038,bed)*down,.023*side))
    this.write(i,working)
    hinge.multiplyMatrices(working,part(local,0,-u,0,knee))
    this.write(i+1,hinge)
@@ -167,9 +254,11 @@ export class Parade{
    const arm=lerp(-.23,-.131+.064*protect,down)+1.02*shock+lift*(protect?.962:-.041)
    const elbow=.309-.149*down+.812*shock+.412*protect*active+.633*lift
    working.multiplyMatrices(chest,part(local,side*(female?.18:.194)*build,.416,0,
-    arm,-.218*side*active,side*(.163+.39*shock+(.321+.186*k)*down+.147*lift)))
+    lerp(lerp(arm,.246,seated),-.004,bed),-.218*side*active*(1-bed),
+    side*lerp(lerp(.163+.39*shock+(.321+.186*k)*down+.147*lift,.05,seated),.052,bed)))
    this.write(i+2,working)
-   hinge.multiplyMatrices(working,part(local,0,-.268,0,elbow,-.21*side*active,-side*.077))
+   hinge.multiplyMatrices(working,part(local,0,-.268,0,lerp(lerp(elbow,1.223,seated),.308+.053*k,bed),
+    -.21*side*active*(1-bed),-side*lerp(.077,.276+.074*k,bed)))
    const plant=smooth(landed+.011,landed+.204,age)*(1-smooth(.603,.827,time))*grounded
    if(plant>.001&&!protect){
     // Put the heel of the hand on the local ground plane. Solve the
@@ -187,7 +276,20 @@ export class Parade{
    this.write(i+3,hinge)
   }
  }
+ private approachBuffer?:Float32Array
  pose(p:Walker,row:number,model:number,lod:number,t:number,contact:GroundContacts,face:number,identity=p){
+  const board=p.board
+  if(!board||board.progress>=1.81)return this.sample(p,row,model,lod,t,contact,face,identity)
+  // Ease from the final step into the reach, with the same joint lengths
+  // on entry and on exit. The door can be viewed at either end of the cut.
+  const start=row*stride*4,rest=this.approachBuffer??=new Float32Array(144)
+  this.sample({...p,board:undefined},row,model,lod,t,contact,face,identity)
+  rest.set(this.data.subarray(start,start+144))
+  this.sample(p,row,model,lod,t,contact,face,identity)
+  easeIntoSeat(this.data,start,rest,smooth(1.04,1.81,board.progress))
+ }
+ private sample(p:Walker,row:number,model:number,lod:number,t:number,contact:GroundContacts,face:number,identity:Walker){
+  this.gesture[0]=this.gesture[1]=0
   const seed=p.seed,run=smooth(1.94,3.8,p.speed)
   const action=p.response
   const alarm=action?.kind==='fall'?1:action?.kind==='flee'?(1-smooth(.65,action.duration,action.age))*.92:0
@@ -195,24 +297,51 @@ export class Parade{
   const flinch=action?.kind==='flee'?smooth(.041,.203,action.age)*(1-smooth(.24,.734,action.age)):0
   const female=!!cuts[model][2]
   const m=smooth(.044,.973,p.speed)
-  const height=stature(seed,female)
-  const build=(.881+.259*unitHash(seed+4))
+  const board=p.board,fold=board?.fold??0
+  const natural=stature(seed,female)
+  const height=board?lerp(natural,Math.min(natural,.94),fold):natural
+  const build=(.901+.194*unitHash(seed+4))
   const clock=t+seed%361,phase=p.phase,s=sin(phase),c=cos(phase)
-  const length=cycle(p.speed,run)
+  const length=cycle(p.speed)
   const dance=p.routine?steps(t+(p.clockBias||0),p.routine,seed):undefined
-  const swish=(dance?.sway??0)+(1-m)*sin(clock*.823)*.014+m*.023*s
-  const seated=p.seat!==undefined
+  // Once seated, roll about a fixed hip. A standing weight shift would
+  // drag the whole passenger sideways over the upholstery.
+  const sway=(dance?.sway??0)+(1-m)*sin(clock*.823)*.014+m*.023*s
+  const swish=board?sway*(1-smooth(3.123,3.65,board.progress)):sway
+  const seated=p.seat!==undefined||!!board
   const talk=seated&&!action?p.talk:undefined
   const rest=seated||dance||p.swim?0:1.-m,weight=seed%3===0?-1:1
+  // Shift the pelvis towards the supporting leg. Each person has
+  // persistent foot anchors, independent of the breathing cycle.
+  const free=rest*(action||p.care?0:1)
+  const offsetWidth=(unitHash(seed+917)*.029-.021)*free
+  const staggerFoot=(unitHash(seed+149)*.027-.017)*free
+  const load=weight*free*(.014+.004*sin(.49*clock))
+  const scan=free*(.054*sin(.63*clock)+.036*sin(.28*clock+seed))
+  const loose=free*(p.phone||p.umbrella?0:1)
+  const pause=clock*(.827+.369*unitHash(seed+2031))
+  const interval=8.12+5.26*unitHash(seed+615)
+  const reach=loose*smooth(.31,1.33,pause%interval)*(1-smooth(interval*.54,interval*.54+1.11,pause%interval))
+  const strap=p.officer?0:model===0||model===2?1:model===13?-1:0
+  const serving=p.role==='clerk'&&!p.officer&&!strap&&!board&&loose>0
+  const handsTogether=!strap&&!p.officer&&(serving||unitHash(seed+216)<.227)
+  // A small transfer between the two hands above the apron. Keep the
+  // leading wrist a little higher, clear of both the counter and the cuffs.
+  const offer=serving?reach*(.51+.39*sin(clock*1.19)+.1*cos(clock*2.71)):0
   const walkingHip=.816+.057*s*s
   const movingHip=lerp(walkingHip,.747+.097*c*c,run)
-  const hip=seated?(p.seat!+.098)/height:dance ? .862-dance.drop : lerp(.877+.0013*sin(clock*1.97),movingHip,m)
+  const care=p.care,tend=care?.tend??0,hold=Math.max(tend,care?.grip??0)
+  const naturalHip=board?lerp(.877,.476/height,fold)-.052*board.duck:seated?(p.seat!+.098)/height:dance ? .862-dance.drop : lerp(.8781+.0011*sin(clock*1.97),movingHip,m)
+  const support=care?.contact
+  const crouch=support?smooth(.752,.268,support.y-p.y):0
+  const hip=lerp(naturalHip,(support?.624-.169*crouch:.806-.257*tend)+.021*c*c*m,hold)
   const shrug=(dance?.angle??0)+m*.101*c
   this.base=row*stride*4
-  const key=String(seed%23093)+'/'+(p.role||'')
+  const role=p.officer?'security':p.role
+  const key=String(seed%23093)+'/'+(role||'')
   let colours=this.palette.get(key)
   if(!colours){
-   colours=costume(seed,seed%12,p.role)
+   colours=costume(seed,seed%12,role)
    if(this.palette.size>1200)this.palette.clear()
    this.palette.set(key,colours)
   }
@@ -229,13 +358,17 @@ export class Parade{
   // crowd list changes order. All passes see the same eyelids and jaw.
   const age=action?.age||0
   const call=action?.kind==='chase'?smooth(.027,.272,age)*(1-smooth(1.22,2.11,age)):0
-  const spoken=hello+call
+  const stop=action?.kind==='chase'&&p.officer&&!action.retaliate?
+   smooth(.12,.47,age)*smooth(4.88,5.62,action.duration-age)*
+    (1-smooth(1.42,4.913,p.speed))*smooth(3.83,1.98,Math.hypot(action.source.x-identity.x,action.source.z-identity.z)):0
+  const cover=action?.cover??0
+  const spoken=hello+Math.max(call,stop*(1-.78*cover)*(.528+.392*sin(age*3.47)))
   const cadence=age*(17.71+.53*(seed%9))+.57*sin(age*4.13)
   const vowel=spoken*clamp(.284+.274*sin(cadence)+.142*sin(cadence*.397))
   const alarmed=flinch+.647*alarm*(1-flinch)
   const gaze=clock+.193*sin(clock*.653),j=Math.floor(gaze),u=smooth(.04,.139,gaze-j)
   data[i++]=Math.max(.741*flinch,vowel,talk?.jaw??0)
-  data[i++]=Math.max(hello*(.67+.176*sin(clock*3.19)),talk?.smile??0)
+  data[i++]=Math.max(hello*(.67+.176*sin(clock*3.19)),talk?.smile??0,.213*offer)
   data[i++]=alarmed
   data[i]=lerp(sin((j-1)*2.472),sin(j*2.472),u)*(.946-.533*spoken)
   if(action?.kind==='fall'){
@@ -243,40 +376,47 @@ export class Parade{
    this.collapse(p,contact,female,build,clock,height)
    return
   }
-  part(root,p.x,p.y,p.z,0,-p.yaw,0,height)
+  if(board)root.compose(v.set(p.x,p.y,p.z),board.tilt,scale.setScalar(height))
+  else part(root,p.x,p.y,p.z,0,-p.yaw,0,height)
   if(p.swim){
-   // Roll the shoulders and recover each elbow on the opposite half
-   // stroke. Keep the hips and flutter kick under the waterline.
-   const wave=sin(phase),roll=.412*cos(phase),arm=1.346+.031*wave
-   chest.multiplyMatrices(root,part(local,.037*wave,-.191+.03*cos(phase*2),0,-1.173,roll,.037*wave))
+   const c=swimmer.begin(phase,clock,Math.max(1.18,p.speed))
+   const y=c.hips+.012
+   const localStroke=(x:number,y:number,z:number,r:T.Quaternion)=>local.compose(v.set(x,y,z),r,scale.setScalar(1))
+   const angle=(a:number,b=0,d=0)=>q.setFromEuler(euler.set(a,b,d,'XYZ'))
+   // Pitch before rolling around the long axis. A yaw here would sweep
+   // the head sideways by half a metre on every stroke.
+   chest.multiplyMatrices(root,localStroke(0,y,0,angle(c.lean,c.roll)))
    this.write(0,chest)
-   working.multiplyMatrices(chest,part(local,0,jawHeight(female),jawForward,.563,-.764*smooth(.44,.95,wave)-roll*.36,.055*wave))
+   const breathe=c.breathe,turn=-c.roll*.827*(1-breathe)-.995*breathe
+   working.multiplyMatrices(chest,localStroke(0,jawHeight(female),jawForward,angle(.164+.169*breathe,turn,.057*breathe)))
    this.write(1,working)
    for(let k=0;k<2;k++){
-    const d=k*2-1,j=2+k*4,z=phase+k*Math.PI
-    working.multiplyMatrices(root,part(local,.089*d,-.208,0,-arm+.154*sin(z*3)))
+    const d=k*2-1,j=2+k*4
+    c.side(k)
+    working.multiplyMatrices(root,localStroke(.089*d,y,0,angle(c.lean+c.thigh,-d*.04,d*c.out)))
     this.write(j,working)
-    hinge.multiplyMatrices(working,part(local,0,-.404,0,-.197+.106*cos(z)))
+    hinge.multiplyMatrices(working,part(local,0,-.404,0,c.knee))
     this.write(j+1,hinge)
-    working.multiplyMatrices(hinge,part(local,0,-.364,0,-.951,.061*d,0))
+    working.multiplyMatrices(hinge,part(local,0,-.364,0,c.ankle,.041*d))
     this.write(10+k,working)
-    const air=smooth(-.138,.76,-sin(z))
-    working.multiplyMatrices(chest,part(local,d*(female?.18:.194)*build,.417,0,Math.PI-z,.31*d*air,d*(.251+.775*air)))
+    working.multiplyMatrices(chest,localStroke(d*(female?.18:.194)*build,.417+c.reach,0,c.upper))
     this.write(j+2,working)
-    hinge.multiplyMatrices(working,part(local,0,-.268,0,.312+.598*air,.021*d,-.08*d))
+    hinge.multiplyMatrices(working,localStroke(0,-.268,0,c.fore))
     this.write(j+3,hinge)
    }
    return
   }
+  const counter=action?.retaliate&&action.kind==='chase'&&action.lastBlow!==undefined?counterPose(action):undefined
+  const driveIn=counter?.drive??0,spin=counter?.twist??0
   const breath=sin(clock*(1.18+.073*(seed%5)))
   const settle=rest*sin(clock*.623+seed%8)
-  const lean=seated?-.116+.021*sin(clock*1.565)-(talk?.lean??0):-.034-.052*m-.147*run+.009*breath-.031*rest*unitHash(seed+71)
-  chest.multiplyMatrices(root,part(local,swish+.017*weight*rest,hip+.0027*breath*rest,0,lean,-shrug+rest*(.131+.062*sin(clock*.55))*weight,-.51*swish-.038*rest*weight-.029*settle))
+  const lean=board?lerp(-.056,.096,fold)-.557*board.duck:seated?-.116+.021*sin(clock*1.565)-(talk?.lean??0):-.034-.052*m-.147*run+.009*breath-.031*rest*unitHash(seed+71)
+  chest.multiplyMatrices(root,part(local,swish+.017*weight*rest+.51*load,hip+.0027*breath*rest,0,lerp(lean,-.211-.621*tend,hold)-.184*driveIn+(counter?.pull??0)*.041,spin-shrug+rest*(.131+.062*sin(clock*.55))*weight+.51*scan,-.51*sway-.038*rest*weight-.029*settle-.75*load))
   this.write(0,chest)
-  const down=dance?dance.nod:seated?-.083+.062*sin(clock*.776):p.phone?-.37:-lean*.69-.028*rest-.033*settle
-  working.multiplyMatrices(chest,part(local,0,jawHeight(female),jawForward,down+.03*sin(clock*2.35)+(talk?.nod??0)-.149*flinch-.107*hello*(.5+.5*cos((action?.age||0)*8.2)),shrug+p.look-.121*rest*weight+.052*settle+(seated?.212*sin(clock*.902):0),.018*cos(clock*1.43)+(talk?.tilt??0)))
+  const down=board?-.068-.114*board.duck:dance?dance.nod:seated?-.083+.062*sin(clock*.776):p.phone?-.37:-lean*.69-.028*rest-.033*settle
+  working.multiplyMatrices(chest,part(local,0,jawHeight(female),jawForward,down-.067*offer+.116*driveIn+.03*sin(clock*2.35)+(talk?.nod??0)-.149*flinch-.107*hello*(.5+.5*cos((action?.age||0)*8.2)),shrug-spin*.811+p.look-.121*rest*weight+.052*settle+scan+(seated?.212*sin(clock*.902):0),.018*cos(clock*1.43)+(talk?.tilt??0)))
   this.write(1,working)
-  contact.put(p.x,p.y,p.z,p.yaw,.446,.531,.394)
+  if(!board)contact.put(p.x,p.y,p.z,p.yaw,.446,.531,.394)
   const pivot=lod>0&&!seated&&!dance&&p.speed<.87
   if(pivot){
    let memory=this.turns.get(identity)
@@ -294,40 +434,64 @@ export class Parade{
    const strideFoot=dance?.foot(k)
    const track=shoe(phase,k,m,run,length)
    const turn=pivot?this.pivot[i]:undefined
-   const step=strideFoot?strideFoot.step:seated ? .401+k*(.041+.055*cos(seed)) : track.forward-(turn?turn.ankle+k*.061:0)
-   const lift=strideFoot?.lift??track.lift+(turn?.lift??0),ankle=seated||dance?0:track.ankle
+   // The inboard foot rises first. Keep the shins folded while the hips
+   // clear the jamb, then extend both feet into the passenger footwell.
+   const time=board?.progress??0
+   const foot=board?smooth(k>0?1.873:2.21,k>0?2.517:2.918,time):0
+   const settleIn=board?smooth(k>0?2.654:2.86,3.226,time):0
+   const step=board?lerp(track.forward,lerp(.28+k*.029,.54+k*.049,settleIn),foot):strideFoot?strideFoot.step:seated ? .401+k*(.041+.055*cos(seed)) : track.forward+k*staggerFoot-(turn?turn.ankle+k*.061:0)
+   const lift=board?(.296-.049*settleIn)*foot+(k>0?.082:.139)*sin(foot*Math.PI):strideFoot?.lift??track.lift+(turn?.lift??0)
+   const ankle=seated||dance?0:track.ankle
    const sole=.117*cos(ankle)+(ankle>0?.073:-.185)*sin(ankle)
    const vertical=hip-sole-lift-.0011
-   const x=swish+.088*k
-   const across=(turn?.x??.113*k)-(.018*m+.009*run)*k-x
-   const v=Math.hypot(vertical,across)
-   const len=clamp(Math.hypot(step,v),.117,.404+.364-.00035)
+   const x=swish+load+.088*k
+   const across=(turn?.x??.113*k)+(offsetWidth-.018*m-.009*run)*k-x+(board?k*.029*Math.sin(foot*Math.PI):0)
+   const bendOut=board?smooth(.064,.237,step)*foot:0
+   const twist=-Math.atan2(across,Math.max(.001,step))*bendOut
+   const stagger=across*cos(twist)+step*sin(twist)
+   const forward=step*cos(twist)-across*sin(twist)
+   const v=Math.hypot(vertical,stagger)
+   const len=clamp(Math.hypot(forward,v),.117,.404+.364-.00035)
    const knee=Math.acos(clamp((.404**2+.364**2-len*len)/(2*.404*.364),-1,1))-Math.PI
-   const thigh=Math.atan2(step,v)+Math.acos(clamp((.404**2+len*len-.364**2)/(2*.404*len),-1,1))
+   const thigh=Math.atan2(forward,v)+Math.acos(clamp((.404**2+len*len-.364**2)/(2*.404*len),-1,1))
    const a0=2+i*4
-   const swing=Math.atan2(across,vertical)
-   local.compose(this.point.set(x,hip,0),q.setFromEuler(euler.set(thigh,0,swing,'ZXY')),scale.setScalar(1))
+   const swing=Math.atan2(stagger,vertical)
+   local.compose(this.point.set(x,hip,0),q.setFromEuler(euler.set(thigh,twist,swing,'YZX')),scale.setScalar(1))
    working.multiplyMatrices(root,local)
    this.write(a0,working)
    hinge.multiplyMatrices(working,part(local,0,-.404,0,knee))
    this.write(a0+1,hinge)
    // Keep the ankle connected even when the IK target is out of reach.
    const point=this.point.set(0,-.364,0).applyMatrix4(hinge)
-   working.multiplyMatrices(root,part(local,0,0,0,ankle,-.064*k-(turn?.open??0),0)).setPosition(point)
+   working.multiplyMatrices(root,part(local,0,0,0,ankle,-(.064+.079*free*unitHash(seed+647+i))*k-(turn?.open??0),0)).setPosition(point)
    this.write(10+i,working)
-   if(lod>0){
+   if(lod>0&&!board){
     const p2=this.point.set(0,-.108,-.052).applyMatrix4(working)
     contact.put(p2.x,p.y,p2.z,p.yaw,.117,.209,clamp(.736-6*(p2.y-p.y)),.31,true)
    }
-   let upper=-a*(.496+.431*run)*m-.184-.264*run
-   let elbow=.292+.219*m+(.821-.266*a)*run+.043*sin(clock*1.97)
+   // The torso already pitches forward. On the backswing leave the
+   // elbow down and the forearm flexed, then lead the hand past the hip.
+   // The chest counter-rotation carries the forward arm across the ribs.
+   const drive=a+.143*s*k
+   const swingWidth=.74+.084*unitHash(seed+341)
+   const up=drive<0?.073*drive*drive:0
+   let upper=lerp(-a*.496*m-.184,-drive*swingWidth-.036+up,run)
+   let elbow=lerp(.292+.219*m,1.554-.145*a+.074*k*s,run)+.043*sin(clock*1.97)
    const item=(p.umbrella||p.phone)&&i===1
    if(seated&&!item&&!hello&&!flinch){
     // Both hands follow their own thigh as stature, chair and foot
     // position vary. The elbow pole keeps the sleeve outside the torso.
     const mid=.579+.063*sin(clock*.264+k+seed)
     shoulder.set(k*(female?.18:.194)*build,.416,0).applyMatrix4(chest)
-    lap.set(x+.012*k,hip-.404*cos(thigh)*mid+.115,-.404*sin(thigh)*mid).applyMatrix4(root)
+    const padding=styleThickness(model)
+    lap.set(x+.012*k,hip-.404*cos(thigh)*mid+padding,-.404*sin(thigh)*mid).applyMatrix4(root)
+    if(board&&k<0){
+     // The motor opens the door. Keep the outside hand on the near
+     // thigh and bring it across the sill only when the hips turn.
+     const tuck=smooth(1.372,1.91,time)*smooth(3.293,2.76,time)
+     gesture.set(-.134,hip+.126,-.167).applyMatrix4(root)
+     lap.lerp(gesture,tuck)
+    }
     if(talk&&k===talk.side&&talk.hand>.001){
      // Bend from the shoulder. Keep the right/left wrist clear of the
      // chest, behind the near rim of the smallest table and above it.
@@ -335,7 +499,16 @@ export class Parade{
      gesture.applyMatrix4(root)
      lap.lerp(gesture,talk.hand)
     }
-    elbowPole.set(.468*k,-1,.452).transformDirection(root)
+    if(board&&k>0){
+     const brace=smooth(1.79,2.131,time)*smooth(2.743,2.39,time)
+     gesture.set(.104,hip+.176,-.431).applyMatrix4(root)
+     lap.lerp(gesture,brace)
+    }
+    if(board){
+     const tuck=smooth(1.91,2.403,time)
+     elbowPole.set(k*lerp(.832,.046,tuck),-1,lerp(.66,-.146,tuck))
+    }else elbowPole.set(.468*k,-1,.452)
+    elbowPole.transformDirection(root)
     const bend=linkJoint(shoulder,lap,elbowPole,.268*height,.303*height)
     const limb=(a:T.Vector3,b:T.Vector3)=>{
      q.setFromUnitVectors(armRest,direction.subVectors(b,a).normalize())
@@ -346,12 +519,13 @@ export class Parade{
     limb(bend,lap);this.write(a0+3,working)
     continue
    }
+   if(!item&&!seated&&!dance&&!p.swim)this.gesture[i]=-.269*run
    if(item){upper=p.umbrella?.327:.374;elbow=p.umbrella?1.806:1.866}
    if(!item){
-    upper+=rest*(-.101+.114*k*weight+.064*sin(.741*clock+k))
-    elbow+=rest*(.239-.172*k*weight+.076*cos(clock*1.27+k))
+    upper+=rest*(-.043+.087*k*weight+.058*sin(.741*clock+k))
+    elbow+=rest*(.117-.089*k*weight+.056*cos(clock*1.27+k))
    }
-   let hand=seated?-.197*k:item?-.154*k:-(.107+.018*breath+.061*rest)*k
+   let hand=seated?-.197*k:item?-.154*k:-(.092+.013*breath+.017*rest)*k
    let spread=0
    if(flinch){
     upper=lerp(upper,1.343,flinch);elbow=lerp(elbow,1.306,flinch)
@@ -362,12 +536,78 @@ export class Parade{
     spread=.64*hello
     hand+=hello*(-.119+.482*sin(action!.age*11.25))
    }
+   let roll=item?(p.umbrella?-.076:.297):(.077+.223*rest)*k
+   if(stop>0){
+    const signal=k===(seed%2?1:-1)
+    // Lead arm out, opposite forearm near the vest. The rest of the
+    // patrol settles into a guard rather than mirroring the same salute.
+    if(signal)this.gesture[i]=stop*(1-cover)
+    const reach=signal?(1-cover)*(.935+.065*sin(clock*3.88)):0
+    upper=lerp(upper,.193+1.071*reach+.116*(signal?1:-1)+.051*breath,stop)
+    elbow=lerp(elbow,1.941-1.192*reach+.081*sin(clock*2.91+k),stop)
+    hand=lerp(hand,-k*(.341-.179*reach),stop)
+    roll=lerp(roll,k*(.183-.116*reach),stop)
+    spread=k*stop*(.082-.124*reach)
+   }
+   if(counter&&counter.ready>0){
+    this.gesture[i]=-counter.ready
+    const hit=counter.side===k?driveIn:0
+    const cock=counter.side===k?counter.pull:0
+    const u=counter.ready
+    upper=lerp(upper,.627+1.047*hit-.312*cock,u)
+    elbow=lerp(elbow,2.121-1.918*hit+.037*cock,u)
+    roll=lerp(roll,k*(.164-.271*hit+.092*cock),u)
+    hand=lerp(hand,-k*(.203-.151*hit),u)
+    spread=k*u*(.136-.258*hit+.019*cock)
+   }
    const ax=(female?.18:.194)*build
    const wave=dance?.arm(k)
    if(wave){upper=wave.forward;elbow=wave.elbow}
-   working.multiplyMatrices(chest,part(local,k*ax,.416-.012*rest-.005*breath*rest,.0,upper,wave?wave.roll:item?(p.umbrella?-.076:.297):(.077+.223*rest)*k,wave?wave.out:(.117+.052*run+.013*sin(.812*clock+k)+(item?0:rest*(.074+.013*breath)))*k+spread))
+   working.multiplyMatrices(chest,part(local,k*ax,.416-.012*rest-.005*breath*rest,.0,upper,wave?wave.roll:roll,wave?wave.out:(.113+.056*run+.011*sin(.812*clock+k)+(item?0:rest*(.012+.009*breath+.026*k*weight)))*k+spread))
    this.write(a0+2,working)
    hinge.multiplyMatrices(working,part(local,0,-.268,0,elbow,.031*k,hand))
+   if(reach>.001&&(k===strap||handsTogether||p.officer&&k===weight)){
+    if(strap)this.gesture[i]=-.64*reach
+    const wave=sin(clock*.968+k)
+    if(strap)restArm(k,height,reach,k*.043,.311+.011*wave,-.178)
+    else if(p.officer)restArm(k,height,reach,k*.126,.191+.009*wave,-.179)
+    else if(serving){
+     const lead=k*weight
+     restArm(k,height,reach,k*(.061+.021*offer),.132+.026*lead+.012*wave+.024*offer,
+      -.223-.014*lead-(lead===1?.056:.019)*offer)
+    }else restArm(k,height,reach,k*.026,.078+.026*k+.005*wave,-.207-.022*k)
+    this.write(a0+2,working)
+   }
+   if(care&&hold>.001){
+    this.gesture[i]=-.976*hold
+    // Solve to the handles of the moving stretcher in world space, after
+    // the walking cycle. This keeps each hand on its own rail on curves.
+    shoulder.setFromMatrixPosition(working)
+    lap.set(0,-.349,0).applyMatrix4(hinge)
+    const bed=care.cot,sn=sin(bed.yaw),cs=cos(bed.yaw)
+    const gripY=railHeight(tend)+.018
+    gesture.set(bed.x+sn*1.144-k*.292*cs,bed.y+gripY,bed.z-cs*1.144-k*.292*sn)
+    if(support){
+     gesture.set(support.x+k*.186*cos(support.yaw),support.y+.054*k,
+      support.z+k*.186*sin(support.yaw))
+    }
+    // Wait until the folded bed faces the medic before reaching. While
+    // approaching, keep the forearms above and outside the knees.
+    if(care.reach!==undefined&&care.reach<1){
+     const ready=direction.set(.292*k,hip+.091,-.376).applyMatrix4(root)
+     gesture.lerp(ready,1-care.reach)
+    }
+    lap.lerp(gesture,hold)
+    elbowPole.set(.85*k,-.18,.48).transformDirection(root)
+    const armBend=linkJoint(shoulder,lap,elbowPole,.268*height,.342*height)
+    q.setFromUnitVectors(armRest,direction.subVectors(armBend,shoulder).normalize())
+    q.multiply(ease.setFromAxisAngle(armUp,-p.yaw))
+    working.compose(shoulder,q,scale.setScalar(height))
+    this.write(a0+2,working)
+    q.setFromUnitVectors(armRest,direction.subVectors(lap,armBend).normalize())
+    q.multiply(ease)
+    hinge.compose(armBend,q,scale.setScalar(height))
+   }
    this.write(a0+3,hinge)
    if(item){
     const grip=this.point.set(0,-.294,0).applyMatrix4(hinge)

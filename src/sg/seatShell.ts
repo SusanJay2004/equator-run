@@ -1,5 +1,5 @@
 import {Batch,type V} from '../geometry'
-import {cos,sin,TAU} from '../math'
+import {cos,sin,TAU,smooth} from '../math'
 import {pipe,sculpt,bezier} from './loft'
 import {G} from './bodies'
 
@@ -20,12 +20,19 @@ export function seatPair(b:Batch,side:number,y:number,z:number,priority:boolean)
    const arch=v**8,theta=u*TAU
    const wide=.194-.038*arch+.006*sin(v*Math.PI)
    const bow=.043*profile(-cos(theta))
-   return [mid+wide*profile(sin(theta)),y+h+.017*arch*cos(theta),z+.136+.082*v+bow-front]
+   const seam=front+(.0155-front)*smooth(.798,1,v)
+   return [mid+wide*profile(sin(theta)),y+h+.006*arch*cos(theta),z+.136+.082*v+bow-seam]
   }
   sculpt(b,(u,v)=>back(u,v,0),12,6,frame,G.matte)
-  sculpt(b,(u,v)=>back(u,.976-v*.872,.031),12,5,cloth,G.cushion,true)
+  sculpt(b,(u,v)=>back(u,1-v*.896,.031),12,5,cloth,G.cushion,true)
   b.oval(mid,y+.204,z-.053,.206,.068,.274,cloth,G.cushion,10,5)
-  b.oval(mid,y+.668,z+.222,.161,.049,.061,piping,G.cushion,9,4)
+  // Continue the exact twelve-vertex perimeter instead of pushing a
+  // smaller ellipsoid through the top of the seat shell.
+  sculpt(b,(u,v)=>{
+   const [a,h,d]=back(u,1,0),angle=v*Math.PI*.5
+   const span=cos(angle)**.732
+   return [mid+(a-mid)*span,y+.668+(h-y-.668)*span+.048*sin(angle),z+.208+(d-z-.208)*span]
+  },12,4,piping,G.cushion)
   b.box(mid,y+.472,z+.247,.18,.082,.021,graphite,G.matte)
   b.box(mid,y+.468,z+.259,.122,.009,.004,piping,G.cushion)
   const loop=bezier([mid-.115,y+.676,z+.217],[mid-.117,y+.864,z+.243],

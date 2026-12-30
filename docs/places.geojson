@@ -1735,6 +1735,25 @@
   },
   {
    "type": "Feature",
+   "id": "hill-police",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.848497,
+     1.290668
+    ]
+   },
+   "properties": {
+    "name": "旧禧街警察局 · 2070",
+    "english": "Old Hill Street Police Station",
+    "group": "街区",
+    "mode": "步行",
+    "search": "hill-police",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
    "id": "central-fire",
    "geometry": {
     "type": "Point",
@@ -2832,6 +2851,120 @@
     "group": "街区",
     "mode": "步行",
     "search": "street",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "tekong",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     104.070588,
+     1.409076
+    ]
+   },
+   "properties": {
+    "name": "德光岛公路",
+    "english": "Tekong Highway · Pulau Tekong",
+    "group": "海岛",
+    "mode": "驾驶",
+    "search": "tekong",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "tekong-base",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     104.071248,
+     1.407709
+    ]
+   },
+   "properties": {
+    "name": "德光岛 · 岬湾空军基地",
+    "english": "Cape Air Base · Pulau Tekong",
+    "group": "海岛",
+    "mode": "步行",
+    "search": "tekong-base",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "petrel",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     104.074963,
+     1.408248
+    ]
+   },
+   "properties": {
+    "name": "海燕 P-48 · 固定翼",
+    "english": "Tekong · Petrel P-48",
+    "group": "空中",
+    "mode": "固定翼",
+    "search": "petrel",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "petrel-bay",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.876269,
+     1.253741
+    ]
+   },
+   "properties": {
+    "name": "海燕 P-48 · 海峡巡航",
+    "english": "Petrel · Strait Patrol",
+    "group": "空中",
+    "mode": "固定翼",
+    "search": "petrel-bay",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "keppel-walk",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.835323,
+     1.268998
+    ]
+   },
+   "properties": {
+    "name": "吉宝南岸 · 风帆集市",
+    "english": "Keppel · Sail Market",
+    "group": "街区",
+    "mode": "步行",
+    "search": "keppel-walk",
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "brani-court",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     103.837911,
+     1.259466
+    ]
+   },
+   "properties": {
+    "name": "布拉尼岛 · 雨庭",
+    "english": "Pulau Brani · Rain Court",
+    "group": "海岛",
+    "mode": "步行",
+    "search": "brani-court",
     "attribution": "© OpenStreetMap contributors, ODbL 1.0"
    }
   },

@@ -1,7 +1,7 @@
 import {boatLane,gardenPaths} from './gatewayRoute'
 import {galleries} from './galleries'
 import {Batch,V,unit,cross,sub} from '../geometry'
-import {P,clamp,lerp,hypot,cos,sin} from '../math'
+import {P,clamp,lerp,hypot,cos,sin,smooth} from '../math'
 import {Atlas,Street,cellId,cellRange,cellSide,containsXY,inShape} from './atlas'
 import {riverSpan,readBridge,palawanBridge,Roadbed,motor,deck,laneWidth,arterial,motorway,closest} from './roadbed'
 import {Fabric,F} from './fabric'
@@ -83,12 +83,38 @@ function viaduct(o:Batch,r:Roadbed,s:Street,a:V,b:V,c:V,d:V,high:number,len:numb
   o.box(x,y-thickness-.29,z,Math.max(2.42,s.width*.754),.86,2.34,0x999e9b,F.stone,yaw)
  }
 }
+// Where a bridge changes lane count at a survey node, flare the narrow
+// deck along the same carriageway. Leave room for the rear half of a bus
+// straddling the seam before the taper begins.
+function widening(r:Roadbed,s:Street,end:boolean){
+ const a=s.points,i=end?a.length-2:0,j=i+(end?-2:2)
+ const x=a[i],z=a[i+1],u=x-a[j],v=z-a[j+1],len=hypot(u,v)
+ if(len<.05)return 0
+ let width=s.width
+ for(const other of r.a.cell(x,z).streets){
+  if(other===s||other.width<=width||other.kind!==s.kind||other.name!==s.name||
+     (other.flags^s.flags)&(8|32)||!r.raised(other))continue
+  const b=other.points
+  for(const k of [0,b.length-2]){
+   if(b[k]!==x||b[k+1]!==z||s.flags&8&&end!==(k===0))continue
+   const l=k+(k===0?2:-2),dx=b[l]-x,dz=b[l+1]-z,d=hypot(dx,dz)
+   if(d<.05||u*dx+v*dz<len*d*.992)continue
+   const y=r.value(s,end?i-2:0,end?1:0),to=r.value(other,k?k-2:0,k?1:0)
+   if(Math.abs(y-to)<.37)width=other.width
+  }
+ }
+ return (width-s.width)*.5
+}
 function stretch(r:Roadbed,s:Street,b:Batch,o:Batch,below:Batch,tile:Sector){
  const p=s.points,{path}=r.grade(s),a=r.a
  const width=s.width,half=width*.5,rail=s.kind===9
  const site=riverSpan(s)
  if(site==='anderson'||site==='cavenagh')return
  const crossing=r.raised(s),walk=s.kind>=6&&s.kind<=8
+ const flare=crossing&&s.kind<=5&&!(s.flags&32)
+ const entry=flare?widening(r,s,false):0,exit=flare?widening(r,s,true):0
+ const total=path[path.length-1]
+ const rim=(d:number)=>half+Math.max(entry*(1-smooth(6.4,24,d)),exit*(1-smooth(6.4,24,total-d)))
  const colour=info(width,s.flags)
  const ground=r.level(s)
  const kind=rail?12:s.kind
@@ -121,8 +147,9 @@ function stretch(r:Roadbed,s:Street,b:Batch,o:Batch,below:Batch,tile:Sector){
    const h0=r.value(s,i,ta),h1=r.value(s,i,tb)
    const A=(u:number,h=0)=>coord(px,pz,h0,hx,hz,u,h)
    const B=(u:number,h=0)=>coord(qx,qz,h1,gx,gz,u,h)
-   const left=A(-half),right=A(half),left1=B(-half),right1=B(half)
    const s0=lerp(start,end,t1),s1=lerp(start,end,t2)
+   const w0=entry||exit?rim(s0):half,w1=entry||exit?rim(s1):half
+   const left=A(-w0),right=A(w0),left1=B(-w1),right1=B(w1)
    const c=covered?11:kind
    if(width>12.45){
     const mid=A(0),mid1=B(0)

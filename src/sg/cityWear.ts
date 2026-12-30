@@ -3,7 +3,7 @@ import {Batch,add,type V} from '../geometry'
 import {sin,cos,clamp,smooth,lerp,TAU} from '../math'
 import {type Variant,material as M,shell,lining,belt,piping,trouser,shoe,skin,print} from '../seams'
 import {drape,piece,seam,skirt,tape,softGroove,type Band,type Sample} from './garment'
-import {pipe,sculpt,pi} from './loft'
+import {pipe,sculpt,pi,bezier} from './loft'
 import {type Faces,glove} from './facialMesh'
 
 // Resident patterns share the parade's joint space. Each upper limb
@@ -111,14 +111,21 @@ function sleeve(d:Batch[],q:Variant,side:number,cloth:number,stock:number,joined
  const th=pi*.5*side
  const arm=drape([
   [-523,31,31],[-479,33,36],[-428,37,41],[-376,42,48],[-313,44,49],[-268,43,49,4],
-  [-225,47,54],[-136,49,59],[-77,53,64],[-25,55,70,2,-12*side],[2,55,71,2,-21*side],
-  [16,54,66,2,-31*side],[26,52,58,1,-43*side],[36,46,50,1,-59*side],
-  [43,33,42,1,-74*side],[49,5,7,0,-91*side]
+  [-225,43,49,2],[-174,44,53,1,-2*side],[-122,46,57,-1,-4*side],[-83,47,59,0,-7*side],
+  [-55,50,62,2,-10*side],[-33,53,65,3,-14*side],[-13,54,66,3,-20*side],
+  [3,52,64,2,-27*side],[17,48,61,1,-37*side],
+  [29,43,56,0,-49*side],[39,35,46,0,-62*side],[50,24,34,0,-77*side],[58,4,6,0,-97*side]
  ],0,(a,h)=>{
-  const fold=softGroove(h,-255+27*cos(a),66)*sin(4.3*sin(a)+h*.151)
-  const press=softGroove(h,-64+27*cos(1.-a),44)*sin(2.5*sin(a)+h*.16)
-  const stretch=softGroove(h,-99+32*cos(a+side*1.41),95)*sin(h*.067+sin(a*3.137)*3.11+.3*id)
-  return h<-(short?176:533)?0:(fold*3.917+1.792*press+1.162*sin(6*a+h*.031)+1.744*stretch)*(1.-.84*smooth(-33,39,h))
+  // Gather on the inside of the elbow. A fitted sleeve stays taut on
+  // the outside of a bent arm and over the cap of the deltoid.
+  const inner=.58+.42*cos(a),line=h+258-27*sin(a)-8*cos(2*a+id)
+  const fold=(softGroove(line,-9,12)-.79*softGroove(line,8,9)+.57*softGroove(line,27,11))*inner
+  const tension=h+97+43*sin(side*a+.832)+sin(2*a)*12+side*7.1*cos(a+id*.117)
+  const press=(softGroove(tension,0,14)-.782*softGroove(tension,17,8))*(.71-.29*side*sin(a))
+  const grain=cos(5*a+h*.021)*.68+sin(8*a-h*.032)*.35
+  const crown=h+44-32*side*sin(a)-13*cos(2*a)
+  const tuck=softGroove(crown,-4,8)-.71*softGroove(crown,7.6,7)
+  return h<-(short?185:533)?0:(4.31*fold+1.97*press+1.28*tuck+grain*.77)*(1.-.88*smooth(-41,31,h))
  },.976)
  const s:Sample=(a,h,u=0)=>{
   const p=arm(a,h,u)
@@ -129,7 +136,7 @@ function sleeve(d:Batch[],q:Variant,side:number,cloth:number,stock:number,joined
  if(short&&!joined)skirt(b,s,-513,end+9,skin,M.face,-6.93,17,23)
  // Retain a close ring spacing on the deltoid even on long sleeves.
  skirt(b,s,end,-57,stock,cloth,0,31,short?16:42)
- skirt(b,s,-57,49,stock,cloth,0,31,19)
+ skirt(b,s,-57,59,stock,cloth,0,31,22)
  // Raglan sleeve. Both rows are sewn into the shoulder cap.
  const line=(h:number)=>th-side*(.511+.643*smooth(-114,24,h))
  const join=(h:number)=>line(h)+side*.063
@@ -164,8 +171,13 @@ function neckline(b:Batch,s:Sample,q:Variant,utility:boolean,snug:boolean,open:b
  const {femme}=q
  const start=open?478:487
  const rise=open?495:utility?503:snug?512:hood?499:494
- const stand=drape([[469,femme?62:66,66,-7],[485,femme?56:61,61,-10],[496,femme?52:56,56,-11],[518,femme?48:52,53,-13]],0,
+ const collar=drape([[469,femme?62:66,66,-7],[485,femme?56:61,61,-10],[496,femme?52:56,56,-11],[518,femme?48:52,53,-13]],0,
   (a,h)=>.747*cos(6.*a+.04*h))
+ const stand:Sample=(a,h,r=0)=>{
+  const p=collar(a,h,r)
+  p[1]+=(open?.0031:.0047)*(1-cos(a))*smooth(476,rise,h)
+  return p
+ }
  const band=open?lining:snug||hood?shell:q.design===0?lining:belt
  const join=(a:number,t:number):V=>{
   const neck=stand(a,rise,-1.03)
@@ -194,11 +206,12 @@ function satchel(b:Batch,s:Sample,side:number,small:boolean){
  const a=(h:number)=>side*(lerp(-.842,.688,(h-83)/367)+.272*smooth(393,458,h))
  const back=(h:number)=>pi-a(h)
  for(const t of [a,back]){
+  const start=t===back?115:98
   const radius=(h:number)=>.159+.052*smooth(397,449,h)
-  piece(b,s,h=>t(h)-radius(h),h=>t(h)+radius(h),83,450,belt,W.pique,7.6,8,67)
+  piece(b,s,h=>t(h)-radius(h),h=>t(h)+radius(h),start,450,belt,W.pique,7.6,8,67)
   for(const j of [-1,1]){
-   seam(b,s,h=>t(h)+j*radius(h),83,450,1.451,belt,W.leather,8.16,67)
-   seam(b,s,h=>t(h)+j*(radius(h)-.021),83,450,.564,stitch,W.stitch,8.39,67)
+   seam(b,s,h=>t(h)+j*radius(h),start,450,1.451,belt,W.leather,8.16,67)
+   seam(b,s,h=>t(h)+j*(radius(h)-.021),start,450,.564,stitch,W.stitch,8.39,67)
   }
  }
  const shoulder=(u:number,t:number):V=>{
@@ -222,14 +235,55 @@ function satchel(b:Batch,s:Sample,side:number,small:boolean){
  for(let i=0;i<3;i++)pipe(b,t=>slot((i-1)*.224+.129*t,.244*t-.126,4.),5,.001276,i===0?piping:silver,W.clasp,6)
 
  const h=small?134:157
- const x=side*-.126,y=h*.001,z=-.079
- const drapeBag=drape([[h-82,72,28,z*1000],[h-72,92,43,z*1000],[h+58,94,48,z*1000],[h+74,89,39,z*1000],[h+82,71,30,z*1000]],1000*x,()=>0,.632)
- skirt(b,drapeBag,h-81,h+81,belt,W.ripstop,0,18,9)
- skirt(b,drapeBag,h+37,h+48,lining,W.leather,1.04,21,2)
- piece(b,drapeBag,-1.16,1.16,h-51,h+33,shell,W.ripstop,7.136,13,7)
- seam(b,drapeBag,-.822,h-47,h+31,1.32,silver,M.metal,8.41,6)
- b.box(x,y-.004,z-.055,.063,.017,.007,dark,W.patch)
- for(let i=0;i<3;i++)b.box(x-.018+.018*i,y-.004,z-.059,.009,.009,.002,i?piping:lining,i?W.stitch:M.glow)
+ const bagX=-side*.116
+ const roll=small?.111:.18
+ // A sling sits diagonally across the hip, turning out at the side
+ // seam. Round both gussets and close the body behind the zip.
+ const block=drape([[-75,51,18],[-71,71,28],[-61,84,36],
+  [-28,91,39],[31,89,41],[54,84,38],[66,77,32],[72,61,22]],0,
+  (a,r)=>.75*cos(a*4.+r*.078)*softGroove(r,-34,34),.665)
+ const carry=(x:number,y:number,z:number):V=>[
+  bagX+x*.94+side*z*.341,(h+y)*.001+side*roll*x,-.104+z*.94-side*x*.341
+ ]
+ const pack:Sample=(t,y,d=0)=>{
+  const p=block(t,y,d)
+  return carry(p[0],y,p[2])
+ }
+ skirt(b,pack,-75,72,belt,W.ripstop,0,30,19)
+ for(const cap of [-75,72]){
+  const top=cap>0
+  sculpt(b,(s,t)=>{
+   const [a,,c]=block(s*TAU,cap)
+   return carry(a*(1.-t),cap+(top?4.23:-3.26)*t*(2.-t),c*(1.-t))
+  },30,4,belt,W.ripstop,!top)
+  tape(b,pack,cap+(top?-9:8),1.525,belt,W.leather,.15,32)
+ }
+ // Webbing from the back reaches around the hip to a sewn loop
+ // on the outer gusset. Keep the hardware clear of the swinging hand.
+ const ring=(a:number)=>pack(-side*pi*.5+.268*cos(a),38+10.5*sin(a),3.36)
+ pipe(b,t=>ring(TAU*t),18,.00179,dark,W.clasp,7)
+ sculpt(b,(u,v)=>{
+  const from=s(back(115)-side*(u-.5)*.24,115,7.8)
+  const via=s(side*4.633-side*(u-.5)*.24,128,12.21)
+  const around=s(-side*1.532,144+(u-.5)*24,37.84)
+  return bezier(from,via,around,pack(-side*pi*.5+(u-.5)*.433,43,3.21))(v)
+ },6,20,belt,W.pique,true)
+ const zip=(u:number,d=0)=>carry(lerp(-.064,.064,u),75.5-2.76*(2.*u-1.)**2,-.0048+d)
+ for(const k of [-1,1])pipe(b,t=>zip(t,k*.0033),24,.00238,belt,W.leather,6)
+ pipe(b,t=>zip(t),24,.00145,silver,M.metal,5)
+ const pull=zip(side<0?.236:.835)
+ const down=add(pull,[.011*side,-.006,-.031])
+ b.beam(pull,down,.0054,dark,W.clasp,.0034)
+ b.oval(...pull,.0049,.0028,.0061,silver,W.clasp,8,5)
+ piece(b,pack,-1.201,1.201,-43,32,shell,W.ripstop,3.15,21,12)
+ seam(b,pack,-.836,-38,31,.91,belt,W.leather,4.03,9)
+ pipe(b,t=>pack((t-.5)*2.424,32,4.15),26,.00216,lining,W.stitch,6)
+ pipe(b,t=>pack((t-.5)*2.394,-43,3.54),26,.00176,belt,W.leather,6)
+ piece(b,pack,-.289,.289,-13,1,dark,W.patch,5.41,12,2)
+ for(let i=0;i<3;i++){
+  const a=-.182+.138*i
+  piece(b,pack,a,a+.073,-10,-2,i?lining:piping,i?W.stitch:M.glow,6.25,3,2)
+ }
 }
 function openCollar(b:Batch,s:Sample,q:Variant){
  const formal=q.top===7
@@ -294,27 +348,31 @@ function top(d:Batch[],q:Variant,joined:boolean){
  const open=formal||id===8,loose=utility||hoody||id===0||team
  const snug=id===11||id===3
  const b=d[0]
- const fit=femme?.921:1.,pad=loose?9:formal?2:-2
+ const fit=femme?.922:1.,pad=loose?7.1:formal?2:-1.8
  const range:Band[]=[
   [-135,162,122,7],[-52,164,117,6],[18,160,113,6],[74,151,106,5],
-  [129,143,103,3],[192,femme?127:138,95,1],[261,142,105,-5],[322,161,femme?118:109,-6],
-  [363,166,109,-3],[403,178,101,0],[425,183,94,0],[441,168,86,0],
-  [469,108,71,0],[484,78,64,0],[494,62,57,0]
+  [129,143,103,3],[192,femme?129:140,98,2],[249,141,103,-1],[291,150,femme?113:107,-5],
+  [324,158,femme?116:109,-5],[361,162,107,-3],[394,171,102,0],
+  [415,178,96,0],[435,164,89,-1],[449,144,81,-3],[468,112,71,-6],[484,78,62,-8],[494,62,56,-9]
  ]
  const bands=range.map(([h,x,z,o])=>{
   const seat=1-smooth(32,143,h)
   return [h,fit*x+pad+seat*(femme?23:14),z+.74*pad+seat*11.7,o] as Band
  })
  const s=drape(bands,0,(a,h)=>{
-  const tuck=softGroove(h,68+24*cos(a*2.1),72)
-  const arm=softGroove(h,369+63*cos(a*3+1.2),52)
-  const pinch=softGroove(h,192+44*sin(a*3.),71)*sin(.089*h+3.12*sin(a*4))
-  const fold=1.511*cos(a*7.+sin(h*.041))+3.4*tuck*sin(h*.131+cos(7.*a)*2.713)
-  const drag=h-374-78*cos(a*2.)+16.*sin(4*a+id*1.73)
-  const seam=softGroove(drag,0,12.1)-.66*softGroove(drag,16,9.)
-  const trap=softGroove(h,406,46)*cos(14*a+h*.047+.728*id)*Math.abs(sin(a))**2
-  return (fold+1.761*arm*sin(h*.124+4.49*sin(a*2))+pinch*(loose?5.08:2.84)+
-   seam*(formal?1.423:3.882)+trap*(snug?1.113:2.048))*(1.-.674*smooth(411,489,h))
+  const u=sin(a),v=cos(a),side=Math.abs(u),bias=sin(1.92*id)
+  // Tension fans out from the armscye. Wrinkles bunch asymmetrically
+  // at the waistband, leaving the front and the lapels largely smooth.
+  const seam=h-254-97*side-22*u-9*v
+  const axilla=(softGroove(seam,0,13)-.77*softGroove(seam,17,8))*side**2
+  const rise=h-88-41*side-33*u*bias-8*cos(3*a)
+  const gather=softGroove(rise,0,18)-.76*softGroove(rise,24,12)+.67*softGroove(rise,-33,15)
+  const pin=softGroove(h,157+39*u,84)*(softGroove(u,.84-.0011*(h-130),.084)-
+   .69*softGroove(u,.939-.0011*(h-130),.047)+.81*softGroove(u,-.762-.0016*(h-120),.071))
+  const pull=softGroove(h,123,199)*(.74*cos(7*a+sin(h*.019+bias))+.36*cos(13*a-.014*h))
+  const dart=femme?softGroove(h,307,49)*smooth(.12,.81,v)*(4.1*softGroove(side,.48,.278)-1.38):0
+  return (axilla*(formal?1.57:3.49)+gather*(.48+.68*side)*(loose?3.98:snug?2.18:2.83)+
+   pin*(loose?4.65:2.95)+pull*(loose?1.74:1.)+dart)*(1.-.862*smooth(397,482,h))
  },.919)
  const hem=hoody?-73:team?-44:snug?69:utility?39:-42
  const cloth=formal?W.cotton:printShirt?W.batik:runner?W.sport:hoody?W.ripstop:team?W.team:id===0?W.check:W.cotton
@@ -374,7 +432,15 @@ function top(d:Batch[],q:Variant,joined:boolean){
   const base=id===3?-229:-111
   const apron=drape([[base,207,164,9],[base+39,196,153,11],[-42,181,134,9],[58,161,121,5],[105,149,107,3]],0,
    (a,h)=>4.43*cos(a*19.)*(1.-smooth(base,69,h)),.931)
-  skirt(b,apron,base,86,id===5?trouser:shell,id===3?W.batik:W.ripstop,.8,41,13)
+  // Cut the underlap from the same block as the jacket. A separate
+  // waistband drifts outside on the hip when the blazer narrows.
+  const layer:Sample=(a,h,r=0)=>{
+   const edge=apron(a,h,r)
+   const inset=s(a,h,r-(id===5?10.8:5.7))
+   const mix=smooth(id===5?-89:7,id===5?-37:52,h)
+   return [lerp(edge[0],inset[0],mix),edge[1],lerp(edge[2],inset[2],mix)]
+  }
+  skirt(b,layer,base,86,id===5?trouser:shell,id===3?W.batik:W.ripstop,.8,54,19)
   tape(b,apron,base+11,2.05,lining,W.stitch,2.137,37)
  }
  if([0,2,13].includes(id))satchel(b,s,id===13?-1:1,id!==0)

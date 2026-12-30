@@ -6,6 +6,24 @@ import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'Forge'))
 
 class NeighbourTest(unittest.TestCase):
+    def test_individual_profiles(self):
+        import neighbours as n
+        # Neighbours sharing a body template also used to share the exact
+        # bridge, nose and chin depth. Check side views, not just frontal UVs.
+        families={}
+        for k in range(16):
+            tr=n.profile(k)
+            h=n.fit(tr)
+            profile=-h.v[[132,294,520,1576],2]
+            self.assertTrue(12. < profile[1]-profile[0] < 27.)
+            self.assertTrue(-5. < profile[2]-profile[3] < 12.)
+            families.setdefault(tr.i,[]).append(profile)
+        for family in families.values():
+            values=np.array(family)
+            self.assertGreater(np.ptp(values[:,1]),.45)
+            self.assertGreater(np.ptp(values[:,3]),.42)
+            self.assertEqual(len(np.unique(np.round(values,1),axis=0)),len(values))
+
     def test_heads(self):
         import neighbours as n
         from head import aperture,finish

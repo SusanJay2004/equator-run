@@ -126,6 +126,6 @@ test('Winch envelope checks altitude, residual speed and range. Repeated reset c
  assert.equal(g.job,null)
  assert.equal(g.inRun,false)
  const old=cleanProfile()
- const a=readProfile(JSON.stringify({...old,seaBest:undefined,rescues:undefined,seaWins:undefined,rescueBest:undefined}))
+ const a=readProfile(JSON.stringify({...old,proceeds:undefined,seaBest:undefined,rescues:undefined,seaWins:undefined,rescueBest:undefined}))
  assert.deepEqual(a,old)
 })

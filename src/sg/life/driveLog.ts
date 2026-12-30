@@ -114,10 +114,10 @@ export class DriveLog{
   const pad=!locked&&free&&p.mode==='car'&&!p.air?bay(p):undefined
   this.garage=pad?.title??''
   if(pad&&this.nav.goal?.id===pad.id)this.nav.set()
-  if(pad&&p.kmh<6&&(p.durability<100||p.boost<99||this.repair>0)){
+  if(pad&&p.kmh<6&&(p.durability<100||p.boost<99||i.currentDamage?.glass||this.repair>0)){
    this.repair+=dt/1.5
    if(this.repair>=1){
-    this.repair=0;p.durability=p.boost=100;p.dents=factory()
+    this.repair=0;p.durability=p.boost=100;p.dents=factory();i.currentDamage=undefined
     this.earn(0,'检修完成   ·   车损已修复，氮气已补足')
     this.save()
    }

@@ -67,10 +67,19 @@ export abstract class Carrier implements PilotRig{
   group.rotation.set(0,0,0)
   group.scale.setScalar(this.seatScale*(1.-m.cut.male*.016))
   m.pose({clock:t,phase:0,speed:0,seated:1,look:.204*steer})
-  b[0].position.set(0,.357,0);b[0].rotation.set(.01,0,0)
+  const jet=this.id===-3
+  b[0].position.set(0,jet?.415:.357,0);b[0].rotation.set(.01,0,0)
   b[1].rotation.x=.03;b[2].rotation.x=.052;b[3].rotation.x=-.073;b[4].rotation.x=-.067
   for(let i=0;i<2;i++){
    const n=13+3*i,k=i?1:-1
+   if(jet){
+    // High knees above the raised keel, with feet extended to the
+    // rudder pedals and enough room through a full deflection of the yoke.
+    b[n].rotation.set(1.941,-k*.365,k*.022,'YXZ')
+    b[n+1].rotation.set(-.787,k*.212,0,'YXZ')
+    b[n+2].rotation.set(-.911,k*.083,-k*.041)
+    continue
+   }
    b[n].rotation.set(1.515-.02*k,0,.132*k)
    b[n+1].rotation.set(-1.331+.06*k,0,0)
    b[n+2].rotation.set(-.22,0,-.061*k)

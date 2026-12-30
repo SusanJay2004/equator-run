@@ -6,15 +6,15 @@ import type {Waypoint} from './places'
 export const bazaar={x:-3817,z:3926.5}
 export const parcel={x:-3817,z:3908.4}
 const route=[
- ['港湾码头','HarbourFront',-3739.8,2397.4,78,'VivoCity 旁，望向跨海缆车。'],
- ['英比奥山','Imbiah Ridge',-3908,3447,141,'步行往南，两条缆车线之间的观景台。'],
- ['西乐索角','Siloso Point',-4529,3213,23,'从树林穿过制高点，沿坡道走回沙滩。'],
- ['巴拉湾','Palawan Beach',-3336,4125,203,'过吊桥去看海，傍晚前可以赶上日落。'],
- ['海星街市','Central Beach Bazaar',parcel.x,parcel.z,150,'面朝海滩站，沿着小吃铺走到星形喷泉。'],
- ['空中花园','Village Sky Court',-3570,3797,-69,'去屋顶露台，眺望南部岛屿。'],
- ['南端双塔','Southern Lookout',-3391.6,4221,-38,'看海峡上缓缓转向的双桅木船。'],
- ['影城门前','Universal Studios Singapore',-3440,3216,165,'喷泉中央有一颗转动的蓝色星球。'],
- ['丹戎湾','Tanjong Beach',-2743,4721,184,'沿着弧形海岸，走到潮水退去的礁石旁。']
+ ['港湾码头','HarbourFront',-3739.8,2397.4,78,'从怡丰城旁边抬头，能看见缆车过海'],
+ ['英比奥山','Imbiah Ridge',-3908,3447,141,'往南走，两条缆车线中间有座观景台'],
+ ['西乐索角','Siloso Point',-4529,3213,23,'穿过林子登顶，再沿坡道走回沙滩'],
+ ['巴拉湾','Palawan Beach',-3336,4125,203,'趁天还亮走过吊桥，在岛上看日落'],
+ ['海星街市','Central Beach Bazaar',parcel.x,parcel.z,150,'面朝海滩站，沿小吃铺走到星形喷泉'],
+ ['空中花园','Village Sky Court',-3570,3797,-69,'上屋顶露台，往南看海上的小岛'],
+ ['南端双塔','Southern Lookout',-3391.6,4221,-38,'站在岸边等一等，能看见双桅木船调头'],
+ ['影城门前','Universal Studios Singapore',-3440,3216,165,'找找喷泉正中间那颗会转的蓝色星球'],
+ ['丹戎湾','Tanjong Beach',-2743,4721,184,'沿海岸拐个弯，退潮时能走到礁石旁']
 ] as const
 export const postcards=route.map(([name,en,x,z,h,tip],index)=>{
  const yaw=h*Math.PI/180

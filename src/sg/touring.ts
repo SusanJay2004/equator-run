@@ -51,6 +51,7 @@ export class Touring implements PilotRig{
  readonly cabin:T.Mesh
  get wheelStyle(){return this.rim}
  private swing?:(amount:number)=>void
+ private mounts:ReturnType<typeof cityShell>['mounts']=[]
  private centre=vec()
  private yaw=new T.Quaternion()
  private eye=vec()
@@ -85,7 +86,8 @@ export class Touring implements PilotRig{
    pedals(b.cabin,.391,.146,.287,.714)
    this.shape.add(this.cabin=polished(b.cabin,ink,words))
   }else{
-   const {spec,body,glass,wing,screen}=cityShell(id,words)
+   const {spec,body,glass,wing,screen,mounts}=cityShell(id,words)
+   this.mounts=mounts
    const {half:length,track,radius:r,front,back}=spec
    this.m={length,track,r,front,back}
    const seat=this.pilot=placement(spec)
@@ -113,7 +115,7 @@ export class Touring implements PilotRig{
  doorsOpen(amount:number){
   if(this.id!==5)return
   if(!this.swing&&(this.active||amount>.001)){
-   this.swing=hinge(this.shell,this.glass,this.liner!)
+   this.swing=hinge(this.shell,this.glass,this.liner!,this.mounts)
    this.liner=undefined
   }
   this.swing?.(this.opened=amount)

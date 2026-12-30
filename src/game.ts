@@ -871,7 +871,7 @@ export class Game{
  open(panel:Panel){this.pausedFor=panel;this.emit({panel})}
  intro(){
   if(this.stage)this.emit({banner:this.chapter.name,detail:this.chapter.title,line:this.stage.voice})
-  else this.emit({banner:'自由漫游',detail:'FREE ROAM',line:[1,'钥匙给你。打开地图能找车行和比赛，想去哪都行。']})
+  else this.emit({banner:'自由漫游',detail:'FREE ROAM',line:[1,'钥匙拿好，地图上标了车行和比赛，先去哪儿你定']})
  }
  private applyCar(){
   this.p.model=this.profile.model;this.p.color=this.profile.colors[this.p.model];this.p.power=this.profile.tune[this.p.model]
@@ -1347,7 +1347,7 @@ export class Game{
   if(this.atBell){
    if(this.t-this.struck>1.72){
     this.struck=this.t;this.p.yaw=heading(this.p,chime)
-    this.sound('rainBell');this.notice('雨铃山　·　听见海峡的回声','转身望向海湾，白鸽会绕过山脊再回来。')
+    this.sound('rainBell');this.notice('雨铃山　·　听见海峡的回声','转过身看海湾，那群白鸽绕过山头还会飞回来')
    }
    return
   }
@@ -1536,7 +1536,7 @@ export class Game{
   if(held&&c.nearCar(this.p)>=0){this.toggleVehicle();return}
   if(!c.takeKey(this.p)){this.notice('先到电箱旁','在蓝色电箱旁互动');return}
   if(!held){
-   this.emit({line:[2,'前面是兰影，右边小路停着纸鸢。再按一次互动键就能换导航。']})
+   this.emit({line:[2,'前面是兰影，右边小路停着纸鸢，再按一次互动就能换导航']})
    this.sound('grab');this.job!.index=1
   }else this.sound('click')
   this.notice(held?'导航已切换':'拿到备用钥匙',c.cue)
@@ -1584,7 +1584,7 @@ export class Game{
    this.parked=this.parked.filter(q=>dist2(a,q)>.001)
    this.take(a);this.p.power=1;c.car=i;c.borrowed=true;this.job!.index=2
    this.raiseHeat(3);this.navigate()
-   this.emit({line:[2,i?'骑稳了，别在直路上跟他们耗。':'跑车的引擎一响，他们就知道你出来了。快走！']})
+   this.emit({line:[2,i?'扶稳了，别在直路上跟他们耗！':'引擎一响就露馅了，快走！']})
    return
   }
   if(c?.track&&!c.away){this.notice('先完成这段任务',c.cue);return}
@@ -1614,7 +1614,7 @@ export class Game{
    j.index++
    this.raiseHeat(y.silent?1:min(4,2+y.alarms))
    this.navigate()
-   this.emit({line:[1,y.silent?'干得漂亮！沿路向北，穿过路口的干扰门就能切断追踪。':'巡逻队盯上你了！我把两座干扰门标在地图上，穿过去再来见我。']})
+   this.emit({line:[1,y.silent?'往北开，过了路口那道干扰门就能切断追踪':'巡逻队跟上来了！地图上标了两道干扰门，穿过去再碰头']})
    return
   }
   if(this.job&&this.job.kind!=='heat'){this.notice('挑战期间请留在车里');return}
@@ -1840,7 +1840,7 @@ export class Game{
   if(this.stageTimer>0){
    this.stageTimer-=dt
    if(this.stageTimer<=0){
-    this.sound('fail');this.stageTimer=0;this.result={...blankResult(),name:'时间到了',copy:'从本段计时开始的路口重试，之前的章节进度已保存。'}
+    this.sound('fail');this.stageTimer=0;this.result={...blankResult(),name:'时间到了',copy:'从计时开始的路口重试，之前的章节已保存'}
     this.open('retry');return
    }
   }
@@ -1938,28 +1938,28 @@ export class Game{
   }else if(kind==='bike'){
    limit=meetTime;this.p.model=bikeModel;this.p.color=this.profile.colors[bikeModel];this.p.power=this.p.finish=0
    this.warp(meetStart)
-   this.emit({line:[1,'沿海岸骑上高架。起步按住油门和抬轮键，上了跳台也别松，空中有加分！']})
+   this.emit({line:[1,'沿海岸上高架！起步按住油门和抬轮键，上跳台别松，空中做动作有加分']})
   }else if(kind==='flight'){
    if(!glideRoutes[index])index=0
    const plan=glideRoutes[index]
    title=plan.name;points=[...plan.gates,plan.target]
    this.warp(baseJump,'foot')
-   this.emit({line:[1,'轻点左右键就能转向。穿过最后一环再按空格开伞，降到三米时再按一次。']})
+   this.emit({line:[1,'轻点左右键转向，过最后一环按空格开伞，降到三米再按一次']})
   }else if(kind==='bus'){
    points=serviceStops;limit=serviceTime
    const q=startBus()
    this.fleet.clear(q)
    this.p.model=coachModel;this.p.color=2;this.p.power=this.p.finish=0
    this.warp(q)
-   this.emit({line:[2,'先去史各士路接第一批乘客。对准路边的黄色框，停稳后按 E 开门。别忘了看红绿灯。']})
+   this.emit({line:[2,'去史各士路接第一批乘客，停进黄框按 E 开门，别闯红灯']})
   }else if(kind==='sea'){
    points=straitCourse;limit=seaPar
    this.warp(launchPose(),'boat')
-   this.emit({line:[1,'看到两根浮标了吧？瞄准正中间。按住加速，穿过桥洞，一路冲到游艇会！']})
+   this.emit({line:[1,'看见那对浮标了？对准中间，加速穿过桥洞，直奔游艇会！']})
   }else if(kind==='rescue'){
    points=rescueRoute;limit=rescueLimit
    this.warp(sortie,'heli')
-   this.emit({line:[2,'海峡收到两处求救信号。减速靠近红色信号弹，按 F 放下吊篮。']})
+   this.emit({line:[2,'海峡有两处求救信号，靠近红色信号弹先减速，再按 F 下吊篮']})
   }else if(kind==='bay'){
    limit=bayLength;this.warp(showSpot,'foot')
   }else if(kind==='concert'){
@@ -1972,7 +1972,7 @@ export class Game{
    this.warp(getaway)
    this.leaveCar()
    this.warp(entry,'foot')
-   this.emit({line:[2,'母带被混进西港的货柜了。跟着箭头，先去 A 区找那张提货单。']})
+   this.emit({line:[2,'母带混进了西港的货柜，顺着箭头到 A 区找提货单']})
   }else if(kind==='cab'){
    const f=fares[index],q=cabPosition(f.pick)
    title=f.title;points=[f.pick,f.finish]
@@ -2223,7 +2223,7 @@ export class Game{
   if(j.spiral){
    const r=j.spiral
    pay=ok?r.pay:0
-   copy=ok?r.stamp:detail||'试试提早一点松开油门。'
+   copy=ok?r.stamp:detail||'下个弯早点收油试试'
    this.applyCar()
    if(!ok||!r.race)this.warp(carGate(r.race?(r.up?0:3):2))
    else this.warp(carGate(r.up?3:0))
@@ -2249,7 +2249,7 @@ export class Game{
     const medal=roofPar(j.track,t),best=!previous||t<previous
     if(best)a.roofBest[key]=t
     pay=r.path.pay+(medal==='金'?600:medal==='银'?300:0)+(r.falls?0:180)
-    copy=medal+'牌　'+fmtTime(t)+(best?' · 新纪录':'')+'　起跳 '+r.jumped+' 次，滑铲 '+r.rolled+' 次，复位 '+r.falls+' 次。'
+    copy=medal+'牌　'+fmtTime(t)+(best?' · 新纪录':'')+'　起跳 '+r.jumped+' 次，滑铲 '+r.rolled+' 次，复位 '+r.falls+' 次'
    }
    this.warp(gelamGate,'foot')
   }else if(j.relay){
@@ -2257,7 +2257,7 @@ export class Game{
    if(ok){
     a.relayBest=max(r.total,a.relayBest);a.relayRuns++;if(r.perfect)a.relayClean++
     pay=r.payout
-    copy=r.brief+(best?' · 个人最佳':'')+'　你来接管直升机。空格上升，X 下降。'
+    copy=r.brief+(best?' · 个人最佳':'')+'　现在由你驾驶直升机，空格爬升，X 下降'
     this.warp(r.chopper,'heli');this.p.vx=this.p.speed=22
     this.p.lastRoad=this.p.safe=spawn(this.w)
    }else this.warp(spawn(this.w))
@@ -2275,7 +2275,7 @@ export class Game{
    const s=j.spar,pb=ok&&s.score>a.sparBest
    if(ok){a.sparWins++;a.sparBest=max(a.sparBest,s.score);a.parries=max(a.parries,s.parries)}
    pay=s.reward
-   copy=s.summary+(pb?' · 个人最佳':'')+(ok?'':'　看准金色提示按空格，可以打断对手。')
+   copy=s.summary+(pb?' · 个人最佳':'')+(ok?'':'　看到金色提示就按空格，打断对手')
    this.warp({...guild,y:.14,yaw:0},'foot')
   }else if(j.flight){
    const f=j.flight,pb=ok&&f.score>a.glides[j.track]
@@ -2367,7 +2367,7 @@ export class Game{
    a.drift=max(a.drift,round(j.score))
   }
   a.money+=pay;this.releaseLoan()
-  this.result={name:j.title,copy:copy||'时间到了，试试更快的路线。',pay,win:ok,job:j.kind,track:j.track,receipt,take}
+  this.result={name:j.title,copy:copy||'时间到了，换条近路试试？',pay,win:ok,job:j.kind,track:j.track,receipt,take}
   this.job=null;this.ghost=null;this.save();this.clearHeat();this.navigate()
   this.checkAwards()
   this.sound(ok?'win':'fail');this.open('result')
@@ -2379,7 +2379,7 @@ export class Game{
    const r=j.spiral,ev=r.tick(p,dt)
    j.elapsed=r.time;j.index=r.passed;this.ghost=r.ghost
    if(ev==='finish')this.finishJob(true)
-   else if(ev==='off'||ev==='timeout')this.finishJob(false,ev==='off'?'驶出了练习区。按重试回到起点。':'超出时限，按重试再来。')
+   else if(ev==='off'||ev==='timeout')this.finishJob(false,ev==='off'?'已驶出练习区，选重试回到起点':'超时了，选重试再跑一次')
    else if(ev==='ready'||ev==='gate')this.sound('gate')
    else if(ev==='tick'||ev==='probe')this.sound('click')
    return
@@ -2647,12 +2647,12 @@ export class Game{
   }
   if(j.rescue){
    const r=j.rescue
-   if(j.elapsed>=j.limit){this.finishJob(false,'后援机组已接班。松开油门，在浮筏上方 9–38 米按 F 悬停。');return}
+   if(j.elapsed>=j.limit){this.finishJob(false,'后援机组接班了，松开油门，到浮筏上方 9 至 38 米按 F 悬停');return}
    const action=r.update(p,dt)
    if(action==='saved'){
     j.index=r.saved
     this.sound('grab');this.navigate()
-    this.emit({line:[0,r.home?'人都在机舱里了。跟我去东海岸，医护队已经在等。':'第一人安全！沿着东侧海岸往南，去找另一艘筏。']})
+    this.emit({line:[0,r.home?'人都接到了，跟我去东海岸，医护队在那儿等着':'接到第一位了！沿东岸往南找另一艘筏']})
    }else if(action==='delivered'){
     this.warp({...helipads[2],y:.46,yaw:p.yaw},'heli')
     this.finishJob(true)
@@ -2669,7 +2669,7 @@ export class Game{
   }
   if(j.yard){
    const yard=j.yard
-   if(j.elapsed>=j.limit){this.finishJob(false,'货船已离港，错过接头时间。');return}
+   if(j.elapsed>=j.limit){this.finishJob(false,'船已经离港，没赶上接头');return}
    if(j.index===finalLeg){
     if(this.heat&&dist2(p,relays[yard.tuned])<23**2){
      yard.wave=at(p.x,p.z);yard.waveAge=0;yard.tuned++
@@ -2695,16 +2695,16 @@ export class Game{
     const i=j.index++
     this.sound('grab');this.navigate()
     this.emit({line:[i===2?0:2,[
-     '提货人签了个假名。去 B 区，冲印好的底片应该还在。',
-     '看到了，照片上有编号。进 C 区，往吊车那边找发光的箱子。',
-     '找到了。现在就差一辆快车了。'
+     '提货人签了个假名，底片应该还在 B 区，去找找',
+     '看清编号了，去 C 区吊车底下找那个发光的箱子',
+     '拿到了！现在就缺辆跑得快的车'
     ][i]]})
    }
    return
   }
   if(j.chase){
    const c=j.chase
-   if(j.limit&&j.elapsed>=j.limit){this.finishJob(false,'联络已中断。注意地图上的蓝色视野，残影能短暂引开搜索机。');return}
+   if(j.limit&&j.elapsed>=j.limit){this.finishJob(false,'联络断了，当心地图上的蓝色区域，放残影能暂时引开搜索机');return}
    const gate=c.cross(p)
    if(gate){
     j.index=c.pass
@@ -2716,13 +2716,13 @@ export class Game{
      this.raiseHeat(min(5,this.heat+1))
      this.notice(gate==='slow'?'车速不足 85 km/h':'通过红区','追踪信号增强')
     }
-    if(c.away)this.emit({line:[1,'西段已经关掉。一直开，甩掉跟着你的车！']})
+    if(c.away)this.emit({line:[1,'西段关了，往前开，甩掉后面那辆车！']})
     this.navigate()
    }
    if(c.distract(p,this.patrol.spotted,dt)){
     this.sound('grab');this.notice('伙伴已经过桥','残影已充满　·　设法脱身')
     this.patrol.cooldown=0
-    this.emit({line:[3,'好，最后一辆车也过去了。剩下的路，你自己选吧。']})
+    this.emit({line:[3,'最后一辆车也过桥了，岚，接下来你看着办！']})
    }
    return
   }
@@ -2947,7 +2947,7 @@ export class Game{
   if(p.impact>3){
    this.damage=clamp(p.impact/32);this.sound('bump');this.drift=0;this.chain=1
   }
-  if(!p.durability&&this.lab){this.finishJob(false,'车身受损，回到起点重试。');return}
+  if(!p.durability&&this.lab){this.finishJob(false,'车身受损，请回起点重试');return}
   if(!p.durability&&!this.tide){this.recover('车辆受损');return}
   this.updateHeat(dt)
   if(this.pausedFor)return

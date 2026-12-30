@@ -120,13 +120,22 @@ export class Network{
   for(let e=0;e<this.size;e++){link[e]=heads[this.to[e]];heads[this.to[e]]=e}
   const anchor=this.r.a.distanceToStreet(-411,888,82,s=>s.kind<4).road
   if(!anchor||this.first[anchor.index]===this.first[anchor.index+1])return arr.fill(3)
-  for(let i=0;i<2;i++){
-   const start=this.from[this.first[anchor.index]],flag=i+1,h=i?heads:this.head,next=i?link:this.link,to=i?this.from:this.to
-   q[0]=start;arr[start]|=flag
-   let count=1
-   for(let u=0;u<count;u++)for(let e=h[q[u]];e!==-1;e=next[e]){
-    const j=to[e]
-    if(!(arr[j]&flag)){arr[j]|=flag;q[count++]=j}
+  // Flood forward and backward from each named island's own road.
+  // Disconnected components never acquire a route across the strait.
+  const islands=[anchor,this.r.a.distanceToStreet(24327,-13609,92,s=>s.name==='Tekong Highway').road,
+   this.r.a.distanceToStreet(12401,-12590,540,s=>s.kind<5&&!!s.name).road]
+  for(const origin of islands){
+   if(!origin||this.first[origin.index]===this.first[origin.index+1])continue
+   const start=this.from[this.first[origin.index]]
+   if(arr[start]===3)continue
+   for(let i=0;i<2;i++){
+    const flag=i+1,h=i?heads:this.head,next=i?link:this.link,to=i?this.from:this.to
+    q[0]=start;arr[start]|=flag
+    let count=1
+    for(let u=0;u<count;u++)for(let e=h[q[u]];e!==-1;e=next[e]){
+     const j=to[e]
+     if(!(arr[j]&flag)){arr[j]|=flag;q[count++]=j}
+    }
    }
   }
   return arr

@@ -202,7 +202,7 @@ export class Course{
   return {target,stop}
  }
 }
-export type Body = Pose & {half:number,width:number,speed:number}
+export type Body = Pose & import('./impulse').Movable & {half:number;width:number;speed:number;model?:number;occupied?:boolean;damage?:import('./trafficSeats').CabinDamage}
 export const streetTones=[0xff710c,0xff5721,0x0d315b,0x2d3039,0x171a22,0x415478,0x5c7480,0x76818d,0x96a5b1,0xacb9bb,0xd0d4dd,0xe6ecee,0xf7f5e9,0xfbfaff,0x080c13,0x860716,0xd81d1e,0x342b39,0x715747,0x026475,0x073b3d]
 export const taxiTones=[0x168bdc,0x0456ae,0xeda81a,0xf1b322,0x1eafd6]
 export const transitTones=[0x92bb10,0x72cb19,0x69bc27,0xe92716,0x3ea58f]
@@ -224,6 +224,9 @@ export function overlapVehicles(a:Body,b:Body,margin=0){
 }
 const bound=():Body=>({x:0,y:0,z:0,yaw:0,half:0,width:0,speed:0})
 export class Commuter implements TrafficPose{
+ readonly mobile=true
+ slide?:TrafficPose['slide']
+ damage?:TrafficPose['damage']
  x=0;y=0;z=0;yaw=0;speed=0;wheel=0
  steering=0;pitch=0;roll=0;brake=0;indicate=0;lights=.14;siren=false
  half:number;width:number
@@ -259,9 +262,10 @@ export class Commuter implements TrafficPose{
   }else{this.yaw=yaw;this.y=y+.007;this.pitch=pitch}
  }
  setRate(t:number){
+  if(this.slide){this.room=this.desired=0;return}
   const {target,stop}=this.route.speedLimit(t,this.speed,this.half,this.advantage)
   this.room=Math.max(0,stop-.061)
-  this.desired=target
+  this.desired=this.damage?.wounded?0:target
  }
  following(o:Body,focus=false){
   if(Math.abs(o.y-this.y)>2.708)return
@@ -296,6 +300,7 @@ export class Commuter implements TrafficPose{
    id:this.id,x:this.x,y:this.y,z:this.z,yaw:this.yaw,half:this.half,width:this.width,
    wheel:0,pitch:0,roll:0,steering:0,speed:0,color:0,model:0,brake:0,indicate:0,lights:0,siren:false
   }
+  p.damage=this.damage
   p.id=this.id;p.model=this.model;p.color=this.color;p.lights=this.lights;p.brake=this.brake
   p.half=this.half;p.width=this.width;p.speed=this.speed;p.indicate=this.indicate;p.siren=this.siren
   const t=this.lifetime>0?clamp(alpha):1,a=this.old
@@ -309,6 +314,7 @@ export class Commuter implements TrafficPose{
  private vx=loc();private vz=loc()
  forecast(){
   const v=this.arrival
+  if(this.slide){v.x=this.x;v.y=this.y;v.z=this.z;v.yaw=this.yaw;v.half=this.half;v.width=this.width;v.speed=this.speed;return}
   const r=this.route,d=r.progress+Math.min(this.room,this.speed*.632)
   r.sample(d,v)
   r.sample(d+this.half*.62,this.vx);r.sample(d-this.half*.62,this.vz)
@@ -319,6 +325,7 @@ export class Commuter implements TrafficPose{
   this.lastWheel=this.wheel;this.lastPitch=this.pitch;this.lastRoll=this.roll;this.lastSteer=this.steering
   const a=this.old
   a.x=this.x;a.y=this.y;a.z=this.z;a.yaw=this.yaw;a.half=this.half;a.width=this.width;a.speed=this.speed
+  if(this.slide){this.travel=0;return}
   const prev=this.speed
   const v=clamp(this.desired,prev-dt*7.65,prev+dt*(this.model===8?1.41:2.64))
   const distance=this.travel=Math.min(Math.max(0,v*dt),this.room)
@@ -445,7 +452,7 @@ export class Traffic{
   if(d>this.radius||d<(this.fresh?9.4:ahead>0?this.radius*.54:45))return false
   if(this.fresh&&ahead<0&&ahead>-29&&d*d-ahead*ahead<7.2)return false
   if(!this.fresh&&d>this.radius-13&&cos(start.yaw-heading(start,p))<0)return false
-  if(!(s.flags&32)&&Math.abs(start.y-p.y)>64&&(!('mode' in p)||p.mode!=='heli'))return false
+  if(!(s.flags&32)&&Math.abs(start.y-p.y)>64&&(!('mode' in p)||p.mode!=='heli'&&p.mode!=='plane'))return false
   const bus=at>8&&lane===0&&s.kind<=3&&!express(s)&&!(s.flags&64)&&s.width>6.3&&rng.chance(.152)
   const id=bus?8:rng.pick([1,1,2,2,2,4,4,5,5,7,14,14,14,14,14,14,14,14,15,15,16,17])
   const [half]=footprint(id)

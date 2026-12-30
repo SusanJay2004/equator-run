@@ -1,3 +1,4 @@
+import {slideVehicles,parkedPitch} from './impulse'
 import {Mode,CarPose,Input,paint,neutral,cars} from '../motion'
 import {P,Pose,dist2,abs,min,max,smooth,sin,cos,wrap,lerp,clamp} from '../math'
 import {factory} from '../finish'
@@ -7,16 +8,19 @@ import {Network} from './network'
 import {StreetEncounter} from './encounter'
 import {Footing} from './footing'
 import {Pavement} from './pavement'
+import {cape,fieldPoint} from './cape'
 import {AccessPoint,boundsOf,within} from './access'
 import {Ramp,Traveller} from './traveller'
 import {atQuay,deckVisit,parkedView} from './baySpace'
 import {bend,carGate,levelOf} from '../spiral'
-import {Traffic,Body,Commuter} from './traffic'
+import {Traffic,Body,Commuter,type TrafficPose} from './traffic'
+import {guestAt} from './inbetween'
 import {Pedestrians} from './pedestrians'
 import {Atmosphere} from './climate'
 import {Follow} from './follow'
 
-export type Parked=CarPose&{mode:Exclude<Mode,'foot'>;durability:number;boost:number;power:number;paintCode?:number;id:number;runningLights?:number;plate?:number}
+import type {CabinDamage} from './trafficSeats'
+export type Parked=CarPose&{mode:Exclude<Mode,'foot'>;durability:number;boost:number;power:number;paintCode?:number;id:number;runningLights?:number;plate?:number;damage?:CabinDamage}
 export type Visit={point:P;yaw?:number;y?:number;mode?:Mode;model?:number;onLane?:boolean}
 export interface Account{
  model:number;colors:number[];tune:number[];finishes:number[];kit?:number
@@ -28,7 +32,7 @@ const groundPose=(p:Pose)=>({x:p.x,z:p.z,y:p.y,yaw:p.yaw})
 export interface TripResult{message?:string;vehicle?:string;effect?:'enter'|'exit'|'snap';hot?:boolean}
 /** Geographic state is independent of the renderer, so the same fixed-rate
  * integrator can be exercised with the headless road and traffic tests. */
-const channels=['x','y','z','step','stride','axisX','axisF','ankleTurn','driveLean','crossLean','kerb','lean','grade','heave','bank','wheel','pitch','roll','steering','frontWheel','sideWheel','wheelie','duck','swim'] as const
+const channels=['x','y','z','step','stride','axisX','axisF','ankleTurn','driveLean','crossLean','kerb','lean','grade','heave','bank','radioHeight','wheel','pitch','roll','steering','frontWheel','sideWheel','wheelie','duck','swim'] as const
 export class Island{
  readonly r:Roadbed
  readonly n:Network
@@ -48,6 +52,7 @@ export class Island{
  private parkedId=1
  private gate=0
  private cityTick=0
+ private parkedShell=new WeakMap<Parked,Body>()
  private staticCars:Body[]=[]
  private toAvoid:Body[]=[]
  private currentPaint?:number
@@ -55,6 +60,7 @@ export class Island{
  // Cosmetic identity follows a vehicle when its traffic object is
  // replaced by an independently driven rig and then a parked mesh.
  currentPlate=8191
+ currentDamage?:CabinDamage
  readonly input=neutral()
  clock=0
  step=0
@@ -62,6 +68,7 @@ export class Island{
  revision=0
  active=0
  door=0
+ doorSpace?:readonly Body[]
  boarding=0
  busIndex=-1
  stage?: (visit:P)=>void
@@ -88,14 +95,14 @@ export class Island{
  // paint, parked cars and safe return point intact, including roof levels.
  borrow(){
   const p=this.p
-  const point=p.pose(),all=this.parked.slice(),oldId=this.currentId,oldPaint=this.currentPaint,oldPlate=this.currentPlate
+  const point=p.pose(),all=this.parked.slice(),oldId=this.currentId,oldPaint=this.currentPaint,oldPlate=this.currentPlate,oldDamage=this.currentDamage
   const state={...p.car(),mode:p.mode,durability:p.durability,power:p.power,boost:p.boost,safe:p.safe,lastRoad:p.lastRoad}
   const mode=this.follow.mode,yaw=this.follow.yaw
   let used=false
   return ()=>{
    if(used)return
    used=true
-   this.currentId=oldId;this.currentPaint=oldPaint;this.currentPlate=oldPlate
+   this.currentId=oldId;this.currentPaint=oldPaint;this.currentPlate=oldPlate;this.currentDamage=oldDamage
    this.parked.splice(0,this.parked.length,...all)
    p.mode=state.mode;p.model=state.model;p.place(point)
    Object.assign(p,state)
@@ -109,7 +116,7 @@ export class Island{
   if(!cars[model])model=0
   p.model=model;p.color=db.colors[model]??cars[model].color;p.power=db.tune[model]||0
   p.finish=db.finishes[model]||0;p.dents=factory();p.durability=p.boost=100
-  this.currentPaint=undefined;this.currentId=0;this.currentPlate=8191
+  this.currentPaint=undefined;this.currentId=0;this.currentPlate=8191;this.currentDamage=undefined
  }
  sync(snap=true){
   const p=this.p
@@ -118,19 +125,68 @@ export class Island{
   this.sky.step(p,0,Date.now(),snap)
   this.rebuild()
  }
+ private fieldSupplied=false
  private rebuild(){
   const p=this.p
+  if(!this.fieldSupplied&&dist2(p,cape)<1140**2){
+   this.fieldSupplied=true
+   const supply=(mode:Parked['mode'],x:number,z:number,yaw:number,model:number,paintCode:number)=>{
+    const at=fieldPoint(x,z)
+    if(dist2(p,at)<14**2||this.parked.some(c=>dist2(c,at)<14**2))return
+    this.parked.push({...p.car(),...at,model,yaw,mode,paintCode,y:cape.y+.029,finish:0,
+     power:0,boost:100,durability:100,id:this.parkedId++})
+   }
+   // Both serviceable trainers face the apron. Keep the through taxi
+   // lines clear no matter which one was selected at the map.
+   supply('plane',83,70,cape.yaw-Math.PI*.5,0,0xd6dfdd)
+   supply('plane',79,143,cape.yaw-Math.PI*.5,0,0x557887)
+   if(p.mode!=='heli')supply('heli',77,-147,cape.yaw-.401,0,0x394f55)
+   supply('car',111,-18,cape.yaw,7,0x4d635b)
+   supply('car',120,-18,cape.yaw,4,0x9faaa4)
+  }
   this.staticCars.length=0
-  for(const c of this.parked)if(dist2(c,p)<478**2)this.staticCars.push(boundsOf(c,c.model,c.mode))
+  for(const c of this.parked)if(dist2(c,p)<478**2){
+   let shell=this.parkedShell.get(c)
+   if(!shell){
+    shell=boundsOf(c,c.model,c.mode)
+    if(c.mode==='car'){
+     shell.mobile=true;shell.parkedOwner=c
+     shell.damage=c.damage??={wounded:0,killed:0,empty:0}
+    }
+    this.parkedShell.set(c,shell)
+   }
+   shell.x=c.x;shell.z=c.z;shell.y=c.y;shell.yaw=c.yaw
+   if(shell.parkedOwner)shell.pitch=parkedPitch(this.pavement,c)
+   this.staticCars.push(shell)
+  }
   this.refresh()
  }
  private refresh(){
   this.toAvoid.length=this.playerGroup.length=0
   this.toAvoid.push(...this.staticCars,...this.others)
+  for(const a of this.street.medical.calls)if(a.van)this.toAvoid.push(a.van)
   this.playerGroup.push(this.p.body(),...this.toAvoid)
  }
  get blockers():readonly Body[]{return this.toAvoid}
  get trafficNow(){return [...this.toAvoid,...this.traffic.cars]}
+ private inView:Body[]=[]
+ // Match the transforms sent to the renderer, including the part of a
+ // tick between an impact and the next tyre contact. Never move the rig
+ // or the physical collision body while placing a camera.
+ lensBodies(view:Pose,fraction:number){
+  const result=this.inView
+  result.length=0
+  for(const c of this.toAvoid){
+   if(dist2(view,c)>48*48||abs(view.y-c.y)>39)continue
+   if(c.parkedOwner&&c.slide){
+    const v=this.sampleParked(c.parkedOwner as Parked,fraction)
+    result.push({...c,...v,pitch:parkedPitch(this.pavement,v)})
+   }else if('id' in c&&'wheel' in c)result.push(guestAt(c as TrafficPose,this.clock,fraction))
+   else result.push(c)
+  }
+  for(const c of this.traffic.cars)if(dist2(view,c)<=48*48&&abs(view.y-c.y)<=39)result.push(c.samplePose(fraction))
+  return result
+ }
  // Resolve a destination after the block's actual geometry is resident.
  // Fast travel and saved poses both use this. Do not import old x/z pairs.
  visit(v:Visit){
@@ -164,17 +220,26 @@ export class Island{
    }
   }
   this.parked.length=0
+  this.fieldSupplied=false
   this.street.clear()
   this.crowd.clear();this.traffic.clear()
   this.applyCar(model);p.mode=mode;p.place(spot)
   if(mode==='car')p.lastRoad=p.pose()
+  if(p.flying){
+   const surface=this.pavement.at(p.x,p.z,p.y,.25,4)
+   p.grounded=p.y<=surface+.12&&!this.pavement.wet(p.x,p.z,p.y)
+   p.radioHeight=p.grounded?0:Math.max(.05,p.y-surface)
+   if(mode==='plane'&&!p.grounded){
+    p.speed=107;p.vx=Math.sin(p.yaw)*p.speed;p.vz=-Math.cos(p.yaw)*p.speed;p.rpm=.71
+   }
+  }
   this.sync()
   return true
  }
  private take(z:Parked){
   const p=this.p
   p.mode=z.mode;p.model=z.model;p.color=z.color;p.power=z.power
-  this.currentPaint=z.paintCode;this.currentId=z.id;this.currentPlate=z.plate??-z.id
+  this.currentPaint=z.paintCode;this.currentId=z.id;this.currentPlate=z.plate??-z.id;this.currentDamage=z.damage
   p.place(groundPose(z))
   p.durability=z.durability;p.boost=z.boost;p.finish=z.finish||0
   p.dents=z.dents?[...z.dents]:factory()
@@ -206,7 +271,7 @@ export class Island{
   }
   if(ride)return ride
   for(const c of this.traffic.cars){
-   if(c.speed>3.69||c.model===8||abs(p.y-c.y)>1.56)continue
+   if(Math.abs(c.speed)>3.69||(c.damage&&c.damage.wounded&~c.damage.empty)||c.slide&&Math.hypot(c.slide.x,c.slide.z)>3.69||c.model===8||abs(p.y-c.y)>1.56)continue
    const d=range(c,c.half,c.width)
    if(d<best&&reachable(c)){best=d;ride=c}
   }
@@ -220,21 +285,22 @@ export class Island{
    if('mode' in c){
     this.parked.splice(this.parked.indexOf(c),1)
     this.take(c)
-    return {message:'已上车',vehicle:p.name,effect:'enter'}
+    return {message:p.flying?'已登机':'已上车',vehicle:p.name,effect:'enter'}
    }
    const v=c.model===17?3:c.model===16?1:c.model>=14?0:c.model
    this.traffic.cars.splice(this.traffic.cars.indexOf(c),1)
-   this.take({...groundPose(c),id:this.parkedId++,plate:c.id,mode:'car',model:v,color:cars[v].color,
+   this.take({...groundPose(c),id:this.parkedId++,plate:c.id,damage:c.damage,mode:'car',model:v,color:cars[v].color,
     paintCode:c.color,durability:100,power:0,boost:100})
    return {message:'已上车',vehicle:p.name,effect:'enter',hot:true}
   }
-  if(p.mode==='heli'&&!p.grounded)return {message:'先找一块空地降落'}
+  if(p.flying&&!p.grounded)return {message:'先找一块空地降落'}
   if(p.kmh>35||p.air)return {message:'减到 35 km/h 以下再下车'}
   const to=this.access.exit(p.body(),this.street.landingSpace(),p.mode==='boat')
   if(!to)return {message:p.mode==='boat'?'靠近码头再上岸':'两边都被挡住了，往前开一点'}
   if(this.parked.length>12)this.parked.shift()
   this.parked.push({...p.car(),mode:p.mode,paintCode:this.currentPaint,boost:p.boost,
-   power:p.power,durability:p.durability,id:this.currentId||this.parkedId++,plate:this.currentPlate})
+   power:p.power,durability:p.durability,id:this.currentId||this.parkedId++,plate:this.currentPlate,damage:this.currentDamage})
+  this.currentDamage=undefined
   p.mode='foot';p.place(to);p.durability=100
   this.sync(false);this.follow.set(p.yaw)
   return {message:'已下车',effect:'exit'}
@@ -276,15 +342,39 @@ export class Island{
   v.yaw=p.mode==='foot'?p.yaw:a.yaw+wrap(p.yaw-a.yaw)*t
   return v
  }
- private flow(dt:number,people:number){
+ sampleParked(v:Parked,fraction=1){
+  const b=this.parkedShell.get(v),m=b?.rolling
+  if(!b||!m||!b.slide)return {x:v.x,y:v.y,z:v.z,yaw:v.yaw,wheel:m?.wheel??0,speed:0}
+  const a=m.from,t=clamp(fraction)
+  return {x:lerp(a.x,v.x,t),y:lerp(a.y,v.y,t),z:lerp(a.z,v.z,t),
+   yaw:a.yaw+wrap(v.yaw-a.yaw)*t,wheel:m.wheel-m.turn*(1-t),speed:b.speed}
+ }
+ private flow(dt:number,people:number,control?:Input){
   const p=this.p,t=this.clock,q=this.quality
   const day=smooth(4,8,this.sky.hour)*(1-smooth(20,23.98,this.sky.hour))
   const rush=1-.228*(1-day)
   const count=this.population*(.387+.613*day)
   this.refresh()
-  const blocks=[...this.playerGroup,...this.crowd.obstacles]
+  this.crowd.kerb=this.doorSpace
+  const group=this.doorSpace?[...this.playerGroup,...this.doorSpace]:this.playerGroup
+  const protectedSpace=this.street.medical.protectedSpace
+  const blocks=[...group,...this.crowd.obstacles,...protectedSpace]
+  const ride=p.roof
+  const saved=ride?{x:ride.x,z:ride.z,y:ride.y,yaw:ride.yaw}:undefined
   this.traffic.update(dt,t,p,blocks,q,this.trafficScale*rush)
-  if(people)this.crowd.update(people,t,p,[...this.playerGroup,...this.traffic.cars],q,this.sky.rain,count)
+  slideVehicles(dt,this.pavement,this.traffic.cars,this.playerGroup,ride)
+  if(ride&&saved)p.carryOn(ride,saved)
+  // A collision transfers speed at the point of contact. Integrate
+  // the recipient on the next tick, alongside the player's new speed.
+  if(control){
+   const k=p.mode==='car'&&deckVisit(p)?bend(parkedView(p),control):control
+   p.travel(k,this.sky.wet,dt,this.trafficNow,this.ramps)
+   if(p.drowned||p.durability<=0||!within(p)){
+    this.reset(p.drowned?'车辆落水，已返回安全车道':'已返回安全车道')
+   }
+   group[0]=this.playerGroup[0]=p.body()
+  }
+  if(people)this.crowd.update(people,t,p,[...group,...protectedSpace,...this.traffic.cars],q,this.sky.rain,count)
  }
  populate(){this.previous=undefined;this.flow(1/60,1/60)}
  advance(control:Input,dt:number,drive=true,street=drive){
@@ -301,17 +391,10 @@ export class Island{
   this.lastTick=dt;this.clock+=dt;this.step++
   this.gate+=dt;this.cityTick+=dt
   if(this.gate>.799){this.gate=0;this.rebuild()}
-  if(drive){
-   const k=p.mode==='car'&&deckVisit(p)?bend(parkedView(p),control):control
-   p.travel(k,this.sky.wet,dt,this.trafficNow,this.ramps)
-   if(p.drowned||p.durability<=0||!within(p)){
-    this.reset(p.drowned?'车辆落水，已返回安全车道':'已返回安全车道')
-   }
-  }
   // Side-by-side traffic shares the player's fixed tick. Decisions
   // for pedestrians can remain at 30 Hz without judder in car motion.
   const people=this.cityTick>=1/30-.00001?min(this.cityTick,.05):0
-  this.flow(dt,people)
+  this.flow(dt,people,drive?control:undefined)
   if(people)this.cityTick=0
   this.street.step(dt,this.previous,street&&drive,control)
  }

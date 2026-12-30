@@ -4,10 +4,10 @@ import {cars,Motor as Driver} from './motion'
 
 export type ClubPage='welcome'|'times'|'lab'|'lift'|'show'|'food'|'party'
 export const eats=[
- {dish:'炭烤鸡肉串',price:7,desc:'花生酱、黄瓜片，再来两块米糕。'},
- {dish:'冰咖啡仔',price:3,desc:'先加炼奶，再把滚咖啡倒过碎冰。'},
- {dish:'鱼丸粿条汤',price:5,desc:'加芹菜粒，撒一匙现炸的葱酥。'},
- {dish:'甘蔗青柠',price:4,desc:'两段新鲜甘蔗，留一点青柠的酸。'}
+ {dish:'炭烤鸡肉串',price:7,desc:'蘸点花生酱，配黄瓜片和两块米糕'},
+ {dish:'冰咖啡仔',price:3,desc:'杯底先放炼乳，再把热咖啡浇在碎冰上'},
+ {dish:'鱼丸粿条汤',price:5,desc:'撒点芹菜粒，舀一勺刚炸好的葱酥'},
+ {dish:'甘蔗青柠',price:4,desc:'两段新鲜甘蔗，出杯前挤几滴青柠汁'}
 ]
 export const dancingHere=(p:Pose)=>abs(p.x-stage.x)<13.712&&p.z>stage.z+5.177&&p.z<stage.z+20.29&&abs(p.y-floorY(3))<.368
 export const bySpiral=(p:Driver)=>p.y<24&&!p.air&&!p.rail&&!p.deck&&(p.mode==='car'||p.mode==='foot')&&(inGrounds(p)||abs(p.z-567.5)<14.262&&p.x>379&&p.x<391)

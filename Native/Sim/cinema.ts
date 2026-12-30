@@ -1,3 +1,4 @@
+import {cameraLens} from './wire'
 import {Euler,Quaternion,Vector3} from 'three'
 import {abs,clamp,cos,floor,lerp,max,min,offset,sin,smooth,wrap,TAU,type P} from '../../src/math'
 import {Matinee,type Print,type Chassis} from '../../src/matinee'
@@ -59,9 +60,9 @@ export function cinemaTickets(g:Driver,d:Waypoint):Ticket|undefined{
   const src=archive(g).get(i)
   if(!src)continue
   for(const k of ['trail','film'] as const)rows.push({head:marquee[i].name+'  ·  '+(k==='trail'?'七镜剪辑':'放映全片'),tag:src.grade+' 分',
-   note:'V 换机位，左右跳转，空格暂停。',go:()=>new Rivoli(g,d,i,k,src)})
+   note:'V 换机位，左右键跳转，空格暂停',go:()=>new Rivoli(g,d,i,k,src)})
  }
- return {title:d.title,latin:'RIVOLI  /  EAST COAST ROAD',detail:'完成拍摄后回到这里放映。本次打开游戏期间，每部片保留最后一次拍摄。三部都达 43 分，解锁星辰 68。',rows}
+ return {title:d.title,latin:'RIVOLI  /  EAST COAST ROAD',detail:'拍完来这里放映，三部都拿到 43 分可解锁星辰 68　每部只保留最后一次拍摄，退出游戏后清空',rows}
 }
 
 export class Rivoli extends Match{
@@ -160,7 +161,7 @@ export class Rivoli extends Match{
   this.cam.aspect=this.g.camera.aspect
   this.pose(a,dt)
   const c=this.cam,p=c.position,e=new Euler().setFromQuaternion(c.quaternion,'YXZ')
-  a.lens.set([-p.z*100,p.x*100,p.y*100,-e.y,e.x,e.z,c.fov])
+  cameraLens(a.lens,p,e,c.fov)
  }
  protected pose(a:Frame,_dt:number){
   const f=this.f,p=f.pose()

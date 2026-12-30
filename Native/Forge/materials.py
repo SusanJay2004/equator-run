@@ -71,13 +71,16 @@ def build(name,tex='',mode='solid',model='DEFAULT_LIT',custom=None,usage=(),doub
     if mode=='mask': m.set_editor_property('opacity_mask_clip_value',.36)
     # Spokes, door indicators and LED readouts have their own clock.
     # Their apparent velocity cannot be derived from the shell transform.
-    if name in ('Motor','Cab','RearView'): m.set_editor_property('has_pixel_animation',True)
+    if name in ('Motor','Cab','RearView','Sea'): m.set_editor_property('has_pixel_animation',True)
     if name=='Windshield':
         # Painted and rain-darkened panes carry object velocity. Thin,
         # near-clear cockpit glass must not replace street velocity.
         m.set_editor_property('output_translucent_velocity',True)
         m.set_editor_property('opacity_mask_clip_value',.365)
     if mode=='glass':
+        # Sort against the strand pass in scene depth. An after-DOF
+        # window otherwise cuts a rectangular hole in a nearer haircut.
+        m.set_editor_property('translucency_pass',u.MaterialTranslucencyPass.MTP_BEFORE_DOF)
         m.set_editor_property('translucency_lighting_mode',u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     for flag in usage:
         ml.set_base_material_usage(m,getattr(u.MaterialUsage,'MATUSAGE_'+flag))
@@ -96,11 +99,23 @@ def build(name,tex='',mode='solid',model='DEFAULT_LIT',custom=None,usage=(),doub
     inputs['Ink']=node('VertexColor')
     inputs['AbsPos']=node('WorldPosition')
     inputs['Sight']=node('CameraVectorWS')
-    if name in ('Leaves','Fountain','Verge'): inputs['CameraPosition']=node('CameraPositionWS')
+    if name in ('Leaves','Fountain','Verge','Sea','Terrain','Horizon'): inputs['CameraPosition']=node('CameraPositionWS')
     inputs['Stamp']=node('Time')
+    if name=='Sea':
+        inputs['FloorDepth']=node('SceneDepthWithoutWater')
+        inputs['EyeDepth']=node('PixelDepth')
+        for arg in ['SeaAnchor','WakeOrigin','WakeFlow']+[kind+a for kind in ('Ripple','Stroke') for a in 'ABCDEF']+['Trail'+a for a in 'ABCD']:
+            inputs[arg]=node('VectorParameter',parameter_name=arg,default_value=u.LinearColor(0,0,0,0))
+    if name in ('Cab','Windshield'):
+        for arg in ('SeatHinge','Access','Injury'):
+            inputs[arg]=node('VectorParameter',parameter_name=arg,default_value=u.LinearColor(0,0,0,0))
+    if name=='Windshield':
+        for arg in ('ChipB','ChipC','ChipD'):
+            inputs[arg]=node('VectorParameter',parameter_name=arg,default_value=u.LinearColor(0,0,0,0))
     if name=='Glass':
         for arg in ['PoolGuest']+['Lane'+a for a in 'ABCDEF']:
             inputs[arg]=node('VectorParameter',parameter_name=arg,default_value=u.LinearColor(0,0,0,0))
+    if name in ('Terrain','Horizon'): inputs['ViewQuality']=node('ScalarParameter',parameter_name='ViewQuality',default_value=2.)
     if name=='City': inputs['SignalTime']=node('ScalarParameter',parameter_name='SignalTime',default_value=0.)
     inputs['SkyState']=node('VectorParameter',parameter_name='SkyState',default_value=u.LinearColor(0,.16,0,1))
     if 'SKELETAL_MESH' in usage or name in ('Cab','Fountain'):
@@ -133,7 +148,7 @@ def build(name,tex='',mode='solid',model='DEFAULT_LIT',custom=None,usage=(),doub
         data=lib.load_asset(path)
         if data is None: raise RuntimeError('Missing '+path)
         kind=manifest.get(token,{}).get('mode','colour')
-        sam={'normal':'NORMAL','masks':'MASKS','type':'MASKS','lut':'LINEAR_COLOR'}.get(kind,'COLOR')
+        sam={'normal':'NORMAL','masks':'MASKS','type':'MASKS','lut':'LINEAR_COLOR','swell':'LINEAR_COLOR'}.get(kind,'COLOR')
         args={'texture':data,'sampler_type':getattr(u.MaterialSamplerType,'SAMPLERTYPE_'+sam)}
         if flag in ('Visage','Weave','FaceColour','Rear','Menu','Gallery'):
             inputs[flag]=node('TextureObjectParameter',parameter_name=flag,**args)
@@ -148,6 +163,10 @@ def build(name,tex='',mode='solid',model='DEFAULT_LIT',custom=None,usage=(),doub
         extra.append(('Transmit','SUBSURFACE_COLOR',3))
     if model=='SUBSURFACE_PROFILE':
         extra.append(('Scatter','OPACITY',1))
+    if name=='Sea':
+        water_outputs=[('WaterScatter',3),('WaterAbsorb',3),('WaterPhase',1),('WaterLight',3)]
+        extra.append(('Alpha','OPACITY',1))
+        extra.extend((label,None,n) for label,n in water_outputs)
     if model=='CLOTH':
         extra.extend([('FibreTint','SUBSURFACE_COLOR',3),('Nap','CUSTOM_DATA0',1)])
     if model=='CLEAR_COAT':
@@ -163,6 +182,8 @@ def build(name,tex='',mode='solid',model='DEFAULT_LIT',custom=None,usage=(),doub
         s.set_editor_property('output_type',getattr(typ,'CMOT_FLOAT'+str(dim)))
         outs.append(s)
     program=(root/'Common.ush').read_text(encoding='utf8')+'\n'
+    if name=='Sea': program+=(root/'Swell.ush').read_text(encoding='utf8')+'\n'
+    if name in ('Terrain','Horizon'): program+=(root/'Aerial.ush').read_text(encoding='utf8')+'\n'
     if name=='City': program+=(root/'Junction.ush').read_text(encoding='utf8')+'\n'
     program+=(root/((custom or name)+'.ush')).read_text(encoding='utf8')
     # NullRHI can save a material with an unbound custom input. Surface an
@@ -179,37 +200,52 @@ def build(name,tex='',mode='solid',model='DEFAULT_LIT',custom=None,usage=(),doub
     code=node('Custom',-520,-70,description='Equator / '+name,output_type=typ.CMOT_FLOAT3,
               inputs=ins,additional_outputs=outs,code=program)
     for tag,src in inputs.items(): link(src,'',code,tag)
-    if name in ('Leaves','Fountain'):
+    if name in ('Leaves','Fountain','Sea','Cab','Windshield'):
         fields=['Tags','AbsPos','CameraPosition','Stamp']
-        if name=='Fountain': fields+=['SourceUV','Ink','DetailUV','Anatomy']
-        else: fields+=['SkyState','SourceUV']
+        if name in ('Cab','Windshield'):
+            fields=['DetailUV','Anatomy','SeatHinge','Access','Injury']
+            vertex=(root/'Rescue.ush').read_text(encoding='utf8')
+        elif name=='Sea':
+            fields=['AbsPos','SeaAnchor','SkyState','WakeOrigin','WakeFlow','TrailA','TrailB','TrailC','TrailD']
+            vertex=(root/'Swell.ush').read_text(encoding='utf8')+'\n'+(root/'Tide.ush').read_text(encoding='utf8')
+        else:
+            if name=='Fountain': fields+=['SourceUV','Ink','DetailUV','Anatomy']
+            else: fields+=['SkyState','SourceUV']
+            vertex=(root/('Flight.ush' if name=='Fountain' else 'Gust.ush')).read_text(encoding='utf8')
         recipe=[]
         for tag in fields:
             param=u.CustomInput()
             param.set_editor_property('input_name',tag)
             recipe.append(param)
-        flight=node('Custom',-520,400,description='Equator / '+('water trajectory' if name=='Fountain' else 'canopy wind'),
-                    output_type=typ.CMOT_FLOAT3,inputs=recipe,
-                    code=(root/('Flight.ush' if name=='Fountain' else 'Gust.ush')).read_text(encoding='utf8'))
+        flight=node('Custom',-520,400,description='Equator / '+name+' displacement',
+                    output_type=typ.CMOT_FLOAT3,inputs=recipe,code=vertex)
         for tag in fields: link(inputs[tag],'',flight,tag)
         output(flight,'','WORLD_POSITION_OFFSET')
     if model!='UNLIT': output(code,'','BASE_COLOR')
-    for tag,prop,dim in extra: output(code,tag,prop)
+    for tag,prop,dim in extra:
+        if prop: output(code,tag,prop)
+    if name=='Sea':
+        layer=node('SingleLayerWaterMaterialOutput',-63,485)
+        sockets=ml.get_material_expression_input_names(layer)
+        if len(sockets)!=4: raise RuntimeError('Unexpected single layer water inputs '+str(sockets))
+        for (tag,dim),port in zip(water_outputs,sockets):
+            link(code,tag,layer,port)
     # Save the graph on NullRHI. Play and cook compile for the actual target.
     if not lib.save_loaded_asset(m,only_if_is_dirty=False): raise RuntimeError(dest)
     assets.append(dest)
     u.log('EQUATOR saved '+dest)
 
-build('City','Cement CementN Timber TimberN Canvas Ads Heritage Lantern Porcelain Units Keong Pasar Taste Gallery Watch Tilt Podium Cabinet')
+build('City','Cement CementN Timber TimberN Canvas Ads Heritage Lantern Porcelain Units Keong Pasar Taste Gallery Watch Tilt Podium Cabinet Freight')
 build('Bark','Rind RindN RindR',usage=('INSTANCED_STATIC_MESHES',))
 build('Verge','Cement CementN Timber TimberN',usage=('INSTANCED_STATIC_MESHES',))
 build('Tower','Cement CementN GlassRooms Shops Mall Units')
 build('Road','Bitumen BitumenN BitumenR Slab SlabN SlabR')
 build('Leaves','Forest Flora','mask','TWO_SIDED_FOLIAGE',usage=('INSTANCED_STATIC_MESHES',))
 build('Glass',mode='glass')
-build('Terrain','Slab SlabN SlabR Dune DuneN Lawn LawnN Cement')
+build('Terrain','Slab SlabN SlabR Dune DuneN Lawn LawnN Cement DistrictPlan')
+build('Horizon','DistrictPlan',mode='mask')
 build('Signs','StreetType VenueArt','mask')
-build('Sea')
+build('Sea','DistrictPlan SeaBand',model='SINGLE_LAYER_WATER')
 occupants='RoadMarks StreetType Canvas Commuters '+ ' '.join('CabFace%d=/Game/Generated/Faces/T_Sheet%d'%(i,i) for i in range(4))
 build('Motor',occupants,mode='mask',model='CLEAR_COAT',usage=('SKELETAL_MESH',))
 build('Cab',occupants,mode='mask',model='CLEAR_COAT',custom='Motor')

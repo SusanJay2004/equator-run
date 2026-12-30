@@ -25,7 +25,7 @@ class ReleaseImage(unittest.TestCase):
             (root/'Equator'/'Saved').mkdir()
             (root/'Equator'/'Saved'/'Private.json').write_text('do not publish')
             (root/'Debug.pdb').write_text('local only')
-            manifest=publish(root,dest,'6.0.0',50000)
+            manifest=publish(root,dest,'7.0.0',50000)
             chunks=[];seen=set()
             for rec in manifest.read_text(encoding='utf8').splitlines():
                 kind,size,h,name=rec.split('\t')

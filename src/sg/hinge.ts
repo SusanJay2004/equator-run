@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Batch} from '../geometry'
-import {separate} from '../separate'
+import {separate,type Mount} from '../separate'
 import {K} from './lacquer'
 import {actorLayers} from './costume'
 
@@ -14,9 +14,9 @@ const outline=[
  (_:number,y:number,z:number)=>-.004-z-.107*y,
  (_:number,y:number,z:number)=>z+.974-1.476*(y-.921)
 ]
-export function hinge(body:T.Mesh,windows:T.Mesh,panel:T.Mesh){
+export function hinge(body:T.Mesh,windows:T.Mesh,panel:T.Mesh,mounts:readonly Mount[]){
  const pivot=new T.Group()
- const paint=separate(body.geometry,outline),glass=separate(windows.geometry,outline)
+ const paint=separate(body.geometry,outline,mounts),glass=separate(windows.geometry,outline,mounts)
  const b=new Batch()
  b.box(-.798,.196,-.48,.251,.039,.973,0x191d26,K.black)
  b.box(-.841,.219,-.48,.088,.009,.683,0x848996,K.alloy)

@@ -39,8 +39,8 @@ for key,v in selected:
     mode=v['mode']
     t=ue.TextureCompressionSettings
     group=ue.TextureGroup
-    colour=mode not in ('normal','masks','lut','type')
-    compression={'normal':t.TC_NORMALMAP, 'masks':t.TC_MASKS,'type':t.TC_MASKS,'lut':t.TC_VECTOR_DISPLACEMENTMAP,
+    colour=mode not in ('normal','masks','lut','type','swell')
+    compression={'normal':t.TC_NORMALMAP, 'masks':t.TC_MASKS,'type':t.TC_MASKS,'lut':t.TC_VECTOR_DISPLACEMENTMAP,'swell':t.TC_VECTOR_DISPLACEMENTMAP,
                  'portrait':t.TC_BC7,'hair':t.TC_BC7,'venue':t.TC_BC7}.get(mode,t.TC_DEFAULT)
     lod=group.TEXTUREGROUP_WORLD
     if mode=='normal': lod=group.TEXTUREGROUP_WORLD_NORMAL_MAP
@@ -52,7 +52,11 @@ for key,v in selected:
     if v['w']&(v['w']-1) or v['h']&(v['h']-1):
         props['power_of_two_mode']=ue.TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO
     if mode=='normal' and v.get('flip_green',False): props['flip_green_channel']=True
-    if mode in ('type','venue'): props['max_texture_size']=8192
+    if mode in ('type','venue') or key=='DistrictPlan': props['max_texture_size']=8192
+    # The four player portraits and four shared resident sheets can be
+    # needed in close-up on the very first frame after switching people.
+    if key in ('DistrictPlan','SeaBand') or (mode=='portrait' and folder.endswith('/Faces')):
+        props['never_stream']=True
     if mode=='lut': props['mip_gen_settings']=ue.TextureMipGenSettings.TMGS_NO_MIPMAPS
     for prop,value in props.items():
         if asset.get_editor_property(prop)!=value: asset.set_editor_property(prop,value)

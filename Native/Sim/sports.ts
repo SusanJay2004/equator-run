@@ -29,20 +29,20 @@ import {rallyKey} from '../../src/rallyKeys'
 
 export function sportTickets(g:Driver,d:Waypoint):Ticket|undefined{
  const db=g.save.profile
- if(d.id==='pool')return {title:d.title,latin:'KATONG / 25 M',detail:'第 3 道为你的泳道。发令后按空格入水，J K 交替划水，W 冲刺。',rows:meets.map((q,j)=>({
+ if(d.id==='pool')return {title:d.title,latin:'KATONG / 25 M',detail:'你在第三道，听到发令按空格入水，交替按 J 和 K 划水，W 冲刺',rows:meets.map((q,j)=>({
   head:q.label+' · '+q.name,tag:swimTime(db.aquatic.times[j]),note:q.tip,go:()=>new SwimMeet(g,j)
  }))}
  const n=basketGrounds.findIndex(t=>t.id===d.id)
- if(n>=0)return {title:d.title,latin:'COURTS / '+basketGrounds[n].en,detail:'A D 对准中心，按住空格蓄力，到达目标值时松开出手。也可以按两次 E。',rows:[{
-  head:'十球挑战 · '+courts[n].label,tag:'最佳 '+db.baskets[n],note:'目标 '+courts[n].goal+' 分。'+(n===2?'注意侧风。':''),go:()=>new Hoops(g,n)
+ if(n>=0)return {title:d.title,latin:'COURTS / '+basketGrounds[n].en,detail:'用 A、D 对准篮心，按住空格蓄力，到刻度松手，也可以分两次按 E',rows:[{
+  head:'十球挑战 · '+courts[n].label,tag:'最佳 '+db.baskets[n],note:'目标 '+courts[n].goal+' 分'+(n===2?'，这一场有侧风':''),go:()=>new Hoops(g,n)
  }]}
- if(d.id==='spar')return {title:d.title,latin:'SOUTH FIST / SMITH ST',detail:'W S 进退，A D 绕步。J 冲拳，K 侧踢，Shift 闪身，空格格挡，E 双推掌。',rows:[
+ if(d.id==='spar')return {title:d.title,latin:'SOUTH FIST / SMITH ST',detail:'W、S 进退，A、D 绕步　J 冲拳，K 侧踢，空格格挡，Shift 闪身，E 双推掌',rows:[
   {head:'南拳擂台 · 三场',tag:db.sparBest+' 分',go:()=>new Spar(g)}
  ]}
  const h=halls.findIndex(t=>t.id===d.id)
- if(h>=0)return {title:d.title,latin:'BADMINTON / '+halls[h].mark,detail:'J 高远球，K 吊球，L 扣杀。WASD 移动，Q 切换手动，V 视角。',rows:[
+ if(h>=0)return {title:d.title,latin:'BADMINTON / '+halls[h].mark,detail:'WASD 移动，Q 切到手动　J 高远球，K 吊球，L 扣杀，V 换视角',rows:[
   {head:'对阵'+meetings[h].name,tag:db.swings.won[h]+' 胜',note:meetings[h].bio,go:()=>new Rackets(g,h,false)},
-  {head:'同屏双人',tag:'7 分制',note:'一号 WASD 和 J K L。二号使用方向键和 1 2 3。',go:()=>new Rackets(g,h,true)}
+  {head:'同屏双人',tag:'7 分制',note:'一号用 WASD 和 J K L，二号用方向键和 1 2 3',go:()=>new Rackets(g,h,true)}
  ]}
 }
 export class SwimMeet extends Match{

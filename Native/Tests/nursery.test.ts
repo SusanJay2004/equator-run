@@ -90,3 +90,21 @@ test('crown boughs use longitudinal grain and fern roots contract into the trunk
   }
  }
 })
+
+import {crownRadius,crownTop} from '../Forge/crownRoom'
+test('buttresses grow out of the bole and all close and far crowns fit the audited road envelopes',()=>{
+ for(let k=0;k<4;k++)for(let v=0;v<(k===3?1:3);v++){
+  for(const lod of sapling(k,v)){
+   let flare=0
+   for(const part of lod.parts){
+    const {coords:c,tags:t}=part.mesh
+    for(let i=0;i<c.length/5;i++){
+     const y=c[5*i+1],d=Math.hypot(c[5*i],c[5*i+2])
+     assert.ok(d<crownRadius[k]+.0001&&y<crownTop[k]+.0001,'clearance '+[k,v,lod.screen,d,y])
+     if(t[4*i+3]===234&&y>=-.14&&y<.19)flare=Math.max(d,flare)
+    }
+   }
+   if(k<3&&lod.screen>=.346)assert.ok(flare>(k===0?.59:.412),'root fluting '+[k,v,lod.screen,flare])
+  }
+ }
+})

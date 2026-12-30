@@ -43,4 +43,29 @@ float cool=lerp(.23,1.,vertical)*(.38+.62*rim);
 Glow+=float3(.143,.251,.381)*(.043*cool+.029*glare)*trafficView*(1.-.77*night);
 albedo+=float3(.009,.021,.043)*cool*trafficView;
 Alpha=saturate((.261+.479*rim+tintTraffic)*(1.-.84*cockpit)+.281*bead);
+// The impact lives in the moving vehicle's own co-ordinates. The far
+// side of the cabin must not inherit the crack of the near window.
+float3 paneNormal=cross(ddx(p),ddy(p));
+bool sidePane=abs(paneNormal.x)>abs(paneNormal.z);
+float3 impacts[4]={Features,ChipB,ChipC,ChipD};
+[unroll]
+for(int j=0;j<4;j++)
+{
+    float3 strike=impacts[j];
+    bool door=abs(strike.x)<1.5;
+    float side=door?p.x:-p.z;
+    if(abs(strike.x)>.5 && (door==sidePane) && side*sign(strike.x)>.2){
+        float2 local=float2(door?p.z:p.x,p.y)-strike.yz;
+        float r=length(local);
+        float a=atan2(local.y,local.x+.00001)+float(j)*.652;
+        float spoke=abs(sin(a*5.+.47*sin(3.*a)+.136*sin(r*87.+a*4.)));
+        float halo=abs(frac(r*28.+.24*sin(9.*a)+.1*sin(6.*a))-.5);
+        float fracture=1.-smoothstep(.014,.12,min(spoke,halo+.51*r));
+        float reach=(1.-smoothstep(.041,.142+.073*cos(a*3.+1.5),r));
+        float chip=reach*max(fracture,1.-smoothstep(.013,.038,r));
+        Alpha=lerp(Alpha,.842,chip)*(1.-reach*(1.-smoothstep(.009,.016,r)));
+        albedo=lerp(albedo,float3(.514,.667,.734),chip);
+        Rough+=chip*.23;
+    }
+}
 return albedo;

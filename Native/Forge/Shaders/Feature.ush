@@ -8,27 +8,30 @@ if(k==1){
     Gloss=lerp(.638,.065,shut);
     c*=lerp(.512,.134,shut);
 } else if(k==4){
-    float side=1.-smoothstep(.31,.512,abs(uv.x-.5));
+    float side=1.-smoothstep(.38,.531,abs(uv.x-.5));
     float incisor=1.-smoothstep(.006,.13,uv.y);
     float striation=eq.noise(uv*float2(18.7,2.9)+4.*Tags.x)-.5;
     float fissure=1.-smoothstep(.21,.684,uv.y);
-    float hue=lerp(.144,.398,oral)*(.79+.21*side)*(.41+.59*fissure);
-    c*=hue*float3(1.-.255*incisor,1.-.142*incisor,1.+.018*incisor);
+    // A narrow reflected strip runs into the contacts. The lingual
+    // shadow is warmer than the blue-grey translucent biting edge.
+    float hue=lerp(.161,.425,oral)*(.91+.09*side)*(.641+.359*fissure);
+    c*=hue*float3(1.-.128*incisor,1.-.071*incisor,1.+.056*incisor);
     c*=lerp(.095,1.,oral)*(1.+.086*striation);
-    Occ=.39+.29*oral+.17*side;
+    Occ=.46+.304*oral+.119*side;
+    Glow=c*oral*(.031+.041*(1.-side));
     Rough=.322+.074*striation;
-    Gloss=.166*oral;
+    Gloss=.243*oral;
 } else if(k==5){
     Rough=.87;
     Gloss=.025;
-    c*=.267;
+    c*=.321;
     Occ=.182;
 } else if(k==6){
     float papillae=eq.noise(uv*46.62);
     float groove=exp(-uv.x*uv.x*133.);
     Rough=.499-.155*papillae;
     Gloss=.218*oral;
-    c*=lerp(.064,.419,oral)*(.871+.26*papillae-.238*groove);
+    c*=lerp(.064,.501,oral)*(.871+.26*papillae-.238*groove);
     Occ=.41;
     Nrm=normalize(float3(.142*(papillae-.5),.089*(eq.noise(uv*40.13)-.5),1.));
 } else {

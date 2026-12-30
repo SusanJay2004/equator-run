@@ -47,6 +47,7 @@ export type BatchData={
  coords:Float32Array;dirs:Int8Array;tags:Uint8Array
  indices:Uint16Array|Uint32Array
  bounds?:[V,V,number]
+ seats?:Uint8Array
 }
 // Three's static bounds use the midpoint of the box, then the greatest
 // vertex distance from that point. Compute in the worker on the exact same
@@ -127,6 +128,12 @@ export class Batch {
    this.used+=6
   }
   return base
+ }
+ private seating?:[number,number,number][]
+ seat(index:number,draw:()=>void){
+  const start=this.vertices
+  draw()
+  ;(this.seating??=[]).push([start,this.vertices,index+1])
  }
  get count(){return this.used/3}
  get vertices(){return this.size/12}
@@ -254,13 +261,16 @@ export class Batch {
     tags[i*4+3]=a[j+9]
    }
    const indices=this.indices()
+   const seats=this.seating?new Uint8Array(count):undefined
+   if(this.seating)for(const [start,end,n] of this.seating)seats!.fill(n,start,end)
    this.clear()
-   return {coords,dirs,tags,indices,bounds:staticBounds&&count?sectorBounds(coords):undefined}
+   return {coords,dirs,tags,indices,seats,bounds:staticBounds&&count?sectorBounds(coords):undefined}
  }
  private indices(){
   return this.size>12*65535?this.idx.slice(0,this.used):new Uint16Array(this.idx.subarray(0,this.used))
  }
  private clear(){
+  this.seating=undefined
   recycle(this.a,this.idx)
   this.a=emptyPositions;this.size=0;this.idx=emptyFaces;this.used=0
  }

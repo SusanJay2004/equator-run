@@ -9,9 +9,10 @@ import {district,ladderSites} from './gelamCourse'
 import {jetty,byGate} from './port'
 import {atQuay} from './baySpace'
 import {entrance} from '../spiral'
-import {watch,emberLink} from './hillStreet'
+import {watch,emberLink,stationDoor} from './hillStreet'
 import {surfDesk,surfLink} from './sportsWater'
 import {sightLink} from './outlook'
+import {cape,threshold,baseGate,lineStop} from './cape'
 import {postcards,islandStart,travelLink} from './islandGuide'
 import {monsoon,terraces} from './airspace'
 import {liftDoors,doorHeading} from './lineRide'
@@ -126,6 +127,7 @@ export const places:Waypoint[]=[
  {id:'mbcc',title:'滨海湾邮轮中心',en:'Marina Bay Cruise Centre',...byGate(-61,17),group:'地标',mode:'foot',yaw:Math.PI*.24,tilt:.09},
  drive('dash','402 米试驾','Marina Boulevard',62.24,458.88,122.59,'生活'),
  {id:'spiral',title:'南湾环楼',en:'South Motor Club · Marina Coastal Drive',group:'生活',...atQuay(entrance),mode:'car'},
+ site('hill-police','旧禧街警察局 · 2070','Old Hill Street Police Station',stationDoor.x,stationDoor.z,stationDoor.yaw*180/Math.PI,8,'街区'),
  site('central-fire','禧街 · 中央消防局','Hill Street · Central Fire Station',-272.321,-673.823,-99,18.721,'街区'),
  site('peony','南屏花砖工坊','Koon Seng Road',5622.7,-2693.6,-36,11,'生活'),
  site('rivoli','丽华戏院','Rivoli · East Coast Road',5578.74,-2021.93,-32.27,18,'生活'),
@@ -140,6 +142,12 @@ export const places:Waypoint[]=[
  ...liftDoors.map((v,id)=>site(v.id,v.title+' · 缆车',v.en+' · Cable Car',v.x,v.z,doorHeading(id)*180/Math.PI,15,'缆车')),
  ...refuges.map(({visitor:v,id,name,en})=>site('wild='+(id+1),name,en,v.x,v.z,v.yaw*180/Math.PI,-6,'动物','foot',v.y)),
  site('street','罗敏申路 · 步行街景','Robinson Road · McCallum Street',-359.544,808.03,8.3,10.62,'街区'),
+ {id:'tekong',title:'德光岛公路',en:'Tekong Highway · Pulau Tekong',...lineStop,group:'海岛',mode:'car',onLane:true,yaw:cape.yaw},
+ {id:'tekong-base',title:'德光岛 · 岬湾空军基地',en:'Cape Air Base · Pulau Tekong',...baseGate,y:cape.y+.06,yaw:cape.yaw-Math.PI*.5,group:'海岛',mode:'foot'},
+ {id:'petrel',title:'海燕 P-48 · 固定翼',en:'Tekong · Petrel P-48',...threshold,y:cape.y+.04,yaw:cape.yaw,group:'空中',mode:'plane'},
+ site('petrel-bay','海燕 P-48 · 海峡巡航','Petrel · Strait Patrol',2701,3567,-36,-1,'空中','plane',357),
+ site('keppel-walk','吉宝南岸 · 风帆集市','Keppel · Sail Market',-1856,1880,0,9,'街区'),
+ site('brani-court','布拉尼岛 · 雨庭','Pulau Brani · Rain Court',-1568,2934,0,13,'海岛'),
  site('ubin','乌敏岛南岸','Pulau Ubin',12401,-12360,77,0,'水上','boat')
 ]
 const mrt={...trainStops[0],id:'train',title:'高架列车',en:'EQUATOR EXPRESS'}
@@ -160,7 +168,7 @@ export function entryFrame(t:Waypoint,aspect:number):Waypoint{
 export function landing(t:Waypoint):Visit{
  return {point:t,yaw:t.yaw,mode:t.mode,y:t.y,model:t.model,onLane:t.onLane}
 }
-export const modeLabel:Record<Mode,string>={car:'驾驶',boat:'快艇',heli:'直升机',foot:'步行'}
+export const modeLabel:Record<Mode,string>={car:'驾驶',boat:'快艇',heli:'直升机',plane:'固定翼',foot:'步行'}
 export const modeIcon=(mode:Mode)=>mode==='foot'?'walk':mode
 export function coordinates(p:P){
  const c=gps(p)

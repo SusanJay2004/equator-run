@@ -1,9 +1,9 @@
 import {clamp,mod,RNG} from './math'
 
 export const murals=[
- {name:'荷塘双锦',en:'LOTUS POND',n:3,price:380,rule:'点一片，顺时针转 90°。把鱼尾和水波接起来。',story:'阿嬷在门前养过两尾鱼。新家没有院子，外公就把那方池塘画进了墙里。'},
- {name:'燕渡南洋',en:'HOMEWARD',n:4,price:680,rule:'先后点两片，交换位置。试试从边框和船帆开始。',story:'每逢南风起，燕子就回廊下。蓝帆旁的空白，是一家人等船靠岸的地方。'},
- {name:'丹凤朝阳',en:'BIRD OF DAWN',n:5,price:1080,rule:'点两片换位。连点同一片两次，或按旋转键，让羽毛和花瓣归位。',story:'那只鸟的尾巴一直伸到花丛里。母亲总说，等最下面一块拼好，天就要亮了。'}
+ {name:'荷塘双锦',en:'LOTUS POND',n:3,price:380,rule:'点一块花砖，顺时针转 90 度，试着接上鱼尾和水波',story:'搬家前阿嬷在门口养了两尾鱼，新家没院子，外公就把池塘画在墙上'},
+ {name:'燕渡南洋',en:'HOMEWARD',n:4,price:680,rule:'依次点两块花砖交换位置，从边框和船帆拼起',story:'南风一起，燕子就回廊下，蓝帆边空出来的地方是全家等船靠岸时站的位置'},
+ {name:'丹凤朝阳',en:'BIRD OF DAWN',n:5,price:1080,rule:'点两块换位置，连点同一块或按旋转键调方向，拼出羽毛和花瓣',story:'母亲说，等鸟尾那块砖嵌进花丛，天也快亮了'}
 ] as const
 export type Mosaic={cells:number[];moves:number;helps:number;best:number;solved:number}
 const count=(a:unknown)=>Number.isInteger(a)?clamp(a as number,0,999999):0
@@ -54,8 +54,8 @@ export class Inlay{
  get placed(){return this.cells.filter(correct).length}
  get suggested(){
   if(this.hint===-1)return ''
-  if(this.mate===this.hint)return '转动亮起的花砖，直到拼缝合上。'
-  return '依次点亮框里的两片，交换位置。'
+  if(this.mate===this.hint)return '转动亮起的花砖，让两边的花纹接上'
+  return '依次点选亮框里的两块花砖，让它们换个位置'
  }
  reset(){
   this.history.length=0;this.confirm=false;this.payout=0

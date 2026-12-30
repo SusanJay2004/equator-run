@@ -1,3 +1,4 @@
+import type {Mount} from '../separate'
 import {cabin} from './trafficCabin'
 import {roadPlate} from './roadPlate'
 import {crest} from './carDetails'
@@ -140,6 +141,7 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number,faces?:Faces,boarding
  }
  const pane=near?G.glaze:G.glass
  let wingCentre:V=[0,0,0]
+ const mounts:Mount[]=[]
  const roof=(u:number,v:number)=>dome(2*u-1,v)
  sculpt(b,roof,near?18:medium?10:4,near?11:medium?5:2,exotic||patrol?plastic:chalk,exotic||patrol?G.dark:G.paint,true)
  if(near&&!van&&!retro){
@@ -231,7 +233,9 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number,faces?:Faces,boarding
   }
  }
  b.box(0,D+.015,0,B*1.627,.094,1.78*l,plastic,G.dark)
+ if(boarding&&cab)mounts.push([0,b.vertices,false]) // cowl, windscreens and pillars
  for(const k of [-1,1]){
+  const opens=boarding&&cab&&k===-1
   const A=z0(k),Z=z1(k)
   const link=(t:number)=>lerp(A,Z,t)
   const segment=(s:number,e:number,m:number,well=false)=>{
@@ -280,32 +284,83 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number,faces?:Faces,boarding
   if(patrol||cab)service(b,w,k,front+radius+.01,back-radius-.01,side,d,lod)
   const rearEdge=van?.38:retro?.74:exotic?.741:suv?.91:.861
   const glassPart=(u:number,v:number)=>window(u*rearEdge,v)
-  sculpt(b,glassPart,near?17:medium?9:4,near?7:medium?4:2,glass,pane,k>0)
+  const frame=boarding&&cab?.381/rearEdge:retro?.696:suv?.492:.536
+  // The forward quarter light stays in its gasket. The moving pane
+  // runs from the hinge line to the centre pillar, not through the roof.
+  const vent=(v:number)=>lerp(.111,.014,v)
+  if(opens){
+   const part=(from:(v:number)=>number,to:(v:number)=>number,across:number,moving:boolean)=>{
+    const first=b.vertices
+    sculpt(b,(u,v)=>window(lerp(from(v),to(v),u),v),across,9,glass,pane,false)
+    mounts.push([first,b.vertices,moving])
+   }
+   part(()=>0,vent,3,false)
+   part(vent,()=>frame*rearEdge,9,true)
+   part(()=>frame*rearEdge,()=>rearEdge,11,false)
+  }else sculpt(b,glassPart,near?17:medium?9:4,near?7:medium?4:2,glass,pane,k>0)
   sculpt(b,(u,y)=>window(lerp(rearEdge,1,u),y),medium?6:2,medium?5:2,chalk,G.paint,k>0)
   if(medium){
    if(van)freight(b,w,window,k,near)
-   const frame=retro?.696:suv?.492:.536
+   const fixed=b.vertices
+   if(opens)pipe(b,v=>window(vent(v),v),9,.013,plastic,G.dark,6)
    if(!van&&!exotic)pipe(b,y=>glassPart(frame,y),7,.038,plastic,G.dark,6)
    if(suv||id===15)pipe(b,y=>glassPart(.866,y),7,.022,plastic,G.dark,5)
+   if(opens)mounts.push([fixed,b.vertices,false])
    for(const h of [0,1]){
+    const strip=b.vertices
     pipe(b,t=>window(t,h),17,h?.028:.018,h?chalk:alloy,h?G.paint:G.silver,6)
     if(near)pipe(b,t=>offset(glassPart(t,h?.948:.053),k*.003,0,0),15,.013,plastic,G.dark,4)
+    if(opens&&h)mounts.push([strip,b.vertices,false])
    }
    if(near){
+    const edges=b.vertices
     pipe(b,t=>glassPart(.997,t),9,.016,plastic,G.dark,5)
     pipe(b,t=>glassPart(.005,t),9,.011,plastic,G.dark,5)
+    if(opens)mounts.push([edges,b.vertices,false])
     pipe(b,t=>offset(window(t,.0),k*.032,-.012),18,.0048,plastic,G.dark,4)
    }
    const x=front+radius+.01,z=back-radius-.01
    const panels=exotic||retro||id===2?1:2
    const beam=(u:number)=>offset(side(k,lerp(x,z,u),D+.029),k*.021)
    pipe(b,beam,10,.041,suv||van?plastic:satin,G.dark,4)
+   const mount=b.vertices
    const mirror=window(.162,.119)
+   if(boarding&&cab)b.beam(window(.151,0),mirror,.048,plastic,G.dark,.085)
    const point=offset(mirror,.184*k,.021,-.056)
    if(boarding&&k===1)wingCentre=point
    b.beam(mirror,point,.044,plastic,G.dark)
    b.oval(...point,.102,.05,.076,chalk,G.paint,near?12:6,near?7:4)
    if(near)b.oval(...offset(point,0,0,.05),.09,.042,.036,glass,G.glass,10,5)
+   if(opens)mounts.push([mount,b.vertices,true])
+   if(opens){
+    // Return both cut edges into the interior panel. A bare sheet shows
+    // a gap between the outer paint and the leather when seen end-on.
+    const from=b.vertices
+    const shell=(front:boolean,t:number):V=>{
+     const edge=(y:number)=>front?-.92-.059*y:-.004-.107*y
+     let z=edge(shoulder(0))
+     for(let n=0;n<3;n++){
+      const p=t<.81?side(k,z,lerp(.194,shoulder(z),t/.81)):seam(k,z,(1-t)/.19)
+      z=edge(p[1])
+     }
+     return t<.81?side(k,z,lerp(.194,shoulder(z),t/.81)):seam(k,z,(1-t)/.19)
+    }
+    const inside=(front:boolean,t:number):V=>[-.756,lerp(.216,d.belt-.079,t),front?-.963:-.041]
+    for(const front of [true,false]){
+     sculpt(b,(u,v)=>between(shell(front,v),inside(front,v),u),2,22,plastic,G.dark,front)
+     pipe(b,t=>between(shell(front,t),inside(front,t),.856),19,.009,plastic,G.rubber,6)
+    }
+    for(const t of [0,1]){
+     const cap=(u:number,v:number)=>between(between(shell(true,t),shell(false,t),u),
+      between(inside(true,t),inside(false,t),u),v)
+     sculpt(b,cap,12,2,plastic,G.dark,!t)
+     if(t)pipe(b,u=>cap(u,.649),13,.01,carbon,G.rubber,6)
+    }
+    b.box(-.837,.597,-.05,.06,.089,.016,satin,G.silver,-.15)
+    b.box(-.837,.595,-.041,.045,.03,.008,black,G.dark,-.15)
+    b.box(-.828,.337,-.031,.061,.036,.013,0xb81d25,G.matte)
+    mounts.push([from,b.vertices,true])
+   }
    if(near){
     for(let j=0;j<=panels;j++){
      const z0=lerp(x+.065,z-.06,j/panels)
@@ -338,7 +393,7 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number,faces?:Faces,boarding
  }
  if(near&&!boarding)cabin(b,d,faces)
  if(cab||patrol)lightbar(b,w,d,lod)
- if(boarding)return {wingCentre,windshield:(u:number,v:number)=>rear(true,u*2-1,v)}
+ if(boarding)return {mounts,wingCentre,windshield:(u:number,v:number)=>rear(true,u*2-1,v)}
 }
 function coach(b:Batch,w:Lettering,d:Envelope,lod:number){
  const {half:l,beam:W,height:H,front,back}=d

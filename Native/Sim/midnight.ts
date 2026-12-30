@@ -13,8 +13,8 @@ import {relayDeck,atNight,relayCamera,span,yaw} from './nightArt'
 
 export function relayTickets(g:Driver,d:Waypoint):Ticket|undefined{
  if(d.id!=='relay')return
- return {title:d.title,latin:'MIDNIGHT RELAY / EAST COAST',detail:'W S 前后移动，A D 侧移。E 截取或换轨，J 反制，按住 Shift 集中。请勿在现实中模仿。',
-  rows:[{head:'东海岸 · 午夜换轨',tag:'最佳 '+g.save.profile.relayBest,note:'取回四份录音证物，再抓住吊索。空格起跳，X 滑铲，R 从检查点重试。',go:()=>new Midnight(g)}]}
+ return {title:d.title,latin:'MIDNIGHT RELAY / EAST COAST',detail:'W、S 前后移动，A、D 侧移　E 截取或换轨，J 反制，按住 Shift 集中　危险动作，请勿模仿',
+  rows:[{head:'东海岸 · 午夜换轨',tag:'最佳 '+g.save.profile.relayBest,note:'取回四份录音后抓住吊索　空格起跳，X 滑铲，R 从检查点重试',go:()=>new Midnight(g)}]}
 }
 export class Midnight extends Match{
  readonly retry=true

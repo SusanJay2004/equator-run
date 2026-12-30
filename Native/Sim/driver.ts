@@ -12,14 +12,17 @@ import {clamp,wrap,lerp,smooth,offset} from '../../src/math'
 import {bikeModel,type Input} from '../../src/motion'
 import type {Atlas} from '../../src/sg/atlas'
 import type {Journey} from '../../src/sg/book'
+import {cameraLens} from './wire'
 import {cameraLabels} from '../../src/sg/follow'
 import {Island,type Visit} from '../../src/sg/island'
 import {Career} from '../../src/sg/life/career'
 import {DriveLog} from '../../src/sg/life/driveLog'
 import {Guidance} from '../../src/sg/guidance'
 import {castStyles} from '../../src/sg/costume'
+import {roofLevel} from '../../src/sg/impulse'
 import {Planted,JumpTrack} from '../../src/sg/stride'
 import {rememberGuest} from '../../src/sg/inbetween'
+import {beside} from './clearance'
 import {Motion,FLOATS} from './actor'
 import {reply} from './sightline'
 import {Residence} from './residence'
@@ -67,6 +70,9 @@ export class Driver{
  lock=false
  motion=1
  constructor(atlas:Atlas,readonly dir:string,readonly save:Journey){
+  // A cockpit may be the first view after loading a save. Match the
+  // yaw / pitch / roll convention without relying on a prior chase view.
+  this.camera.rotation.order='YXZ'
   this.prints=JSON.parse(readFileSync(join(dir,'Stationery','index.json'),'utf8'))
   const i=this.i=new Island(atlas,save.profile)
   this.cars=new MotorPool(dir)
@@ -123,7 +129,8 @@ export class Driver{
   const p=i.p
   save.actor=i.active
   save.updated=Date.now()
-  if(!this.tour&&!this.shifts.run&&!p.air&&!p.drowned)save.last={x:p.x,y:p.y,z:p.z,yaw:p.yaw,mode:p.mode,model:p.model,hp:p.durability,boost:p.boost}
+  if(this.career.custody)save.last={...this.career.custody.exit,mode:'foot',model:p.model,hp:100,boost:100}
+  else if(!this.tour&&!this.shifts.run&&!p.air&&!p.drowned)save.last={x:p.x,y:p.y,z:p.z,yaw:p.yaw,mode:p.mode,model:p.model,hp:p.durability,boost:p.boost}
   return JSON.stringify(save)
  }
  threshold(){
@@ -136,6 +143,7 @@ export class Driver{
  }
  key(k:string){
   const {i,career}=this,p=i.p
+  if(career.custody)return
   if(this.tour){
    if(k==='Escape'||k==='R'&&!this.tour.retry||k==='Back')this.endTour()
    else this.tour.key(k)
@@ -152,18 +160,19 @@ export class Driver{
   if(k==='V'){i.follow.change();this.notify(cameraLabels[i.follow.mode]);this.warp++;return}
   if(this.shifts.run){
    if(this.shifts.key(k))return
-   if(k==='B'&&p.mode!=='heli')this.notify('结束活动后即可叫车')
+   if(k==='B'&&!p.flying)this.notify('结束活动后即可叫车')
    return
   }
   if(k==='F'||k==='B'||k==='R'){
-   if(k==='B'&&(career.live||p.mode==='boat'||p.mode==='heli')){
+   if(k==='B'&&p.flying)return
+   if(k==='B'&&(career.live||p.mode==='boat'||p.flying)){
     this.notify('自由探索时可以叫摩托');return
    }
    if(k==='R'&&career.recall()){this.warp++;return}
    const s=career.stage
    if(k==='F'&&s){
     if((s.trigger==='land'||s.trigger==='dock')&&career.use())return
-    if(p.mode==='boat'||p.mode==='heli'){this.notify('请前往接驳点');return}
+    if(p.mode==='boat'||p.flying){this.notify('请前往接驳点');return}
    }
    const result=k==='F'?i.toggle():i.recall(k==='B'?bikeModel:undefined)
    if(result.hot){
@@ -188,18 +197,20 @@ export class Driver{
     this.attack=false
     this.room=new Shop(door,i.follow.inside,this.prints)
     this.warp++
-    this.notify(this.room.plan.lift?'前台旁有电梯，可以上楼。':'')
+    this.notify(this.room.plan.lift?'上楼请乘前台旁的电梯':'')
     return
    }
   }
   if(k==='E'&&i.street.greet()){this.notify(i.street.reply,2.35);return}
-  if(k==='Q'&&!career.playing&&p.swim<=.1){
-   i.street.hands.toggle()
-   this.notify(i.street.hands.drawn?'雨燕 P9    右键瞄准   左键射击':'徒手')
+  if(['Q','5','6','Switch'].includes(k)&&!career.playing&&p.swim<=.1){
+   const {hands}=i.street
+   if(k==='Q')hands.toggle()
+   else hands.switchWeapon(k==='5'?'ak':k==='6'?'rotary':undefined)
+   this.notify(!hands.drawn?'徒手':hands.weapon==='ak'?'AK-47    按住左键连发':'加特林    按住左键预热并开火')
   }
  }
  input(held:number):Input{
-  const {i}=this,foot=i.p.mode==='foot',heli=i.p.mode==='heli'
+  const {i}=this,foot=i.p.mode==='foot',heli=i.p.flying
   const v=(k:number)=>Number(!!(held&k))
   const can=foot&&!this.shifts.run&&!this.career.playing&&i.p.swim<=.1
   return {view:i.follow.yaw,cameraFoot:foot,stroll:foot&&!!(held&Keys.Slow),
@@ -216,6 +227,10 @@ export class Driver{
    i.advance(a,fixed,false,false)
    this.tour.step(a,fixed)
    return
+  }
+  if(career.custody){
+   i.advance(a,fixed,false,false)
+   career.update(fixed);return
   }
   if(this.room){
    i.advance(a,fixed,false,false)
@@ -268,6 +283,10 @@ export class Driver{
   const foot=p.mode==='foot',rear=!!(f.held&Keys.Rear)
   const hands=i.street.hands
   const gesture=foot&&hands.active?hands:undefined
+  const patrol=this.career.patrol
+  const halt=foot&&!p.air&&view.swim<.01&&patrol.heat&&patrol.officer<2.18?
+   smooth(2.44,3.723,patrol.lock)*(1-smooth(.122,1.916,view.stride))*
+    (1-Math.max(hands.guard,hands.draw))*(1-view.duck):0
   follow.focus=gesture?hands.focus:0
   follow.draw=gesture?hands.draw:0
   follow.conversation=rear?0:i.street.conversation
@@ -275,10 +294,10 @@ export class Driver{
   const motor=foot?undefined:this.cars.variant(vehicleIndex(view.mode,view.model))
   const stamp=i.clock+this.remainder
   motor?.move(view,stamp,i.sky.rain,i.door)
-  follow.frame(camera,view,dt,rear,motor?.pilot,this.motion)
+  const traffic=!cockpit&&(foot||p.mode==='car')?i.lensBodies(view,Math.max(0,this.remainder/fixed)):undefined
+  follow.frame(camera,view,dt,rear,motor?.pilot,this.motion,traffic)
   if(foot&&!rear)hands.sight(camera.position,camera.getWorldDirection(this.ray))
-  const lens=camera.position,angles=camera.rotation
-  this.lens.set([-lens.z*100,lens.x*100,lens.y*100,-angles.y,angles.x,angles.z,camera.fov])
+  cameraLens(this.lens,camera.position,camera.rotation,camera.fov)
   const performer=this.resolve()
   const group=performer.actor.group
   const y=view.y-view.swim*(.663-.208*smooth(.262,1.927,view.stride))
@@ -291,6 +310,10 @@ export class Driver{
    const floorAt=(x:number,z:number)=>{
     if(p.air||view.swim>.25)return 0
     const q=offset(view,view.yaw,-z,x)
+    if(p.roof){
+     const support=roofLevel(p.roof,q.x,q.z)
+     return support===undefined?-.149:clamp(support-view.y,-.209,.271)
+    }
     return clamp(p.terrain.at(q.x,q.z,view.y,.213,1)-view.y,-.184,.188)
    }
    const rise=(side:number)=>{
@@ -299,16 +322,18 @@ export class Driver{
    }
    this.air=lerp(this.air,p.air?1:0,1-Math.exp(-17*dt))
    const a=wrap(follow.yaw-view.yaw)
+   const wall=!gesture&&!this.routine&&!halt&&!this.tour&&!this.room&&!p.air&&!p.roof&&
+    view.swim<.045&&view.duck<.16&&this.air<.16?beside(view,i.mesh,i.blockers,i.traffic.cars):undefined
    this.rig.set(performer.sample({
-    street:true,routine:this.routine,gesture,eye:gesture&&follow.inside&&!rear?camera:undefined,
+    street:true,routine:this.routine,gesture,halt,eye:gesture&&follow.inside&&!rear?camera:undefined,
     feet,axisX:view.axisX,axisF:view.axisF,driveLean:view.driveLean,crossLean:view.crossLean,
     talk:i.street.wave?reply(1.57-i.street.wave,i.active):0,
     greeting:i.street.wave?2.55-i.street.wave*1.624:this.crewWave,waveSide:i.street.waveSide,
     clock:stamp,speed:view.stride,phase:view.step,air:this.air,
     flight:this.jump.sample(view,stamp),crouch:view.duck,swim:view.swim,
-    left:rise(0),right:rise(1),floorAt,kerb:view.kerb,lean:view.lean,
+    left:rise(0),right:rise(1),floorAt,onRoof:!!p.roof&&!p.air,kerb:view.kerb,lean:view.lean,
     look:lerp(clamp(a,-1,1)*.551*(1-smooth(1.5,2.62,Math.abs(a))),i.street.gaze,Math.abs(i.street.conversation)),
-    pitch:.346*follow.tilt}))
+    pitch:.346*follow.tilt},wall))
   }else{
    this.planted.reset();this.jump.reset();this.air=0
    motor!.seat(performer,stamp,view.steering,cockpit,this.place)

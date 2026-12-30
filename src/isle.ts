@@ -8,13 +8,13 @@ function place(x:number,z:number,yaw:number,name:string,en:string,tip:string,tag
 }
 export const visits:Excursion[]=[
  ...cabins.map((s,i)=>({...cableDoor(i),name:s.name,en:s.en,tag:'云带缆车 0'+(i+1),tip:s.tip})),
- {...starStart,name:'星沙大桥',en:'Star Sand Bridge',tag:'驾车 · 585 m',tip:'跟着白色车道线穿过高架桥底。第二道拱门后，减速左转去灯塔，右转去码头。'},
- place(123,south(123)-21,2.66,'月贝海水浴场','Moon Shell Beach','穿过浅滩就能游泳，白色浮标是深水线。逆着海浪往回游，能走回沙滩。','游泳 · 观潮'),
- place(143,1466,2.84,'海星街市','Starfish Market','沿着彩色店屋往里走。中庭边可以坐一会儿，街的另一头是白沙滩。','骑楼 · 喷泉'),
- place(453,1667,-.143,'星潮酒店','Oria Hotel','向北穿过花园大道，大堂东侧有电梯，直达屋顶的珊瑚天池。','空中花园'),
- place(871,1529,1.017,'东岬灯塔','East Point','往东走到塔下的电梯。黎明前登上环廊，等海上第一束晨光。','日出 · 远眺'),
- place(65,1394,-.836,'棕榈湾','Palm Quay','顺着甲板往西，码头有一艘快艇。海峡对面，夜航的灯刚亮起来。','码头 · 快艇'),
- place(-119,1794,2.543,'望海俱乐部','The Lido','棕榈树下的彩色遮阳伞。太阳落山时，沿着沙滩往西走。','午后 · 海风')
+ {...starStart,name:'星沙大桥',en:'Star Sand Bridge',tag:'驾车 · 585 m',tip:'沿白线穿过高架桥底，第二道拱门后减速，左转去灯塔，右转去码头'},
+ place(123,south(123)-21,2.66,'月贝海水浴场','Moon Shell Beach','白浮标外是深水区，从浅滩下水，往岸边游到能站稳的地方就能走回沙滩','游泳 · 观潮'),
+ place(143,1466,2.84,'海星街市','Starfish Market','从彩色店屋往里走，中庭有座位，穿过整条街就到白沙滩','骑楼 · 喷泉'),
+ place(453,1667,-.143,'星潮酒店','Oria Hotel','沿花园大道往北走，大堂东侧的电梯直达屋顶珊瑚天池','空中花园'),
+ place(871,1529,1.017,'东岬灯塔','East Point','往东走到塔下，趁天没亮坐电梯上环廊看海上日出','日出 · 远眺'),
+ place(65,1394,-.836,'棕榈湾','Palm Quay','沿甲板往西走，码头停着快艇，隔海能看见夜航的灯','码头 · 快艇'),
+ place(-119,1794,2.543,'望海俱乐部','The Lido','棕榈树下就是彩色遮阳伞，傍晚可以沿沙滩向西散步','午后 · 海风')
 ]
 export const islandEntry=(hash:string)=>hash==='#monsoon=2'?12:hash==='#monsoon=1'?11:hash==='#monsoon'?10:hash==='#island'?3:hash==='#cable'?0:hash==='#beach'?4:-1
 export const onHoliday=(p:P&{y:number})=>onStar(p.x,p.z)||abs(p.x-610)<16&&p.z>866&&p.z<1323

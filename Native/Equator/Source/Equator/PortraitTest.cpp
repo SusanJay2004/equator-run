@@ -1,6 +1,24 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "Portrait.h"
+#include "Engine/Texture2D.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEquatorFaceSheets,"Equator.Rendering.FaceSheets",
+    EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+
+bool FEquatorFaceSheets::RunTest(const FString& Params)
+{
+    const TCHAR* const Sheets[] = {TEXT("VisageDu"),TEXT("VisageLan"),TEXT("VisageHami"),TEXT("VisageMia"),
+                                    TEXT("Sheet0"),TEXT("Sheet1"),TEXT("Sheet2"),TEXT("Sheet3")};
+    for (auto* Id: Sheets)
+    {
+        const FString Path=FString::Printf(TEXT("/Game/Generated/Faces/T_%s.T_%s"),Id,Id);
+        auto* Texture=LoadObject<UTexture2D>(nullptr,*Path);
+        TestTrue(FString::Printf(TEXT("%s is available at match start and after avatar switches"),Id),
+                 Texture && Texture->NeverStream);
+    }
+    return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEquatorPortrait,"Equator.Rendering.Focus",
     EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)

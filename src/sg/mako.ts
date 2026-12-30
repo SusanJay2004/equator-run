@@ -172,16 +172,7 @@ function aft(b:Batch,g:Batch,w:Lettering){
  b.oval(0,3.064,1.601,.247,.104,.238,snow,K.ceramic,21,9)
  b.cyl(0,3.214,1.601,.016,.225,steel,K.silver)
  b.cyl(0,3.339,1.601,.036,.041,snow,K.driving)
- b.box(0,.923,2.053,2.191,.57,.813,velvet,K.leather)
- for(let i=-5;i<=5;i++){
-  b.oval(i*.19,1.193,2.053,.122,.064,.452,leather,K.leather,14,7)
-  b.oval(i*.19,1.44,2.422,.122,.391,.103,leather,K.leather,14,7)
- }
- for(const t of [0,1]){
-  const z=3.13+t*.981
-  b.box(0,.969,z,2.728,.589,1.021,snow,K.ceramic)
-  for(let j=-7;j<=7;j++)b.oval(.166*j,1.267,z,.105,.068,.499,leather,K.leather,12,7)
- }
+ aftLounge(b)
  for(let i=-11;i<=11;i++)b.box(i*.118,.933,4.777,.114,.042,.414,teak,K.leather)
  b.box(0,.703,4.982,2.928,.42,.126,dark,K.carbon)
  b.box(0,.938,4.997,2.94,.068,.131,steel,K.silver)
@@ -189,6 +180,63 @@ function aft(b:Batch,g:Batch,w:Lettering){
  b.panel(0,.731,5.052,.88,.194,pi,snow,K.label,w.map.get('MAKO  38'))
  for(const s of [-1,1])b.box(1.349*s,.715,5.061,.179,.076,.031,0xff2812,K.tail)
 }
+// Marine vinyl wraps over a broad cushion. The outer roll, narrow welt
+// and stitched panel meet at concentric seams, not a row of separate ribs.
+function cushion(b:Batch,x:number,y:number,z:number,width:number,depth:number,back:boolean,colour:number){
+ const place=(u:number,v:number,lift:number):V=>back
+  ?[x+u,y+v,z-lift+v*.117]
+  :[x+u,y+lift,z+v]
+ const arc=(a:number,v:number,trim:number,lift:number):V=>{
+  const radius=.073-trim,angle=(a+v)*pi/2
+  const u=(a<2?1:-1)*(width*.5-.073),d=(a===0||a===3?1:-1)*(depth*.5-.073)
+  return place(u+sin(angle)*radius,d+cos(angle)*radius,lift)
+ }
+ // Short edges of a rounded rectangle use five segments each. Connect
+ // the tangency points with one straight seam along each long edge.
+ const n=24,loop=(i:number,r:number,h:number)=>{
+  const k=(i+n)%n
+  const quadrant=Math.floor(k/6),f=(k%6)/5
+  return arc(quadrant,f,r,h)
+ }
+ const band=(r:number,h:number,R:number,H:number,c:number)=>{
+  for(let i=0;i<n;i++)
+   b.quad(loop(i,r,h),loop(i+1,r,h),loop(i+1,R,H),loop(i,R,H),c,K.leather)
+ }
+ band(.026,-.009,.006,.007,velvet)
+ band(.006,.007,0,.029,copper)
+ band(0,.029,.001,.073,copper)
+ band(.001,.073,.005,.092,0x995332)
+ band(.005,.092,.013,.106,colour)
+ band(.013,.106,.026,.114,colour)
+ band(.026,.114,.045,.119,colour)
+ band(.045,.119,.049,.117,0x743f27)
+ band(.049,.117,.055,.12,colour)
+ for(let i=0;i<n;i++){
+  b.tri(loop(i,.055,.12),loop(i+1,.055,.12),place(0,0,.129),colour,K.leather)
+  b.tri(loop(i+1,.026,-.009),loop(i,.026,-.009),place(0,0,-.009),velvet,K.leather)
+  b.tube(loop(i,.009,.102),loop(i+1,.009,.102),.0048,0xf0cca4,K.leather,5,.0048,false)
+ }
+}
+export function aftLounge(b:Batch){
+ const ochre=0xad6944
+ b.box(0,.897,2.053,2.191,.523,.813,velvet,K.leather)
+ b.box(0,1.113,2.053,2.212,.059,.824,0x592e22,K.leather)
+ b.box(0,1.481,2.502,2.143,.552,.097,smoke,K.black)
+ for(let i=-1;i<=1;i++){
+  cushion(b,i*.721,1.153,1.975,.705,.681,false,ochre)
+  cushion(b,i*.721,1.525,2.47,.705,.627,true,i?ochre:0xb2734c)
+ }
+ // Two leaves either side of the centre hatch leave a shallow drain
+ // channel between the pads, and keep the outer gunwale free.
+ b.box(0,.949,3.623,2.728,.547,1.994,snow,K.ceramic)
+ b.box(0,1.213,3.623,2.602,.044,1.966,smoke,K.rubber)
+ for(const s of [-1,1]){
+  for(const aft of [-1,1])cushion(b,s*.642,1.232,3.622+aft*.483,1.262,.944,false,0xbb7952)
+  b.cyl(1.317*s,1.227,2.698,.043,.029,steel,K.silver,16)
+  b.cyl(1.317*s,1.244,2.698,.034,.01,dark,K.rubber,16)
+ }
+}
+
 function power(b:Batch){
  for(const filled of [0,1]){
   const side=filled?1:-1

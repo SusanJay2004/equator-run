@@ -31,10 +31,10 @@ function windows(data:BatchData){
 
 export function cityShell(id:number,words:Lettering){
  const spec=dimensions(id)
- const {b,windshield,wingCentre}=streetShell(spec,words)
+ const {b,windshield,wingCentre,mounts}=streetShell(spec,words)
  const [x,y,z]=wingCentre
  const wing:V=[x,y,z+.087]
  const screen={pane:(_front:boolean,u:number,v:number)=>windshield(.5+.5*u,v)}
  const {body,glass}=windows(b.pack(true))
- return {spec,body,glass,wing,screen}
+ return {spec,body,glass,wing,screen,mounts}
 }

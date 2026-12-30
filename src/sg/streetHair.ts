@@ -206,19 +206,22 @@ function earphones(b:Batch){
   for(const z of [-.004,.019])b.tube(curve(t,z,.001),curve(t,z,-.012),.0026,silver,M.metal,7)
  }
 }
-function frames(b:Batch,shade:boolean,slim:boolean){
+export function eyewear(b:Batch,id:number,compact=false){
+ if(![4,8,13,14].includes(id))return
+ const shade=id===8||id===14,slim=!shade
  const col=slim?brass:dark
+ const ring=compact?14:23,sides=compact?3:5
  for(const k of [-1,1]){
   const oval=(t:number,r=1):V=>{
    const a=TAU*t
    const f=(x:number)=>Math.sign(x)*Math.pow(Math.abs(x),slim?.9:.69)
    return [k*(.035+r*f(cos(a))*.0257),.112+r*f(sin(a))*(slim?.018:.0154),-.117+r*cos(a)*.00441]
   }
-  if(shade)sculpt(b,oval,20,2,0x222734,M.glass,k<0)
-  pipe(b,t=>oval(t),23,slim?.00122:.0025,col,M.metal,5)
-  pipe(b,bezier(oval(0),[k*.076,.112,-.094],[k*.079,.117,-.039],[.08*k,.111,.011]),10,slim?.00113:.0021,col,M.metal,5)
+  if(shade)sculpt(b,oval,compact?14:20,compact?1:2,0x222734,M.glass,k<0)
+  pipe(b,t=>oval(t),ring,slim?compact?.00169:.00122:.0025,col,M.metal,sides)
+  pipe(b,bezier(oval(0),[k*.076,.112,-.094],[k*.079,.117,-.039],[.08*k,.111,.011]),compact?5:10,slim?compact?.0016:.00113:.0021,col,M.metal,sides)
  }
- pipe(b,t=>[(t-.5)*.019,.114+.003*sin(pi*t),-.122-.0021*sin(pi*t)],7,.0015,col,M.metal,5)
+ pipe(b,t=>[(t-.5)*.019,.114+.003*sin(pi*t),-.122-.0021*sin(pi*t)],compact?4:7,compact?.00183:.0015,col,M.metal,sides)
 }
 
 // The hairline follows the lower seam of the hat. The pinna remains
@@ -357,7 +360,7 @@ function hood(b:Batch){
  }
  seam(b,curve,pi,13,247,2.19,belt,34,1.61,16)
 }
-export function streetHair(b:Batch,q:Variant,s=new Salon(q.design%4,b,false,hair)){
+export function streetHair(b:Batch,q:Variant,s=new Salon(q.design%4,b,false,hair),glasses=true){
  const {style,femme,design:id}=q
  if(style!==9)roots(b,id,style)
  if(style===1||style===7)bob(s,style===7,id===5?17:-19)
@@ -372,7 +375,7 @@ export function streetHair(b:Batch,q:Variant,s=new Salon(q.design%4,b,false,hair
  }
  else if(style===9)hood(b)
  if([0,1,2,3,7,8,10].includes(style))parting(s,style,id)
- if([4,8,13,14].includes(id))frames(b,id===8||id===14,id===4||id===13)
+ if(glasses)eyewear(b,id)
  if(femme&&style!==9)for(const k of [-1,1]){
   const col=id%3?brass:silver
   b.oval(k*.081,.065,.0,.0042,.0052,.0041,col,M.metal,8,5)

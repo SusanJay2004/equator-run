@@ -32,7 +32,7 @@ export class Guidance{
  private lengths:number[]=[]
  constructor(readonly i:Island){}
  plan(goal:Marker,p:Pick<Island['p'],'x'|'z'|'mode'|'yaw'|'y'>=this.i.p){
-  if(goal.direct||p.mode==='boat'||p.mode==='heli')return
+  if(goal.direct||p.mode==='boat'||p.mode==='heli'||p.mode==='plane')return
   return this.i.n.route(p,goal,{heading:p.mode==='car'?p.yaw:undefined,tunnel:p.y<this.i.atlas.height.y(p.x,p.z)-1.2,radius:670})
  }
  set(goal?:Marker,route?:Route){

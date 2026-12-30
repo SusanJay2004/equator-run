@@ -130,6 +130,47 @@ class Head:
     ao: np.ndarray
     uv: np.ndarray
 
+def facial_planes(vertices, tr):
+    """Small residuals in millimetres. The third coordinate of a fitted
+    landmark is lens dependent. Use local differences, scaled by iris
+    distance within each sheet, never the absolute Z of a photograph.
+    """
+    i=tr.i
+    crowd=hasattr(tr,'start')
+    k=62.5/np.linalg.norm(tr.pix[473,:2]-tr.pix[468,:2])
+    d=tr.pix[:,2]*k
+    spread=abs(tr.pix[278,0]-tr.pix[48,0])*k
+    width=abs(tr.pix[454,0]-tr.pix[234,0])*k
+    profile=.61*(d[6]-d[4]-(18.35 if crowd else 15.))-.15*(spread-37.)
+    slope=.38*(d[175]-d[13]-(11. if crowd else 16.))+.08*(width-140.)
+    reach=np.clip(profile,-1.67,1.78)
+    taper=np.clip(slope,-2.14,1.56)
+
+    x,y,z=vertices.T.copy()
+    side=np.abs(x)
+    def bell(center,h,w,r):
+        return np.exp(-((side-center)/w)**2-((y-h)/r)**2)
+    front=ss(-32.,-67.,z)
+    # Taper before the tear duct, lower lid, upper lip and ear.
+    nose=bell(0.,y[294],10.46,12.1)*ss(109.,97.,y)*ss(57.,68.,y)
+    nostril=bell(12.,y[294]-2.6,7.8,7.4)
+    amount=(.61 if crowd else [.32,.46,1.39,1.21][i])-reach
+    vertices[:,2]+=front*(nose*amount+nostril*amount*.306)
+    # Round the turn beneath the cheekbone and widen the mandibular
+    # return, without moving the lips or cutting into the neck.
+    cheek=bell(43.,69.,19.,25.)*ss(100.,88.,y)*ss(21.,37.,side)
+    jaw=bell(34.,37.,23.,27.)*ss(11.,28.,side)
+    chin=bell(0.,19.,28.,15.)*ss(y[523]-5.,y[523]-16.,y)
+    fullness=np.clip((width-139.)*.071,-.39,.53)
+    lift=(1.48+fullness if crowd else [.87,1.27,2.08,1.74][i])
+    arc=(.96+fullness if crowd else [.75,.86,1.95,1.37][i])
+    envelope=ss(-20.,-49.,z)*ss(3.,17.,y)
+    vertices[:,0]+=np.sign(x)*envelope*(.54*cheek*lift+jaw*arc)
+    vertices[:,2]-=front*(lift*cheek+.72*arc*jaw)
+    vertices[:,2]+=front*chin*((.78 if i==2 else .11)+taper)
+    # Protect the scalp, larynx and nose bridge from all residuals.
+    return vertices
+
 @lru_cache
 def sculpt(index,tr=None):
     p,q,rims,uv,cavity=cast()
@@ -189,7 +230,7 @@ def sculpt(index,tr=None):
     warp=RBFInterpolator(v[ids],goal[ids]-v[ids],smoothing=.61)
     dv=warp(v)
     dv*=ss(-.7,5,y)[:,None]*ss(15,-42,z)[:,None]*ss(200,155,y)[:,None]
-    a=v+dv
+    a=facial_planes(v+dv,tr)
     # Occlusion cavity around the lips and jaw rotation weights must
     # track topology. Opposing vertices are only 0.4 mm apart at rest.
     mouth=mouth_loops(q)

@@ -193,11 +193,20 @@ dialog::backdrop{background:#010508f5;backdrop-filter:blur(10px)}
   .current{padding:8px 12px}
 }
 @media(orientation:landscape) and (max-height:620px){
-  header{height:58px}.hero{min-height:540px}.scene{height:100%;object-position:66% center}
+  header{height:clamp(46px,13svh,64px)}.hero{min-height:100svh}.scene{height:100%;object-position:66% center}
   .hero:after{background:linear-gradient(0deg,#080e10,transparent 22%,transparent 76%,#040b10af),linear-gradient(90deg,#040a10f5,#040a10bc 45%,transparent 80%)}
-  .hero-main{margin:auto var(--px);padding:88px 0 91px}
-  .actions{margin-top:18px}.station{font-size:14px}.pitch{font-size:16px}
-  h1{font-size:67px;margin:8px 0 15px}
+  .hero-main{margin:auto var(--px);padding:clamp(54px,15svh,84px) 0 5svh}
+  .station{font-size:14px}.pitch{font-size:clamp(14px,4svh,17px);line-height:1.52}
+  h1{font-size:clamp(44px,14svh,77px);margin:1.3svh 0 2svh}
+  .actions{margin-top:3.1svh;gap:20px}
+  .hero .cta,.hero .watch{height:clamp(44px,12svh,57px)}
+  .version{margin-top:2.4svh;width:fit-content}
+  .scroll{display:none}.reel{bottom:4.7svh}
+}
+@media(orientation:landscape) and (max-height:420px){
+  .hero .watch small,.frame-code{display:none}
+  .hero .play{width:36px;height:36px}.hero .cta{padding:0 18px}
+  .version,.version a,.version b{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){
   :root{scroll-behavior:auto}

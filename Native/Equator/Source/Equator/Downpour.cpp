@@ -1,4 +1,5 @@
 #include "StreetFX.h"
+#include "HandEffect.h"
 #include "IsleDirector.h"
 #include "SimLink.h"
 #include "Equator.h"
@@ -115,8 +116,9 @@ void FStreetFX::Update(const FSimFrame& State,const FVector& Eye,const FRotator&
     bool bShelter=false;
     F.TryGetBoolField(TEXT("shelter"),bShelter);
     if(!bIndoor&&!bShelter&&Weather.B>.008f) Downpour(F);
-    Flash(F);
+    Flash(F,Hero,Joints);
     Breakup(State,Hero,Joints,bShelter);
+    DisplaceWater(State,Hero,Joints);
     const TArray<TSharedPtr<FJsonValue>>* Rays=nullptr;
     if(F.TryGetArrayField(TEXT("fan"),Rays)&&Rays->Num()<=3072)
     {
@@ -225,13 +227,18 @@ void FStreetFX::Downpour(const FJsonObject& Meta)
 }
 
 
-void FStreetFX::Flash(const FJsonObject& Meta)
+void FStreetFX::Flash(const FJsonObject& Meta,const FTransform& Hero,TConstArrayView<FTransform> Joints)
 {
     const auto& Shots=Meta.GetArrayField(TEXT("flashes"));
     if(Shots.IsEmpty()) return;
     bool bReduced=false;
     Meta.TryGetBoolField(TEXT("reduced"),bReduced);
     const FColor Gold(255,172,67),Warm(255,209,146);
+    const bool bRotor=Meta.GetBoolField(TEXT("rotary"));
+    const auto& Arms=Meta.GetArrayField(TEXT("gun"));
+    const bool bOnHand=Joints.Num()>11 && Arms.Num()>2 && Arms[0]->AsNumber()>.55;
+    const auto Tip=bOnHand ? EquatorGlove::Outlet(Hero,Joints,bRotor,Meta.GetNumberField(TEXT("barrel")),
+        float(Arms[2]->AsNumber())):FVector::ZeroVector;
     for (const auto& Event:Shots)
     {
         const auto& F=Event->AsArray();
@@ -240,17 +247,21 @@ void FStreetFX::Flash(const FJsonObject& Meta)
         const bool bWall=F[2]->AsNumber()>.5&&F[3]->AsNumber()<.5;
         const FVector A(F[4]->AsNumber(),F[5]->AsNumber(),F[6]->AsNumber());
         const FVector B(F[7]->AsNumber(),F[8]->AsNumber(),F[9]->AsNumber());
-        if(!bReduced && Age<.089f)
+        if(!bReduced && Age<(bRotor?.043f:.059f))
         {
-            const float Shine=1.f-FMath::SmoothStep(.012f,.088f,Age);
-            const FVector Aim=(B-A).GetSafeNormal();
-            const double Size=11.+1.735*FMath::Sin(Seed);
-            Quad(A,Side*Size,Up*Size,Gold,Shine*5.413f,5);
-            Quad(A,Side*22.,Up*14.,Warm,Shine*1.47f,2);
-            const double End=FMath::Min((B-A).Length(),66.+Age*34200.);
-            if(End>8.&&Age*34200.<(B-A).Length()+315.)
-                Streak(A+Aim*FMath::Max(0.,End-354.),A+Aim*End,.69f,Warm,.63f*Shine);
-            Fixtures.Add({-212,A,FLinearColor(1.f,.422f,.136f),29.f*Shine,285.f,11.f,FRotator::ZeroRotator,0.f,1.f});
+            const float Shine=1.f-FMath::SmoothStep(.006f,bRotor?.043f:.059f,Age);
+            const FVector Start=bOnHand && FVector::DistSquared(Tip,A)<130.*130.?Tip:A;
+            const FVector Aim=(B-Start).GetSafeNormal();
+            const double Size=(bRotor?6.6:5.4)+1.34*FMath::Sin(Seed*7.162);
+            const FVector Flame=Start+Aim*Size;
+            Quad(Flame,Side*Size,Up*Size,Gold,Shine*4.12f,5);
+            Quad(Flame,Side*(Size*1.9),Up*(Size*1.68),Warm,Shine*1.06f,2);
+            Streak(Start,Start+Aim*(Size*3.4),Size*.45,Warm,Shine*3.27f);
+            const double Span=(B-Start).Length();
+            const double End=FMath::Min(Span,66.+Age*34200.);
+            if(End>8.&&Age*34200.<Span+315.)
+                Streak(Start+Aim*FMath::Max(0.,End-354.),Start+Aim*End,.46f,Warm,.415f*Shine);
+            Fixtures.Add({-212,Flame,FLinearColor(1.f,.422f,.136f),18.f*Shine,264.f,8.f,FRotator::ZeroRotator,0.f,1.f});
         }
         if (!bWall || Age>.297f) continue;
         const auto Fade=1.f-FMath::SmoothStep(.012f,.299f,Age);

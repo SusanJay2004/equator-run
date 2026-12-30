@@ -98,7 +98,7 @@ export class Shop{
    g.notify(lines[(this.door.seed+this.conversations++)%lines.length],3.186)
    this.wave=1.195
    g.i.street.react(this.patrons[0],'hello',this.place(this.position),2.43)
-  }else g.notify(this.plan.host?'靠近柜台可以问好，回街上请走正门。':'回到门口，或按 Esc 返回街上。')
+  }else g.notify(this.plan.host?'走近柜台能打声招呼，出门走正门':'从门口出去，或按 Esc 回到街上')
  }
  look(f:ControlFrame){
   this.yaw=wrap(this.yaw+f.dx)

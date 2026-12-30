@@ -20,19 +20,19 @@ import {prop3} from './windRig'
 export function performanceTickets(g:Driver,d:Waypoint):Ticket|undefined{
  const a=g.save.profile
  if(d.id==='concert')return {title:d.title,latin:'JEWEL  /  RAIN VORTEX',
-  detail:'D F J K 或数字 1 – 4 。光点落到白线时按键，同排一起按。准确度达到 72% 通过。',
+  detail:'光点碰到白线时按 D F J K 或 1 至 4，同排一起按，准确度满 72% 过关',
   rows:[{head:'光落成雨',tag:'四轨  ·  32 秒',note:'最佳 '+pct(a.concertBest)+'   ·   '+a.encores+' 次返场',go:()=>new RainScore(g,d)}]}
  if(d.id==='mix'){
   const take=a.booth.take
-  return {title:d.title,latin:'QUAY 96.2  /  CLARKE QUAY',detail:'1 – 9 选灯片，A D 推到指定一侧，后半段踩拍按空格。V 机位，K 粘贴节目码。',
+  return {title:d.title,latin:'QUAY 96.2  /  CLARKE QUAY',detail:'1 至 9 选灯片，A、D 推到指定一侧，后半段跟着拍子按空格　V 换机位，K 粘贴节目码',
    rows:[{head:'八轮接力',tag:'64 秒',note:'最高 '+a.booth.top+' 分  ·  交接 '+a.booth.nights+' 晚',go:()=>new NightHouse(g,d,0)},
-    {head:'自由调光',tag:'双台',note:'Q W E R 切换四种灯光，左右键调混合，X 反转，C 光爆，F 收尾。',go:()=>new NightHouse(g,d,1)},
-    ...(take?[{head:'收藏的演出',tag:'回放',note:'C 复制节目码。',go:()=>new NightHouse(g,d,2,take)}]:[])]}
+    {head:'自由调光',tag:'双台',note:'Q W E R 选灯光，左右键调混合比例　X 反转，C 光爆，F 收尾',go:()=>new NightHouse(g,d,1)},
+    ...(take?[{head:'收藏的演出',tag:'回放',note:'C 复制节目码',go:()=>new NightHouse(g,d,2,take)}]:[])]}
  }
  if(d.id==='pearl')return {title:d.title,latin:'ANGSANA GREEN  /  EAST COAST PARK',
-  detail:'用鼠标或方向键舞龙，等光圈收拢。单人可按空格，双人要分红珠 J 和青珠 K 。V 切换机位。',
+  detail:'鼠标或方向键舞龙，等光圈收拢时击珠　单人按空格，双人分按 J 红珠、K 青珠，V 换机位',
   rows:[...Array.from({length:6},(_,j)=>({head:acts[j%3].name+(j<3?'':'  ·  双人'),tag:a.bill.best[j%3]+' %',note:acts[j%3].tip,go:()=>new Dragon(g,d,j)})),
-   {head:'自由排练',tag:'无计分',note:'Q 自动巡演。',go:()=>new Dragon(g,d,6)}]}
+   {head:'自由排练',tag:'无计分',note:'Q 自动巡演',go:()=>new Dragon(g,d,6)}]}
 }
 const pct=(v:number)=>(v/100).toFixed(2)+'%'
 const number=(hex:string)=>parseInt(hex.slice(1),16)

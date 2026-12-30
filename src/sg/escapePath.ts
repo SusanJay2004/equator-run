@@ -89,6 +89,29 @@ export function clearMotor(i:Island,w:Walker,r:Response,b:Body,impactSide=0){
  }
 }
 
+// A narrow wheel reaches a walker before the grips do. Move a standing
+// pedestrian out of the sweep progressively, using the same curb, wall
+// and crowd checks as a normal sidestep. A blocked flank means the
+// rider must yield rather than push a person through a solid barrier.
+export function sidestep(i:Island,w:Walker,r:Response,b:Body,slim:boolean){
+ const c=cos(b.yaw),s=sin(b.yaw),u=w.x-b.x,v=w.z-b.z
+ const x=c*u+s*v,z=s*u-c*v
+ const arch=slim?smooth(.829,b.half+.219,Math.abs(z)):0
+ const beam=lerp(b.width,b.model===9?.092:.061,arch)
+ const side=beam+.236-Math.abs(x),end=b.half+.237-Math.abs(z)
+ if(side<=.002||end<=.002)return true
+ const flank=side<end||slim&&Math.abs(x)>.215
+ const turn=Math.sign(x)||r.turn,ahead=Math.sign(z)||Math.sign(b.speed)||1
+ const push=flank?side:end
+ if(push>.152)return false
+ const steps=Math.ceil(push/.066)
+ for(let k=0;k<steps;k++){
+  const dx=flank?c*turn:s*ahead,dz=flank?s*turn:-c*ahead
+  if(!attempt(i,w,r,w.x+push*dx/steps,w.z+push*dz/steps,false))return false
+ }
+ return true
+}
+
 export function deflect(w:Walker,r:Response,b:Body,side:number){
  const c=cos(b.yaw),s=sin(b.yaw)
  const speed=Math.abs(b.speed)

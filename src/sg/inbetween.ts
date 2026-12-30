@@ -51,7 +51,7 @@ export function walkAt(w:Walker,render?:number):Walker{
  v.phase=a.phase+t*wrap(w.phase-a.phase)
  v.seed=w.seed;v.role=w.role;v.style=w.style;v.officer=w.officer
  v.phone=w.phone;v.umbrella=w.umbrella;v.idle=w.idle;v.seat=w.seat
- v.routine=w.routine;v.clockBias=w.clockBias;v.swim=w.swim
+ v.routine=w.routine;v.clockBias=w.clockBias;v.swim=w.swim;v.care=w.care;v.passenger=w.passenger;v.board=w.board
  if(v.response&&w.response){
   v.response.air=lerp(s.air,w.response.air,t)
   v.response.age=lerp(s.age,w.response.age,t)
@@ -79,7 +79,7 @@ export function rememberGuest(c:TrafficPose,stamp:number){
 export function guestAt(c:TrafficPose,stamp:number,fraction:number):TrafficPose{
  const {prev:a,view:p,stamp:t}=slot(c)
  const match=t===stamp&&a.model===c.model&&a.id===c.id&&dist2(a,c)<16&&Math.abs(a.y-c.y)<2
- p.model=c.model;p.id=c.id;p.color=c.color;p.echo=c.echo;p.speed=c.speed;p.siren=c.siren
+ p.damage=c.damage;p.model=c.model;p.id=c.id;p.color=c.color;p.echo=c.echo;p.speed=c.speed;p.siren=c.siren
  p.half=c.half;p.width=c.width;p.brake=c.brake;p.lights=c.lights;p.indicate=c.indicate
  if(!match){
   p.x=c.x;p.y=c.y;p.z=c.z;p.yaw=c.yaw

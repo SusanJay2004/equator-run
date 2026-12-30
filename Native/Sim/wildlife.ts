@@ -112,7 +112,7 @@ export class Wildlife{
     s.put(33220+h.id,128,q,a.y+.018,0,0,0,.76,frame.splash,.76)
    }
   }
-  if(!work&&!g.tour&&sky.sun.alt>-3.81&&sky.rain<.731&&p.mode!=='heli'&&p.mode!=='boat'){
+  if(!work&&!g.tour&&sky.sun.alt>-3.81&&sky.rain<.731&&!p.flying&&p.mode!=='boat'){
    this.refresh(p,i)
    this.flocks.visit(eye,t,p,t<this.struck+.31,q=>{
     if(animals.length<capacity&&dist2(q,p)<45**2)animals.push(q)

@@ -1,6 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
+import {StreetEncounter} from '../../src/sg/encounter'
+import type {Island} from '../../src/sg/island'
 import type {Walker} from '../../src/sg/parade'
 import {Residents,PERSON} from '../Sim/residents'
 
@@ -89,4 +91,57 @@ test('a narrow lens keeps fitted hair in focus, while the crowd respects its gro
  p.officer=false
  cam.z=p.z-2.11
  assert.equal(visible(2,5,[p]),0)
+})
+
+test('an officer receives dark shoes, a navy shirt and a cap even outside a street patrol',()=>{
+ const g=new Residents(),p=person(88)
+ p.officer=true
+ const lens=new Vector3(p.x,p.y+1.65,p.z+1.9)
+ for(const role of [undefined,'security',undefined] as const){
+  p.role=role
+  const a=g.draw([[p]],lens,new Vector3(0,0,-1),[-p.z*100,p.x*100,p.y*100],2,2,2)
+  assert.equal(a[16],0x102945)
+  assert.equal(a[21],0x1a1d26)
+  assert.equal(a[4]&12,4)
+ }
+})
+
+test('only the lead officer turns an open palm towards the driver, then relaxes it',()=>{
+ for(const seed of [8140,8141]){
+  const p=person(seed),crowd=new Residents(),pos=new Vector3(p.x,p.y+1.5,p.z+2)
+  p.officer=true;p.speed=0
+  const action=new StreetEncounter({} as Island).react(p,'chase',{x:p.x,z:p.z-1.66},9.1)
+  action.age=.76
+  const signal=()=>{
+   const flags=crowd.draw([[p]],pos,new Vector3(0,0,-1),[0,0,0],3,1,2)[4]
+   assert.equal(flags&31,4)
+   return [(flags>>>5)&511,(flags>>>14)&511]
+  }
+  assert.deepEqual(signal(),seed%2?[0,255]:[255,0])
+  action.cover=1
+  assert.deepEqual(signal(),[0,0])
+  action.cover=0
+  action.age=.29
+  assert.ok(signal()[seed%2]>20&&signal()[seed%2]<200)
+  p.response=undefined
+  assert.deepEqual(signal(),[0,0])
+ }
+})
+
+test('long lenses skip off-screen poses, keeping frame corners, nearby shadows and identity through a turn',()=>{
+ const crowd=new Residents()
+ const eye=new Vector3(0,1,0),anchor=[0,0,0]
+ const one=(t:number,x:number,z:number)=>({...person(t),x,z,y:0})
+ const front=one(1,2,-90),side=one(2,93,-2),edge=one(3,72,-63),near=one(4,9,1)
+ const look=(yaw:number,aspect:number,fov:number,frame:number)=>crowd.draw([[front,side,edge,near]],eye,
+  new Vector3(Math.sin(yaw),0,-Math.cos(yaw)),anchor,frame,frame,3,fov,undefined,aspect)
+ const view=look(0,16/9,19,1)
+ assert.equal(view.length,2*PERSON)
+ const id=view[PERSON]
+ const across=look(Math.PI/2,16/9,19,2)
+ assert.equal(across.length,2*PERSON)
+ assert.notEqual(across[PERSON],id)
+ assert.equal(look(0,16/9,19,3)[PERSON],id)
+ assert.equal(look(0,3.56,60,4).length,3*PERSON)
+ assert.equal(look(0,0,60,5).length,4*PERSON)
 })

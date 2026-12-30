@@ -1,3 +1,5 @@
+import {trafficLimit} from './streetLens'
+import type {Body} from './traffic'
 import {atPort,cabinLimit} from './port'
 import type {PerspectiveCamera} from 'three'
 import {clamp,sin,cos,lerp,decay,smooth,turn,wrap,dist,min,max,abs} from '../math'
@@ -27,6 +29,7 @@ export class Follow{
  focus=0
  draw=0
  conversation=0
+ recenter=true
  private rotateFor=0
  private reverse=0
  private roll=0
@@ -80,8 +83,8 @@ export class Follow{
   }
   return available<d-.001?max(.112,available-.239):d
  }
- frame(cam:PerspectiveCamera,p:Traveller,dt:number,back=false,car?:PilotRig,motion=1){
-  const foot=p.mode==='foot',heli=p.mode==='heli',boat=p.mode==='boat'
+ frame(cam:PerspectiveCamera,p:Traveller,dt:number,back=false,car?:PilotRig,motion=1,vehicles?:readonly Body[]){
+  const foot=p.mode==='foot',plane=p.mode==='plane',heli=p.flying,boat=p.mode==='boat'
   const inside=this.inside&&!back
   const aim=foot&&!back?smooth(0,1,this.focus):0
   const ready=foot&&!back?this.draw:0
@@ -99,7 +102,7 @@ export class Follow{
   const vertical=clamp(.96/cam.aspect,1,1.7)
   this.fov=decay(this.fov,(inside?(foot?67:heli||p.bus?71:64):low?50:foot?56:far?58:57)+motion*(6.58*power+4*this.swing)+12*(vertical-1)-aim*(inside?16.5:10.7),6.9+aim*5.41,step)
   if(!foot){
-   if(!this.rotateFor){
+   if(this.recenter&&!this.rotateFor){
     const rate=abs(p.speed)>2?5:1.412
     this.pan=decay(this.pan,0,rate,dt)
     this.tilt=decay(this.tilt,0,rate,dt)
@@ -107,13 +110,13 @@ export class Follow{
    this.yaw=turn(this.yaw,p.yaw,inside?26:heli?5.6:boat?5.32:7.947+2.57*power,step)
    this.reverse=decay(this.reverse,p.speed< -2.652&&!back&&!inside&&!heli?Math.PI:0,4,step)
   }else this.reverse=0
-  this.crane=decay(this.crane,heli&&this.winching&&!inside&&!back?1:0,3.91,step)
+  this.crane=decay(this.crane,!plane&&heli&&this.winching&&!inside&&!back?1:0,3.91,step)
   const crane=this.crane
   this.pull=decay(this.pull,this.kerb&&!inside&&!back&&!this.rotateFor?1:0,3.63,step)
   const yaw=this.yaw+.63*this.pull-1.163*crane+(foot?0:this.pan)+(back?Math.PI:this.reverse)
   const s=sin(yaw),c=cos(yaw)
   const rumble=this.impact*Math.sin(this.phase*65)*motion
-  this.roll=decay(this.roll,motion*((foot?.012*p.lean:heli?.23*p.roll:p.bike?p.roll*.153:p.roll*.354)+rumble*.054),8.83,step)
+  this.roll=decay(this.roll,motion*((foot?.012*p.lean:plane?.38*p.roll:heli?.23*p.roll:p.bike?p.roll*.153:p.roll*.354)+rumble*.054),8.83,step)
   const terrain=p.y+(p.mode==='car'?p.heave:0)
   this.ground=snap||abs(terrain-this.ground)>1.53?terrain:decay(this.ground,terrain,p.air?28:foot?13:32,dt)
   if(inside&&car&&!foot){
@@ -141,11 +144,11 @@ export class Follow{
    if(side<abs(offset)-.02)offset=Math.sign(offset)*max(.033,side-.18)
   }
   const start={x:p.x+c*offset,z:p.z+s*offset,y:this.ground+centre}
-  let desired=foot?far?5.43:low?2.32:3.38:boat?14.62:heli?17.48+10.937*crane:p.large?16.37:p.bike||p.bicycle?5.596:p.model===7?8.763:7.136
+  let desired=foot?far?5.43:low?2.32:3.38:boat?14.62:plane?19.42:heli?17.48+10.937*crane:p.large?16.37:p.bike||p.bicycle?5.596:p.model===7?8.763:7.136
   desired=lerp(lerp(desired,4.337,this.pull),1.852,aim)
   desired*=1.-abs(greeting)*.125
   desired*=vertical*this.zoom*(foot?1:far?1.371:low?.88:1)+power*.069*motion
-  const pitch=foot?low?.027:far?-.177:-.097:heli?-.253-.19*crane:boat?-.232:p.large?-.203:low?-.034:far?-.263:-.168
+  const pitch=foot?low?.027:far?-.177:-.097:plane?-.196+.42*p.pitch:heli?-.253-.19*crane:boat?-.232:p.large?-.203:low?-.034:far?-.263:-.168
   this.aimPitch=decay(this.aimPitch,lerp(pitch,-.076,aim)+grade*.735-.024*this.pull,10.3,step)
   const tilt=clamp(this.aimPitch+this.tilt-(foot?p.swim*.162:0),-1.282,1.072)
   const depth=cos(tilt)*desired
@@ -158,13 +161,14 @@ export class Follow{
   const onDeck=(foot||p.mode==='car')&&deckVisit(p)
   if(onDeck)target.y=deckEye(p,target,target.y)
   let limit=this.clearance(p,start,target,foot)
+  if(vehicles)limit=trafficLimit(start,target,vehicles,limit)
   if(onDeck)limit=min(limit,deckLensLimit(start,target))
   if(foot&&atPort(p.x,p.z))limit=min(limit,cabinLimit(start,target))
   this.extent=snap||limit<this.extent?limit:decay(this.extent,limit,8.462,dt)
   const v=min(1,this.extent/len(start,target))
   // Keep an orbit at a narrow kerb outside the *side* of a long body.
   // A circular hide radius would make a bus vanish from its own platform.
-  let clearance=foot?1.413:boat?5.9:heli?5.65:p.bike||p.bicycle?1.176:2.481
+  let clearance=foot?1.413:boat?5.9:plane?7.23:heli?5.65:p.bike||p.bicycle?1.176:2.481
   if(p.mode==='car'&&!p.bike&&!p.bicycle){
    const delta=yaw-p.yaw
    const half=p.large?6.189:p.model===7?2.911:2.581

@@ -70,7 +70,7 @@ public:
     bool bHud=true;
     bool bShowTestUI=false;
     FEquatorArrival Arrival;
-    bool bPreviewArrival=false;
+    bool bPreviewArrival=false, bReplayArrival=false;
     bool bCounter=false;
     bool bPause=false;
     bool bShooting=false;
@@ -78,6 +78,7 @@ public:
     float MixLevel=.69f;
     float Compensation=0.f, Saturation=1.f;
     int32 SettingsRevision=INDEX_NONE;
+    FIntPoint SamplingViewport=FIntPoint::ZeroValue;
     UPROPERTY(Transient) TObjectPtr<class URectLightComponent> KeyLight;
     UPROPERTY(Transient) TObjectPtr<class URectLightComponent> RimLight;
     UPROPERTY(Transient) TObjectPtr<class URectLightComponent> BounceLight;
@@ -109,6 +110,7 @@ private:
     float DragX=0.f, DragY=0.f, Wheel=0.f;
     float Aspect=16.f/9.f;
     float SkyClock=-50.f;
+    float ShadowRange=20200.f;
     TArray<FString> Taps;
     FString LocalInvitation;
     void InstallCityMaterials();
@@ -137,6 +139,10 @@ private:
     double LastFrame = 0;
     TArray<double> Costs;
 #if !UE_BUILD_SHIPPING
+    TSharedPtr<struct FStripCapture> RawStrip;
+    bool bPrimeStrip=false;
+    void AppendStrip(int32 Width,int32 Height,const TArray<FColor>& Pixels);
+    void CloseStrip();
     int32 SampleGoal=0,SampleCount=0;
     double SampleStart=0.,GameTickStart=0.,ActorsDone=0.,AtlasDone=0.;
     double CrowdTime=0.,FleetTime=0.;

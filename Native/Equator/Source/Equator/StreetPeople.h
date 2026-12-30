@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GroomCover.h"
 #include "UObject/StrongObjectPtr.h"
 
 class AIsleDirector;
@@ -33,6 +34,7 @@ private:
         TWeakObjectPtr<USkeletalMeshComponent> Face,Uniform;
         TWeakObjectPtr<UStaticMeshComponent> Hand,Cameo;
         TWeakObjectPtr<UGroomComponent> Cut;
+        FGroomCover Cover;
         bool bFibreVisible=false;
         int32 HeadWait=0;
         TWeakObjectPtr<UMaterialInstanceDynamic> Wardrobe,Skin,Eye,Fibre;

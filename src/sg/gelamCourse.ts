@@ -98,14 +98,14 @@ export function rungHit(x:number,y:number,z:number){
  return stairs.some(q=>Math.abs(p.x-q.x)<.843&&p.z<q.z-.373&&p.z>q.z-1.497&&y<q.landing.y)
 }
 export const roofCards=[
- {...anchor(0,49.1),title:'蓝染',message:'哈芝巷的第一家染坊，一把伞撑起三代人的雨天。'},
- {...anchor(2,70.83),title:'制香',message:'调香师说，檀香的尾调要等到关店以后。'},
- {...anchor(3,-44.18),title:'候鸟',message:'我爬上来寻找一只风筝，等到了一队飞过海峡的雁。'},
- {...anchor(4,17.16),title:'锦缎',message:'金线穿过布梭时，窗外的夕阳也落进织机。'},
- {...anchor(5,-88.4),title:'星图',message:'旧航海图上，一粒红点在季风里发亮。'},
- {...anchor(7,-83.26),title:'锡壶',message:'午后的第一壶奶茶，从空中划出一道弧线。'},
- {...anchor(9,-84.53),title:'风向',message:'北风送来飞机的声音，海风带着码头的汽笛。'},
- {...anchor(11,-10.311),title:'天线',message:'八张录音卡拼在一起，听见整条街在唱歌。'}
+ {...anchor(0,49.1),title:'蓝染',message:'哈芝巷那家老染坊，三代人都在这把伞下晾布'},
+ {...anchor(2,70.83),title:'制香',message:'调香师叫我等到打烊，整间铺子就剩一点檀香'},
+ {...anchor(3,-44.18),title:'候鸟',message:'上来找风筝，风筝没找着，倒看见一排雁飞过海峡'},
+ {...anchor(4,17.16),title:'锦缎',message:'西边的窗一亮，连梭子上的白线都像金的'},
+ {...anchor(5,-88.4),title:'星图',message:'翻开旧航海图，那一小点红就是咱们这儿'},
+ {...anchor(7,-83.26),title:'锡壶',message:'头一壶奶茶拉得老高，隔着柜台都能闻到'},
+ {...anchor(9,-84.53),title:'风向',message:'朝北听是飞机，转个身，码头那边在鸣笛'},
+ {...anchor(11,-10.311),title:'天线',message:'八张录音卡接起来，正好从街头听到街尾'}
 ]
 
 const gate=(i:number,z:number,line?:number):Gate=>({...anchor(i,z),line})

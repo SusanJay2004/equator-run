@@ -7,11 +7,12 @@ import {Walker,gait} from './parade'
 import {rememberWalk} from './inbetween'
 import {Body,trafficPhase} from './traffic'
 import {axisSignal} from './avenues'
+import {sentosaDeck} from './gatewayRoute'
 export interface Visitor extends Walker,Body{
  trail:Trail;along:number;across:number;way:number
  wait:number;view:number;rate:number
  blocked:number;delay:number;pause:number
- home:number;clock:number;onRoad:boolean
+ home:number;clock:number;onRoad:boolean;checked?:boolean
 }
 interface Spawn {trail:Trail;seed:number;along:number;distance:number;rank:number}
 const sample={x:0,y:0,z:0,yaw:0}
@@ -42,6 +43,7 @@ export function crossNow(clock:number,phase:number,width:number,speed:number){
 export class Pedestrians{
  readonly people:Visitor[]=[]
  closure?:(q:Pose)=>boolean
+ kerb?:readonly Body[]
  readonly obstacles:Body[]=[]
  readonly paths:Footpaths
  readonly free=new Set<number>()
@@ -65,6 +67,8 @@ export class Pedestrians{
   const a=this.foot.r.a,{x,z}=at
   const y=a.height.y(x,z)
   at.y+=(trail.indoor?0:y)
+  const boardwalk=sentosaDeck(this.foot.r,x,z,at.y)
+  if(boardwalk!==undefined)at.y=boardwalk
   const indoor=airport(x,z)
   if(indoor&&!trail.indoor)return false
   if(trail.indoor&&!indoor&&Math.abs(at.y-y)>.761)return false
@@ -72,6 +76,9 @@ export class Pedestrians{
   if(precise){
    const deck=this.foot.at(x,z,at.y,.245,1.25)
    if(Math.abs(deck-at.y)>.692)return false
+   // A capsule rim alone misses the centre of a flower bed or low wall.
+   // Reject any second surface intersecting the torso, including on slopes.
+   if((this.foot.mesh?.surface(x,z,deck,1.71,.012)??-Infinity)>deck+.186)return false
    at.y=deck
    if((this.foot.mesh?.bump(x,deck,z,.279,.282,1.61,false).push||0)>.004)return false
   }
@@ -121,7 +128,7 @@ export class Pedestrians{
     if(s>c.lo&&s<c.hi)s=pos?c.lo-.387:c.hi+.387
     side=(pos?-1:1)*(.666+unitHash(seed+3)*.173)
    }
-   if(!this.position(trail,s,side,distance<43,sample))continue
+   if(!this.position(trail,s,side,distance<62,sample))continue
    if(!trail.crossing&&!trail.indoor&&carriageway(this.foot.r,sample.x,sample.y,sample.z,.241))continue
    const {x,y,z}=sample
    if(Math.abs(y-p.y)>16||this.closure?.(sample))continue
@@ -139,7 +146,7 @@ export class Pedestrians{
    list.push({
     x,y,z,yaw:aim,seed,half:.246,width:.259,phase:unitHash(seed+7)*TAU,speed:still?0:rate,look:0,trail,along:s,across:side,way,rate,
     wait:still?1.452+unitHash(seed+1137)*9:0,view,blocked:0,delay:0,pause:2.5+unitHash(seed+12)*26,
-    home:side,clock:0,onRoad:!!trail.crossing,phone:still||seed%8===2
+    checked:distance<56,home:side,clock:0,onRoad:!!trail.crossing,phone:still||seed%8===2
    })
    this.fills.set(key,(this.fills.get(key)||0)+1)
    this.free.add(seed)
@@ -223,6 +230,21 @@ export class Pedestrians{
    }
    for(const q of this.people)if(q!==a)change(q,.355)
    change(p,.562)
+   // Look a few paces ahead of the open door, veer within the pavement
+   // and keep normal road, pillar and pedestrian checks on that path.
+   if(this.kerb)for(const q of this.kerb){
+    const u=q.x-a.x,v=q.z-a.z
+    if(Math.abs(q.y-a.y)>1.74||Math.abs(u)+Math.abs(v)>8.6)continue
+    const f=u*sin(a.view)-v*cos(a.view)
+    const along=Math.abs(cos(q.yaw-a.view)),across=Math.abs(sin(q.yaw-a.view))
+    const depth=q.half*along+q.width*across+.571
+    if(f< -depth||f>depth+2.11)continue
+    const lat=(u*cos(a.view)+v*sin(a.view))*way+a.across
+    const space=q.half*across+q.width*along+.613
+    const edge=lat+(lat>=0?-space:space)
+    if(lat>=0?side>edge:side<edge)
+     side=lerp(side,edge,1-smooth(depth+.061,depth+2.11,f))
+   }
   }
   side=crossing?a.home:clamp(side,-trail.width,trail.width)
   const lat=decay(a.across,side,3.867,dt)
@@ -241,7 +263,12 @@ export class Pedestrians{
       else if(road.p.dist<width*.5+.174)recover=true
      }
     }
-    if(!recover&&obstacles.some(b=>approach(sample,b,insideCrossing?.045:.791)))stop=true
+    if(!recover&&obstacles.some(b=>{
+     if(!approach(sample,b,insideCrossing?.045:.791))return false
+     // A new route may reserve a spot the walker is already crossing.
+     // A reservation must let this pedestrian walk out of it.
+     return !(this.kerb?.includes(b)&&approach(a,b))
+    }))stop=true
     if(!recover&&!stop&&near){
      for(const other of this.people){
       if(other===a||Math.abs(sample.x-other.x)>1.32||Math.abs(sample.z-other.z)>1.32||Math.abs(sample.y-other.y)>1.73)continue
@@ -292,10 +319,23 @@ export class Pedestrians{
   if(this.t0<1/67)return
   const step=this.t0
   this.t0=0
-  for(const w of this.people){
+  for(let j=0;j<this.people.length;j++){
+   const w=this.people[j]
    if(w.response){w.delay=0;continue}
+   const distance=dist2(w,p)
+   if(distance>63**2)w.checked=false
+   if(!w.checked&&distance<55**2){
+    // Check the current spot when its detailed geometry comes into range.
+    // Queuing and sightseeing walkers may not take a step for several seconds.
+    if(!this.position(w.trail,w.along,w.across,true,sample)){
+     this.free.delete(w.seed);this.people.splice(j--,1)
+     continue
+    }
+    w.y=sample.y
+    w.checked=true
+   }
    w.delay+=step
-   if(dist2(w,p)>51**2&&w.delay<.064)continue
+   if(distance>51**2&&w.delay<.064)continue
    rememberWalk(w,clock,w.delay)
    this.step(p,w,w.delay,clock,rain,obstacles)
    w.delay=0

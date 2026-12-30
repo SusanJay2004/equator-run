@@ -1,58 +1,325 @@
-// Wave slopes live in east/south. The ocean mesh tangents run north/east.
+// Absorption and scattering below the layer are in reciprocal cm.
+// The mesh carries the large waves. Finer waves below the vertex spacing
+// alter only the normal. Attenuate each harmonic at its projected size.
+tick=SeaAnchor.z;
 float2 p=city;
+float2 offsetWake=p-WakeOrigin.xy;
 float2 px=ddx(p),py=ddy(p);
 float footprint=max(length(px),length(py));
-float2 A=normalize(float2(.945,.317));
-float2 B=float2(-A.y,A.x);
-float2 slope=0;
-float swell=0.;
-float wave=.534;
-float speed=.986;
-float amplitude=.037;
+float rangeM=length(AbsPos.xy-SeaAnchor.xy)*.01;
+float shelter=ocean.sheltered(p);
+float wind=(1.-.52*shelter)*(.946+.81*rain);
+float bodyMask=ocean.nearBody(offsetWake,WakeOrigin.z);
+float3 surfaceField=ocean.waves(p,tick,rain,shelter,rangeM)*(1.-.62*bodyMask);
+float2 slope=surfaceField.yz;
+float swell=surfaceField.x;
+float2 shift=float2(.184,-.109)*tick;
+float roll=lerp(eq.noise(p*.167-shift*.39),.5,smoothstep(.80,5.74,footprint));
+float drift=lerp(eq.noise(p*.437+shift*.71),.5,smoothstep(.45,2.41,footprint));
+float2 advect=p+float2(1.077*roll,.413*drift);
+float grain=eq.noise(p*3.72-shift*1.837);
+float bubbles=eq.noise(p*12.37+shift*2.71)*.61+.39*eq.noise(advect*6.83-shift*.927);
+float2 windVec=float2(.897,.442);
+float amplitude=.042;
+float freq=3.23;
 float blur=0.;
-float2 shift=float2(.167,-.084)*tick;
-float2x2 turn=float2x2(.839,-.544,.544,.839);
-float roll=lerp(eq.noise(p*.076-shift*.39),.5,smoothstep(1.262,9.74,footprint));
-float drift=lerp(eq.noise(p*.173+shift*.82),.5,smoothstep(1.12,5.,footprint));
-float2 w=p+float2(3.86*roll,2.38*drift);
-// A narrow spread of directions. Use independent phase warps on each
-// octave so that distant low-frequency components never form a lattice.
 [unroll]
-for(int i=0;i<8;++i)
+for(int i=0;i<7;++i)
 {
-    float filterSize=wave*length(float2(dot(A,px),dot(A,py)));
-    float coverage=1.-smoothstep(.57,3.75,filterSize);
-    float2 field=float2(dot(A,w),dot(B,w))*wave;
-    float noisePhase=eq.noise(field*float2(.118,.217)-tick*float2(.132,.038));
-    float phase=dot(A,p)*wave-tick*speed+6.33*noisePhase+1.16*roll+.738*i;
-    float shape=cos(phase)+.104*cos(2.*phase+1.62);
-    float energy=amplitude*coverage;
-    slope+=energy*shape*A;
-    swell+=energy*sin(phase);
-    blur+=amplitude*(1.-coverage);
-    float2 C=mul(turn,A);
-    A=(i&1)==0?C:normalize(B*(-.779+float(i)*.037)+A*.663);
-    B=float2(-A.y,A.x);
-    amplitude*=.878;
-    wave*=1.881;
-    speed*=1.298;
+    float2 A=windVec;
+    float2 B=float2(-A.y,A.x);
+    float filterSize=freq*length(float2(dot(A,px),dot(A,py)));
+    float retain=1.-smoothstep(.55,4.17,filterSize);
+    float2 sampleWave=float2(dot(A,advect),dot(B,advect))*freq;
+    float noisePhase=eq.noise(sampleWave*float2(.114,.193)-tick*float2(.193,.09));
+    float phase=dot(A,p)*freq-tick*sqrt(freq*9.81)+4.71*noisePhase+.941*drift+.738*i;
+    float shape=cos(phase)+.168*sin(2.*phase+.309);
+    float energy=amplitude*retain*(1.-.908*smoothstep(.048,.783,footprint))*(.887+.433*roll-.252*drift);
+    slope+=energy*wind*shape*A;
+    blur+=amplitude*(1.-retain);
+    windVec=(i&1)==0?.717*A+.697*B:.544*A-.839*B;
+    freq*=1.873;
+    amplitude*=.863;
 }
+// Limited to the up-close rain footprint. Drift individual rings apart.
+if(rain>.012 && footprint<.078){
+    float2 drops=p*3.42;
+    float2 cell=floor(drops);
+    float local=frac(tick*1.94+eq.hash21(cell));
+    float2 d=frac(drops)-.31-.38*float2(eq.hash21(cell+15.71),eq.hash21(cell+1.41));
+    float r=length(d);
+    float arc=r-.347*local;
+    slope+=rain*d/max(.053,r)*.122*sin(arc*65.)*exp(-arc*arc*201.)*
+        (1.-local)*(1.-smoothstep(.024,.078,footprint));
+}
+// Stored impacts are world-space events. A ripple stays at the point
+// where the hand entered, even after its swimmer changes direction.
+float foam=0.;
+float wash=0.;
+float interaction=0.;
+// A boosted launch can travel 55 m inside the 1.144 s trail history.
+// Feather the visible wash before the radial work limit, independently
+// of the age fade. A quick turn must not cut a bright disc into the sea.
+const float wakeLimit=39.;
+float wakeDistance2=dot(offsetWake,offsetWake);
+if(WakeOrigin.z>.5 && wakeDistance2<wakeLimit*wakeLimit){
+    bool boat=WakeOrigin.z>1.5;
+    float2 run=WakeFlow.xy;
+    float impulse=WakeFlow.z;
+    float behind=-dot(offsetWake,run);
+    float beam=dot(offsetWake,float2(run.y,-run.x));
+    float d=abs(beam);
+    float2 rings=0.;
+    float2 sideDir=float2(run.y,-run.x)*sign(beam);
+    // Two oblique eddies carry the bubbles in different directions.
+    float2 laceUV=float2(.816*p.x+.578*p.y,.816*p.y-.578*p.x);
+    float2 fineUV=float2(.397*p.x-.918*p.y,.918*p.x+.397*p.y);
+    float knot=ocean.froth(laceUV*7.33-shift*.93);
+    float flecks=ocean.froth(fineUV*14.7+1.27*(knot-.5)+shift*1.69);
+    float2 swirl=float2(knot-.5,flecks-.5);
+    float fizz=lerp(.5,.612*ocean.froth(laceUV*36.58+shift*3.05+1.46*swirl)
+                  +.388*ocean.froth(fineUV*67.35-shift*1.54-.975*swirl.yx),
+                  1.-smoothstep(.006,.034,footprint));
+    float3 ripples[6]={RippleA,RippleB,RippleC,RippleD,RippleE,RippleF};
+    float3 strokes[6]={StrokeA,StrokeB,StrokeC,StrokeD,StrokeE,StrokeF};
+    // Waves refract through the short chop. Foam follows the plunging
+    // limb for only a fraction of a second, then disperses in place.
+    float2 eddy=float2(.057*(grain-.5)+.096*(drift-.5),.071*(bubbles-.5)+.084*(roll-.5));
+    float air=smoothstep(.314,.713,.193*knot+.369*flecks+.442*fizz);
+    float rippleFilter=1.-smoothstep(.016,.135,footprint);
+    [unroll]
+    for(int j=0;j<6;++j){
+        float2 away=p-ripples[j].xy;
+        float age=abs(ripples[j].z);
+        float kick=ripples[j].z<0.? .522:1.;
+        float dist2=dot(away,away);
+        if(age>.0001 && age<1.38 && dist2<4.9 && strokes[j].z>0.){
+            float2 carry=strokes[j].xy*(.087*(1.-exp(-age*5.6)));
+            float2 wobble=away+eddy*(.46+age*.63)-.26*carry;
+            float r=sqrt(max(.000001,dot(wobble,wobble)));
+            float2 outward=wobble/max(.04,r);
+            float sweep=r-.036-(1.413-.338*age)*age*kick;
+            float headOn=saturate(.582+.116*dot(outward,strokes[j].xy));
+            float crest=(.357+.462*headOn+.393*air);
+            float life=(1.-smoothstep(.043,1.28*kick,age))*sqrt(strokes[j].z*kick);
+            float band=.064+.12*age+clamp(footprint*.71,0.,.22);
+            float response=exp(-sweep*sweep/(band*band));
+            rings+=outward*life*rippleFilter*(.154*response*crest*sin(sweep*42.+.874)+
+                    .072*exp(-5.*r)*cos(34.*sweep));
+            float2 entrained=away+eddy*1.41-carry;
+            float fleck=exp(-dot(entrained,entrained)*(37.-min(17.,age*49.)))*
+                        (1.-smoothstep(.067,.569,age));
+            float cap=life*(response*.194*crest+1.142*fleck);
+            wash+=cap*.88;
+            foam+=cap*air*(.493+.732*fizz);
+        }
+    }
+    slope+=rings;
+    float4 section=ocean.track(p,WakeOrigin.xy,run,impulse,TrailA,TrailB,TrailC,TrailD);
+    float aft=section.x;
+    float radius=section.y;
+    float ageTrail=section.z;
+    float wakeFade=1.-smoothstep(22.75,wakeLimit,sqrt(wakeDistance2));
+    float power=section.w*wakeFade;
+    float prop=boat?3.38:.73;
+    float spread=(boat?1.548:.233)*(1.+1.19*ageTrail);
+    float disturb=saturate(.177*grain+.285*knot+.326*flecks+.212*fizz);
+    float axis=radius/spread+.67*(disturb-.5);
+    float tail=smoothstep(prop-(boat?1.736:.58),prop+.17,aft);
+    float plume=(1.-smoothstep(.086,1.182,axis))*power*tail;
+    float laceMask=smoothstep(.367,.691,disturb);
+    float lather=smoothstep(.175,.659,fizz);
+    wash+=plume*(boat?.811:.338);
+    foam+=plume*(boat?.815:.334)*laceMask*lather;
+    if(boat){
+        float arm=radius-.317*max(aft+3.47,0.)-.247+
+                  (.439*grain+.35*drift+.20*knot+.111*flecks-.55)*(.79+.114*max(aft,0.));
+        float sideBand=.408+max(0.,aft)*.034;
+        float ridge=arm/sideBand;
+        float bowWave=exp(-ridge*ridge)*power*smoothstep(-3.82,-3.15,aft)*
+                      (1.-smoothstep(2.7,21.,aft));
+        float rise=arm+1.53*sideBand;
+        float curl=.072*sin(rise*6.32)*exp(-.641*rise*rise)*power*
+            smoothstep(-3.,.34,aft)*(1.-smoothstep(3.1,14.2,aft));
+        slope+=sideDir*((.245*sin(arm*8.27+1.741)+.127*(roll-.5))*bowWave+curl);
+        wash+=bowWave*.659;
+        foam+=bowWave*(.38+.807*laceMask)*(.45+.55*lather);
+    }else{
+        // Displaced shoulders leave two short-lived curls. There is no
+        // boat-shaped fan behind a swimmer. The hands and heels supply
+        // the rest of the moving crests.
+        float edge=d-.212-.116*max(behind,0.)-.069*(grain-.5);
+        float cuff=exp(-edge*edge*107.)*impulse*
+            smoothstep(-.57,-.223,behind)*(1.-smoothstep(.029,.972,behind));
+        slope+=sideDir*(.138*sin(edge*24.+1.377)+.061*(roll-.5))*cuff;
+        wash+=cuff*.399;
+        foam+=cuff*(.235*laceMask+.412*air)*lather;
+    }
+    interaction=boat?1.-smoothstep(.25,1.54,length(float2(beam*.782,behind*.227))):
+                     1.-smoothstep(.053,.542,length(float2(beam,behind*.571)));
+}
+
+// At the step of a quay the view ray travels much farther than the
+// vertical water depth. Correct for this before locating the foam lip.
+float depth=max(0.,FloorDepth-EyeDepth)*.01*max(.026,sight.y);
+float shallow=1.-smoothstep(.04,1.87,depth);
+float edgeRange=depth+.037*(bubbles-.5)+.083*(drift-.5)-.631*swell;
+float lap=(1.-smoothstep(.015,.144,edgeRange))*(1.-smoothstep(.066,.436,footprint));
+float lace=eq.noise(advect*8.521+shift*1.74);
+float rimlets=eq.stripe(edgeRange-.137-.043*roll,.021,.017+min(.14,footprint));
+float beach=smoothstep(.244,.633,.434*lace+.731*bubbles)*(.29+.51*wind);
+// A wet sleeve or a boat hull displaces water without creating the
+// secondary pale tide line that belongs on the beach.
+float film=bodyMask*(1.-smoothstep(.006,.045,depth))*(1.-smoothstep(.011,.143,footprint));
+foam+=(.827*lap+.449*rimlets)*beach*(1.-.947*bodyMask)+film*.217*beach;
+wash+=lap*(.343-.186*bodyMask)+film*.125;
+slope+=film*(.039+.057*bubbles)*float2(sight.x,sight.z);
+float stormCap=smoothstep(.056,.102,swell+.02*(grain-.5))*(.14+.56*rain);
+foam+=stormCap*smoothstep(.245,.812,bubbles);
 float2 pier=city-float2(295.09,-84.73);
 float reach=length(pier);
 float impact=1.-smoothstep(.279,2.262,reach);
 float ring=sin(9.85*reach-tick*6.87+1.2*roll);
 float ripple=ring*(1.-smoothstep(.381,6.87,reach));
 slope+=pier/max(.19,reach)*(.087*ripple+.132*impact*(roll-.363));
-float band=eq.noise(p*.0039)*.55+.45*eq.noise(p*.013);
-float3 deep=float3(.005,.032,.043);
-float3 shallows=float3(.013,.115,.099);
-albedo=lerp(deep,shallows,band)*(.821+.186*roll+swell);
-albedo+=float3(.352,.487,.541)*impact*(.42+.258*ring+.513*eq.noise(pier*5.63+tick*4.18));
-Nrm=normalize(float3(-slope.y,slope.x,1./(.786+.782*rain)));
-Rough=clamp(.067+.045*roll+.092*rain+.526*blur+.211*impact,.061,.391);
-Gloss=.31;
-Metal=.046;
-Glow=albedo*(.042+night*.07)+float3(.128,.238,.281)*impact*(.467+.471*night);
+foam=saturate(foam+impact*(.62+.246*ring+.365*eq.noise(pier*5.63+tick*4.18)));
+wash=saturate(wash);
+// Projected wave trains remain visible from aircraft when the capillary
+// normals have fallen below a pixel. Vary the fetch around real shorelines.
+float2 coastUV=saturate((city+float2(32768.,21504.))/float2(65536.,32768.));
+float bayLand=Texture2DSampleLevel(DistrictPlan,DistrictPlanSampler,coastUV,4.13).a;
+float headland=Texture2DSampleLevel(DistrictPlan,DistrictPlanSampler,coastUV,6.57).a;
+float banks=saturate(.793*headland+1.227*bayLand);
+float openSea=(1.-banks)*(1.-.79*shelter);
+float farWater=smoothstep(43.,204.,rangeM+max(0.,CameraPosition.z)*.0054);
+// The visible part of a directional spectrum. Each projection follows
+// its own group velocity, heading and scale. Filtering happens in linear
+// slope space. Counter-swell, coast and fetch vary over hundreds of metres.
+float2 fetchAxis=float2(.958,.287);
+float2 sideAxis=float2(-fetchAxis.y,fetchAxis.x);
+float2 current=float2(dot(fetchAxis,p),dot(sideAxis,p));
+float shoal=eq.noise(current*float2(.0033,.0073)-shift*.0187);
+float windPath=.59*eq.noise(current*float2(.008,.039)+shift*.078)+
+               .41*eq.noise(current*float2(.0234,.062)-shift*.247);
+float2 driftM=float2(shoal-.5,windPath-.5);
+float2 waveUV=(current+driftM*float2(15.2,3.66)-float2(5.128,.302)*tick)/633.47;
+float4 groundSea=Texture2DSample(SeaBand,SeaBandSampler,waveUV)*2.-1.;
+float2 crossU=float2(.521,.854);
+float2 crossV=float2(-crossU.y,crossU.x);
+float2 crossUV=float2(dot(p,crossU),dot(p,crossV))+float2(5.82,-11.1)*driftM;
+float4 crossChop=Texture2DSample(SeaBand,SeaBandSampler,(crossUV-float2(3.71,.113)*tick)/313.83+.138)*2.-1.;
+float4 ripplesMid=Texture2DSample(SeaBand,SeaBandSampler,
+    (current-float2(2.034,-.086)*tick+driftM*3.721)/91.17+.681)*2.-1.;
+float2 shortU=float2(.987,-.161);
+float2 shortV=float2(-shortU.y,shortU.x);
+float2 shortUV=float2(dot(p,shortU),dot(p,shortV));
+float4 ripplesFine=Texture2DSample(SeaBand,SeaBandSampler,
+    (shortUV-float2(.892,-.042)*tick+driftM*.569)/22.79+.244)*2.-1.;
+float fetch=(.524+.611*openSea)*(.621+.756*windPath)*(.792+.609*rain);
+float2 longSlope=groundSea.r*fetchAxis+groundSea.g*sideAxis;
+float2 shortSlope=ripplesMid.r*fetchAxis+ripplesMid.g*sideAxis;
+float2 crossing=crossChop.r*crossU+crossChop.g*crossV;
+float2 capillary=ripplesFine.r*shortU+ripplesFine.g*shortV;
+float2 resolved=(.117*longSlope+.109*crossing+.137*shortSlope+.113*capillary)*fetch;
+slope+=resolved*(.54+.46*farWater)*(1.-.42*bodyMask);
+slope+=float2(windPath-.5,shoal-.5)*.043*farWater*openSea;
+float capHeight=.43*groundSea.b+.28*crossChop.b+.08*ripplesMid.b+
+                .093*ripplesFine.a+.117*ripplesMid.a;
+float comb=farWater*openSea*smoothstep(.307,.549,capHeight)*
+           smoothstep(.26,.76,.49+.34*ripplesMid.b+.21*ripplesFine.b+.288*driftM.y);
+foam=saturate(foam+comb*(.293+.64*rain));
+// Encode unresolved slope energy as additional roughness instead of
+// allowing broken white lines to sparkle at the horizon.
+float unresolved=.36*smoothstep(.087,.427,footprint)+
+                 .37*smoothstep(.29,1.783,footprint)+.27*smoothstep(1.14,6.71,footprint);
+float churn=saturate(.71*wash+.782*foam);
+slope+=float2(grain-.5,bubbles-.5)*.241*churn;
+slope+=capillary*(.023+.085*churn)*(1.-unresolved);
+slope=clamp(slope,-.478,.478);
+// North and east run along the water mesh tangents. World south is
+// negative UE X. Use the gradient of the actual displaced surface.
+Nrm=normalize(float3(slope.y,-slope.x,1.));
+float sediment=.57*eq.noise(p*.0062)+.43*eq.noise(p*.029);
+float3 offshore=float3(.009,.045,.048);
+float3 harbour=float3(.021,.049,.035);
+float3 pool=lerp(offshore,harbour,shelter);
+pool=lerp(pool,lerp(float3(.029,.093,.063),float3(.009,.049,.055),openSea),farWater*.733);
+albedo=pool*(.79+.31*sediment+.094*roll);
+albedo=lerp(albedo,float3(.118,.258,.238),.34*wash);
+albedo=lerp(albedo,float3(.674,.778,.796),foam);
+Rough=clamp(.094+.042*roll+.046*rain+.26*blur+.069*unresolved*fetch+.184*churn+.342*foam,.069,.769);
+Gloss=.272-.143*foam;
+Metal=0.;
+Occ=1.-.224*interaction;
+Alpha=saturate(.062+.079*rain+.192*wash+.781*foam);
+Glow=albedo*(.016+(.047+.116*farWater)*night)+float3(.089,.153,.169)*impact*(.426+.46*night);
+// In clearer open water red is attenuated first. In the reservoir
+// suspended sediment shifts the scattered light towards green.
+WaterScatter=lerp(float3(.000314,.000806,.000773),float3(.000549,.001116,.000674),shelter);
+WaterAbsorb=lerp(float3(.00671,.00246,.00314),float3(.00617,.00367,.00574),shelter);
+float clearWater=farWater*openSea;
+WaterScatter*=lerp(float3(1.,1.,1.),float3(.611,.841,.941),clearWater);
+WaterAbsorb*=lerp(float3(1.,1.,1.),float3(1.28,1.181,1.136),clearWater);
+WaterScatter*=1.+farWater*(.681*(shoal-.5)+.267*(windPath-.5)+.271*banks+.131*groundSea.b);
+float closeWater=1.-farWater;
+float rollingLight=.347*ripplesMid.b+.244*ripplesFine.b+.226*groundSea.b+
+                   .483*(drift-.5)+.26*(grain-.5);
+WaterScatter*=(1.38+.574*sediment+.273*rain+.803*wash)*
+    (1.+closeWater*(.281*(windPath-.5)+.282*rollingLight));
+WaterAbsorb*=(1.546+.563*sediment+.372*rain)*(1.+.441*bodyMask+.24*wash);
+WaterPhase=.227+.085*(1.-shelter);
+float fineLight=pow(saturate(.44+.478*sin(17.*p.x+7.31*p.y+tick*.78+5.6*drift)+.317*cos(13.557*p.y-1.34*tick+roll)),3.);
+// Focus bands near the bed and moving light on submerged clothing.
+float sunNet=1.-smoothstep(.017,.092,abs(rollingLight+.297*capillary.x+.127*capillary.y));
+float shaft=(.16*fineLight+.243*sunNet)*shallow*(1.-night)*(1.-.83*rain)*
+            smoothstep(.024,.217,depth)*(1.-smoothstep(.036,.167,footprint));
+WaterLight=float3(.941,.991,.977)*(1.+shaft-.263*interaction-.137*wash);
+
+// The two fishing decks only occupy a fraction of a pixel from an
+// aircraft. Reflect the actual lights along each section, even if the
+// camera has already lost the lamp head from the screen-space buffer.
+float2 deckZone=p-float2(1512.,2099.);
+if(night>.006 && dot(deckZone,deckZone)<717.*717.)
+{
+    const float4 legs[4]={
+        float4(1248.8,1750.6,1443.4,2018.1),
+        float4(1443.4,2018.1,1781.2,1773.9),
+        float4(1781.2,1773.9,1685.1,1637.3),
+        float4(1212.5,1775.9,1781.7,2563.7)
+    };
+    float2 view=-sight.xz;
+    float lift=clamp(sight.y+.418*dot(slope,view),.054,1.);
+    float2 hit=p+(view+slope*1.74)*4.17/lift;
+    float coverage=clamp(.417*(length(px)+length(py)),.092,2.53);
+    float2 forward=view/max(.016,length(view));
+    float3 glowPool=0.;
+    [unroll]
+    for(int leg=0;leg<4;++leg)
+    {
+        float4 ab=legs[leg];
+        float lengthM=length(ab.zw-ab.xy);
+        float2 axis=(ab.zw-ab.xy)/lengthM;
+        float2 across=float2(-axis.y,axis.x);
+        float halfWidth=leg==3?2.54:1.41;
+        float terminal=leg>1?2.374:8.2;
+        float lampIndex=clamp(round((dot(ab.zw-hit,axis)-terminal)/23.),0.,floor(lengthM/23.)-1.);
+        float2 centre=ab.zw-(lampIndex*23.+terminal)*axis;
+        float2 delta=hit-centre-across*halfWidth*.79;
+        float2 smear=float2(dot(forward,delta)*(.148+.59*lift),dot(float2(-forward.y,forward.x),delta));
+        float size=.713+coverage+.164/lift;
+        float gleam=exp(-dot(smear,smear)/(size*size))/(1.+coverage*.718);
+        float2 offsetDeck=p-centre;
+        float sideDeck=dot(offsetDeck,across);
+        float2 inDeck=float2(dot(offsetDeck,axis),abs(sideDeck)-halfWidth);
+        float poolLight=exp(-dot(inDeck,inDeck)*.079);
+        float3 guide=lerp(float3(.16,.373,.571),float3(.719,.317,.082),step(0.,sideDeck));
+        float red=(leg>1 && lampIndex<.5)?1.:0.;
+        float3 head=lerp(float3(1.,.56,.23),float3(1.36,.093,.036),red);
+        glowPool+=head*gleam*.428+guide*poolLight*.208;
+    }
+    float sparkle=.29+.661*drift+.255*roll+.331*saturate(dot(slope,view)*8.3);
+    Glow+=glowPool*night*sparkle*(1.-.464*rain);
+}
 
 // The transparent spray is not present in screen-space reflections.
 // Trace the view reflected about the water plane through the crescent

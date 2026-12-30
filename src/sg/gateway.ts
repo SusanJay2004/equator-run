@@ -182,6 +182,30 @@ export function gateway(m:Monuments){
  m.site(-3175,2799,1667,q=>{promenade(q);veranda(q);crossing(q)})
 }
 
+// Level stone coping above the sloping boardwalk. The toe extends below
+// the downhill edge. Only the narrow underside of the lip is illuminated.
+function bowl({b}:Studio,x:number,y:number,z:number){
+ const n=32
+ const point=(i:number,r:number,h:number):V=>[x+r*sin(i*2*pi/n),y+h,z+r*cos(i*2*pi/n)]
+ const band=(r:number,h:number,R:number,H:number,col:number,surface:number)=>{
+  for(let i=0;i<n;i++)
+   b.quad(point(i,r,h),point(i+1,r,h),point(i+1,R,H),point(i,R,H),col,surface)
+ }
+ band(1.298,-.188,1.317,.069,0x414d50,F.stone)
+ band(1.317,.069,1.388,.092,0x786e60,F.stone)
+ band(1.388,.092,1.492,.472,0x858781,F.stone)
+ band(1.492,.472,1.503,.497,0xdda461,F.brass)
+ band(1.503,.497,1.529,.511,0xffc68d,F.strip)
+ band(1.529,.511,1.546,.536,0x807568,F.stone)
+ band(1.546,.536,1.546,.585,0xc5b8a2,F.stone)
+ band(1.546,.585,1.524,.605,0xe0d3ba,F.stone)
+ band(1.524,.605,1.349,.605,0xbbb19e,F.stone)
+ band(1.349,.605,1.332,.586,0xb2a693,F.stone)
+ band(1.332,.586,1.332,.499,0x766751,F.stone)
+ for(let i=0;i<n;i++)
+  b.tri(point(i,1.332,.499),point(i+1,1.332,.499),[x,y+.534,z],0x57412b,F.mulch)
+}
+
 // A pedestrian-area feature lies on top of the sea. Build its actual
 // perimeter at walking height. Rendering it in the terrain mask would
 // leave a second, flat copy on the surface of the strait.
@@ -244,23 +268,33 @@ function promenade(q:Studio){
   const z=3001+j*3.628,y=walkY(z),x=rampX(z)
   for(const k of [-1,1]){
    const p=x+k*8.866
-   b.cyl(p,y+.238,z,1.38,.634,ink,F.flute,12,1.506)
-   b.cyl(p,y+.553,z,1.548,.072,cream,F.led,12)
-   if(j%3===1)coconut(leaves,b,[p,y+.52,z],rng.range(6.885,9.57),rng,true)
-   for(let n=0;n<8;n++)garden(leaves,p+sin(n*.785),y+.546,z+cos(n*.785),rng.range(.868,1.28),rng)
+   bowl(q,p,y,z)
+   if(j>1&&j%3===1)coconut(leaves,b,[p,y+.507,z],rng.range(6.885,9.57),rng,true)
+   for(let n=0;n<8;n++)garden(leaves,p+sin(n*.785),y+.489,z+cos(n*.785),rng.range(.868,1.28),rng)
    if(j%4===2)q.light(p,y+2.45,z,9.88,0xffb572,.721)
   }
  }
- q.place(rampX(3004),walkY(3004),3004,.181,()=>{
+ // Land the pier shoes in the second pair of planters. A rotated
+ // portal put a free-standing light fin across the deck approach.
+ const gateZ=3001+3.628
+ q.place(rampX(gateZ),walkY(gateZ),gateZ,0,()=>{
   for(const k of [-1,1]){
-   b.beam([k*6.14,-.122,0],[k*7.376,6.69,0],.439,pearl,F.paint,1.237)
-   b.beam([k*6.14,-.122,-.675],[k*7.376,6.69,-.675],.154,ice,F.led)
-   b.beam([k*6.68,3.147,0],[k*3.371,5.412,0],.306,slate,F.steel,.659)
+   b.box(k*8.866,.729,0,1.392,.459,1.191,slate,F.steel)
+   b.beam([k*8.866,.919,0],[k*9.644,6.409,0],.757,pearl,F.paint,1.023)
+   b.beam([k*9.176,3.107,0],[k*5.59,5.67,0],.54,slate,F.steel,.616)
+   for(const face of [-1,1]){
+    b.beam([k*8.907,1.21,face*.384],[k*9.452,5.076,face*.384],.026,ice,F.led,.119)
+    for(let l=0;l<3;l++){
+     const x=k*(8.225+l*.463)
+     b.beam([x,5.728,face*.721],[x+k*.307,6.548,face*.721],.027,l===0?coral:cream,F.strip,.168)
+    }
+   }
   }
-  b.box(0,6.132,0,14.79,1.911,1.423,ink,F.flute)
-  b.box(0,7.17,0,15.03,.086,1.461,cream,F.strip)
-  q.w.name(q.sign,'RESORTS WORLD SENTOSA',0,6.136,-.737,13.527,1.163,0,cream)
-  q.w.name(q.sign,'SENTOSA BOARDWALK',0,6.136,.737,12.963,1.162,pi,ice)
+  b.box(0,6.132,0,20.317,1.911,1.423,ink,F.flute)
+  b.box(0,7.147,0,20.518,.124,1.461,cream,F.strip)
+  b.box(0,5.124,0,20.423,.118,1.436,slate,F.steel)
+  q.w.name(q.sign,'RESORTS WORLD SENTOSA',0,6.136,-.737,14.712,1.194,0,cream)
+  q.w.name(q.sign,'SENTOSA BOARDWALK',0,6.136,.737,13.947,1.191,pi,ice)
  })
  const y=walkY(2832)
  q.place(-3192.73,y,2863.71,.291,()=>{

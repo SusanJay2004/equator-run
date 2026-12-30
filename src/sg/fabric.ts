@@ -12,12 +12,12 @@ export const F={
  dark:0,glass:3,stone:7,paint:9,steel:10,window:11,rubber:12,led:13,bulb:14,
  rear:15,front:16,blue:17,red:18,poster:19,sign:20,screen:21,leaf:23,wall:24,
  signalA:25,signalB:26,brake:27,plate:30,skin:31,cloth:32,strip:33,grate:38,
- frond:39,canopy:41,slab:42,tiles:45,curb:50,brass:89,silver:71,
+ frond:39,acrylic:40,canopy:41,slab:42,tiles:45,curb:50,brass:89,silver:71,
  wood:60,embroidery:64,perforated:84,flag:97,flute:90,
  conduit:129,whitebar:130,greenbar:131,darkGlass:132,palm:133,bark:134,
  woven:135,aqua:136,parking:137,redWalk:138,litWalk:139,
  worldLabel:140,inkLabel:141,shopLabel:142,express:143,billboard:144,dynamicAd:145,ringA:146,ringB:147,walkA:148,walkB:149,fascia:150,illumine:151,jet:152,ceramic:153,vortex:154,board:155,solar:156,clay:157,rotor:158,lawn:159,mosaic:160,ceramicWall:161,shutter:162,store:163,mural:164,lantern:165,silk:166,crown:167,bleachers:168,pitch:169,porcelain:170,deck:171,beacon:172,brick:173,skyline:174,crownGlass:175,towerName:176,scales:177,shell:178,trellis:179,enamel:180,titanium:181,transitTap:182,curbA:183,curbB:184,reliefs:185,
- breeze:186,heatScreen:187,industrial:188,parkSoffit:189,railPane:190,impeller:191,concourse:192,seatCove:193
+ breeze:186,heatScreen:187,industrial:188,parkSoffit:189,railPane:190,impeller:191,concourse:192,seatCove:193,shutterPane:194,runway:197,apron:198,pierGuide:199,meadow:200,mulch:243
 }
 const common=streetFunctions+`
 uniform vec4 focusAt;

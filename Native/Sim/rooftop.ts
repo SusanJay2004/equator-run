@@ -15,7 +15,7 @@ export function roofTickets(g:Driver,d:Waypoint):Ticket|undefined{
  if(!d.id.startsWith('roofs'))return
  const entry=d.id==='roofs=2'?1:d.id==='roofs=3'?2:Math.max(0,ladderAt(g.i.p))
  const db=g.save.profile
- return {title:'屋脊电台',latin:'KAMPONG GELAM / HAJI LANE',detail:'按住 W 跟随路线，Shift 冲刺，空格跳跃，X 滑铲，E 抓索。Q 切换辅助，V 视角。',rows:
+ return {title:'屋脊电台',latin:'KAMPONG GELAM / HAJI LANE',detail:'按住 W 沿路线跑，Shift 冲刺，空格跳，X 滑铲，E 抓索　Q 切换辅助，V 换视角',rows:
   district.rooftopRoutes.map((r,k)=>({head:r.title,note:r.sub,
    tag:k?db.roofBest[k-1]?fmtTime(db.roofBest[k-1]):'金牌 '+fmtTime(r.gold):db.roofCards.length+' / 8',
    go:()=>new Rooftop(g,k,entry)}))}

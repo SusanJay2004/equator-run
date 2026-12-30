@@ -11,7 +11,7 @@ import {LadderView} from '../../src/ladder'
 
 type Joint={name:string,parent:number,at:number[],xyz:[number,number,number,T.EulerOrder],basis:number[],scale:number[]}
 type Blueprint={id:number,nodes:Joint[],shape:number,control:number,parts:Record<string,number>,wheels:any[],doors:any[],blades:number[],view:any,ladder?:any}
-export const vehicleIndex=(mode:string,model:number)=>mode==='boat'?-1:mode==='heli'?-2:model
+export const vehicleIndex=(mode:string,model:number)=>mode==='boat'?-1:mode==='heli'?-2:mode==='plane'?-3:model
 const v=()=>new T.Vector3(),q=()=>new T.Quaternion()
 export function rootPose(o:T.Object3D,result:Float64Array){
  const pos=o.getWorldPosition(v()),a=o.getWorldQuaternion(q())
@@ -64,7 +64,7 @@ export class Motor{
   })
   for(const [name,i] of Object.entries(bp.parts))raw[name]=at(i)
   if(tour)raw.doorsOpen=(u:number)=>{if(raw.pivotDoor)raw.pivotDoor.rotation.y=-1.19*u}
-  if(id===-2){
+  if(id===-2||id===-3){
    raw.seat=Carrier.prototype.seat
   }
   if(bp.ladder){
@@ -86,7 +86,8 @@ export class Motor{
   this.root.rotation.set(p.grade,-p.yaw,p.bank,'YXZ')
   this.pilot.pose({speed:p.speed,steering:id===-2?-p.roll*3:p.steering,
    wheel:p.wheel,brake:p.stopping,dents:p.dents,pitch:p.pitch*(id<0?1:.436),
-   roll:p.roll*(id<0?1:.57),siren:p.siren})
+   roll:p.roll*(id<0?1:.57),siren:p.siren,
+   gearHeight:id===-3&&!p.grounded?(p.radioHeight??0)+.54*Math.min(p.vy??0,0):0})
   if(c.drive)c.drive(p)
   if(c.doorsOpen)c.doorsOpen(door)
   if(id===-2){c.main.rotation.y=t*34.157;c.torque.rotation.x=t*151.35}
@@ -117,12 +118,12 @@ export class MotorPool{
  private items=new Map<number,Motor>()
  constructor(dir:string){
   this.blueprints=JSON.parse(readFileSync(join(dir,'Fleet.json'),'utf8'))
-  if(this.blueprints.length!==16)throw Error('Incomplete vehicle library')
+  if(this.blueprints.length!==17)throw Error('Incomplete vehicle library')
  }
  variant(id:number){
   let item=this.items.get(id)
   if(!item){
-   const bp=this.blueprints[id+2]
+   const bp=this.blueprints[id===-3?16:id+2]
    if(!bp||bp.id!==id||bp.nodes.length>160)throw Error('Unknown model '+id)
    item=new Motor(bp)
    this.items.set(id,item)

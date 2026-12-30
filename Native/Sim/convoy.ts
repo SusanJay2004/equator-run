@@ -1,5 +1,5 @@
 import {Quaternion,Euler} from 'three'
-import {clamp,offset,dist2} from '../../src/math'
+import {clamp,dist2} from '../../src/math'
 import {avatarPaint} from '../../src/sg/island'
 import {atQuay,southBlock} from '../../src/sg/baySpace'
 import {floorY,showroom,deckCars} from '../../src/spiral'
@@ -7,6 +7,9 @@ import {boundaries} from '../../src/training'
 import {Strait} from '../../src/sg/life/strait'
 import {guestAt} from '../../src/sg/inbetween'
 import type {TrafficPose} from '../../src/sg/traffic'
+import {parkedPitch} from '../../src/sg/impulse'
+import {type CabinDamage,frontHinge,seatChart} from '../../src/sg/trafficSeats'
+import {dimensions} from '../../src/sg/vehicleSize'
 import type {SharedMotor} from './companions'
 import {vehicleIndex} from './motor'
 import {fixed,type Driver} from './driver'
@@ -20,7 +23,7 @@ const exhibits=[...showroom.map(c=>({...c,y:c.y+.253})),...deckCars.map(c=>({...
  .map(c=>({...atQuay(c),model:c.model}))
 const displayPaint=[1,9,4,11,10,2,3,4,11,2,8,4,10,2,9,8,3,1]
 const displayTrim=[1162,1446,1917,1384,1583,0]
-const livery=(id:number,c:number)=>id===-1?0x009ba4:id===-2?0xb5c0c8:c
+const livery=(id:number,c:number)=>id===-1?0x009ba4:id===-2?0xb5c0c8:id===-3?0xd6dfdd:c
 type Sample=ReturnType<Driver['step']>
 /** Stable keys survive LOD switches. Each pose is relative to the hero,
  * retaining sub-centimetre precision at both ends of the island. */
@@ -32,6 +35,21 @@ export class FleetFrame{
  count=0
  parked=0
  joints=0
+ // Sparse vehicle-indexed stream. The 24 float pose keeps all four dent
+ // channels and seat masks, even on a change of driver or parking.
+ readonly windows:number[]=[]
+ private marks(row:number,damage?:CabinDamage){
+  if(row>=this.count||!damage||!damage.glass&&!damage.wounded)return
+  const chips=damage.chips??(damage.glass?[damage.glass]:[])
+  this.windows.push(row)
+  for(let j=0;j<4;j++){
+   const g=chips[j]
+   this.windows.push(g?.side??0,g?.along??0,g?.height??0)
+  }
+  const model=this.raw[row*STRIDE+1],axis=frontHinge(dimensions(model))
+  this.windows.push(axis.x,axis.z,seatChart[model]?.[0].y??0,
+   damage.slump??0,damage.left??0,damage.right??0)
+ }
  private vehicle(key:number,id:number,x:number,y:number,z:number,q:Quaternion,color:number,finish:number,
    brake:number,lights:number,indicator:number,siren:boolean,wheel:number,steer:number,speed:number,shape:number,dents?:number[],tag=key){
   if(this.count>=capacity)return
@@ -45,11 +63,21 @@ export class FleetFrame{
  }
  private road(c:TrafficPose,key:number){
   const q=this.quat.setFromEuler(this.euler.set(c.pitch,-c.yaw,c.roll,'YXZ'))
+  const before=this.count
   this.vehicle(key,c.model,c.x,c.y,c.z,q,c.color,0,c.brake,c.lights,c.indicate,c.siren,c.wheel,c.steering,c.speed,c.model<0?1:0)
+  if(this.count>before&&c.damage&&c.model>=0){
+   this.marks(before,c.damage)
+   const at=before*STRIDE
+   this.raw[at+20]=c.damage.empty&65535
+   this.raw[at+21]=c.damage.empty>>>16
+   const wounded=c.damage.wounded&~c.damage.empty
+   this.raw[at+22]=wounded&65535
+   this.raw[at+23]=wounded>>>16
+  }
  }
  pack(g:Driver,a:Sample,studio?:{color:number,trim:number},crew:SharedMotor[]=[]){
   const {i}=g,{sky}=i,{view:p,motor}=a
-  this.count=0;this.joints=0;this.parked=0
+  this.count=0;this.joints=0;this.parked=0;this.windows.length=0
   this.origin.set(a.place.subarray(0,3))
   const fraction=clamp(g.remainder/fixed)
   const day=sky.sun.alt>=9&&sky.rain<=.2
@@ -58,6 +86,7 @@ export class FleetFrame{
    const {position:m,quaternion:q}=motor.root
    const lights=studio?.872:day&&p.y>i.atlas.height.y(p.x,p.z)-1.6?.093:1
    this.vehicle(0,id,m.x,m.y,m.z,q,studio?avatarPaint(studio.color):g.tour?.truckPaint??livery(id,i.paintCode),studio?studio.trim:p.finish,p.stopping,lights,0,p.siren,p.wheel,p.steering,p.speed,2,p.dents,i.currentPlate)
+   if(!studio&&id>=0)this.marks(0,i.currentDamage)
    this.raw[19]=(Math.max(-1,p.gear)+1)*8192+Math.round(clamp(p.rpm)*8191)
   }
   if(!studio){
@@ -77,14 +106,13 @@ export class FleetFrame{
   for(const u of i.parked){
    if(dist2(p,u)>244**2)continue
    const model=vehicleIndex(u.mode,u.model)
-   const h=(n:number)=>{
-    const v=offset(u,u.yaw,n)
-    return clamp(i.pavement.at(v.x,v.z,u.y,.369)-u.y,-.311,.311)
-   }
-   const pitch=model<0?0:Math.atan2(h(1.33)-h(-1.33),2.66)
-   const q=this.quat.setFromEuler(this.euler.set(pitch,-u.yaw,0,'YXZ'))
-   this.vehicle(-u.id,model,u.x,u.y,u.z,q,livery(model,u.paintCode??avatarPaint(u.color)),u.finish??0,0,
-     u.runningLights??0,0,false,0,0,0,1,u.dents,u.plate??-u.id)
+   const pos=i.sampleParked(u,fraction)
+   const pitch=model<0?0:parkedPitch(i.pavement,pos)
+   const q=this.quat.setFromEuler(this.euler.set(pitch,-pos.yaw,0,'YXZ'))
+   const row=this.count
+   this.vehicle(-u.id,model,pos.x,pos.y,pos.z,q,livery(model,u.paintCode??avatarPaint(u.color)),u.finish??0,0,
+     u.runningLights??0,0,false,pos.wheel,0,pos.speed,1,u.dents,u.plate??-u.id)
+   this.marks(row,u.damage)
    ++this.parked
   }
   for(const c of g.shifts.run?.cars??g.career.patrol.cars)this.road(guestAt(c,i.clock,fraction),8000000+c.id)

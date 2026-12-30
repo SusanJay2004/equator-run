@@ -12,10 +12,10 @@ export function fieldTickets(g:Driver,d:Waypoint):Ticket|undefined{
  const n=Number(d.id.slice(-1))-1,h=refuges[n],book=g.save.profile.fieldbook
  if(!h)return
  return {title:h.name+' · '+h.place,latin:h.en+' / '+counts(book)+' OF 12',
-  detail:'空格或左键拍摄。WASD 或鼠标取景，滚轮或 Q E 变焦，X 光圈，Shift 慢放，F 定格，J 等待下一刻。',
+  detail:'鼠标或 WASD 取景，滚轮或 Q、E 变焦，X 调光圈，空格或左键拍照　Shift 慢放，F 定格，J 等一会儿',
   rows:h.call.map((head,j)=>{
    const entry=book[n*2+j]
-   return {head,tag:entry?entry.score+' 分':'未收录',note:h.tasks[j]+'。'+tips[n][j],go:()=>new WildLens(g,n,j)}
+   return {head,tag:entry?entry.score+' 分':'未收录',note:h.tasks[j]+'　'+tips[n][j],go:()=>new WildLens(g,n,j)}
   })}
 }
 export class WildLens extends Excursion{

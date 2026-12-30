@@ -208,6 +208,13 @@ export class Listener{
    d.bed('wake','monsoon',.36*v,.739+v*.378,0,8214)
    return
   }
+  if(p.mode==='plane'){
+   const air=smooth(12,131,speed),rev=p.rpm,inside=i.follow.inside
+   d.bed('turbine','pull',(.091+.187*rev)*(inside?.56:1),1.28+.94*rev,-.072,inside?2120:5630)
+   d.bed('intake','road',.038+.21*rev,1.024+rev*1.27,.093,inside?3670:11700)
+   d.bed('slipstream','monsoon',(.089+.32*air)*air,.634+.71*air,0,inside?2691:9235)
+   return
+  }
   if(p.mode==='heli'){
    d.bed('lift','rotor',.497,.887+.344*p.rpm)
    d.bed('copter','sport',.191,1.267+v*.462)

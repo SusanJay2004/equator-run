@@ -104,7 +104,12 @@ export class Heavy extends Carrier{
     const group=attr.getX(index[j])===G.glaze?windshield:solid
     group.push(index[j],index[j+1],index[j+2])
    }
-   for(let i=0;i<attr.count;i++)attr.setX(i,material[attr.getX(i)]??K.black)
+   // Mask RGB on a portrait is projection, shadow and lip coverage.
+   // Passing it as dark plastic renders the red channel as skin.
+   for(let i=0;i<attr.count;i++){
+    const k=attr.getX(i)
+    attr.setX(i,k>=140&&k<=155||k>=G.face&&k<=G.rider?k:material[k]??K.black)
+   }
    const g=new T.BufferGeometry()
    for(const key of Object.keys(factory.attributes))g.setAttribute(key,factory.getAttribute(key))
    g.setIndex(windshield);factory.setIndex(solid)

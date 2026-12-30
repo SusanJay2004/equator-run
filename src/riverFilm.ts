@@ -17,19 +17,19 @@ export const reels=[
  {name:'桥上有星',en:'AFTERGLOW',hour:18.753,skin:0xb53852}
 ]
 export const moments:Scene[]=[
- {name:'书房开门',title:'EARLY PAGES',line:'红桥前的骑楼下，晴雨书房开门了。',at:5.18,eye:'bow',aim:[-120.14,3.884,-211.79],angle:32},
- {name:'钟楼与倒影',title:'THE CLOCK',line:'别光看钟面，留一点地方给水里的楼。',at:15.956,eye:'bow',aim:[-89.5,5.379,-260.16],angle:53},
- {name:'一尾小鱼',title:'CATCH OF THE DAY',line:'右舷有三只水獭，找嘴里叼鱼的那只。',at:27.571,eye:'bow',aim:'otters',angle:37},
- {name:'擦肩而过',title:'SISTER SHIPS',line:'另一艘南风号要过来了。看右舷！',at:42.618,eye:'bow',aim:'passing',angle:52},
- {name:'南洋影记',title:'CAMERA HOUSE',line:'过了青桥看左手边，找一块老相机店的招牌。',at:57.668,eye:'bow',aim:[-63.238,4.67,-151.28],angle:44},
- {name:'归来',title:'HOME PORT',line:'换到岸上那台相机，给自己的船留个影。',at:71.713,eye:'pier',aim:'boat',angle:45},
+ {name:'书房开门',title:'EARLY PAGES',line:'红桥前方的骑楼下，晴雨书房刚开门',at:5.18,eye:'bow',aim:[-120.14,3.884,-211.79],angle:32},
+ {name:'钟楼与倒影',title:'THE CLOCK',line:'钟面别放得太满，给水里的倒影留点地方',at:15.956,eye:'bow',aim:[-89.5,5.379,-260.16],angle:53},
+ {name:'一尾小鱼',title:'CATCH OF THE DAY',line:'看右舷那三只水獭，找嘴里叼鱼的那只',at:27.571,eye:'bow',aim:'otters',angle:37},
+ {name:'擦肩而过',title:'SISTER SHIPS',line:'右舷！另一艘南风号就要过来了',at:42.618,eye:'bow',aim:'passing',angle:52},
+ {name:'南洋影记',title:'CAMERA HOUSE',line:'过了青桥往左找老相机店的招牌',at:57.668,eye:'bow',aim:[-63.238,4.67,-151.28],angle:44},
+ {name:'归来',title:'HOME PORT',line:'切到岸上的相机，给自己的船拍张照',at:71.713,eye:'pier',aim:'boat',angle:45},
 
- {name:'朱桥初灯',title:'THE RED BRIDGE',line:'船头朝前，朱桥的灯刚亮。',at:5.736,eye:'bow',aim:[-89.5,2.968,-219.48],angle:58},
- {name:'船匠的窗',title:'THE BOATWRIGHT',line:'看左手边那家船匠铺，半条木船还在架子上。',at:18.441,eye:'bow',aim:[-121.1,3.68,-245.288],angle:34},
- {name:'后甲板',title:'PORT OF GOLD',line:'从船尾回头看，钟楼整面都亮了。',at:28.687,eye:'stern',aim:[-89.5,5.698,-260.18],angle:59},
- {name:'双船会',title:'THE CROSSING',line:'从空中拍两道船尾的水纹，像两支笔。',at:44.144,eye:'high',aim:'cross',angle:53},
- {name:'青桥留影',title:'JADE ARCH',line:'桥头的相机能同时拍到拱顶和船尾。',at:54.076,eye:'arch',aim:[-88.706,3.36,-168.117],angle:54},
- {name:'星落河心',title:'WATER AND FIRE',line:'船头看过去，星星会落在河里。',at:73.561,eye:'bow',aim:[-92.389,14.59,-245.62],angle:42}
+ {name:'朱桥初灯',title:'THE RED BRIDGE',line:'从船头往前拍，朱桥刚亮灯',at:5.736,eye:'bow',aim:[-89.5,2.968,-219.48],angle:58},
+ {name:'船匠的窗',title:'THE BOATWRIGHT',line:'左边船匠铺的架子上还有半条木船',at:18.441,eye:'bow',aim:[-121.1,3.68,-245.288],angle:34},
+ {name:'后甲板',title:'PORT OF GOLD',line:'从船尾回头看，钟楼已经亮了',at:28.687,eye:'stern',aim:[-89.5,5.698,-260.18],angle:59},
+ {name:'双船会',title:'THE CROSSING',line:'换到空中，拍下两艘船留下的水纹',at:44.144,eye:'high',aim:'cross',angle:53},
+ {name:'青桥留影',title:'JADE ARCH',line:'用桥头的相机，把拱顶和船尾一起拍进去',at:54.076,eye:'arch',aim:[-88.706,3.36,-168.117],angle:54},
+ {name:'星落河心',title:'WATER AND FIRE',line:'从船头拍水面，看看星星落在哪儿',at:73.561,eye:'bow',aim:[-92.389,14.59,-245.62],angle:42}
 ]
 export type Album={best:number[];sheets:number[];photos:string[];pick:number;window:string;tint:number;voyages:number}
 export function readAlbum(q?:Partial<Album>|null):Album{

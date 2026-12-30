@@ -1,6 +1,8 @@
 #include "IsleAtlas.h"
 #include "Equator.h"
 #include "Async/Async.h"
+#include "HAL/PlatformProcess.h"
+#include "Misc/CommandLine.h"
 #include "GameFramework/Actor.h"
 #include "HAL/FileManager.h"
 #include "Misc/Compression.h"
@@ -36,10 +38,26 @@ public:
 void FIsleAtlas::Init(AActor* Host)
 {
     Parent = Host;
+    // Mesh decoding shares neither state nor timing with the engine's
+    // asset loader. Keep road and bridge reads moving through a cold
+    // texture or shader upload. Never take over the engine I/O pool.
+    bool bIsolate=FPlatformProcess::SupportsMultithreading();
+#if !UE_BUILD_SHIPPING
+    bIsolate &= !FParse::Param(FCommandLine::Get(),TEXT("EqSharedIO"));
+#endif
+    if (bIsolate)
+    {
+        Readers.Reset(FQueuedThreadPool::Allocate());
+        const int32 Workers=FMath::Clamp(FPlatformMisc::NumberOfCoresIncludingHyperthreads()/4,2,5);
+        if (!Readers || !Readers->Create(Workers,512*1024,TPri_Normal,TEXT("EquatorRoad")))
+            Readers.Reset();
+        else UE_LOG(LogEquator,Display,TEXT("Isle | %d road readers"),Workers);
+    }
     const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()/TEXT("IsleData/Regions"));
     TArray<FString> Tables;
     IFileManager::Get().FindFiles(Tables, *(Dir/TEXT("*.eix")), true, false);
     Tables.Sort();
+    TMap<uint32,int32> Sites, FarSites;
     for (const FString& Table : Tables)
     {
         const FString Name = FPaths::GetBaseFilename(Table);
@@ -72,12 +90,33 @@ void FIsleAtlas::Init(AActor* Host)
         const bool bTurf = Name == TEXT("turf");
         const auto* Items = reinterpret_cast<const FIsleEntry*>(Head+2);
         const uint64 FileSize = Volume->Reader->TotalSize();
+        // Half sizes emitted by islandPack, including its coarser road,
+        // foundation and skyline grids. Sites use individual draw radii.
+        const bool bSite = Name == TEXT("site");
+        const bool bFar = Name == TEXT("distant");
+        const bool bUrban = Name == TEXT("horizon");
+        const bool bShore = Name == TEXT("seaboard");
+        float Half = 96.f;
+        if (Name == TEXT("ground")) Half = 256.f;
+        else if (Name == TEXT("road0") || Name == TEXT("bridge") || Name == TEXT("pier") ||
+                 Name == TEXT("tower2")) Half = 192.f;
+        else if (Name == TEXT("tower3")) Half = 288.f;
+        else if (Name == TEXT("display")) Half = 48.f;
+        else if (bTurf) Half = 16.f;
+        else if (bFar) Half = 0.f;
+        else if (bUrban) Half = 576.f;
+        else if (bShore) Half = 1152.f;
         float Cost = 1;
         if (Name == TEXT("ground") || Name == TEXT("road0")) Cost = .12f;
         else if (Name.StartsWith(TEXT("tower"))) Cost = .38f;
-        else if (Name == TEXT("site") || Name == TEXT("road1")) Cost = .55f;
+        else if (Name == TEXT("bridge")) Cost = .18f;
+        else if (Name == TEXT("pier")) Cost = .25f;
+        else if (bSite) Cost = .45f;
+        else if (Name == TEXT("road1")) Cost = .55f;
         else if (bForest || Name == TEXT("roofs")) Cost = 1.32f;
         else if (bTurf) Cost = 1.61f;
+        else if (bUrban) Cost = .218f;
+        else if (bShore) Cost = .087f;
         Index.Reserve(Index.Num() + int32(Head[1]));
         for (uint32 I=0; I<Head[1]; ++I)
         {
@@ -89,8 +128,23 @@ void FIsleAtlas::Init(AActor* Host)
                 ++Errors;
                 continue;
             }
-            Index.Add({Row,File,Cost,bForest,bStreet,bTurf});
+            const float Extent = bSite ? FMath::Clamp(.385f*Row.Range[2],0.f,545.f) : Half;
+            const int32 Key = Index.Add({Row,File,Cost,Extent,bSite,bForest,bStreet,bTurf,bUrban||bShore});
+            if (bSite) Sites.Add(Row.Slot,Key);
+            else if (bFar) FarSites.Add(Row.Slot,Key);
         }
+    }
+    // Slot, not the physical row, identifies a landmark. A volume may
+    // omit empty sites. Match only alternatives that share a swap radius.
+    for(const auto& Pair:FarSites)
+    {
+        const int32* Local=Sites.Find(Pair.Key);
+        if (!Local) continue;
+        const FIsleEntry& A=Index[*Local].Address;
+        const FIsleEntry& B=Index[Pair.Value].Address;
+        if (A.X!=B.X || A.Z!=B.Z || A.Range[2]!=B.Near) continue;
+        Alternates.Add(Pair.Value,*Local);
+        Alternates.Add(*Local,Pair.Value);
     }
     UE_LOG(LogEquator, Display, TEXT("Isle | %d volumes, %d entries, %d errors | %s"), Files.Num(), Index.Num(), Errors, *Dir);
     if (Index.IsEmpty()) ++Errors;
@@ -102,8 +156,7 @@ FIntPoint FIsleAtlas::NearProgress() const
     for(int32 I:Wanted)
     {
         const FCell& Cell=Index[I];
-        const double Distance2=FVector::DistSquared2D(Cell.Address.Origin(),Last);
-        if(Distance2*Cell.Bias*Cell.Bias>FMath::Square(29200.) || Rejected.Contains(I))continue;
+        if(Cell.RankAt(Last)>236.f || Rejected.Contains(I))continue;
         ++Total;
         if (Live.Contains(I)) ++Count;
     }
@@ -118,7 +171,7 @@ bool FIsleAtlas::Ready() const
     for (const auto& Job : Active)
     {
         const FCell& C=Index[Job.Cell];
-        if (FVector::DistSquared2D(C.Address.Origin(),Last)*C.Bias*C.Bias < FMath::Square(18500.)) return false;
+        if (Wanted.Contains(Job.Cell) && C.RankAt(Last) < 180.f) return false;
     }
     return true;
 }
@@ -130,6 +183,7 @@ void FIsleAtlas::Plan(const FVector& Point)
     Wanted.Reset();
     Queue.Reset();
     const float X = float(Point.Y*.01), Z = float(-Point.X*.01);
+    const float Above=FMath::Clamp((float(Point.Z)-4250.f)/6870.f,0.f,1.f);
     TSet<int32> Loading;
     for (const auto& Job : Active) Loading.Add(Job.Cell);
     for (int32 I=0; I<Index.Num(); ++I)
@@ -137,14 +191,15 @@ void FIsleAtlas::Plan(const FVector& Point)
         const auto& Cell = Index[I];
         const FIsleEntry& E = Cell.Address;
         const float DX=E.X-X, DZ=E.Z-Z;
-        const float R=E.Range[Quality];
+        const float R=E.Range[Quality]*(Cell.bOutlook ? 1.f+Above*.264f : 1.f);
         const float D2=DX*DX+DZ*DZ;
         if (D2>FMath::Square(R+67.f) || D2<FMath::Square(E.Near)) continue;
         const bool bLoaded = Live.Contains(I);
-        if (D2>R*R && (!bLoaded || Files[Cell.File]->Label==TEXT("site"))) continue;
+        if (D2>R*R && (!bLoaded || Cell.bSite)) continue;
+        if (E.Near>0 && D2==FMath::Square(E.Near) && Alternates.Contains(I)) continue;
         Wanted.Add(I);
         if (bLoaded || Loading.Contains(I) || Rejected.Contains(I)) continue;
-        const float Rank = FMath::Sqrt(D2)*Cell.Bias + FMath::Min(E.Bytes*.000006f, 60.f);
+        const float Rank = Cell.Rank(DX,DZ);
         Queue.Add({I,Rank});
     }
     Queue.Sort([](const FRequest& A,const FRequest& B){return A.Rank>B.Rank;});
@@ -152,6 +207,7 @@ void FIsleAtlas::Plan(const FVector& Point)
 
 void FIsleAtlas::Mount(int32 Key, FQuayBuffer Buffer, const TArray<TObjectPtr<UMaterialInterface>>& Palette)
 {
+    if(const int32* Other=Alternates.Find(Key)) Unload(*Other);
     auto& Record = Live.Add(Key);
     Record.Buffer = Buffer;
     const auto& Item = Index[Key];
@@ -163,7 +219,7 @@ void FIsleAtlas::Mount(int32 Key, FQuayBuffer Buffer, const TArray<TObjectPtr<UM
     if (Buffer->Indices.IsEmpty()) return;
     auto* Part = NewObject<UQuayMesh>(Parent.Get());
     Part->SetMobility(EComponentMobility::Static);
-    if (Files[Item.File]->Label==TEXT("ground")) Part->SetCastShadow(false);
+    if (Item.bOutlook || Files[Item.File]->Label==TEXT("ground")) Part->SetCastShadow(false);
     Part->SetWorldLocation(Item.Address.Origin());
     Part->Bind(Opening.Cut(Buffer,Item.Address.Origin()), Palette);
     Part->RegisterComponent();
@@ -202,7 +258,7 @@ void FIsleAtlas::Update(const FVector& Eye, int32 Level, const TArray<TObjectPtr
     const double Start = FPlatformTime::Seconds();
     Level = FMath::Clamp(Level,0,3);
     const double Dist = FVector::DistSquared2D(Eye,Last);
-    if (Quality!=Level || Dist>FMath::Square(1900.) || (Start-Since>.265 && Dist>FMath::Square(460.)))
+    if (Quality!=Level || FMath::Abs(Eye.Z-Last.Z)>825. || Dist>FMath::Square(1900.) || (Start-Since>.265 && Dist>FMath::Square(460.)))
     {
         Quality = Level;
         Plan(Eye);
@@ -210,18 +266,25 @@ void FIsleAtlas::Update(const FVector& Eye, int32 Level, const TArray<TObjectPtr
     int32 Removed[32]; int32 N = 0;
     for (const auto& Pair : Live)
     {
-        if (!Wanted.Contains(Pair.Key)) Removed[N++] = Pair.Key;
+        if (Wanted.Contains(Pair.Key)) continue;
+        // Keep the old silhouette until its replacement is mounted. It
+        // must still go away if the player moves clear of both ranges.
+        const int32* Other=Alternates.Find(Pair.Key);
+        if (Other && Wanted.Contains(*Other) && !Live.Contains(*Other)) continue;
+        Removed[N++] = Pair.Key;
         if (N==32) break;
     }
     for (int32 I=0; I<N; ++I) Unload(Removed[I]);
     const double TimeBudget = Live.Num()<150 ? .009 : .0038;
     int32 Placed = 0;
-    for (int32 J=Active.Num()-1; J>=0; --J)
+    // Mount ready parcels in submission order. The old reverse scan
+    // kept expensive landing surfaces behind a stream of small props.
+    for (int32 J=0; J<Active.Num(); )
     {
-        if (!Active[J].Future.IsReady()) continue;
+        if (!Active[J].Future.IsReady()) { ++J; continue; }
         const int32 Key = Active[J].Cell;
         auto Data = Active[J].Future.Get();
-        Active.RemoveAtSwap(J,1,EAllowShrinking::No);
+        Active.RemoveAt(J,1,EAllowShrinking::No);
         if (!Data)
         {
             ++Errors;
@@ -238,7 +301,7 @@ void FIsleAtlas::Update(const FVector& Eye, int32 Level, const TArray<TObjectPtr
         const auto& Cell = Index[Request.Cell];
         const auto File = Files[Cell.File];
         const auto Address = Cell.Address;
-        Active.Add(FJob{Request.Cell,Async(EAsyncExecution::ThreadPool,[File,Address]()
+        Active.Add(FJob{Request.Cell,AsyncPool(Readers ? *Readers : *GThreadPool,[File,Address]()
         {
             return File->Read(Address);
         })});
@@ -262,6 +325,11 @@ void FIsleAtlas::Close()
     // immutable index rows and shared archive readers.
     for (auto& Job : Active) Job.Future.Wait();
     Active.Reset();
+    if (Readers)
+    {
+        Readers->Destroy();
+        Readers.Reset();
+    }
     TArray<int32> All;
     Live.GenerateKeyArray(All);
     for (int32 Key : All) Unload(Key);

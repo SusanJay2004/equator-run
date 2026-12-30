@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "ClothFollow.h"
 #include "Locket.h"
+#include "GroomCover.h"
 #include "CastMember.generated.h"
 
 class USkeletalMeshComponent;
@@ -32,7 +33,7 @@ public:
     void Pose(TConstArrayView<FTransform> Bones,double Delta,bool bCut);
     FClothFollow Drape;
     FLocket Earring;
-    void Carry(float Draw,float Recoil,float Guard,const FLinearColor& Weather);
+    void Carry(float Draw,float Recoil,float Guard,bool bRotary,float Barrel,const FLinearColor& Weather);
     void Headgear(bool bHelmet, bool bInterior, UMaterialInterface* Paint);
     UPROPERTY(Transient) TObjectPtr<class UStaticMeshComponent> Helmet;
     UPROPERTY(Transient) TObjectPtr<UPoseableMeshComponent> Body;
@@ -42,6 +43,7 @@ public:
     UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Crop;
     UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Ribbon;
     bool bPreferStrands=false;
+    FGroomCover Cover;
     bool bUsingStrands=false;
     UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Fibres;
     UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Skin;

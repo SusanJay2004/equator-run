@@ -1,0 +1,34 @@
+// UV3.y = one-based passenger number, followed by door panel IDs.
+// All pivots and offsets stay in the unscaled model until the last step.
+const uint partID=(uint)max(0.,round(Anatomy.y));
+[branch] if(!partID || partID>36u || dot(abs(Access.rgb),1.)<.0001) return 0.;
+float3 p=float3(DetailUV,Anatomy.x);
+float3 delta=0.;
+[branch] if(partID>34u){
+    float open=saturate(Access.g);
+    // Plug doors leave the seal before their two leaves separate.
+    delta.x=-.116*smoothstep(0.,.28,open);
+    delta.z=(partID==35u?-.59:.59)*smoothstep(.18,1.,open);
+}else if(partID>32u){
+    float signX=partID==33u?1.:-1.;
+    float theta=signX*1.211*saturate(partID==33u?Access.b:Access.g);
+    float si,co;
+    sincos(theta,si,co);
+    float2 v=p.xz-float2(signX*SeatHinge.r,SeatHinge.g);
+    delta.xz=float2(v.x*co+v.y*si,v.y*co-v.x*si)-v;
+}else{
+    uint k=partID-1u;
+    uint mask=(uint)round(k<16u?Injury.r:Injury.g);
+    [branch] if(((mask>>(k&15u))&1u)==0u)return 0.;
+    float hip=SeatHinge.b;
+    if(SeatHinge.r<.1 && k>0u)hip=p.y>2.32?3.084:.77;
+    float y=p.y-hip;
+    float fold=saturate(Access.r)*smoothstep(.024,.341,y);
+    // Turn the torso about the hip and relax the neck. Feet and thighs
+    // remain planted. The steering wheel and the next seat stay still.
+    float neck=smoothstep(.405,.588,y);
+    float lean=min(.66,max(0.,y));
+    delta=fold*float3((p.x<0.?1.:-1.)*(.089*lean+.02*neck),
+                      -.143*lean-.063*neck,-.225*lean-.021*neck);
+}
+return TransformLocalVectorToWorld(Parameters,float3(-delta.z,delta.x,delta.y)*100.);

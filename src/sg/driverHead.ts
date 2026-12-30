@@ -53,7 +53,7 @@ const cache=new WeakMap<Faces,Map<number,ReturnType<typeof build>>>()
 const dye=[0x26181e,0x18131b,0x4b241e,0x211d21,0x0f101b,0x443339,0x372127,0x685d58]
 type CarArtist={
  style:(id:number,passenger:boolean)=>{skin:number;hair:number;form:number},
- draw:(b:Batch,id:number,passenger:boolean)=>void
+ draw:(b:Batch,id:number,passenger:boolean,nod?:number)=>void
 }
 // The asset cooker can bake the higher-detail native cast without
 // pulling the source atlas or geometry optimiser into the simulator.
@@ -67,8 +67,8 @@ export function driverStyle(id:number,lite=false){
  return {form,hair,skin}
 }
 
-export function driverHead(b:Batch,data:Faces|undefined,id:number,lite=false){
- if(stylist){stylist.draw(b,id,lite);return}
+export function driverHead(b:Batch,data:Faces|undefined,id:number,lite=false,nod=0){
+ if(stylist){stylist.draw(b,id,lite,nod);return}
  const {form,hair,skin}=driverStyle(id,lite),short=form%2===1
  if(data){
   let pool=cache.get(data)

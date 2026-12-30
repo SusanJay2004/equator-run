@@ -48,6 +48,27 @@ class SalonTest(unittest.TestCase):
             self.assertLess(np.max(width),.091)
             self.assertTrue(np.isfinite(gloss).all())
 
+    def test_hairline_is_rooted_in_the_fitted_scalp(self):
+        from head import sculpt,finish,normals,cKDTree
+        import strands as h
+        for i in [0,2,3]:
+            a=finish(sculpt(i),2)
+            tree=cKDTree(a.v)
+            n=normals(a.v,a.q)
+            values=[]
+            for g in h.paths(i)[::3]:
+                x,y,z=g['p'][0]
+                if not (z<-36 and y>143 and abs(x)<55):continue
+                p,w,*_=h.bundle(i,g,38,631)
+                root=p[:,0]
+                ix=tree.query(root)[1]
+                lift=((root-a.v[ix])*n[ix]).sum(1)
+                values.extend(lift[(root[:,2]<-35)&(root[:,1]>143)&(abs(root[:,0])<56)])
+                self.assertTrue(np.isfinite(p).all())
+                self.assertLess(np.max(np.linalg.norm(np.diff(p,axis=1),axis=2)),48)
+            self.assertGreater(len(values),145)
+            self.assertLess(np.max(values),.19,(i,np.max(values)))
+
     def test_close_crop(self):
         import strands as h
         for index in (1,3):

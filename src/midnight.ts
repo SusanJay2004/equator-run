@@ -10,7 +10,7 @@ export const hasMaster=(g:Game)=>g.profile.tideBest.some(Boolean)
 export function albumArt(unlocked:boolean){
  const play='<button data-action="tuneIn">调到 TIDE 电台</button><button data-action="saveMaster">保存 WAV</button>'
  return '<article class="masterPlate"><i></i><div><small>TIDE　100.1 FM　　/　　96 BPM</small>'+
-  '<h3>凌晨一分　·　沈雁</h3><p id="masterLabel">'+(unlocked?'原创器乐版　·　01:40　·　立体声':'完成一次潮汐行动，解锁这张母盘。')+
+  '<h3>凌晨一分　·　沈雁</h3><p id="masterLabel">'+(unlocked?'原创器乐版　·　01:40　·　立体声':'完成一次潮汐行动，即可解锁这张母盘')+
   '</p><footer>'+(unlocked?play:'<button data-action="undertow">登船行动</button>')+'</footer></div></article>'
 }
 export class Turntable{

@@ -1,8 +1,9 @@
 import type {Footing} from './stride'
 import {curlDigits} from './grip'
 import {stance} from './stance'
-import {gesture} from './gesture'
+import {gesture,showHands} from './gesture'
 import type {Gesture} from './streetHands'
+import {strokes} from './crawl'
 import {streetPose} from './walkRig'
 import {steps} from './rhythm'
 import type {GroundContacts} from './contacts'
@@ -23,8 +24,8 @@ import {trousers} from './trousers'
 export interface Action{
  flight?:{lead:number;vy:number;compression:number}
  clock:number;phase:number;speed:number;street?:boolean;feet?:Footing[];axisX?:number;axisF?:number
- eye?:T.PerspectiveCamera;gesture?:Gesture;greeting?:number;waveSide?:number;routine?:number;slide?:number;rest?:number;crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
- kerb?:number;floorAt?:(x:number,z:number)=>number;driveLean?:number;crossLean?:number;look?:number;pitch?:number;talk?:number;left?:number;right?:number;stride?:number;portrait?:number
+ halt?:number;eye?:T.PerspectiveCamera;gesture?:Gesture;greeting?:number;waveSide?:number;routine?:number;slide?:number;rest?:number;crouch?:number;air?:number;swim?:number;seated?:number;steer?:number;lean?:number
+ kerb?:number;onRoof?:boolean;floorAt?:(x:number,z:number)=>number;driveLean?:number;crossLean?:number;look?:number;pitch?:number;talk?:number;left?:number;right?:number;stride?:number;portrait?:number
 }
 export type FittedActor={body:T.BufferGeometry;head:T.BufferGeometry[];kit?:number}
 export class Performer{
@@ -102,16 +103,14 @@ export class Performer{
   const c=cos(a),s=sin(a)
   const shift=(dance?.sway??0)+idle*(.022+.004*sin(t*1.43))+.061*pose+.031*gait*s
   const hipRock=(dance?.angle??0)+gait*.095*c
-  const drop=(dance?.drop??0)+.011+.019*pose+idle*(.0005+.00083*sin(2.72*t))+.319*crouch+sit*.615+.099*air+.448*swim
-  const beat=a*.897+.446*t
-  const drive=smooth(.262,1.927,Math.abs(speed))*swim
+  const drop=(dance?.drop??0)+.011+.019*pose+idle*(.0005+.00083*sin(2.72*t))+.319*crouch+sit*.615+.099*air
   const high=pelvis-drop+gait*lerp(-.029-.027*cos(2*a),-.009+.069*cos(2*a),running)
   b[0].position.set(shift,high,.024*idle-.078*gait+.062*crouch)
-  b[0].rotation.set(-.031-moving*.052-.037*crouch-1.17*swim,hipRock+.078*idle-.138*pose,.043*pose-.05*shift-.009*gait*s)
+  b[0].rotation.set(-.031-moving*.052-.037*crouch,hipRock+.078*idle-.138*pose,.043*pose-.05*shift-.009*gait*s)
   b[1].rotation.set(-.013-.181*running-.169*crouch+.075*sit,-hipRock*.91-.061*idle+.241*pose,-.066*pose+.034*s*gait-turn*.148)
   b[2].rotation.set(.052+breathe*.011-.084*crouch+.058*sit,-hipRock*1.313-.029*idle+.022*sin(t*.762),.032*idle-.047*gait*s-turn*.067)
   const yaw=.066*sin(.818*t)*idle-(p.look||0)+pose*(.453+.063*sin(t*.702))
-  b[3].rotation.set(-.08+.046*(gait+running)+.167*crouch+.683*swim,yaw*.27,.014*idle)
+  b[3].rotation.set(-.08+.046*(gait+running)+.167*crouch,yaw*.27,.014*idle)
   b[4].rotation.set((dance?.nod??0)+.062+.037*crouch+.109*running+(p.pitch||0)+.016*breathe,yaw*.73+hipRock*1.24,-.029*idle+.025*s*gait+.034*turn)
   const l1=Math.hypot(pelvis-knee,.022),l2=Math.hypot(knee-ankle,.027)
   for(let i=0;i<2;i++){
@@ -142,7 +141,6 @@ export class Performer{
     bend=lerp(bend,-.253-.035*k,slide)
     joint=lerp(joint,-.378,slide)
    }
-   hip=lerp(hip,.143+.314*step,swim);bend=lerp(bend,-.2-.127*step,swim)
    b[thigh].rotation.set(hip,-k*(.043+.062*idle+.156*sit),k*(.047+.098*sit+.065*crouch+.042*pose)-shift*.71,'YZX')
    b[thigh+1].rotation.set(bend,0,0)
    b[thigh+2].rotation.set(joint+.026,-k*.041,shift*.69-(.046+.042*pose)*k)
@@ -165,11 +163,6 @@ export class Performer{
     upper=lerp(upper,-.113+.164*k,slide);fore=lerp(fore,.313+.11*Math.sin(9*t),slide)
     abduct+=.587*k*slide
    }
-   if(swim){
-    upper=lerp(upper,.82+1.86*step,swim)
-    fore=lerp(fore,.571+.319*u,swim)
-    abduct=lerp(abduct,k*(1.093+.737*u),swim)
-   }
    const hand=pose*(k>0?1:0)
    upper+=-.543*hand+.122*pose
    abduct+=.373*hand-.02*pose
@@ -187,36 +180,12 @@ export class Performer{
    if(hi)b[arm+1].rotation.z+=hi*k*(1.321+.31*sin(greet*11.25))
    b[arm+2].rotation.set(-.089+.112*running,-.126*k,.036*k+hi*k*.251*cos(greet*11.25))
    b[arm+3].rotation.set(.078+running*.233,0,-k*(.173+.377*gait+.183*sit))
-   b[19+i].rotation.set(-.186-.301*gait-Math.max(0,-step)*.616*gait-.36*air-.734*sit-.076*sin(t*3.735+k)*gait,.128*k,.098*k)
-  }
-  if(swim>.004){
-   const stroke=.383*cos(beat)*drive,breath=smooth(.311,.926,sin(beat-.817))*drive
-   const a=b[0].rotation
-   a.x=lerp(a.x,-.339-1.001*drive,swim)
-   a.y+=stroke
-   b[0].position.y+=swim*(-.224+.13*drive+.022*sin(2*beat))
-   b[1].rotation.y+=.21*stroke
-   b[3].rotation.x+=swim*(.12*drive-.403)
-   b[4].rotation.y-=.927*breath
-   b[4].rotation.x+=.154*drive
-   for(let j=0;j<2;j++){
-    const k=j*2-1,arm=5+j*4,leg=13+j*3
-    const w=beat+j*Math.PI,z=Math.max(0,-sin(w))
-    const target=Math.PI-w
-    const set=.417+.203*cos(w)
-    const sweep=set+Math.atan2(sin(target-set),cos(target-set))*drive
-    const rot=b[arm].rotation
-    rot.set(lerp(rot.x,sweep,swim),k*.069*swim,lerp(rot.z,k*(.789+(.476*z-.627)*drive),swim),'XYZ')
-    b[arm+1].rotation.set(lerp(b[arm+1].rotation.x,.516+drive*(.189*sin(w)+.657*z),swim),0,-k*.238*swim)
-    b[arm+2].rotation.y+=1.112*k*swim
-    const kick=sin(2*beat+j*Math.PI)
-    b[leg].rotation.x=lerp(b[leg].rotation.x,.254-.131*drive+.189*kick,swim)
-    b[leg+1].rotation.x=lerp(b[leg+1].rotation.x,-.211-.139*kick,swim)
-    b[leg+2].rotation.x=lerp(b[leg+2].rotation.x,-.856,swim)
-   }
+   b[19+i].rotation.set(-.084-.127*gait-.122*air-.734*sit-.026*sin(t*3.735+k)*gait,.069*k,.067*k)
   }
   streetPose(this,p)
+  if(swim)strokes(this,p)
   if(pose>0)stance(this,pose,t)
+  if(p.halt&&!p.routine)showHands(this,p.halt,t)
   if(p.gesture)gesture(this,p.gesture,p.eye)
   curlDigits(this,0)
   curlDigits(this,1)

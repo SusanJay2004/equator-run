@@ -75,6 +75,13 @@ async function session(check){
 const log=(f,...rest)=>console.log(f,...rest)
 async function tour(send,initial){
  assert.equal(initial.foot,true)
+ for(const [key,rotary] of [['5',false],['6',true],['5',false]]){
+  const pick=await send([key])
+  assert.equal(pick.hud.armed,true,'draw '+key)
+  assert.equal(pick.hud.rotary,rotary,'selected weapon '+key)
+  assert.equal(pick.rotary,rotary,'weapon sent to renderer '+key)
+ }
+ assert.equal((await send(['Q'])).hud.armed,false,'holster')
  const f0=await send([],{dx:.31})
  assert.ok(Math.abs(f0.lens[3]-initial.lens[3])>.015,'mouse must rotate the walking view')
  const start=f0.hud
@@ -106,7 +113,8 @@ async function tour(send,initial){
  const travel=Math.hypot(m.hud.x-wheels.hud.x,m.hud.z-wheels.hud.z)
  assert.ok(travel>1)
  log('Initial walk, sprint, four portraits, motorbike travel',travel.toFixed(1))
- const gates=new Set(['robinson','sands','merlion','ntu','nus','uss','sentosa','train=9','post=2','chinatown','flight','jewel','street'])
+ const gates=new Set(['robinson','sands','merlion','ntu','nus','uss','sentosa','train=9','post=2','chinatown','flight','jewel','street',
+  'hill-police','tekong','tekong-base','petrel','petrel-bay','keppel-walk','brani-court'])
  let tested=0,tickets=0,rides=0
  for(const q of trips){
   if(!all&&!gates.has(q.id))continue
@@ -127,6 +135,30 @@ async function tour(send,initial){
   const distance=Math.hypot(end.hud.x-(x-103.852)*111292,end.hud.z-(1.286-z)*110575)
   assert.ok(distance<6,q.id+' displaced by '+distance)
   high=Math.max(high,distance)
+  if(['hill-police','tekong-base','keppel-walk','brani-court'].includes(q.id)){
+   assert.equal(end.mode,'foot',q.id)
+   assert.equal(end.swimmer,0,q.id+' dry arrival')
+   assert.ok(!end.wake,q.id+' feet on the ground')
+  }
+  if(q.id==='tekong'){
+   assert.equal(end.mode,'car','road arrival on Tekong')
+   assert.ok(!end.wake&&end.hud.height>0,'road above sea level')
+  }
+  if(q.id==='flight')assert.equal(end.mode,'heli')
+  if(q.id==='petrel'||q.id==='petrel-bay'){
+   assert.equal(end.mode,'plane',q.id)
+   assert.equal(end.hud.vehicle,'PETREL P-48')
+   assert.equal(end.hud.gear,'P')
+   if(q.id==='petrel')assert.equal(end.hud.speed,0,'parked on runway')
+   else assert.ok(end.hud.speed>380&&end.hud.speed<390,'in-flight entry')
+  }
+  if(q.id==='robinson'){
+   assert.equal(end.mode,'car')
+   let side
+   for(let j=0;j<9;j++)side=await send([],{held:0,dx:.048})
+   const delta=side.lens[3]-end.lens[3]
+   assert.ok(Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)))>.14,'free mouse orbit in car')
+  }
   tested++
   if(routes&&at.screen?.key==='station'){
    const n=at.screen.rows.length

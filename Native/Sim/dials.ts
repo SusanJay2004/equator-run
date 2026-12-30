@@ -1,6 +1,7 @@
 import type {Driver} from './driver'
 import {clamp,dist,dist2,wrap,type P} from '../../src/math'
 import {cars} from '../../src/motion'
+import {seaSurface} from '../../src/sg/coastline'
 import {currentStreet} from '../../src/sg/access'
 import {deckVisit,parkedView} from '../../src/sg/baySpace'
 import {roadLabel} from '../../src/sg/mapInk'
@@ -45,7 +46,7 @@ export function location(g:Driver){
  const i=g.i,p=i.p
  if((p.mode==='foot'||p.mode==='car')&&deckVisit(p))return label(parkedView(p))
  let road=p.mode==='car'||p.mode==='foot'?currentStreet(i.r,p).road?.name:undefined
- if(!road&&p.mode!=='boat')road=i.atlas.distanceToStreet(p.x,p.z,p.mode==='heli'?164:32,s=>s.kind<5&&!(s.flags&32)&&!!s.name).road?.name
+ if(!road&&p.mode!=='boat')road=i.atlas.distanceToStreet(p.x,p.z,p.flying?164:32,s=>s.kind<5&&!(s.flags&32)&&!!s.name).road?.name
  const near=places.reduce((a,b)=>dist2(p,a)<dist2(p,b)?a:b)
  if(!road&&p.x< -24018&&p.x> -26018&&p.z>=4150&&p.z<4600)road='Tuas Port'
  if(!road&&dist2(p,near)<(p.mode==='foot'?94:197)**2)road=near.title
@@ -77,11 +78,16 @@ export class Dials {
    angle:wrap(n.course-g.lens[3]),distance:metres(d),turn:cue?angle:0,final:n.final,
    path:r?[round(n.snap.x),round(n.snap.z),...this.line,round(goal.x),round(goal.z)]:[round(goal.x),round(goal.z)]}
  }
- frame(g:Driver,task:Moment=g.tour?.status()??g.shifts.run?.status()??g.career.status(),crew:{x:number;z:number}[]=[] ){
+ frame(g:Driver,task:Moment=g.tour?.status()??g.shifts.run?.status()??g.career.status(),crew:{x:number;z:number}[]=[],presented?:{y:number;heave:number;speed:number}){
   const {i,room}=g,{p,active,sky,street}=i
   const {hands}=street,foot=p.mode==='foot'
   const door=g.threshold(),stop=stationAt(g)
   const status=sky.snap,mode=p.mode
+  // Use the same interpolated frame as FleetFrame and the altimeter.
+  // Cockpit axes and ground clearance remain independent of sea level.
+  const aircraft=mode==='plane'||mode==='heli'?presented??p:undefined
+  const speed=aircraft?Math.round(Math.abs(Math.fround(aircraft.speed))*3.6):p.kmh
+  const height=aircraft?Math.max(0,Math.round(aircraft.y+aircraft.heave-seaSurface)):p.y
   if(this.sector!==g.warp||i.clock>=this.next){
    this.sector=g.warp;this.next=i.clock+.154
    this.road=location(g)
@@ -90,7 +96,8 @@ export class Dials {
    this.neighbour=foot&&!room&&!!i.street.neighbour()
   }
   let key='',use=''
-  if(room){
+  if(g.career.custody){use='';key=''}
+  else if(room){
    use=roomKey[room.action];key='E'
   }else if(stop){use=stop.title;key='E'}
   else if(task.prompt){
@@ -113,15 +120,15 @@ export class Dials {
    time:hhmm(sky.hour),climate:status.label,source:status.source,origin:feed[status.source],
    zone:sky.mode==='sg'?'SGT':sky.mode==='hold'?'定时':'加速',area:status.area,
    name:castStyles[active].name,tag:castStyles[active].tag,
-   vehicle:mode==='car'?cars[p.model]?.name||'CAR':mode==='boat'?'MAKO':mode==='heli'?'FALCON':'',
-   speed:p.kmh,hp:p.durability,boost:p.boost,boosting:p.boosting,
-   gear:mode==='boat'?'S':mode==='heli'?'H':p.gear<0?'R':String(p.gear),
-   rpm:clamp(mode==='heli'?p.kmh/225:mode==='boat'?p.kmh/140:p.rpm),height:p.y,
+   vehicle:mode==='car'?cars[p.model]?.name||'CAR':mode==='boat'?'MAKO':mode==='heli'?'SWIFT H6':mode==='plane'?'PETREL P-48':'',
+   speed,hp:p.durability,boost:p.boost,boosting:p.boosting,
+   gear:mode==='boat'?'S':mode==='heli'?'H':mode==='plane'?'P':p.gear<0?'R':String(p.gear),
+   rpm:clamp(mode==='heli'?p.kmh/303:mode==='boat'?p.kmh/140:p.rpm),height,
    x:g.place[1]/100,z:-g.place[0]/100,yaw:room?heading:p.yaw,heading,
-   scorecard:g.tour?.scorecard,quietRadar:g.tour?.quietRadar,road:this.road,bearing:compass(heading),heat:task.heat??g.career.patrol.heat,
+   scorecard:g.tour?.scorecard,quietRadar:!!g.career.custody||g.tour?.quietRadar,road:this.road,bearing:compass(heading),heat:task.heat??g.career.patrol.heat,
    hint:g.note,cash:g.save.profile.money,camera:i.follow.mode,
-   armed:!room&&hands.drawn,aim:!room&&hands.aiming,
-   key,use,marks,nav:this.guidance(g),task:{...task,markers:undefined}
+   rotary:hands.weapon==='rotary',spin:hands.spin,armed:!room&&hands.drawn,aim:!room&&hands.aiming,
+   key,use,marks,nav:g.career.custody?undefined:this.guidance(g),task:{...task,markers:undefined}
   }
  }
 }

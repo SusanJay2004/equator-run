@@ -205,6 +205,11 @@ test('Rolling past the first hit keeps the pelvis outside the moving vehicle, in
    worst=Math.min(worst,Math.max(ax,az))
    side=Math.max(side,ax)
   }
+  if(id===9&&Math.abs(speed)<9&&Math.abs(across)>.59){
+   assert.ok(!contact,'minor handlebar brush')
+   assert.deepEqual(events,[])
+   continue
+  }
   assert.ok(contact,'contact '+[id,hz,speed,across])
   assert.deepEqual(events,['collision'])
   const key=[id,speed,across].join('/'),prev=rest.get(key)

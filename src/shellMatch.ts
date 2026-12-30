@@ -3,11 +3,11 @@ import {Board,candidates,Choice,fullBoard,movable,moves,pickSeed,pitAt,Player,so
 
 export const lodgeNames=['翡翠亭','潮汐亭']
 export const challengers=[
- {name:'阿蒂卡',tip:'会给你留机会。第一次玩，从这里开始。',reward:410},
- {name:'林叔',tip:'盯着对面的空穴，小心他转一圈回来抢子。',reward:620},
- {name:'莱拉',tip:'棋社的守擂人。尽量连走，别给她留下大堆贝壳。',reward:947},
- {name:'今日一手',tip:'只选一穴。算出单手进库最多的一步。',reward:270},
- {name:'同机双人',tip:'下排先手，轮到谁谁来选。两个人共用鼠标或键盘。',reward:0}
+ {name:'阿蒂卡',tip:'头一回玩就从这局开始，对手会给你留个机会',reward:410},
+ {name:'林叔',tip:'盯紧对面的空穴，小心他绕一圈回来收子',reward:620},
+ {name:'莱拉',tip:'她是棋社擂主，尽量连走，别给她留一大堆贝壳',reward:947},
+ {name:'今日一手',tip:'只选一穴，算一算怎么走能让最多贝壳进库',reward:270},
+ {name:'同机双人',tip:'下排先走，轮流选穴，两个人共用一套鼠标或键盘',reward:0}
 ]
 export type ClubLedger={played:number[];won:number[];high:number[];haul:number;solved:number;day:number;friends:number}
 export function readLedger(v?:Partial<ClubLedger>):ClubLedger{

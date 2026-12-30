@@ -8,6 +8,7 @@ import {rungHit} from './gelamCourse'
 import {counterHit} from './refreshments'
 import {pierRims} from './merlion'
 import {mast,mastDeck,resortGround,ridges,wings} from './resortPlan'
+import {airfield,cape} from './cape'
 import {sentosaDeck} from './gatewayRoute'
 import {pontoon} from './sportsWater'
 import {diningDeck} from './riverbank'
@@ -87,7 +88,7 @@ export class Footing{
  // The analytic road height is also available before a block streams in.
  at(x:number,z:number,y?:number,step=.392,drop=3.1){
   const {r,mesh}=this,a=r.a
-  const base=a.height.y(x,z),initial=y??base
+  const base=a.height.y(x,z),initial=y??(airfield(x,z)?cape.y:base)
   const deck=(initial>20?skySurface(x,initial,z):undefined)??deckSurface(x,z,initial)
   if(deck!==undefined)return deck
   const exhibition=lotLevel(x,z)
@@ -108,6 +109,7 @@ export class Footing{
    const deck=r.floor(x,z,y,true)
    if(deck<=y+step)return deck
   }
+  if(airfield(x,z)&&initial+step>=cape.y&&initial-drop<=cape.y)return Math.max(actual,cape.y)
   const bridge=sentosaDeck(r,x,z,initial)??riverFloor(x,z,initial)
   if(bridge!==undefined&&bridge<=initial+step&&bridge>=initial-drop)return Math.max(actual,bridge)
   let h=onPier(x,z)?.119:airport(x,z)?.189:diningDeck(x,z)?.193:mastDeck(x,z)?.138:pontoon(x,z)?z<3711.2?.087:.167:base

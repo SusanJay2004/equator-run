@@ -21,6 +21,180 @@ if(k==3||k==11||k==58||k==78||k==132||k==175)
     Gloss=.6;
     Glow=.057*albedo;
 }
+else if(k==240||k==241)
+{
+    // The same axis conventions are used by the yard and a ship turned
+    // through 90 degrees. Facades may span several thirteen-metre boxes.
+    bool lid=m.y>.5;
+    bool sidewall=k==241?m.z>.5:m.x>.5;
+    bool endDoor=!lid&&!sidewall;
+    float2 span=float2(sidewall?13.:2.5,lid?13.:2.61);
+    float2 panel=(lid&&k==241?uv.yx:uv)/span;
+    float seed=round(Ink.r*255.);
+    float rnd=eq.hash21(floor(panel)+float2(seed*17.,seed*.86));
+    float livery=floor(rnd*8.);
+    float2 t=frac(panel);
+    float2 dim=float2(endDoor?.125:.75,.125);
+    float2 start=float2(endDoor?.75+.125*step(.51,frac(43.*rnd)):0.,.125*livery);
+    float2 mapUV=start+float2(.009+.982*t.x,.991-.982*t.y)*dim;
+    float2 gx=ddx(panel)*dim*float2(1.,-1.);
+    float2 gy=ddy(panel)*dim*float2(1.,-1.);
+    float3 paint=Texture2DSampleGrad(Freight,LanternSampler,mapUV,gx,gy).rgb;
+    if(lid)paint=lerp(float3(.026,.044,.057),float3(.218,.162,.125),rnd)+.017;
+    float2 edges=min(t,1.-t)*span;
+    float edge=min(edges.x,edges.y);
+    float2 footprint=fwidth(uv);
+    float px=max(footprint.x,footprint.y);
+    float rate=lid?footprint.y:footprint.x;
+    float clear=1.-smoothstep(.027,.157,rate);
+    float ribs=frac((lid?uv.y:uv.x)/(sidewall?.354:.517));
+    float rail=1.-smoothstep(.065,.109+.25*px,edge);
+    float gap=1.-smoothstep(.014,.032+.36*px,edge);
+    float wave=(smoothstep(.106,.239,ribs)-smoothstep(.606,.73,ribs));
+    float bevel=(smoothstep(.065,.168,ribs)-smoothstep(.168,.253,ribs))-
+                (smoothstep(.568,.652,ribs)-smoothstep(.652,.752,ribs));
+    float grain=eq.noise(planes*float2(5.75,.65));
+    float patinaEdge=smoothstep(.59,.846,grain)*rail;
+    float3 finish=paint*(.905+.173*grain+.141*(rnd-.5));
+    finish*=1.-.319*wave*clear*(1.-rail)*(endDoor?.36:1.);
+    finish=lerp(finish,float3(.13,.153,.16),rail*.298);
+    finish=lerp(finish,float3(.146,.046,.018),.82*patinaEdge);
+    albedo=max(.009,finish*(1.-.736*gap))*(.84+.16*stone)*(1.-.157*damp);
+    Rough=.591-.207*damp-.226*rail+.092*grain;
+    Metal=.197+.32*rail-.109*patinaEdge;
+    Gloss=.524;
+    Occ=1.-.554*gap;
+    Nrm=normalize(float3(lid?0.:1.,lid?1.:0.,0.)*
+        (.419*bevel*clear*(1.-rail)*(endDoor?.203:1.))+float3(0,0,1));
+}
+else if(k==242)
+{
+    // Survey-aligned pavement in the west port. The rail tracks and
+    // tyre pairs follow the same sidings and transfer lanes as the mesh.
+    float2 cell=city*float2(.153,.172);
+    float2 fw=clamp(fwidth(cell),.00012,.48);
+    float2 cut=.5-abs(frac(cell)-.5);
+    float2 joints=(1.-smoothstep(.0016,.0039+fw*.54,cut))*.009/max(.009,fw);
+    float groove=max(joints.x,joints.y);
+    float tile=eq.hash21(floor(cell));
+    float distanceToDock=min(abs(city.y-4528.),abs(city.y-5307.));
+    float side=abs(city.x+25411.7);
+    float skim=eq.noise(city*float2(3.62,.045));
+    float trackWidth=abs(side-.882)+.161*skim;
+    float wheels=1.-smoothstep(.11,.362,trackWidth);
+    float tread=1.-smoothstep(.088,.517,abs(side-3.5));
+    float wear=.206*max(tread,wheels)*(1.-smoothstep(4100.,4210.,city.y));
+    float axle=abs(frac((distanceToDock-47.48)/5.46+.5)-.5)*5.46-1.073;
+    float rubber=1.-smoothstep(.184,.544,abs(axle+.336*(patina-.5)));
+    float lane=smoothstep(42.,45.,distanceToDock)*(1.-smoothstep(69.,74.,distanceToDock));
+    wear+=rubber*lane*(.19+.23*eq.noise(city*float2(.062,6.)));
+    float rail=min(abs(distanceToDock-4.117),abs(distanceToDock-36.395));
+    wear+=.46*(1.-smoothstep(.36,1.3,rail));
+    float closeUp=1.-smoothstep(.045,.271,max(length(dx),length(dy)));
+    float grit=(eq.noise(city*44.13)-.5)*closeUp;
+    float patchiness=eq.noise(city*.174+.371*patina);
+    float tintValue=.941+.121*(tile-.5)+.239*(patchiness-.5)+.129*(skim-.5)+.213*grit;
+    float puddle=damp*smoothstep(.31,.717,patchiness+.179*patina);
+    float3 slab=lerp(float3(.179,.182,.173),stone*.571,.484);
+    albedo=slab*tintValue*(1.-.67*groove)*(1.-wear)*(1.-.317*damp-.218*puddle);
+    Rough=clamp(.738+.093*(tile-.5)-.194*wear-.304*damp-.318*puddle,.129,.863);
+    Occ=1.-.418*groove-.217*wear;
+    Gloss=.39;
+    Nrm=eq.bump(mortar,(.216+.148*closeUp)*(1.-.763*puddle));
+}
+else if(k==199)
+{
+    // Low level guides under the timber promenade. Integrate the direct
+    // lamp and the reflected pool at a distance in the coarse mesh.
+    float pixel=max(length(dx),length(dy));
+    float group=smoothstep(.27,1.51,pixel);
+    float head=smoothstep(1.12,2.61,sg.y);
+    float strength=lerp(.944,3.23,head)*(.786+1.64*group);
+    float safety=smoothstep(6.1,7.46,sg.y);
+    float pulse=pow(saturate(.5+.5*sin(tick*3.14)),7.);
+    Glow=tint*(.054+night*strength*(1.+safety*2.41*pulse));
+    Rough=.302;
+    Metal=.114;
+}
+else if(k==200 || k==159)
+{
+    float brush=eq.noise(city*.153+.811*patina);
+    float growth=eq.noise(city*.019+float2(43.21,-37.38));
+    float edge=smoothstep(.247,.807,brush+.314*(growth-.5));
+    float fine=1.-smoothstep(.092,.815,max(length(dx),length(dy)));
+    float grain=(eq.noise(city*7.665)-.5)*fine;
+    float3 turf=lerp(float3(.064,.102,.021),float3(.172,.247,.057),edge);
+    albedo=lerp(turf,ink,.38)*(.648+.325*growth+.242*patina+.288*grain);
+    albedo*=1.-.226*damp;
+    Nrm=eq.bump(mortar,.126*fine);
+    Rough=.892-.218*damp;
+    Gloss=.213;
+    Occ=.718+.251*brush;
+}
+else if(k==197 || k==198)
+{
+    // The mould and the lay direction follow the runway centreline.
+    // The trigger is the material, so streets outside the base are unchanged.
+    float2 j=city-float2(24438.,-13335.);
+    float2 p=float2(dot(j,float2(-0.4367656,-0.8995754)),dot(j,float2(0.8995754,-0.4367656)));
+    float aa=max(length(dx),length(dy));
+    float retain=1.-smoothstep(.076,.61,aa);
+    float dust=eq.noise(p*.186);
+    float folds=eq.noise(p*float2(.308,.0262));
+    float porosity=.217+.783*stone.b;
+    float rainGlass=smoothstep(.39,.714,folds*.31+dust*.56+.13*noise)*damp;
+    if(k==197){
+        float2 course=p*float2(.235294,.02713);
+        float wear=eq.noise(float2(p.x*1.66,p.y*.036));
+        float dark=eq.hash21(floor(course));
+        float bead=(1.-smoothstep(0.,.043+.131*aa,.5-abs(frac(course.x)-.5)))*retain;
+        float grain=eq.noise(p*float2(24.73,2.883));
+        float land=smoothstep(119.,326.,abs(p.y))*(1.-smoothstep(407.,469.,abs(p.y)));
+        float tread=land*(1.-smoothstep(.72,2.283,abs(abs(p.x)-2.732)))*(.363+.614*wear);
+        float value=.881+.24*(dust-.5)+.413*(porosity-.572)+.119*folds-.105*bead+.061*(dark-.54);
+        value+=.109*(wear-.488)+.097*(grain-.5)*retain;
+        albedo=ink*value*(1.-.442*tread)*(1.-.266*rainGlass);
+        Rough=clamp(.752+.09*(dust-.5)-.116*tread-.359*damp-.284*rainGlass,.162,.861);
+        Nrm=eq.bump(mortar,(.162+.274*retain)*(1.-.473*damp));
+    }else{
+        float2 course=(p+float2(2.367,1.133))*float2(.143678,.13742);
+        float cell=eq.hash21(floor(course));
+        float repair=smoothstep(.911,.993,cell);
+        float2 joint=(.5-abs(frac(course)-.5))*float2(6.96,7.277);
+        float edge=min(joint.x,joint.y)+.015*(noise-.5);
+        float profile=1.-smoothstep(.011,.036+.389*aa,edge);
+        float adjacent=1.-smoothstep(.051,.308,edge);
+        float stains=(1.-smoothstep(.117,.311,dust))*(.379+.52*patina);
+        float bleach=.772+.29*porosity+.126*cell+.247*(dust-.5);
+        float3 slab=ink*bleach*(1.-.237*repair)-float3(.022,.029,.027)*stains;
+        slab*=1.-.47*profile*retain-.137*adjacent;
+        albedo=slab*(1.-.239*rainGlass);
+        Rough=clamp(.713+.105*cell-.261*damp-.321*rainGlass+.115*profile,.142,.929);
+        Nrm=eq.bump(mortar,(.148+.172*retain)*(1.-.53*damp));
+    }
+    Gloss=.274+.204*rainGlass;
+    Metal=.0;
+}
+else if(k==194)
+{
+    // Hill Street's paired lights are recessed behind real timber
+    // shutters. The borrowed light softens towards the sill and jambs.
+    float2 paneUV=saturate(uv);
+    float edgeShade=smoothstep(.0,.089,min(paneUV.x,1.-paneUV.x))*
+        smoothstep(0.,.084,min(paneUV.y,1.-paneUV.y));
+    float overhang=1.-smoothstep(.749,1.,paneUV.y);
+    float lightPool=.31+.69*exp(-pow(abs(paneUV.y-.797)*2.74,2.));
+    float paneNoise=.915+.115*patina+.022*noise;
+    float evening=smoothstep(.03,.64,night);
+    albedo=(float3(.014,.036,.056)+float3(.016,.053,.071)*rim)*
+        (.451+.549*edgeShade)*(.619+.381*overhang)*paneNoise;
+    float profile=eq.stripe(paneUV.y-.734,.009,max(fwidth(paneUV.y),.004));
+    Glow=ink*(.018+1.44*evening)*(.126+.874*edgeShade)*lightPool*
+         (.77+.23*overhang)*paneNoise*(1.-.56*profile);
+    Metal=.189;
+    Gloss=.563;
+    Rough=.116+.041*patina;
+}
 else if(k==153 && length(city-float2(-18843.,-6328.))<82.)
 {
     // NTU. Narrow courses of cast concrete, grooves interrupted at
@@ -486,7 +660,61 @@ else if(k==193)
     Nrm=eq.bump(Texture2DSample(TimberN,TimberNSampler,boardUV*.516).rg,.237);
     Glow=albedo*night*.09;
 }
-else if(k==60 || k==134 || k==155 || k==171)
+else if(k==40)
+{
+    // Silica aggregate in a porous acrylic binder. Fade fine grit under
+    // minification, leaving muted, non-metallic patches in dry weather.
+    float footprint=max(length(dx),length(dy));
+    float fine=1.-smoothstep(.0017,.018,footprint);
+    float grain=(eq.noise(planes*167.)-.5)*fine;
+    float wear=.032*(noise-.5)+.041*(patina-.5);
+    albedo=ink*(.971+wear+.156*grain)*(1.-.179*damp);
+    Rough=clamp(.761+.062*grain-.356*damp,.376,.867);
+    Metal=0.;Gloss=.204+.089*damp;
+    Nrm=eq.bump(mortar,(.062+.119*fine)*(1.-.442*damp));
+    Occ=.967;
+}
+else if(k>=244&&k<=247)
+{
+    // Keep the grain on a rice dome, wet broth, toasted crumbs and
+    // vegetable skins distinct even when they share a single draw.
+    float edgeAA=max(length(dx),length(dy));
+    float fine=1.-smoothstep(.0021,.012,edgeAA);
+    float2 speck=planes*float2(241.,337.);
+    float fleck=eq.noise(speck)*fine+.5*(1.-fine);
+    float crust=eq.noise(planes*67.);
+    float shine=k==245?.821:k==247?.388:k==244?.148:.056;
+    float roast=k==246?.394*smoothstep(.432,.889,crust):0.;
+    albedo=ink*(.76+.32*crust+(.45-.207*shine)*(fleck-.5)-roast);
+    Nrm=eq.bump(mortar,(.317-.237*shine)*fine);
+    Rough=.756-.571*shine+.076*(crust-.5);
+    Gloss=.172+.194*shine;
+    Occ=.837+.160*crust;
+}
+else if(k==243)
+{
+    // Chips and damp leaf litter. Fade small pieces below a pixel.
+    float2 chips=city*float2(26.8,39.3);
+    float keep=1.-smoothstep(.37,2.51,max(fwidth(chips.x),fwidth(chips.y)));
+    float bits=(eq.noise(chips+.247*noise)-.5)*keep;
+    float fleck=smoothstep(.16,.366,bits);
+    albedo=ink*(.523+.38*noise+bits*.57+stone*.463)+float3(.072,.032,.009)*fleck;
+    albedo*=1.-.324*damp;
+    Nrm=eq.bump(mortar,.952+.35*bits);
+    Rough=.923-.251*damp;
+    Occ*=.74+.189*noise;
+}
+else if(k==134)
+{
+    // Vertical bark carries its own grain and never has floorboard seams.
+    float2 trunkUV=planes*float2(.614,.149);
+    float3 rind=Texture2DSample(Timber,TimberSampler,trunkUV).rgb;
+    float furrow=eq.noise(planes*float2(48.,3.66)+1.37*noise);
+    albedo=ink*(.493+1.457*rind+.251*(furrow-.5))*(1.-.23*damp);
+    Rough=.851-.308*damp;
+    Nrm=eq.bump(Texture2DSample(TimberN,TimberNSampler,trunkUV).xy,.798);
+}
+else if(k==60 || k==155 || k==171)
 {
     float2 timberUV=planes*float2(.193,.422);
     float3 wood=Texture2DSample(Timber,TimberSampler,timberUV).rgb;

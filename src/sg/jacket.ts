@@ -287,10 +287,19 @@ function regalia(c:Cut,b:Batch,w:Pick<Lettering,'map'>,s:Sample){
 }
 function trench(c:Cut,upper:Sample,w:Pick<Lettering,'map'>){
  const b=new Batch(),{cfg}=c
- const s=drape([[518,253,172,61],[714,218,158,44],[945,194,141,18],[1018,171,128,13],[1058,160,118,11]],0,(a,y)=>sin(a*11+y*.003)*smooth(973,544,y)*8.,.93)
- // Open front, two tails with independent swing bones.
+ const lining=drape([[519,249,181,68],[733,229,173,56],[895,216,163,33],[976,196,154,19],[1018,178,138,13],[1058,160,118,11]],0,
+  (a,y)=>(sin(a*11+y*.003)*8.3+cos(a*17-y*.004)*3.6)*smooth(979,542,y),.93)
+ // The fronts turn out over the hip. The outside edges end higher
+ // than the back vent so that the knee clears them even at toe-off.
+ const s:Sample=(a,h,d)=>{
+  // Taper the curl only at the bottom of the back vent. Keep the
+  // side panels full for the trailing heel and the knee on the rise.
+  const vent=smooth(2.49,2.83,Math.abs(a))*smooth(757,583,h)
+  const rise=(15+96*smooth(2.79,1.63,Math.abs(a)))*smooth(864,547,h)
+  return lining(a,h+rise,(d??0)-9.6*vent)
+ }
  for(const side of [-1,1]){
-  const a=(h:number)=>.186+.963*(1058-h)/540,z=(h:number)=>pi-.27*(1058-h)/533
+  const a=(h:number)=>.253+1.292*smooth(1097,935,h)+.198*smooth(939,566,h),z=(h:number)=>pi-.172*smooth(932,538,h)
   const u=(h:number)=>side>0?a(h):-z(h),v=(h:number)=>side>0?z(h):-a(h)
   const y=541+13*side
   piece(b,s,u,v,y,1058,cfg.base,C.nylon,0,44,49)
@@ -299,7 +308,7 @@ function trench(c:Cut,upper:Sample,w:Pick<Lettering,'map'>){
   seam(b,s,u,y,1055,2.851,cfg.coat,C.leather,0)
   seam(b,s,v,y,1055,2.851,cfg.coat,C.leather,0)
   seam(b,s,h=>side*(a(h)+.041),y+4,1059,1.19,cfg.lit,C.crest,3.)
-  pocket(b,s,818,981,side*1.431,.281,cfg.coat,C.leather,9.)
+  pocket(b,s,832,974,side*1.915,.257,cfg.coat,C.leather,8.)
   patch(w,b,s,'1°17′N',pi+side*.373,629,.393,17,5,cfg.accent)
  }
  c.add('coat',b)

@@ -3,9 +3,9 @@ import {starLand,stationX,summit} from './star'
 
 export const ridge=summit+.14
 export const cabins=[
- {name:'港湾城',en:'Harbour',z:874,y:.14,tip:'环岛高架上方，看晚高峰的车灯汇成一条河。'},
- {name:'雨铃山',en:'Rain Bell',z:1331,y:ridge,tip:'下车往东上露台。天气好的时候能看见整个海湾。'},
- {name:'月贝滩',en:'Moon Shell',z:1766,y:.14,tip:'南边就是海。沿着木栈道向东，到水上俱乐部。'}
+ {name:'港湾城',en:'Harbour',z:874,y:.14,tip:'从环岛高架上方往下看，晚高峰的车灯一直排到路口'},
+ {name:'雨铃山',en:'Rain Bell',z:1331,y:ridge,tip:'下车往东走上露台，天晴时能看见整个海湾'},
+ {name:'月贝滩',en:'Moon Shell',z:1766,y:.14,tip:'面朝南边的大海，沿木栈道往东走到水上俱乐部'}
 ]
 export const cableDoor=(id:number):Pose=>({x:stationX+12.26,z:cabins[id].z,y:cabins[id].y,yaw:-Math.PI/2})
 export const cableMap=cabins.map((a,i)=>({...cableDoor(i),name:'云带缆车 · '+a.name}))

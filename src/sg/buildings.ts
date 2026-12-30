@@ -2,6 +2,7 @@ import * as T from 'three'
 import {signed,edges,reliefModel} from './perimeter'
 export {signed,edges,reliefModel}
 import {arcadePlan,recess,duplicatePodium,hasFront} from './shopPlan'
+import {stationElevation} from './hillStreet'
 import {isExchange,louvers} from './robinsonPlan'
 import {exchangeFrame,galleryWindows} from './robinson'
 import {massingStyle,cladding,streetWall} from './architecture'
@@ -109,6 +110,7 @@ function tower(a:Atlas,b:Batch,o:Batch,t:Tower,blockers:Shell[]){
    let last:V=[Infinity,0,Infinity]
    edges(t,(u,v,c,s,w,inner)=>{
     if(w<1.41||inner)return
+    if(stationElevation(t.id,u+c*w*.5,v+s*w*.5))return
     const divisions=Math.max(1,Math.round(w/10.73))
     for(let i=0;i<divisions;i++){
      const q=(i+.198)*w/divisions
@@ -170,6 +172,9 @@ function closeUp(a:Atlas,b:Batch,g:Batch,t:Tower,detailed:boolean){
   if(w<2.51||inner)return
   const ang=Math.atan2(s,c),localW=w+.04
   const corner=(ox+c*w*.5),side=(oz+s*w*.5)
+  // The measured shutters, cornices and covered entrance replace the
+  // procedural office bracing across this elevation only.
+  if(stationElevation(t.id,corner,side))return
   // The Odeon frontage and roof have their own marquee and stage.
   if(t.id===44348658&&(corner-5574.4)*.534+(side+2028.8)*.845> -2.2)return
   // The bay below already has a canopy at its own local grade. Start

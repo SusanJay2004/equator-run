@@ -42,7 +42,7 @@ function limited(x:unknown,fallback:number,low:number,high:number){
  return typeof x==='number'&&Number.isFinite(x)?clamp(x,low,high):fallback
 }
 function readPlace(v:any,profile:Profile):Recording|undefined{
- if(!v||!['car','foot','boat','heli'].includes(v.mode)||![v.x,v.z,v.y,v.yaw].every(Number.isFinite))return
+ if(!v||!['car','foot','boat','heli','plane'].includes(v.mode)||![v.x,v.z,v.y,v.yaw].every(Number.isFinite))return
  if(v.x<limits.west||v.x>limits.east||v.z<limits.north||v.z>limits.south||v.y< -74||v.y>600)return
  return {x:v.x,y:v.y,z:v.z,yaw:wrap(v.yaw),mode:v.mode,model:Number.isInteger(v.model)&&cars[v.model]?v.model:profile.model,
   hp:limited(v.hp,100,1,100),boost:limited(v.boost,100,0,100)}
@@ -58,7 +58,7 @@ export function inherit(profile:Profile):Journey{
 export function restoreJourney(str:string):Journey{
  const raw=JSON.parse(str)
  if(raw?.version===1)return inherit(readProfile(str))
- if(raw?.format!=='SG-4'||!raw.profile)throw Error('请打开赤道 2070 或赤道夜航的存档 JSON。')
+ if(raw?.format!=='SG-4'||!raw.profile)throw Error('请选择《赤道 2070》或《赤道夜航》的 JSON 存档')
  const profile=starter(readProfile(JSON.stringify(raw.profile)))
  profile.wakes=wakeRecords(raw.profile.wakes,sentosaBasin)
  profile.reels=profile.reels.map((_,j)=>isEcho(raw.profile.reels?.[j])?raw.profile.reels[j]:'')

@@ -10,6 +10,7 @@ import {teaReel} from './tea'
 import {studioReel} from './studio'
 import {Ceramics,Kitchen,Receipt} from './craft'
 import {WildLens} from './wildLens'
+import {custodyShot} from './booking'
 import {nightReel} from './midnight'
 import {rooftopReel} from './rooftop'
 import {Surf} from './surf'
@@ -30,7 +31,7 @@ import {metres} from '../../src/sg/places'
 import {Settings,type Line} from './settings'
 import {JourneyMap,nearby,walkIn,visit,type Store} from './itinerary'
 import type {Command} from './wire'
-import type {Driver} from './driver'
+import {Keys,type Driver} from './driver'
 
 export type Frame=ReturnType<Driver['step']>
 type Page='station'|'crew'|'jobs'|'title'|'pause'|'map'|'settings'|'weather'|'cast'|'garage'|'story'|'choice'|'end'|'retry'|'shops'|'help'|'quit'|'photo'|'credits'
@@ -39,13 +40,13 @@ const pages:Record<string,Page>={L:'crew',Y:'jobs',T:'weather',C:'cast',G:'garag
 export const raw=(id:string,head:string,tag?:string,note?:string):Line=>({id,head,tag,note})
 const slips=[
  ['步行与驾驶','移动',[
-  ['WASD','前进、倒车和转向'],['鼠标','徒步环视，驾驶时按住左键环视'],['滚轮','调整镜头远近'],['F','上下车或换车'],['B','叫来纸鸢 900R'],['R','叫车或重试当前路段'],['Shift','奔跑或氮气加速'],['空格','跳跃或手刹'],['K','慢走'],['V  /  Z','切换视角或按住回头看']]],
+  ['WASD','前进、倒车和转向'],['鼠标','直接环视，步行、驾驶和瞄准可分别调速'],['滚轮','调整镜头远近'],['F','上下车或换车'],['B','叫来纸鸢 900R'],['R','叫车或重试当前路段'],['Shift','奔跑或氮气加速'],['空格','跳跃或手刹'],['K','慢走'],['V  /  Z','切换视角或按住回头看']]],
  ['街边与室内','互动',[
-  ['E','进店、打招呼、搭乘电梯'],['Esc','出门或下楼'],['X','下蹲或站起'],['Q','取出或收起雨燕 P9'],['左键  /  U','出拳或射击'],['右键  /  I','举枪瞄准'],['1 - 4','切换角色'],['M','打开全岛地图'],['C  /  G','人物和车库'],['T  /  P','天气和摄影']]],
+  ['E','进店、打招呼、搭乘电梯'],['Esc','出门或下楼'],['X','下蹲或站起'],['Q','拔枪或收枪'],['5  /  6','AK-47  /  加特林'],['左键  /  U','出拳或射击'],['右键  /  I','举枪瞄准'],['1 - 4','切换角色'],['M  /  C  /  G','地图、人物和车库'],['T  /  P','天气和摄影']]],
  ['地图与镜头','导航',[
   ['E','设置或取消导航'],['Enter','快速前往选定地点'],['F','查找地标、英文路名和坐标'],['空格  /  R','全岛视野或当前位置'],['鼠标','拖动平移，滚轮缩放'],['左右方向键','切换分组'],['H','显示或隐藏界面'],['F3  /  F9','帧率或全屏'],['O','释放或锁定鼠标'],['Tab','暂停并打开菜单']]],
- ['直升机与手柄','控制',[
-  ['空格  /  X','升高或下降'],['J  /  L','向左右平移'],['B','悬停减速'],['左摇杆','移动或转向'],['右摇杆','环视，按下切换视角'],['B  /  X','上下车或互动'],['Y','拔枪或收枪'],['RT  /  LT','加速和倒车，徒步时攻击和瞄准'],['A','手刹或跳跃'],['方向键','选择菜单，A 确认，B 返回']]]
+ ['飞行与手柄','控制',[
+  ['空格  /  X','升高或下降'],['W  /  S','固定翼加减速，A / D 倾斜转弯'],['J  /  L','直升机平移，固定翼辅助转向'],['B','直升机悬停，固定翼减速'],['左摇杆','移动或转向'],['右摇杆','环视，按下切换视角'],['B  /  X','上下车或互动'],['Y','拔枪或收枪，方向键下换枪'],['RT  /  LT','加速和倒车，徒步时攻击和瞄准'],['A','手刹或跳跃，菜单中确认，B 返回']]]
 ] as const
 const weather=Object.keys(skies) as WeatherKind[]
 const grades=['实况','固定','加速']
@@ -252,7 +253,11 @@ export class Desk{
    }
    case 'pause':return {title:'暂停',latin:'PAUSE',rows:g.tour?tab(g).filter(q=>['play','weather','photo','help','settings'].includes(q.id||'')):tab(g)}
 
-   case 'settings':return {title:'设置',latin:'OPTIONS',rows:this.settings.rows(),tip,action:'调整'}
+   case 'settings':{
+    const rows=this.settings.rows()
+    const note=rows[this.index]?.note
+    return {title:'设置',latin:'OPTIONS',rows,tip:note?'←  →   '+note:tip,action:'调整'}
+   }
    case 'weather':{
     const s=i.sky
     const time=[s.sun.sunrise,14.5,s.sun.sunset-.3,s.sun.sunset+.19,.2]
@@ -267,26 +272,26 @@ export class Desk{
    case 'shops':return {title:'城市生活',latin:'OPEN DOORS',rows:this.stores.map(a=>raw('enter',a.title,metres(a.d),a.note)),action:'进门'}
    case 'help':{
     const [title,,items]=slips[this.help]
-    return {title,latin:'CONTROLS   /   0'+(this.help+1)+'     04',rows:items.map(([key,name])=>raw('turn',name,key)),
-     action:'下一页',tip:'左右翻页     '+slips.map(q=>q[1]).join('   /   ')}
+    return {title,latin:'CONTROLS      0'+(this.help+1)+' / 04',rows:items.map(([key,name])=>raw('turn',name,key)),
+     action:this.help===slips.length-1?'回到首页':'下一页',tip:'左右翻页     '+slips.map(q=>q[1]).join('   /   ')}
    }
    case 'story':return {title:c.name,latin:c.title.toUpperCase(),detail:c.summary,rows:[
     raw(mission?'play':'start',mission?'继续章节':!career.chapter?'重新开始故事':db.stage?'从检查点继续':'开始章节',
      '第 '+(career.chapter?db.chapter+1:1)+' 章',mission?career.stage?.title:'报酬    '+lab(c.pay)),
     mission?raw('stop','退出章节','保留进度'):raw('Back','返回')]}
    case 'retry':return {title:'重新出发',latin:'RETRY',detail:career.reason,rows:[raw('start','重试这一段'),raw('stop','返回自由探索')]}
-   case 'choice':return {title:'最后一卷录音',latin:'ON THE AIR',detail:'天就要亮了。你把录音留给谁？',
+   case 'choice':return {title:'最后一卷录音',latin:'ON THE AIR',detail:'快天亮了，母带给谁？',
     rows:finales.map((f,j)=>raw('choose',f.name,lab(f.reward),j?'把母带交给沈渡':'让全岛听见原声'))}
    case 'end':{
     const f=finales[db.ending]||finales[0]
     return {title:f.name,latin:'THE END',detail:f.detail,rows:[raw('done','回到街头')]}
    }
    case 'quit':return {title:'退出游戏？',latin:'SIGN OFF',rows:[raw('Back','返回'),raw('exit','保存并退出')]}
-   case 'credits':return {title:'制作与来源',latin:'EQUATOR RUN   /   6.0',
+   case 'credits':return {title:'制作与来源',latin:'EQUATOR RUN   /   7.0',
     rows:[raw('Back','新加坡 · 2070','SUSAN JAY'),raw('Back','渲染','Unreal Engine 5'),
      raw('Back','数据','OpenStreetMap'),raw('Back','天气','data.gov.sg'),
      raw('Back','字形','Noto Sans CJK   /   Barlow'),raw('Back','部分材质','Poly Haven'),
-     raw('Back','返回')],detail:'这是以新加坡为背景的虚构城市。位置和道路参考公开地理数据。建筑细节、未来设施和室内陈设为艺术创作。'}
+     raw('Back','返回')],detail:'这座虚构的城市以新加坡为原型，道路和位置参考公开地理数据，建筑细节、未来设施与室内陈设均为艺术创作'}
    default:return {title:'赤道',latin:'EQUATOR RUN',rows:[]}
   }
  }
@@ -337,6 +342,7 @@ export class Desk{
  key(k:string){
   const {g}=this
   this.error=''
+  if(g.career.custody&&!this.page)return
   if(this.map){this.atlas(k);return}
   if(k==='F3'||k==='H'&&this.page!=='photo'||k==='F9'){
    this.settings.adjust(k==='F3'?'counter':k==='F9'?'fullscreen':'hud',1)
@@ -355,7 +361,7 @@ export class Desk{
     if(!g.shifts.key(k)&&['E','R','F','G'].includes(k))this.open('jobs')
     return
    }
-   if(k==='L'&&g.i.p.mode==='heli')return
+   if(k==='L'&&g.i.p.flying)return
    if(k==='Tab'||k==='Escape'&&!g.room)this.open('pause')
    else if(Object.hasOwn(pages,k))this.open(pages[k])
    else g.key(k)
@@ -658,7 +664,10 @@ export class Desk{
   g.i.quality=v.level
   g.lock=!!this.page||this.demo&&(c.argument>=410&&c.argument<520||c.argument>=568&&c.argument<608||c.argument>=616&&c.argument<683)
   this.dt=g.lock?0:c.dt
-  const dx=c.dx*v.look,dy=c.dy*v.look*(v.mirrorY?-1:1)
+  g.i.follow.recenter=v.recenter
+  const sensitivity=this.page||g.tour||g.room?v.look:g.i.p.mode!=='foot'?v.rideLook:
+   g.i.street.hands.drawn&&(c.held&Keys.Aim)?v.aimLook:v.look
+  const dx=c.dx*sensitivity,dy=c.dy*sensitivity*(v.mirrorY?-1:1)
   if(!this.page&&!wasOpen)return {...c,dx,dy}
   this.salon?.look({...c,dx,dy})
   if(this.page==='photo')this.viewfinder.move(c.held,dx,dy,c.dt,c.scroll||0,!!g.room)
@@ -676,6 +685,10 @@ export class Desk{
   }
   if(g.shifts.interrupt&&this.page!=='jobs'){this.history=[];this.open('jobs',false)}
   if(career.page&&career.page!==this.page)this.open(career.page,false)
+  if(career.custody&&!this.page){
+   custodyShot(g,a)
+   return
+  }
   if(this.page==='photo'){this.viewfinder.apply(g,a);return}
   if(this.salon){this.salon.compose(a);return}
   if(this.study){
@@ -704,7 +717,7 @@ export class Desk{
   const base=p.yaw+.311+motion*.66
   const fov=onFoot?32:38
   const scale=pose.actor.scale
-  const height=onFoot?scale*1.399:p.mode==='heli'?2.32:.832
+  const height=onFoot?scale*1.399:p.flying?2.32:.832
   const radius=onFoot?(1.765+motion):p.mode==='car'?5.35:11.17
   const {x,y,z}=p
   const pos=offset({x,z},base,radius)

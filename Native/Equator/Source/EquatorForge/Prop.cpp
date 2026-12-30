@@ -12,7 +12,7 @@ struct FSurveyPoint
 {
     FVector3f Place;
     FVector2f UV;
-    int8 NX,NY,NZ,Pad;
+    int8 NX,NY,NZ,Seat;
     uint8 R,G,B,K;
 };
 static_assert(sizeof(FSurveyPoint)==28);
@@ -97,7 +97,7 @@ bool Atelier::BuildProp(FInput& Src)
                 if (bCab)
                 {
                     UV.Set(C,2,FVector2f(V.Place.X,V.Place.Y));
-                    UV.Set(C,3,FVector2f(V.Place.Z,1.f));
+                    UV.Set(C,3,FVector2f(V.Place.Z,float(V.Seat)));
                 }
                 Ink[C]=FVector4f(V.R,V.G,V.B,V.K)*(1.f/255.f);
                 Map.Add(C);

@@ -33,18 +33,18 @@ export function teaTickets(g:Driver,d:Waypoint):Ticket|undefined{
  const p=g.save.profile,{id}=d
  if(id==='chess'){
   const rows:Ticket['rows']=regulars.map(({name,grade,title},i)=>({head:name+'   ·   '+title,tag:grade+'   '+p.chess.wins[i]+' 胜',
-   note:p.chess.rounds[i].length?'续下第 '+(p.chess.rounds[i].length+1)+' 手。':'执红先行。按 J 要提示，X 悔棋。',go:()=>new Tea(g,d,i+1)}))
+   note:p.chess.rounds[i].length?'续下第 '+(p.chess.rounds[i].length+1)+' 手':'你执红先走，J 看提示，X 悔棋',go:()=>new Tea(g,d,i+1)}))
   rows.push({head:'同桌双人',tag:'面对面',go:()=>new Tea(g,d,4)})
-  for(const [i,s] of studies.entries())rows.push({head:'连将  ·  '+s.name,tag:(p.chess.studies[i]?'已解':'限 '+s.limit+' 手'),note:'红棋先行。每一步都要将军，最终将死黑将。',go:()=>new Tea(g,d,puzzleBase+i)})
-  return {title:d.title,latin:'XIANGQI   /   TOA PAYOH',detail:'鼠标或方向键选棋子，E 或左键落子。J 提示，R 重摆，L 复盘，V 看对手。未下完的棋可以接着下。',rows}
+  for(const [i,s] of studies.entries())rows.push({head:'连将  ·  '+s.name,tag:(p.chess.studies[i]?'已解':'限 '+s.limit+' 手'),note:'执红先走，每步都得将军，直到将死黑将',go:()=>new Tea(g,d,puzzleBase+i)})
+  return {title:d.title,latin:'XIANGQI   /   TOA PAYOH',detail:'鼠标或方向键选子，左键或 E 落子　J 提示，R 重摆，L 复盘，V 看对手　未完的棋局可续下',rows}
  }
  if(id==='jade'||id==='tides'){
   const db=p.cowries
-  return {title:d.title,latin:'CONGKAK   /   '+(id==='jade'?'JOO CHIAT':'GEYLANG SERAI'),detail:'选下排一穴，沿顺时针逐穴分发。最后一颗落在己方库里可再走。L 规则，V 加速，数字 1 到 7 选穴。',
+  return {title:d.title,latin:'CONGKAK   /   '+(id==='jade'?'JOO CHIAT':'GEYLANG SERAI'),detail:'按 1 至 7 选下排的穴，顺时针逐颗分，最后一颗进自己的库就能再走　L 规则，V 加速',
     rows:challengers.map(({name,tip},i)=>({head:name,tag:i===4?db.friends+' 局':i===3?db.solved+' 局':db.won[i]+' 胜',note:tip,go:()=>new Cowries(g,d,i)}))}
  }
- if(id==='dragon')return {title:d.title,latin:'DRAGON PLAYGROUND   /   LORONG 6',detail:'跟着角色穿过螺旋铁架。到达发亮的门框时按空格，一共五次，满分 1500。',rows:[
-  {head:'从龙尾出发',tag:p.slide.best+' 分',note:'最佳时机是角色穿过光环的瞬间。',go:()=>new DragonRun(g,d)}]}
+ if(id==='dragon')return {title:d.title,latin:'DRAGON PLAYGROUND   /   LORONG 6',detail:'顺着螺旋铁架往下滑，穿过亮框时按空格，五道门共 1500 分',rows:[
+  {head:'从龙尾出发',tag:p.slide.best+' 分',note:'等人滑进光环再按空格',go:()=>new DragonRun(g,d)}]}
 }
 abstract class Board extends Match{
  readonly retry=true
@@ -313,7 +313,7 @@ export class Cowries extends Board{
    return {header,label:winner===2?'和局':q.puzzle?winner?'再找一找':'解局成功':q.players[winner]+' 胜',
     detail:q.score.score.join('   ·   ')+'   /   '+q.turns+' 手',body:'Esc 离开',prompt:'E  再来',award:reward?'+S$ '+reward:''}
   }
-  if(q.guide)return {header,label:'从自己的七穴选一穴',detail:'顺时针各放一枚，跳过对方库',body:'末枚入库可连走。落己方空穴，收对面一穴。',prompt:'E  返回'}
+  if(q.guide)return {header,label:'从自己的七穴选一穴',detail:'顺时针各放一枚，跳过对方库',body:'最后一颗进库可再走，落在己方空穴就收走对面那一穴',prompt:'E  返回'}
   const label=q.puzzle?'一手入库 '+q.target+' 颗':q.players[q.board.turn]+(q.moving?' 播棋':' 选穴')
   const detail=q.table[7]+'   /   '+q.table[15]+'       第 '+(q.turns+1)+' 手    ×'+q.speed
   return {header,label,detail,body:q.moving?'手中 '+q.hand+' 枚  ·  V 切换速度':q.hint>=0?'推荐 '+(columnOf(q.hint)+1)+' 号穴':q.last||'数字 1 – 7   ·   J 提示   ·   X 悔棋   ·   L 规则',prompt:q.ready?'E  播第 '+(columnOf(q.cursor)+1)+' 穴':'V  加速'}

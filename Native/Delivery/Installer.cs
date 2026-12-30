@@ -36,16 +36,38 @@ namespace EquatorRun {
                 if(disk.DriveType==DriveType.Fixed && disk.IsReady && disk.Name.StartsWith("D:",StringComparison.OrdinalIgnoreCase) &&
                    disk.AvailableFreeSpace>need) {parent=@"D:\Games";break;}
             }catch(IOException){}
-            return Path.Combine(parent,"Equator Run 2070");
+            return Destination(c,parent);
+        }
+        // A matching simulation is a hint for the folder picker. Run()
+        // still verifies every file and never replaces an existing game.
+        internal static string Destination(Catalog c,string parent) {
+            const string script="Equator/Content/Runtime/equator.cjs";
+            var basis=Path.Combine(parent,"Equator Run 2070");
+            var sibling=basis+" ("+c.Version+")";
+            for(int i=0;i<=100;i++){
+                string candidate=i==0?basis:i==1?sibling:sibling+" "+i;
+                if(File.Exists(candidate))continue;
+                if(!Directory.Exists(candidate))return candidate;
+                try {
+                    CheckFolder(candidate);
+                    if(!Directory.EnumerateFileSystemEntries(candidate).Any())return candidate;
+                    Record item;
+                    if(!File.Exists(Catalog.PathUnder(candidate,Catalog.Exe)) ||
+                       !c.Files.TryGetValue(script,out item))continue;
+                    if(new Archive(c,CancellationToken.None).Matches(Catalog.PathUnder(candidate,script),item,null))
+                        return candidate;
+                }catch(IOException){}catch(UnauthorizedAccessException){}
+            }
+            return sibling;
         }
         static void CheckFolder(string path) {
             if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)
-                throw new IOException("请选择普通文件夹。");
+                throw new IOException("请选择普通文件夹，避开链接目录");
         }
         static void CheckSpace(string location,long need) {
             var drive=new DriveInfo(Path.GetPathRoot(location));
             if(drive.AvailableFreeSpace<need)
-                throw new IOException("空间不足。此位置还需 "+Volume(need-drive.AvailableFreeSpace)+"。");
+                throw new IOException("空间不足，还差 "+Volume(need-drive.AvailableFreeSpace));
         }
         // A CDN may serve a smaller part of the requested open-ended range.
         // Return the first byte AFTER this response, not the size of the file.
@@ -62,11 +84,11 @@ namespace EquatorRun {
                    !long.TryParse(range.Substring(head.Length,range.Length-head.Length-tail.Length),
                           NumberStyles.None,CultureInfo.InvariantCulture,out last) ||
                    last<start || last>=size)
-                    throw new InvalidDataException("无法从断点恢复本卷。");
+                    throw new InvalidDataException("这个分卷无法续传，请重新下载");
                 end=last+1;
             } else throw new IOException("下载失败 " + (int)status);
             if(length>=0 && length!=end-start)
-                throw new InvalidDataException("分卷大小不符，请改用发行页中的离线分卷。");
+                throw new InvalidDataException("分卷大小不符，请改用发行页中的离线分卷");
             return end;
         }
         void Download(Record part,string partial,long done,int which) {
@@ -89,7 +111,7 @@ namespace EquatorRun {
                 try {
                     using(stop.Register(request.Abort))
                     using(var response=(HttpWebResponse)request.GetResponse()) {
-                        if(response.ResponseUri.Scheme!=Uri.UriSchemeHttps)throw new InvalidDataException("下载地址不安全。");
+                        if(response.ResponseUri.Scheme!=Uri.UriSchemeHttps)throw new InvalidDataException("下载地址不安全");
                         long expected=Bounds(response.StatusCode,response.Headers[HttpResponseHeader.ContentRange],
                                                response.ContentLength,part.Size,ref offset);
                         using(Stream input=response.GetResponseStream())
@@ -100,7 +122,7 @@ namespace EquatorRun {
                             int n;
                             while((n=input.Read(data,0,data.Length))>0) {
                                 stop.ThrowIfCancellationRequested();
-                                if(file.Position+n>expected)throw new InvalidDataException("分卷超过清单大小。");
+                                if(file.Position+n>expected)throw new InvalidDataException("分卷超过清单标明的大小");
                                 file.Write(data,0,n);
                                 progress(1,"下载分卷  "+which+" / "+catalog.Parts.Count,done+file.Position,catalog.Packed);
                             }
@@ -111,7 +133,7 @@ namespace EquatorRun {
                 } catch(Exception e) {
                     stop.ThrowIfCancellationRequested();
                     if(e is InvalidDataException || (!(e is WebException) && !(e is IOException)) || ++failures>4)
-                        throw new IOException("分卷 "+which+" 下载中断。可继续，或将离线分卷放到安装器旁边。", e);
+                        throw new IOException("分卷 "+which+" 下载中断，点「继续」重试，也可把离线分卷放到安装器旁", e);
                     progress(5,"连接中断，正在重试  "+failures+"/4",done+Existing(partial),catalog.Packed);
                     if(stop.WaitHandle.WaitOne(1200*failures))stop.ThrowIfCancellationRequested();
                 }
@@ -127,18 +149,18 @@ namespace EquatorRun {
                 if(!local) {
                     CheckFolder(path);
                     File.Delete(path);
-                    throw new InvalidDataException("分卷 "+which+" 未通过校验。点继续可重新下载此卷。");
+                    throw new InvalidDataException("分卷 "+which+" 校验失败，点「继续」重新下载该卷");
                 }
                 throw new InvalidDataException("请重新下载 "+part.Name);
             }
             return path;
         }
         internal void Run() {
-            if(!Environment.Is64BitOperatingSystem)throw new PlatformNotSupportedException("需要 64 位 Windows。");
+            if(!Environment.Is64BitOperatingSystem)throw new PlatformNotSupportedException("需要 64 位 Windows");
             if(root.Length>138 || root==Path.GetPathRoot(root))
-                throw new IOException("请选择路径较短的游戏目录。");
+                throw new IOException("请选择路径较短的游戏目录");
             var parent=Directory.GetParent(root);
-            if(parent==null)throw new IOException("无效的游戏目录。");
+            if(parent==null)throw new IOException("无效的游戏目录");
             if(Directory.Exists(root)) {
                 CheckFolder(root);
                 if(File.Exists(Catalog.PathUnder(root,Catalog.Exe))) {
@@ -146,7 +168,7 @@ namespace EquatorRun {
                     return;
                 }
                 if(Directory.EnumerateFileSystemEntries(root).Any())
-                    throw new IOException("该文件夹里有其他文件，请改用新的游戏目录。");
+                    throw new IOException("文件夹里已有其他文件，请选择空目录");
             }
             Directory.CreateDirectory(parent.FullName);
             var cache=Catalog.PathUnder(parent.FullName,".equator-download-"+catalog.Version);
@@ -168,7 +190,7 @@ namespace EquatorRun {
                 done+=part.Size;
                 progress(2,"分卷已校验  "+which+" / "+catalog.Parts.Count,done,catalog.Packed);
             }
-            if(Directory.Exists(staging))throw new IOException("临时目录已存在。");
+            if(Directory.Exists(staging))throw new IOException("临时目录已被占用，请重试");
             Directory.CreateDirectory(staging);
             CheckFolder(staging);
             bool installed=false;

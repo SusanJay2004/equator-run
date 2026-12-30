@@ -77,7 +77,7 @@ namespace EquatorRun {
             open=Action("打开目录",176,495,84,37,Ink,Cyan,13,delegate {Open(file.Text);});
             Action("安装即同意《使用说明》",260,495,177,37,Ink,Muted,13,Terms);
             compat=Action("DX11 兼容启动",278,401,152,57,Well,Cyan,15,Begin);
-            compat.AccessibleDescription="较旧的显卡可用 DirectX 11 启动，部分光影和发丝效果将简化。";
+            compat.AccessibleDescription="旧显卡可用 DirectX 11 启动，光影和发丝效果会简化";
             SetReady(false);
             back.AccessibleName="上一张游戏截图";next.AccessibleName="下一张游戏截图";
             AcceptButton=go;
@@ -122,7 +122,7 @@ namespace EquatorRun {
             try {
                 Shortcut.Write(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
                                Path.GetFullPath(file.Text),simple);
-                message=simple?"已在桌面创建 DX11 兼容快捷方式。":"已在桌面创建「赤道 2070」快捷方式。";
+                message=simple?"已在桌面创建 DX11 兼容快捷方式":"已在桌面创建「赤道 2070」快捷方式";
                 Invalidate();
             } catch(Exception err) {MessageBox.Show(this,err.Message,Text);}
         }
@@ -137,9 +137,9 @@ namespace EquatorRun {
             paused=error=false;
             SetReady(false);
             amount="";fill=0;
-            message="联网下载，或把离线分卷与安装器放在一起。";
+            message="点安装即可下载，也可把离线分卷放到安装器旁";
             if(IsInstalled()) {
-                message="找到了已安装的游戏。启动前将校验文件。";
+                message="已找到游戏，校验文件后即可启动";
                 go.Text="校验游戏    →";
             }
             Invalidate();
@@ -155,13 +155,15 @@ namespace EquatorRun {
         void Choose(object sender,EventArgs e) {
             if(active)return;
             using(var d=new FolderBrowserDialog()) {
-                d.Description="选择位置，游戏将安装到其中的 Equator Run 2070 文件夹。";
+                d.Description="选择安装位置。遇到旧版本，会为新版本另建文件夹";
                 d.ShowNewFolderButton=true;
                 if(Directory.Exists(file.Text))d.SelectedPath=file.Text;
                 if(d.ShowDialog(this)==DialogResult.OK) {
                     var folder=new DirectoryInfo(d.SelectedPath);
-                    file.Text=String.Equals(folder.Name,"Equator Run 2070",StringComparison.OrdinalIgnoreCase)?
-                        folder.FullName:Path.Combine(folder.FullName,"Equator Run 2070");
+                    file.Text=(String.Equals(folder.Name,"Equator Run 2070",StringComparison.OrdinalIgnoreCase) ||
+                        folder.Name.StartsWith("Equator Run 2070 (",StringComparison.OrdinalIgnoreCase) ||
+                        File.Exists(Path.Combine(folder.FullName,Catalog.Exe))) ?
+                        folder.FullName:Installer.Destination(catalog,folder.FullName);
                 }
             }
         }
@@ -184,7 +186,7 @@ namespace EquatorRun {
                     string missing=LaunchRequirements.Missing();
                     if(missing!=null) {
                         var choice=MessageBox.Show(this,
-                            "缺少或需要更新 "+missing+"。\r\n建议先安装 Microsoft Visual C++ x64 运行库，再回到这里启动游戏。\r\n\r\n"+
+                            "请安装或更新 "+missing+"。\r\n装好 Microsoft Visual C++ x64 运行库后，回到这里启动游戏\r\n\r\n"+
                             "是　打开微软官方下载页\r\n否　仍然启动游戏\r\n取消　留在安装器",
                             "检查 Windows 运行库",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Information);
                         if(choice==DialogResult.Yes)Open("https://learn.microsoft.com/zh-cn/cpp/windows/latest-supported-vc-redist");
@@ -198,7 +200,7 @@ namespace EquatorRun {
                 return;
             }
             if(!ValidFolder(file.Text.Trim())) {
-                MessageBox.Show(this,"请填写游戏文件夹的完整路径。",Text);return;
+                MessageBox.Show(this,"请填写游戏文件夹的完整路径",Text);return;
             }
             string root=file.Text.Trim();
             file.Text=root;
@@ -232,12 +234,12 @@ namespace EquatorRun {
                         }));
                     }).Run();
                 },token);
-                message="文件校验通过，可以出发了。";amount="100%";fill=1;SetReady(true);
+                message="校验通过，游戏已装好";amount="100%";fill=1;SetReady(true);
             }catch(OperationCanceledException) {
-                message="已暂停。下载的分卷会保留在此位置。";amount="";paused=true;
+                message="已暂停，下载进度已保留";amount="";paused=true;
                 go.Text="继续安装    →";
             }catch(Exception ex) {
-                paused=true;error=true;message="安装中断。可更换目录或继续。";amount="";
+                paused=true;error=true;message="安装中断，点「继续」重试或另选目录";amount="";
                 go.Text="继续    →";
                 if(!closing)MessageBox.Show(this,ex.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Warning);
             }finally{
@@ -322,8 +324,16 @@ namespace EquatorRun {
             Show();Update();go.Select();
             for(int i=0;i<3;i++) {
                 shot=i;
-                if(i==1){active=true;go.Text="暂停";amount="3.70 GiB  /  6.44 GiB";fill=.414f;message="下载分卷  12 / 21     12.6 MiB/s";}
-                if(i==2){active=false;SetReady(true);amount="100%";fill=1;message="文件校验通过，可以出发了。";}
+                if(i==1){
+                    active=true;go.Text="暂停";
+                    long sample=catalog.Packed/2;
+                    amount=Installer.Volume(sample)+"  /  "+Installer.Volume(catalog.Packed);
+                    fill=new InstallMeter().Fraction(1,sample,catalog.Packed);
+                    int part=1;long end=0;
+                    foreach(var item in catalog.Parts){end+=item.Size;if(end>=sample)break;part++;}
+                    message="下载分卷  "+part+" / "+catalog.Parts.Count+"     12.6 MiB/s";
+                }
+                if(i==2){active=false;SetReady(true);amount="100%";fill=1;message="校验通过，游戏已装好";}
                 using(var bmp=new Bitmap(ClientSize.Width,ClientSize.Height)) {
                     using(var g=Graphics.FromImage(bmp)){
                         g.Clear(Ink);

@@ -11,6 +11,9 @@
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
 #include "RHI.h"
+#include "DynamicRHI.h"
+#include "RHIGlobals.h"
+#include "DisplaySampling.h"
 #include "UnrealClient.h"
 #include "Engine/GameViewportClient.h"
 #include "Misc/Paths.h"
@@ -191,7 +194,7 @@ void AIsleDirector::ReadKeys()
     }
     Repeat.Reset();
     const bool OnFoot=B(Frame,TEXT("foot"));
-    const bool Heli=S(Frame,TEXT("mode"))==TEXT("heli");
+    const bool Heli=S(Frame,TEXT("mode"))==TEXT("heli")||S(Frame,TEXT("mode"))==TEXT("plane");
     auto Set=[this](int32 Flag,bool Value){if(Value)Held|=Flag;};
     const bool bSplitKeys=!bPhoto && B(Frame,TEXT("split"));
     Set(1,Down(EKeys::W)||(!bSplitKeys&&Down(EKeys::Up)));
@@ -261,12 +264,15 @@ void AIsleDirector::ReadKeys()
         if(Tap(EKeys::Left))Key(TEXT("Left"));
         if(Tap(EKeys::Right))Key(TEXT("Right"));
     }
-    if(!Pointer&&!bWaitUp&&(OnFoot||bPhoto||Down(EKeys::LeftMouseButton)||Down(EKeys::RightMouseButton)))
+    if(OnFoot&&!bPause&&!bSplitKeys&&Tap(EKeys::Gamepad_DPad_Down))Key(TEXT("Switch"));
+    if(!Pointer&&!bWaitUp)
     {
         float X=0,Y=0;
         PC->GetInputMouseDelta(X,Y);
-        DragX+=X*.0031f;
-        DragY-=Y*.00274f;
+        // Preserve the precision of the photo camera and the stick curve.
+        const float Scale=bPhoto?1.f:OnFoot?1.58f:1.24f;
+        DragX+=X*.0031f*Scale;
+        DragY-=Y*.00274f*Scale;
     }
     DragX+=RX*Delta*2.57f;
     DragY-=RY*Delta*1.61f;
@@ -303,9 +309,31 @@ void AIsleDirector::ApplyControls(const FJsonObject& Data)
         return;
     }
     const int32 Revision=int32(N(*Options,TEXT("rev")));
+    const auto* Client=GetWorld()->GetGameViewport();
+    const FIntPoint Size=Client && Client->Viewport ? Client->Viewport->GetSizeXY() : FIntPoint::ZeroValue;
+    if(Revision==SettingsRevision && Size==SamplingViewport)return;
+
+    const int32 Prev=Level;
+    if(!bReplay && Revision!=SettingsRevision)
+        Level=FMath::Clamp(int(N(*Options,TEXT("level"),2.)),0,3);
+
+    // A window resize or monitor change does not revise the saved preferences.
+    // Base the history on the actual display size, never the dynamic input scale.
+    if(SamplingViewport!=Size || Prev!=Level || SettingsRevision==INDEX_NONE)
+    {
+        SamplingViewport=Size;
+        const bool bModern=RHIGetInterfaceType()==ERHIInterfaceType::D3D12;
+        const int32 MiB=int32(GRHIGlobals.GpuInfo.DedicatedVideoMemory>>20);
+        const int32 Scale=EquatorSampling::HistoryPercent(Level,Size.X,Size.Y,MiB,bModern);
+        if(auto* History=IConsoleManager::Get().FindConsoleVariable(TEXT("r.TSR.History.ScreenPercentage")))
+        {
+            History->Set(float(Scale),ECVF_SetByCode);
+            UE_LOG(LogTemp,Display,TEXT("Equator sampling %dx%d level=%d dedicated=%d MiB history=%.0f"),
+                Size.X,Size.Y,Level,MiB,History->GetFloat());
+        }
+    }
     if(Revision==SettingsRevision)return;
     SettingsRevision=Revision;
-    const int32 Prev=Level;
     bHud=B(*Options,TEXT("hud"));
     bCounter=B(*Options,TEXT("counter"));
     MixLevel=float(N(*Options,TEXT("volume"),.7));
@@ -327,7 +355,6 @@ void AIsleDirector::ApplyControls(const FJsonObject& Data)
         UE_LOG(LogTemp,Display,TEXT("Equator benchmark level=%d scale=%.1f"), Level,Percent);
     }
 #endif
-    if(!bReplay)Level=FMath::Clamp(int(N(*Options,TEXT("level"),2.)),0,3);
     auto* OptionsPC=UGameUserSettings::GetGameUserSettings();
     if(!OptionsPC)return;
     const auto Desktop=OptionsPC->GetDesktopResolution();

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {clamp,lerp,smooth} from '../math'
 import {B} from './cut'
+import {flinchTime} from './counter'
 import {ribcage,placeHands} from './grip'
 import type {Performer} from './performer'
 import type {Gesture} from './streetHands'
@@ -16,6 +17,15 @@ export const pistolBias=new T.Quaternion().setFromEuler(new T.Euler(1.554,0,.103
 // even in mid-stride, between aim and low ready, or when the view changes.
 export function gesture(m:Performer,g:Gesture,eye?:T.PerspectiveCamera){
  const b=m.flex
+ if(g.stagger){
+  const t=flinchTime-g.stagger
+  const kick=smooth(0,.079,t)*(1-smooth(.093,flinchTime,t))
+  const side=g.staggerSide??1
+  b[B.waist].rotation.x+=.132*kick
+  b[B.chest].rotation.z+=side*.113*kick
+  b[B.neck].rotation.x+=.147*kick
+  b[B.crown].rotation.y-=side*.149*kick
+ }
  const guard=g.guard,draw=g.draw
  const gain=Math.max(draw,guard)
  if(!gain)return
@@ -39,8 +49,9 @@ export function gesture(m:Performer,g:Gesture,eye?:T.PerspectiveCamera){
  const frame=ribcage(m)
  centre.set(0,m.cut.shoulder-m.cut.rig[B.chest].point[1],0).applyMatrix4(frame)
  if(draw>0){
-  const tilt=g.tilt-.094*(1-f)+r*.122
-  const reach=.489+f*.062-r*.052
+  const long=!!g.weapon,heavy=g.weapon==='rotary'
+  const tilt=g.tilt-(long?.18:.094)*(1-f)+r*(heavy?.016:long?.041:.122)
+  const reach=long?.281+.038*f-r*.021:.489+f*.062-r*.052
   if(eye){
    // Keep both sights collinear with the eye even when the stance,
    // character height and camera bob change. No second floating set of arms.
@@ -48,12 +59,13 @@ export function gesture(m:Performer,g:Gesture,eye?:T.PerspectiveCamera){
    const inverse=bias.copy(m.group.quaternion).invert()
    const at=point.subVectors(eye.position,m.group.position).applyQuaternion(inverse).divideScalar(m.scale)
    rot.copy(inverse).multiply(eye.quaternion)
-   aim.set(.157*(1-focus),-.111-.135*(1-focus)+.038*r,-.447-.036*focus+.051*r)
+   if(long)aim.set((heavy?.102:.074)*(1-focus),-(heavy?.255:.134)-.181*(1-focus)+.009*r,-.252-.031*focus+.017*r)
+   else aim.set(.157*(1-focus),-.111-.135*(1-focus)+.038*r,-.447-.036*focus+.051*r)
    aim.applyQuaternion(rot).add(at)
-   rot.multiply(glove.setFromEuler(e.set(.132*r,-.079*(1-focus),-.039*(1-focus),'YXZ')))
+   rot.multiply(glove.setFromEuler(e.set((long?.031:.132)*r,-.079*(1-focus),-.039*(1-focus),'YXZ')))
   }else{
    rot.setFromEuler(e.set(tilt+.063*(1-f)+r*.087,-.044,-.033,'YXZ'))
-   aim.set(.083+.107*(1-f),.011-.157*(1-f),-reach).applyAxisAngle(xAxis,tilt)
+   aim.set(long?.092+.041*(1-f):.083+.107*(1-f),long?(heavy?-.243:-.041)-.159*(1-f):.011-.157*(1-f),-reach).applyAxisAngle(xAxis,tilt)
    aim.add(centre)
   }
   for(let j=0;j<2;j++){
@@ -61,7 +73,9 @@ export function gesture(m:Performer,g:Gesture,eye?:T.PerspectiveCamera){
     point.copy(aim)
     glove.copy(rot).multiply(pistolBias)
    }else{
-    point.copy(supportPoint).applyQuaternion(rot).add(aim)
+    if(long)point.set(heavy?-.066:-.018,heavy?.182:.031,heavy?-.161:-.246)
+    else point.copy(supportPoint)
+    point.applyQuaternion(rot).add(aim)
     glove.copy(rot).multiply(supportBias)
    }
    placeHands(m,j,point,glove,draw,j?1.426:1.257,.561)
@@ -80,3 +94,23 @@ export function gesture(m:Performer,g:Gesture,eye?:T.PerspectiveCamera){
  }
 }
 const bias=rot.clone(),xAxis=new T.Vector3(1,0,0)
+
+// Palms toward the street, fingers apart, elbows below the shoulders.
+// This is a response to a sustained stop. It never consumes player input.
+export function showHands(m:Performer,amount:number,t:number){
+ const b=m.flex
+ b[B.waist].rotation.x-=.086*amount
+ b[B.chest].rotation.x+=.063*amount
+ b[B.crown].rotation.x-=.121*amount
+ ribcage(m)
+ for(let i=0;i<2;i++){
+  const s=2*i-1
+  const delay=.076*(s>0?1:0)
+  const w=clamp((amount-delay)/(1-delay))
+  const breath=Math.sin(2.316*t+s)
+  point.set(s*(.384+.016*breath),1.702+.017*s+.008*breath,-.158+.026*s)
+  glove.set(s*Math.SQRT1_2,0,Math.SQRT1_2,0)
+   .multiply(rot.setFromEuler(e.set(-.079,s*.131,s*.086)))
+  placeHands(m,i,point,glove,w,.081,1.13,-.158)
+ }
+}

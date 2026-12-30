@@ -40,6 +40,7 @@ export class CabTrip{
  private length=0
  private parkingSign=1
  private bank=0
+ private onMark=false
  constructor(public n:number,private world:World|{fare:Fare;distance:(a:Driver,b:CabStop)=>number}){
   this.fare='fare' in world?world.fare:fares[n]
  }
@@ -54,7 +55,12 @@ export class CabTrip{
  }
  get instruction(){
   if(this.choosing)return '听完心愿，选一条路'
-  if(this.phase==='board')return '乘客上车'
+  if(this.phase==='board'||this.phase==='leave'){
+   const opening=this.phase==='board'?this.t:boardTime-this.t
+   if(this.door>.014&&this.door<.997)
+    return (opening<2.5)===(this.phase==='board')?'左侧自动门开启':'左侧自动门关闭'
+   if(this.phase==='board')return '乘客上车'
+  }
   if(this.phase==='errand')return '停靠 · '+phaseText(this.fare.extra)
   if(this.phase==='leave'||this.phase==='bye')return '到站 · '+phaseText(this.fare.finish)
   return this.direction+' · '+this.target.name
@@ -119,7 +125,7 @@ export class CabTrip{
   if(this.locked||dist(p,this.target)>32)return ''
   return this.readyText(p)||(this.picking?'靠边接客':this.extra?'顺路停靠':'靠边送客')
  }
- stop(p:Driver){
+ stop(p:Driver,clear?:(where:Pose)=>boolean,door?:()=>boolean){
   if(this.phase==='errand'&&this.t>1.4){this.t=12;return ''}
   if(this.phase==='bye'){this.t=12;return ''}
   if(this.locked)return ''
@@ -127,32 +133,45 @@ export class CabTrip{
   if(why)return why
   this.from=p.pose()
   const q=this.target,d=dist(p,q),angle=wrap(p.yaw-q.yaw)
-  if(d<4.7&&abs(angle)<.47&&p.kmh<=12)this.aligned++
+  if(door&&!door())return '左门外有障碍，等通道空出来'
+  this.onMark=d<4.7&&abs(angle)<.47&&p.kmh<=12
   this.duration=clamp(.24+d*.178,.28,2.51)
   const f=(q.x-p.x)*sin(q.yaw)-(q.z-p.z)*cos(q.yaw)
   this.parkingSign=f>=0?1:-1
   this.bank=clamp(-side(p,q)/(abs(f)+2),-.62,.62)*this.parkingSign
+  if(clear){
+   const steps=Math.max(1,Math.ceil((d+2.58*(Math.abs(angle)+Math.abs(this.bank)*2))/.16))
+   for(let j=1;j<=steps;j++)if(!clear(this.position(j/steps)))return '泊车位被挡住了，等前面让开'
+  }
   p.move(p.pose())
   this.set('parking')
   return ''
  }
- private park(p:Driver){
-  const a=this.from!,b=this.target,t=clamp(this.t/this.duration),k=smooth(0,1,t)
-  const q=mix(a,b,k),yaw=a.yaw+wrap(b.yaw-a.yaw)*k+this.bank*sin(t*Math.PI)
+ private position(t:number){
+  const a=this.from!,b=this.target,k=smooth(0,1,t)
+  return {...mix(a,b,k),yaw:a.yaw+wrap(b.yaw-a.yaw)*k+this.bank*sin(t*Math.PI),y:lerp(a.y,b.y,k)}
+ }
+ private park(p:Driver,clear?:(where:Pose)=>boolean){
+  const t=clamp(this.t/this.duration),q=this.position(t),b=this.target
+  if(clear&&!clear(q)){
+   this.set(this.picking?'hail':'ride')
+   return false
+  }
   p.wheel+=this.parkingSign*dist(p,q)/.35
-  p.x=q.x;p.z=q.z;p.yaw=yaw;p.y=lerp(a.y,b.y,k)
+  p.x=q.x;p.z=q.z;p.yaw=q.yaw;p.y=q.y
   p.steering=this.bank*cos(Math.PI*t)*smooth(1,.81,t)
   if(t<1)return
+  if(this.onMark)this.aligned++
   p.move(b);this.arrivals++
   if(this.arrivals===1)this.set('board')
   else if(this.extra)this.set('errand')
   else this.set('leave')
  }
- update(p:Driver,dt:number):Action|undefined{
+ update(p:Driver,dt:number,clear?:(where:Pose)=>boolean):Action|undefined{
   const last=this.t
   this.t+=dt
   if(this.phase==='parking'){
-   this.park(p)
+   if(this.park(p,clear)===false)return
    if(this.phase!=='parking')return 'bell'
   }else if(this.phase==='board'){
    if(this.t>=boardTime){this.set('choice');return 'enter'}
@@ -181,22 +200,26 @@ export class CabTrip{
   const stillHere=this.picking||this.phase==='board'
   const q=stillHere?this.fare.pick:this.fare.finish
   const t=this.phase==='board'?this.t:this.phase==='leave'?boardTime-this.t:stillHere||this.phase==='bye'?0:boardTime
-  const s=p.yaw,walk=smooth(0,1.67,t),fold=smooth(1.96,3.16,t),step=smooth(2.13,3.09,t)
-  // Wait behind the swing of the door, then lead the hips through the
-  // centre of the opening before sliding backwards onto the seat pad.
-  const slide=smooth(1.54,2.324,t),entry=sin(step*Math.PI)
-  const near=offset(p,s,lerp(-.246,.189,slide),-1.566)
-  const seat=offset(p,s,.031+.319*entry,-.393)
-  const point=mix(mix(q.ped,near,walk),seat,step)
+  // The left front hinge rotates out towards the kerb. Pass behind the
+  // moving trailing edge first, then carry the hips through the opening.
+  const s=p.yaw,walk=smooth(0,1.59,t),fold=smooth(1.702,2.615,t)
+  const step=smooth(2.032,3.196,t),entry=smooth(1.989,2.651,t)
+  // Stay behind the open leaf until the right foot has crossed the sill.
+  const ahead=lerp(-.226,.241,entry)-.308*smooth(2.938,3.239,t)
+  const near=offset(p,s,ahead,lerp(-1.438,-.415,step))
+  const point=mix(q.ped,near,walk)
   const walkYaw=heading(q.ped,near)+(this.phase==='leave'?Math.PI:0)
-  const aimYaw=s+1.39
-  let yaw=q.ped.yaw+wrap(walkYaw-q.ped.yaw)*smooth(0,.3,t)
-  yaw+=wrap(aimYaw-yaw)*smooth(1.2,1.9,t)
-  yaw+=wrap(s-yaw)*smooth(2.34,3.07,t)
-  const y=lerp(q.ped.y,p.y,smooth(.3,1.17,t))+.012*fold+.048*entry
-  const speed=t>0&&t<1.6?1.68*sin(Math.PI*t/1.6):0
-  const duck=sin(fold*Math.PI)
-  const reach=smooth(1.15,1.51,t)*smooth(2.19,1.63,t)+smooth(2.91,3.22,t)*smooth(3.77,3.42,t)
-  return {...point,y,yaw,step:walk*10.58,speed,fold,duck,seat:step,wave:!t&&stillHere,gaze:fold*(this.choosing?.823:this.line?.391:.035),reach}
+  let yaw=q.ped.yaw+wrap(walkYaw-q.ped.yaw)*smooth(0,.31,t)
+  yaw+=wrap(s+.419-yaw)*smooth(1.052,1.87,t)
+  // The cab operates the door. Have the fare look into the opening
+  // and turn sideways before transferring weight to the inboard foot.
+  yaw+=.214*smooth(1.132,1.672,t)*smooth(2.093,1.753,t)
+  yaw+=wrap(s-yaw)*smooth(2.008,2.859,t)
+  const y=lerp(q.ped.y,p.y,smooth(.36,1.643,t))
+  const speed=t>0&&t<1.59?1.68*sin(Math.PI*t/1.59):0
+  const duck=smooth(1.639,2.352,t)*smooth(3.194,2.645,t)
+  const glance=.187*smooth(1.061,1.576,t)*smooth(2.036,1.611,t)
+  return {...point,y,yaw,step:walk*9.765,speed,fold,duck,seat:step,wave:!t&&stillHere,
+   gaze:glance+fold*(this.choosing?.433:this.line?.222:.035),t,walk}
  }
 }

@@ -53,4 +53,28 @@ $list=for($i=0;$i -lt $photos.Count;$i++){
 $options=@{}
 if($PSVersionTable.PSVersion.Major -lt 6){$options.NoTypeInformation=$true}
 $list|Export-Csv -LiteralPath "$root\capture.csv" -Encoding UTF8 @options
+# The player still obeys collisions and police stops during the input replay.
+# Preserve each original PNG and label the intended stops for visual review.
+$cards=for($i=0;$i -lt $list.Count;$i++){
+ $relative=$photos[$i].FullName.Substring($root.Length+1).Replace('\','/')
+ if($relative -notmatch '^Saved/Screenshots/[A-Za-z0-9_-]+/EQR_[0-9]+\.png$'){throw 'Unexpected screenshot path'}
+ $label='{0:00} / {1}' -f ($i+1),$gallery[$i]
+ '<a href="{0}"><img loading="lazy" src="{0}" alt="{1}" width="{2}" height="{3}"><span>{1}</span></a>' -f $relative,$label,$Width,$Height
+}
+$sheet=@"
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equator Run / $Api / $Width x $Height</title>
+<style>
+body{background:#0c1720;color:#f2f5ef;font:16px/1.5 system-ui;margin:3vw}h1{font-size:1.35em}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:1.2rem}
+a{display:block;color:inherit;background:#162834;text-decoration:none}a:hover,a:focus-visible{outline:2px solid #71ead2}
+img{display:block;width:100%;height:auto}span{display:block;padding:.5rem 1rem}
+</style>
+<h1>Equator Run &middot; $Api &middot; $Width &times; $Height &middot; Q$Quality</h1>
+<p>Planned stops in input order. Traffic and arrests can change the route. Open each image to check the actual scene.</p>
+<main>$($cards -join [Environment]::NewLine)</main></html>
+"@
+[IO.File]::WriteAllText("$root\review.html",$sheet,[Text.UTF8Encoding]::new($false))
+Write-Output "Review $root\review.html"
 Write-Output "$Api $Width x $Height quality $Quality | $($list.Count) distinct pictures | exit $($p.ExitCode)"

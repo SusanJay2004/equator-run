@@ -3,12 +3,12 @@ import {berth,position,decks,aftBoat,flightDoor,skyPool,landing,aboard} from './
 import type {Motor as Driver} from './motion'
 const half=Math.PI/2
 export const sleeves=[
- {u:-25.172,v:-8.235,k:0,a:-half,name:'潮池序曲',en:'High Water',hint:'隔着红毯，歌手在南侧乐室等你。',notes:[69,76,74,72,71,67,64,69],patch:0},
- {u:-25.172,v:8.235,k:0,a:-half,name:'狮城夜莺',en:'Songbird',hint:'沿长廊朝船尾走，去珊瑚酒吧找唱针。',notes:[72,74,76,79,81,83,81,76],patch:1},
- {u:-42.862,v:8.235,k:0,a:-half,name:'日落慢转',en:'Slow Departure',hint:'抬头看船头的航海图室，有一群蝠鲼。',notes:[64,67,69,72,76,74,72,67],patch:2},
- {u:42.862,v:8.235,k:0,a:half,name:'蓝色潜流',en:'Blue Current',hint:'上一层，在游泳池西边找一幅城市夜景。',notes:[55,62,65,62,60,55,57,53],patch:3},
- {u:57.354,v:-4.662,k:1,a:half,name:'晚灯初上',en:'Skyline',hint:'沿楼梯去驾驶台，听太阳鸟唱最后一段。',notes:[76,72,69,67,69,72,76,79],patch:1},
- {u:45.59,v:5.837,k:2,a:half,name:'金羽归航',en:'Homecoming',hint:'回到一层，在北侧乐室找启航的客轮。',notes:[83,81,76,74,72,67,69,72],patch:0}
+ {u:-25.172,v:-8.235,k:0,a:-half,name:'潮池序曲',en:'High Water',hint:'穿过红毯，歌手在南边的乐室等你',notes:[69,76,74,72,71,67,64,69],patch:0},
+ {u:-25.172,v:8.235,k:0,a:-half,name:'狮城夜莺',en:'Songbird',hint:'沿长廊走到船尾，去珊瑚酒吧找唱针',notes:[72,74,76,79,81,83,81,76],patch:1},
+ {u:-42.862,v:8.235,k:0,a:-half,name:'日落慢转',en:'Slow Departure',hint:'到船头航海图室，抬头找那群蝠鲼',notes:[64,67,69,72,76,74,72,67],patch:2},
+ {u:42.862,v:8.235,k:0,a:half,name:'蓝色潜流',en:'Blue Current',hint:'上一层，找泳池西边的城市夜景画',notes:[55,62,65,62,60,55,57,53],patch:3},
+ {u:57.354,v:-4.662,k:1,a:half,name:'晚灯初上',en:'Skyline',hint:'沿楼梯去驾驶台，听太阳鸟唱完最后一段',notes:[76,72,69,67,69,72,76,79],patch:1},
+ {u:45.59,v:5.837,k:2,a:half,name:'金羽归航',en:'Homecoming',hint:'回一层，去北边的乐室找那艘刚启航的客轮',notes:[83,81,76,74,72,67,69,72],patch:0}
 ].map((q,id)=>{
  const loc=position(q.u,q.v,q.k,q.a)
  const p={...loc,...offset(loc,q.a,2.49),yaw:q.a+Math.PI}

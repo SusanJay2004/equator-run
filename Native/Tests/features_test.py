@@ -42,6 +42,25 @@ class AttachmentTest(unittest.TestCase):
                 self.assertGreater(np.min((rest(tongue)-h.v[520])[:,2]),9.)
                 self.assertLess(np.max((rest(tongue)-h.v[520]+move['Open'])[:,1]),-4.3)
 
+    def test_upper_contact_bands(self):
+        # Check opposed surfaces through the visible half of the crowns.
+        # Sharp boundaries here read as missing teeth at gameplay scale.
+        for i,h in enumerate(self.actors):
+            for cheap in (False,True):
+                rig=Rig('Face',shapes=h.shapes.keys())
+                teeth(i,rig,h,small=cheap)
+                crowns=[rest(p)-h.v[520] for p,d in select(rig,4) if not d]
+                for a,b in ((0,4),(4,5),(5,6)):
+                    left,right=crowns[a],crowns[b]
+                    def outline(p,side):
+                        count=10 if cheap else 28
+                        grid=p.reshape(-1,count,3)
+                        edge=grid[np.arange(len(grid)),np.argmax(side*grid[:,:,0],axis=1)]
+                        return np.interp([.7,1.4,2.3,3.1],edge[:,1],edge[:,0])
+                    gap=outline(right,-1)-outline(left,1)
+                    self.assertLess(np.max(gap),.195,(i,a,b,cheap,gap))
+                    self.assertGreater(np.min(gap),-.28,(i,a,b,cheap,gap))
+
     def test_graft_and_lips(self):
         for i,h in enumerate(self.actors):
             with self.subTest(i=i):

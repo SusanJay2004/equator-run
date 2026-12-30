@@ -21,7 +21,7 @@ export async function bundle(entry,file,mode={}){
    absWorkingDir:root,entryPoints:[entry],outfile:file,platform:'node',
    target:'node22',bundle:true,format:'cjs',legalComments:'inline',charset:'utf8',
    plugins:[paths],minify:!!mode.release,
-   define:{__DEV__:'false',__VERSION__:'"6.0"',__SG_BYTES__:'{}',__SG_TILE_WORKER__:'""',
+   define:{__DEV__:'false',__VERSION__:'"7.0"',__SG_BYTES__:'{}',__SG_TILE_WORKER__:'""',
      __SG_FITTER__:'""',__CHESS_WORKER__:'""'},
    sourcemap:mode.release?false:'inline'
  })

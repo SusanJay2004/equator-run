@@ -18,13 +18,13 @@ const filters=['原色','蜜糖','月光','银盐']
 export function riverTickets(g:Driver,d:Waypoint):Ticket|undefined{
  const a=g.save.profile.river
  if(d.id==='letters')return {title:d.title,latin:'LIGHT LETTERS  /  MERLION PARK',
-  detail:'1 – 4 选烟花，空格点燃，X 撤回。K 粘贴 8 个汉字以内的短句或节目码，C 复制节目码给同学。',
-  rows:scenes.map((head,j)=>({head,tag:(16*j)+' 秒',note:'左右键跳到另一幕。V 机位，回车暂停，R 重播。',go:()=>new Marina(g,d,j)}))}
+  detail:'1 至 4 选烟花，空格点燃，X 撤回　K 粘贴节目码或最多 8 个汉字，C 复制节目码',
+  rows:scenes.map((head,j)=>({head,tag:(16*j)+' 秒',note:'左右键换幕，V 换机位，回车暂停，R 重播',go:()=>new Marina(g,d,j)}))}
  if(d.id!=='boat'&&d.id!=='prints')return
- const prints=a.photos.flatMap((v,j)=>numberOf(v)?[{head:tripPlan[j].name,tag:a.best[j]+' 分',note:'V 换相纸，E 挂回公寓。',go:()=>new Prints(g,d,j)}]:[])
+ const prints=a.photos.flatMap((v,j)=>numberOf(v)?[{head:tripPlan[j].name,tag:a.best[j]+' 分',note:'V 换相纸，E 挂回公寓',go:()=>new Prints(g,d,j)}]:[])
  const ride=[...reels.map((r,j)=>({head:r.name,tag:a.sheets[j]+' / 600',note:tripPlan.slice(j*6,j*6+6).map(v=>v.name).join(' · '),go:()=>new Cruise(g,d,j)})),
   {head:'随船自由摄影',tag:'当前天气',go:()=>new Cruise(g,d,2)}]
- return {title:d.title,latin:'SOUTH WIND  /  '+prints.length+' OF 12',detail:'E 或空格拍摄，C 慢放，V 换机位，U 自动或手动，滚轮变焦，R 重拍。整卷完成后到星海照相冲印。',
+ return {title:d.title,latin:'SOUTH WIND  /  '+prints.length+' OF 12',detail:'E 或空格开拍，滚轮变焦，V 换机位，U 切换自动和手动　C 慢放，R 重拍，拍完整卷后去星海照相冲印',
   rows:d.id==='prints'?[...prints,...ride]:[...ride,...prints]}
 }
 abstract class Waterfront extends Excursion{

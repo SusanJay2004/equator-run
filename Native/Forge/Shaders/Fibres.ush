@@ -5,11 +5,13 @@ float x=saturate(DistanceU);
 float hue=frac(SeedValue*347.313);
 float root=smoothstep(.008,.311+.151*hue,x);
 float cuticle=smoothstep(.545,.998,x);
-float3 rootTone=lerp(float3(.18,.152,.144),float3(1.,1.,1.),root);
+// Pale strands at the parting have less melanin near the root as well.
+float pale=smoothstep(.056,.272,dot(FibreColor,float3(.292,.586,.122)));
+float3 rootTone=lerp(float3(.246,.217,.207)*(1.+.544*pale),float3(1.,1.,1.),root);
 float3 tip=float3(1.09,1.026,.983);
 float3 shaft=RootDye.rgb*DyeAmount*FibreColor*rootTone*lerp(float3(1.,1.,1.),tip,cuticle);
 float pattern=lerp(.86,1.11,hue);
-float3 base=max(float3(.00032,.00021,.00026),shaft*pattern);
+float3 base=max(float3(.00066,.00048,.00049),shaft*pattern);
 // The exposed shaft wets before its protected root. Correlation along
 // a fibre avoids sparkling and maintains the dry dye variation.
 float hydration=saturate(Hydration);

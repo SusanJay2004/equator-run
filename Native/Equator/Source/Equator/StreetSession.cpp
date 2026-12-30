@@ -6,6 +6,8 @@
 #include "ShowStream.h"
 #include "PartyStream.h"
 #include "StreetFX.h"
+#include "FlightShadows.h"
+#include "Components/DirectionalLightComponent.h"
 #include "SetDressing.h"
 #include "StreetPeople.h"
 #include "StreetWildlife.h"
@@ -19,6 +21,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "InputCoreTypes.h"
 #include "HAL/PlatformApplicationMisc.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/CameraActor.h"
 #include "Camera/PlayerCameraManager.h"
@@ -131,6 +134,14 @@ bool AIsleDirector::ApplyFrame(bool bFresh)
     const FRotator View(LensData[4]->AsNumber()*Degrees,LensData[3]->AsNumber()*Degrees,LensData[5]->AsNumber()*Degrees);
     if (CameraLocation.ContainsNaN() || View.ContainsNaN()) return false;
     Lens->SetActorLocationAndRotation(CameraLocation,View);
+    const FString TravelMode=Meta.GetStringField(TEXT("mode"));
+    const bool bAirView=TravelMode==TEXT("plane") || TravelMode==TEXT("heli");
+    const float Range=EquatorShadows::Range(bAirView,CameraLocation.Z,Level,ShadowRange);
+    if (Range!=ShadowRange)
+    {
+        ShadowRange=Range;
+        Sun->SetDynamicShadowDistanceMovableLight(ShadowRange);
+    }
     const double Horizontal=2.*Degrees*FMath::Atan(FMath::Tan(LensData[6]->AsNumber()/(2.*Degrees))*Aspect);
     double FocusM=0,Aperture=0;
     const bool bCloseUp=Meta.TryGetNumberField(TEXT("focusM"),FocusM) && FocusM>.11 && Meta.TryGetNumberField(TEXT("fStop"),Aperture);
@@ -159,7 +170,7 @@ bool AIsleDirector::ApplyFrame(bool bFresh)
     }
     Target=FVector(Where[0]->AsNumber(),Where[1]->AsNumber(),Where[2]->AsNumber());
     if (Target.ContainsNaN()) return false;
-    if(!bReplay || bPreviewArrival)Arrival.Visit(Target,FPlatformTime::Seconds());
+    if(!bReplay || bPreviewArrival || bReplayArrival)Arrival.Visit(Target,FPlatformTime::Seconds());
     if(bCloseUp || bThroughLens)
     {
         auto& FX=Lens->GetCameraComponent()->PostProcessSettings;
@@ -207,7 +218,20 @@ bool AIsleDirector::ApplyFrame(bool bFresh)
 #if !UE_BUILD_SHIPPING
     const double CarsStart=SampleGoal?FPlatformTime::Seconds():0.;
 #endif
-    if (!Fleet || !Fleet->Frame(MakeArrayView(Current->Stream).RightChop(195),CarCount,Pivots,Target,SkyState,bCut,bCockpit,Party))
+    TArray<float,TInlineAllocator<FStreetFleet::WindowRecord*2>> Windows;
+    const TArray<TSharedPtr<FJsonValue>>* Strikes=nullptr;
+    if (Meta.TryGetArrayField(TEXT("windows"),Strikes))
+    {
+        if (CarCount<0 || CarCount>280 || Strikes->Num()>CarCount*FStreetFleet::WindowRecord) return false;
+        Windows.Reserve(Strikes->Num());
+        for (const auto& Strike:*Strikes)
+        {
+            double Number=0;
+            if (!Strike.IsValid() || !Strike->TryGetNumber(Number) || !FMath::IsFinite(Number) || FMath::Abs(Number)>280.) return false;
+            Windows.Add(float(Number));
+        }
+    }
+    if (!Fleet || !Fleet->Frame(MakeArrayView(Current->Stream).RightChop(195),CarCount,Pivots,Target,SkyState,bCut,bCockpit,Party,Windows))
         return false;
 #if !UE_BUILD_SHIPPING
     const double PeopleStart=SampleGoal?FPlatformTime::Seconds():0.;
@@ -226,7 +250,8 @@ bool AIsleDirector::ApplyFrame(bool bFresh)
     const bool bBounce=!Meta.GetBoolField(TEXT("portrait")) && Target.Z<63100. &&
         Meta.GetBoolField(TEXT("foot")) && FVector::DistSquared(CameraLocation,Target)<1400.*1400.;
     StreetBounce(bBounce,Target+FVector(0,0,144.*Where[7]->AsNumber()),View.Vector());
-    Hero->Carry(float(Arms[0]->AsNumber()),float(Arms[2]->AsNumber()),float(Arms[4]->AsNumber()),SkyState);
+    Hero->Carry(float(Arms[0]->AsNumber()),float(Arms[2]->AsNumber()),float(Arms[4]->AsNumber()),
+        Meta.GetBoolField(TEXT("rotary")),float(Meta.GetNumberField(TEXT("barrel"))),SkyState);
     Hero->Headgear(Meta.GetBoolField(TEXT("helmet")),bCockpit||bEye,Fleet->PlayerFinish());
     Hero->SetActorTransform(FTransform(Body,
         Target,FVector(Where[7]->AsNumber())),false,nullptr,bCut?ETeleportType::TeleportPhysics:ETeleportType::None);
@@ -285,6 +310,11 @@ bool AIsleDirector::ApplyFrame(bool bFresh)
 
 void AIsleDirector::StreetTick(float Delta)
 {
+    if (Simulation)
+    {
+        const bool bActive=bReplay || (FSlateApplication::IsInitialized() && FSlateApplication::Get().IsActive());
+        Simulation->UpdatePlaySpeed(bActive,bPause || !Problem.IsEmpty());
+    }
     if (!Problem.IsEmpty())
     {
         if(auto* PC=GetWorld()->GetFirstPlayerController())
@@ -293,6 +323,9 @@ void AIsleDirector::StreetTick(float Delta)
     }
     // Leave the local clock parked at the destination until the nearest
     // pavement has streamed in. The queued packet is consumed on reveal.
+#if !UE_BUILD_SHIPPING
+    if (bPrimeStrip && Steps>=3 && Current) return;
+#endif
     if(!bReplay && Arrival.Blocking() && Current)
     {
         Lag=DragX=DragY=Wheel=0;
@@ -438,7 +471,7 @@ bool AIsleDirector::ApplyGuests(TConstArrayView<float> Poses,double Delta,bool b
             bSnap=true;
         }
         bSnap|=FVector::DistSquared(Person->GetActorLocation(),Here)>1.e7;
-        if((Vehicle>=0 && Vehicle!=9 && Vehicle!=11)||Vehicle==-2)
+        if((Vehicle>=0 && Vehicle!=9 && Vehicle!=11)||Vehicle==-2||Vehicle==-3)
             Person->Weathering(SkyState,FLinearColor(0,0,0,0));
         else Person->Environment(SkyState);
         Person->Headgear(Vehicle==9,false,Fleet->PlayerFinish(FPartyStream::DriverKey+Id));

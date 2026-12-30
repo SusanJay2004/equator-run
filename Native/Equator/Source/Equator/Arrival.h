@@ -13,7 +13,7 @@ struct FEquatorArrival
         bFirst=!bKnown;
         bKnown=true;
         bWaiting=true;
-        Began=Now;
+        Began=Advanced=Now;
         Revealed=0.;
         Alpha=1.;
         Current=Total=Settled=0;
@@ -22,10 +22,17 @@ struct FEquatorArrival
     {
         if(bWaiting)
         {
+            if (Loaded>Current && Requested>0) Advanced=Now;
             Total=FMath::Max(0,Requested);
             Current=FMath::Clamp(Loaded,0,Total);
             Settled=(Total>0 && Current==Total && bReady)?Settled+1:0;
-            if(Settled<3 && Now-Began<2.8)return;
+            // A populated destination may still be decoding its deck after
+            // a cold island crossing. Keep the short empty-ocean timeout.
+            // Slow but progressing reads get time to finish the deck underfoot.
+            // A stalled mount, empty water or an unreadable tile cannot trap the player.
+            const bool Progressing=Now-Advanced<1.65 && Current>0;
+            const double Limit=Total<=0 ? 2.8 : Progressing ? 14.0 : 7.75;
+            if(Settled<3 && Now-Began<Limit)return;
             bWaiting=false;
             Revealed=Now;
         }
@@ -41,5 +48,5 @@ private:
     bool bKnown=false,bFirst=true,bWaiting=false;
     int32 Settled=0;
     FVector Last=FVector::ZeroVector;
-    double Began=0.,Revealed=0.,Alpha=0.;
+    double Began=0.,Advanced=0.,Revealed=0.,Alpha=0.;
 };

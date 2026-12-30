@@ -1,6 +1,7 @@
 #include "StreetPeople.h"
 #include "Portrait.h"
 #include "PhoneGrip.h"
+#include "StreetHand.h"
 #include "IsleDirector.h"
 #include "Wear.h"
 #include "Equator.h"
@@ -42,7 +43,7 @@ void StreetGrasp(TArray<FTransform>& Pose,int32 Flags,double Time,float Seed,flo
     {
         const int32 K=14+I*5;
         const double Side=I?1.:-1.;
-        const FTransform& Elbow=Pose[I?10:6];
+        FTransform& Elbow=Pose[I?10:6];
         const bool bItem=I && (Flags&3) && !bDown;
         const bool bRain=(Flags&1)!=0;
         if(bItem && !bRain)
@@ -50,8 +51,10 @@ void StreetGrasp(TArray<FTransform>& Pose,int32 Flags,double Time,float Seed,flo
             EquatorGrip::Read(Pose,Elbow.GetRotation(),Pose[13].GetRotation(),bFemale,K,Time+Seed*.787);
             continue;
         }
-        const double Tension=bDown?.179:bItem?.971:
+        const double Motion=bDown||bItem ? 0. : EquatorStreetHand::Read(Flags,I);
+        const double Rest=bDown?.179:bItem?.971:
             (.176+.041*FMath::Cos(Time*2.124+Seed+I*1.714)+.362*FMath::SmoothStep(.74,4.77,double(Pace)));
+        const double Tension=FMath::Lerp(Rest,Motion>0.?.012:.989,FMath::Abs(Motion));
         FQuat Wrist=FQuat(FVector::UpVector,-Side*(.347+.167*Tension))*
             FQuat(FVector::RightVector,-.021-.065*Tension)*FQuat(Curl,-Side*.049);
         if (bItem)
@@ -66,6 +69,8 @@ void StreetGrasp(TArray<FTransform>& Pose,int32 Flags,double Time,float Seed,flo
             const FVector Hold(bFemale?6.0:6.7,-3.04,.18);
             Kit.SetTranslation(At+Grip.RotateVector(Hold));
         }
+        else if(Motion>0.)
+            EquatorStreetHand::Signal(Elbow,Pose[1].GetRotation(),Side,Motion,Wrist);
         Pose[K].SetRotation(Wrist.GetNormalized());
         Pose[K+1].SetRotation(FQuat(Curl,-Side*.448*Tension));
         Pose[K+2].SetRotation(FQuat(Curl,-Side*(.841+.371*Tension)*Tension));
@@ -145,6 +150,7 @@ bool FStreetPeople::Dress(FEntry& P,const float* D,const FTransform& Pose)
         Mesh->SetWorldTransform(Pose);
         Mesh->bComponentUseFixedSkelBounds=true;
         Mesh->SetBoundsScale(1.71f);
+        Mesh->SetLightAttachmentsAsGroup(true);
         Mesh->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
         Mesh->AddTickPrerequisiteActor(Parent.Get());
         auto* Dye=UMaterialInstanceDynamic::Create(Clothes.Get(),Mesh);
@@ -345,19 +351,25 @@ bool FStreetPeople::Coiffure(FEntry& P,const float* D)
             Hair->SetScalarParameterValue(TEXT("Glint"),.116f);
             Cut->SetMaterial(0,Hair);
             Cut->RegisterComponent();
+            P.Cover.Reset();
             P.Cut=Cut;
             P.Weather.R=-2.f;
             P.HeadWait=0;
             UE_LOG(LogEquator,Verbose,TEXT("Groom resident %d ready"),Style);
         }
         ++P.HeadWait;
-        bVisible=P.Cut.IsValid() && P.Cut->GetSceneProxy() && !P.Cut->IsPSOPrecaching() && P.HeadWait>=3;
+        bVisible=P.Cover.Ready(P.Cut.Get());
+#if !UE_BUILD_SHIPPING
+        if (bVisible && !P.bFibreVisible && FParse::Param(FCommandLine::Get(),TEXT("EqHairWatch")))
+            UE_LOG(LogEquator,Display,TEXT("Strands resident=%d cover=%d"),Style,P.HeadWait);
+#endif
     }
     else
     {
         P.HeadWait=0;
         if (P.Cut.IsValid()) P.Cut->DestroyComponent();
         P.Cut.Reset();
+        P.Cover.Reset();
     }
     if (P.bFibreVisible!=bVisible)
     {
@@ -407,9 +419,14 @@ bool FStreetPeople::Frame(TConstArrayView<float> Data,int32 Count,const FVector&
         if (DetailOverride>=0) Level=DetailOverride;
 #endif
         if (P.Model!=int32(D[1])+16*Level && !Dress(P,D,Pose)) return false;
-        if (P.Flags!=int32(D[4]) && !Accessories(P,int32(D[4]))) return false;
+        const int32 Equipment=int32(D[4])&31;
+        if (P.Flags!=Equipment && !Accessories(P,Equipment)) return false;
         if (((P.Flags&8)||P.Cut.IsValid()||P.bFibreVisible) && !Coiffure(P,D)) return false;
         auto* Mesh=P.Body.Get();
+        // Entries arrive in distance order. Bound the number of per-object
+        // maps even in a packed forecourt. Head, coat and hands share one.
+        const bool bNear=Level==2 && N<(Parent->Level>=3?10:Parent->Level>=2?6:Parent->Level>=1?2:0);
+        if (Mesh && bool(Mesh->bCastInsetShadow)!=bNear) Mesh->SetCastInsetShadow(bNear);
         if (!Mesh || (Mesh->BoneSpaceTransforms.Num()!=14 && Mesh->BoneSpaceTransforms.Num()!=24)) return false;
         Mesh->SetWorldTransform(Pose,false,nullptr,bCut?ETeleportType::TeleportPhysics:ETeleportType::None);
         Mesh->BoneSpaceTransforms[0]=FTransform::Identity;

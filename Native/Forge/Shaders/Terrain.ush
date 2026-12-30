@@ -15,7 +15,7 @@ float beach=smoothstep(.82,.891,mask);
 float2 bump=lerp(lerp(pa,grassNormal,grass),sandNormal,beach);
 float rainpond=wet*smoothstep(.403,.726,noise);
 float3 path=pavement*(.73+.27*variation);
-float3 plot=garden*float3(.698,.916,.47)*(.65+.55*variation);
+float3 plot=garden*float3(.591,1.03,.397)*(.573+.566*variation);
 float3 dune=sand*float3(1.18,1.11,1.03)*(.73+.3*noise);
 albedo=lerp(lerp(path,plot,grass),dune,beach);
 Rough=lerp(.29+pbr.g*.56,.765,grass);
@@ -33,4 +33,46 @@ albedo*=1.-rainpond*.286;
 Rough=lerp(Rough,.114,rainpond*.884);
 Nrm=eq.bump(bump,(.46+.24*grass)*(1.-rainpond*.62));
 Occ=.62+.38*pbr.r;
+if(k==0)
+{
+    // Resolve the local material underfoot, then reveal shadows and
+    // greenery where individual props can no longer cover a pixel.
+    float aerial=smoothstep(.292*forestR,1.64*forestR,max(planRange,aboveFloor*2.47));
+    float cover=aerial*survey.a*(1.-.815*beach);
+    // At oblique ranges the spacing between crowns reveals layers of
+    // vegetation. Do not tint the promenade, road surface or tidal sand.
+    float shade=smoothstep(.293,.749,survey.r+.167*(noise-.5));
+    shade*=smoothstep(24.,101.,max(aboveFloor*1.86,planRange))*(1.-smoothstep(.085,.571,survey.b));
+    shade*=survey.a*(1.-beach);
+    float3 verge=lerp(plot,tropical,.546)*(.748+.336*variation);
+    albedo=lerp(albedo,verge,shade*(1.-grass*.374)*.89);
+    // Use the measured footprint of woodland, not the colour of a lawn
+    // alone. Roads, tidal sand, roofs and open playing fields keep their
+    // own ground cover. Retain dapple beyond the moving shadow cascades.
+    float closed=smoothstep(.613,.829,survey.r)*(1.-smoothstep(.451,.597,survey.g));
+    closed*=survey.a*(1.-smoothstep(.103,.584,survey.b))*(1.-beach);
+    float floorMask=max(smoothstep(.26,.49,mask),smoothstep(.723,.838,survey.r));
+    float trees=closed*lerp(floorMask,1.,smoothstep(8.,34.,aboveFloor));
+    float lightThrough=saturate(.333+.971*dapple+.364*(variation-.5)+.329*underwood+.354*(noise-.5));
+    float mottled=lerp(.5,eq.noise(city*.776+variation*1.597),1.-smoothstep(.18,1.48,max(length(ddx(city)),length(ddy(city)))));
+    float patches=smoothstep(.442,.835,lightThrough+.253*(mottled-.5));
+    float3 underlay=lerp(float3(.023,.046,.019),float3(.102,.149,.039),patches);
+    underlay*=.614+.364*noise+.317*mottled;
+    // Leaf litter and damp loam retain their texture on the ground.
+    // Use the existing grass and sand samples, with no extra fetch.
+    float litter=smoothstep(.124,.217,garden.r-.384*garden.g+.112*(noise-.5));
+    float3 loam=lerp(plot*.613,sand*float3(.661,.502,.283),litter);
+    underlay*=.761+1.52*min(.364,garden.g);
+    underlay=lerp(underlay,loam,.407-.206*smoothstep(21.,95.,planRange));
+    Nrm=normalize(lerp(Nrm,eq.bump(lerp(grassNormal,sandNormal,litter),.813),trees));
+    albedo=lerp(albedo,underlay*(1.-.217*wet),trees*.916);
+    Occ*=1.-trees*(.329-.244*patches);
+    Rough=lerp(Rough,.889-.163*wet,trees);
+    Gloss=lerp(Gloss,.236,trees);
+    float3 back=lerp(district,district*(.619+.392*patches),closed);
+    albedo=lerp(albedo,back*(1.-.126*wet),cover);
+    Rough=lerp(Rough,.786,cover);
+    Glow+=roadFire*cover;
+    Nrm=normalize(lerp(Nrm,float3(0,0,1),cover));
+}
 return albedo;

@@ -1,4 +1,5 @@
 import './paper'
+import {compact} from './grade'
 import {riders} from './riders'
 import * as T from 'three'
 import {join} from 'node:path'
@@ -16,6 +17,7 @@ import {kiteHelmet} from '../../src/sg/kiteHelmet'
 import {composite,dimensions} from '../../src/sg/bodies'
 import {saveCoach,type Hardpoint,type Piece} from './coachbuild'
 import {saveProp} from './prop'
+import {accessPanels} from './accessPanels'
 import {trafficShell} from './glazing'
 import type {Optics} from '../../src/sg/optics'
 
@@ -54,7 +56,7 @@ function make(id:number){
  const shape=add(car.shape||car.chassis||car.body,'shell')
  const control=add(car.control||car.helm,'control')
  const parts:Record<string,number|undefined>={}
- for(const part of ['fin','steer','front','back','side','cranks','main','torque','engines']){
+ for(const part of ['fin','steer','front','back','side','cranks','main','torque','engines','aileronL','aileronR','tailplane','rudder','gearL','gearR','gearN']){
   if(car[part] instanceof T.Object3D)parts[part]=add(car[part],part)
  }
  const wheels=(car.wheels??[]).map((w:any)=>({
@@ -98,10 +100,14 @@ function make(id:number){
    return
   }
   const section=mat.transparent?'Windscreen':'Bodywork'
-  pieces.push({section,bone:items.get(target)!,mesh:capture(g,m,mat),group:id+2})
+  const raw=capture(g,m,mat)
+  // The glass and shell use separate index lists over a shared array.
+  // Strip unused vertices, including the faces behind the driver's window.
+  const mesh=id===8?compact(raw,Uint32Array.from(raw.indices)).mesh:raw
+  pieces.push({section,bone:items.get(target)!,mesh,group:id===-3?16:id+2})
  })
  pieces.sort((a,b)=>a.section.localeCompare(b.section))
- const key='Ride'+(id+2)
+ const key='Ride'+(id===-3?16:id+2)
  saveCoach(key,joints,pieces)
  const template=car.template?{fast:car.template.fast,axles:car.template.axles.map((a:any)=>({r:a.r,track:a.track})),spec:{tail:car.template.spec.tail}}:undefined
  const view={template,pilot:car.pilot,seatPose:vec(car.seatPose),seatScale:car.seatScale,bars:typeof car.bars==='number'?car.bars:undefined,resting:car.resting,gloveAngle:car.gloveAngle,eye:vec(car.eye),m:car.m}
@@ -113,11 +119,20 @@ async function fleetBake(){
 // Seats are visible through tinted glass. Preserve the UVs and use the
 // precomputed passenger reduction to leave the detail budget for the hero.
 detailTable(new Uint8Array(readFileSync('assets/sg/distance.mesh')))
+if(process.argv.includes('plane')){
+ // Append a slot without renumbering a saved vehicle or changing an old rig.
+ const fleet=join(data,'Fleet.json')
+ const existing=JSON.parse(readFileSync(fleet,'utf8')).slice(0,16)
+ if(existing.length!==16||existing.some((r:{id:number},j:number)=>r.id!==j-2))throw Error('Incomplete vehicle library')
+ writeFileSync(fleet,JSON.stringify([...existing,make(-3)]))
+ return
+}
 if(onlyBus)make(8)
 const onlyWheels=process.argv.includes('wheels')
 if(onlyWheels)for(const id of modelsForSale)if(id!==bikeModel)make(id)
 if(!onlyBus&&!onlyWheels&&!process.argv.includes('traffic')){
  for(let id=-2;id<=13;id++)rigs.push(make(id))
+ rigs.push(make(-3))
  writeFileSync(join(data,'Fleet.json'),JSON.stringify(rigs))
  const hat=new Batch()
  kiteHelmet(hat)
@@ -137,7 +152,7 @@ if(!onlyWheels&&!process.argv.includes('player')){
      coords[a+4]=(coords[a+2]-(coords[a+2]<0?d.front:d.back))/d.radius
     }else if(k===8)coords[a+3]=coords[a]
    }
-   const parts=trafficShell(id,mesh)
+   const parts=trafficShell(id,accessPanels(mesh,d))
    if(!lod&&!parts[1].mesh.indices.length)throw Error('Missing window of '+id)
    return {screen,parts}
   }))

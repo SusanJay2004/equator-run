@@ -4,6 +4,7 @@ import {Service,serviceTime} from '../../src/hawker'
 import {plates} from '../../src/nightMenu'
 import {onShift} from '../../src/nightOut'
 import {findStall,standNumber,atCounter} from '../../src/sg/venues/stalls'
+import {quayCounters} from '../../src/sg/quayCounters'
 import {postcards,bazaarMenus,filled,imprint,supper} from '../../src/sg/islandGuide'
 import type {Waypoint} from '../../src/sg/places'
 import type {Input} from '../../src/motion'
@@ -14,6 +15,15 @@ import type {Driver} from './driver'
 
 export function craftTickets(g:Driver,d:Waypoint):Ticket|undefined{
  const db=g.save.profile
+ if(d.id.startsWith('quay-')){
+  const counter=quayCounters.find(t=>t.spot.id===d.id)
+  if(counter){
+   const {dish}=counter
+   const title=d.z>2420?'布拉尼码头':'吉宝码头'
+   return {title:d.title,latin:dish.english,detail:title+'  /  堂食　用餐后加快氮气回充',
+    rows:[{head:'点一份'+dish.dish,tag:'S$ '+dish.price,note:dish.english,go:()=>new Receipt(g,d,'quay',dish.index)}]}
+  }
+ }
  if(d.group==='海岛'){
   const rows:Ticket['rows']=[]
   const post=postcards.find(v=>v.spot.id===d.id),taste=bazaarMenus.find(v=>v.spot.id===d.id)
@@ -22,10 +32,10 @@ export function craftTickets(g:Driver,d:Waypoint):Ticket|undefined{
   for(const q of postcards)if(q!==post)rows.push({head:q.name,tag:db.passport&1<<q.index?'已收藏':'前往',note:q.tip,go:()=>q.spot})
   for(const q of bazaarMenus)if(q!==taste)rows.push({head:q.dish+' · '+q.name,tag:db.flavors&1<<q.index?'已品尝':'S$ '+q.price,note:q.english+'  /  海星街市',go:()=>q.spot})
   return {title:'圣淘沙旅行手册',latin:'SENTOSA  /  '+filled(db.passport)+' OF 9  +  '+filled(db.flavors)+' OF 8',
-   detail:'选择一处邮筒或摊位前往。抵达后按 E 盖章或点餐，集齐一套获得奖励。',rows}
+   detail:'选好邮筒或摊位后跟着导航走，到了按 E 盖章或点餐，集齐一套就有奖励',rows}
  }
  if(d.id==='peony')return {title:d.title,latin:'KATONG / PERANAKAN TILES',
-  detail:'方向键移动，E 选取或换位，Q 旋转，V 查看原画，X 撤销，J 提示。进度自动保存。',rows:murals.map((m,n)=>({
+  detail:'方向键移动，E 选取或换位，Q 旋转，X 撤销，V 看原画，J 提示　进度自动保存',rows:murals.map((m,n)=>({
    head:m.name,tag:db.ceramics[n].solved?'最佳 '+db.ceramics[n].best:'S$ '+m.price,note:m.rule,go:()=>new Ceramics(g,d,n)
   }))}
  if(d.id==='hawker'){
@@ -40,7 +50,7 @@ export function craftTickets(g:Driver,d:Waypoint):Ticket|undefined{
    head:'帮厨 · '+q[0],tag:db.night.best[j]+' 分',note:q.slice(5).join('  /  '),go:()=>new Kitchen(g,d,j)
   }))
   return {title:'旧机场路熟食中心',latin:'51 OLD AIRPORT ROAD  /  '+filled(db.night.tastes)+' OF 6',
-   detail:'前六项为点餐，进食后加快车辆氮气回充。下方可以接手 48 秒的三灶帮厨班次。',rows:[...eat,...cook]}
+   detail:'吃饱后氮气回充得更快　前六项是菜单，往下选帮厨，三口灶交给你 48 秒',rows:[...eat,...cook]}
  }
 }
 
@@ -86,7 +96,7 @@ abstract class Counter extends Excursion{
  exit(){return this.door}
 }
 export class Receipt extends Counter{
- constructor(g:Driver,d:Waypoint,readonly kind:'post'|'hall'|'beach',readonly index:number){super(g,d)}
+ constructor(g:Driver,d:Waypoint,readonly kind:'post'|'hall'|'beach'|'quay',readonly index:number){super(g,d)}
  start(){
   super.start()
   const {g,index:n,kind}=this,db=g.save.profile
@@ -97,6 +107,15 @@ export class Receipt extends Counter{
    label=postcards[n].name+' · '+(amount===1280?'九枚齐了':amount?'已盖章':'已收藏')
    detail='圣淘沙旅行手册 · '+filled(db.passport)+' / 9'
    body=postcards[n].tip
+  }else if(kind==='quay'){
+   const row=bazaarMenus[n]
+   label=row.dish;detail=row.name+'  ·  '+row.english
+   this.picture=253+n
+   if(db.money>=row.price){
+    amount=-row.price
+    db.money+=amount;g.nourished=218
+    body=['叻沙叶最后才撒，香气最足','撕开脆边，蘸点咖喱','黄油还凉，吐司正烫','辣椒酱在小碟里','先搅匀底下的椰糖','沙爹刚离炭火','香蕉叶一打开就闻到香兰味','掰开面包，小心烫手'][n]+'　·　氮气回充加快'
+   }else body='余额不足，留着下次再来'
   }else if(kind==='beach'){
    const row=bazaarMenus[n],v=supper(db,n)
    label=row.dish;detail=row.name+'  ·  海星街市'

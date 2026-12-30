@@ -47,6 +47,8 @@ export class Patrol{
   this.recharge=this.lost=0
   this.extend=true;this.lockedRoad=this.visible=false
  }
+ get roadLimit(){return this.heat}
+ get footLimit(){return this.heat?1+this.heat:0}
  get goal(){return 6.7+this.heat*1.25}
  get losing(){return !this.sight||this.i.p.kmh>187}
  private push(p:Pose){
@@ -98,13 +100,16 @@ export class Patrol{
  private roadside(){
   // No useful trail at the mouth of a junction or on a plaza. Dispatch a
   // stopped unit on a nearby road, never an interpolated shortcut over kerbs.
-  if(this.units.length||!this.local||!this.path.length)return
+  if(this.units.length>=this.roadLimit||!this.local||!this.path.length)return
+  if(this.units.length&&!this.onFoot&&!this.units[0].parked)return
   const i=this.i,p=i.p,anchor=this.path.at(-1)!
-  for(const n of [-31,33,-48,48]){
-   const q=i.access.lane(offset(anchor,anchor.yaw,n),{model:6,radius:24,traffic:i.trafficNow})
+  const occupied=[...i.trafficNow,...this.cars]
+  for(const n of [-26,24,-36,35,-48,46,-56,57]){
+   const q=i.access.lane(offset(anchor,anchor.yaw,n),{model:6,radius:24,traffic:occupied})
    if(!q||dist(p,q)<17||dist(p,q)>77||Math.abs(q.y-p.y)>4.5)continue
-   this.units.push({car:motor(q,6,9110,0xf6ffff),at:0,offset:0,parked:true})
-   return
+   this.units.push({car:motor(q,6,9110+this.units.length,0xf6ffff),at:0,offset:0,parked:true})
+   occupied.push(this.units.at(-1)!.car)
+   if(this.units.length>=this.roadLimit)return
   }
  }
  pulse(){
@@ -117,7 +122,7 @@ export class Patrol{
   this.seed();this.sight=3;this.hide=0;this.lost=0;this.reinforce()
  }
  private reinforce(){
-  if(this.units[0]?.parked||this.units.length>=Math.min(4,this.heat+1)||!this.extend||!this.path.length)return
+  if(this.units[0]?.parked||this.units.length>=this.roadLimit||!this.extend||!this.path.length)return
   // If the road starts at a junction, wait for enough trail on this side.
   const s=this.units.at(-1)
   const at=Math.min(s?s.at-24:this.tail-31,Math.max(this.sampleAt,this.path[0].at))
@@ -148,6 +153,7 @@ export class Patrol{
  }
  private track(u:Unit,dt:number,rank:number,bound:number){
   const c=u.car,gap=bound-u.at
+  if(c.damage?.wounded){c.speed=Math.max(0,c.speed-dt*8);c.brake=1;u.at+=Math.max(0,Math.min(gap,dt*c.speed));Object.assign(c,this.point(u.at));return}
   const lead=this.point(Math.min(this.tail,u.at+7+c.speed*.55))
   const angle=Math.abs(wrap(lead.yaw-c.yaw))
   const speed=Math.max(0,Math.min(
@@ -176,8 +182,9 @@ export class Patrol{
   const {p,mesh}=this.i
   const b={x:p.x,y:p.y+1.24,z:p.z}
   this.visible=this.units.some(({car:c})=>{
+   if(c.damage?.wounded)return false
    const d=dist(c,p)
-   if(d>96+this.heat*7||p.mode==='heli'&&p.y>c.y+18)return false
+   if(d>96+this.heat*7||p.flying&&p.y>c.y+18)return false
    if(Math.abs(p.y-c.y)>4+d*.11)return false
    const a={x:c.x,y:c.y+1.34,z:c.z}
    return (!this.local&&d<8)||mesh.trace(a,b)>Math.hypot(d,b.y-a.y)-.32
@@ -198,7 +205,7 @@ export class Patrol{
    if(this.lost>0)this.visible=false
    else this.test()
    if(this.local){
-    this.officer=this.i.street.pursue(this.heat,this.cars,this.lost<=0)
+    this.officer=this.i.street.pursue(this.heat,this.cars,this.lost<=0,this.footLimit)
     if(isFinite(this.officer))this.visible=true
    }
    this.lockedRoad=p.mode==='car'&&!p.air&&(!!this.strip?.(p)||!currentStreet(this.i.r,p).offroad)
@@ -211,7 +218,7 @@ export class Patrol{
   for(let j=0;j<this.units.length;j++){
    const u=this.units[j]
    if(!u.parked)this.track(u,dt,j,tail)
-   if((!this.local||this.visible&&p.mode!=='foot')&&dist2(u.car,p)<9.9**2&&Math.abs(p.y-u.car.y)<2.92&&p.kmh<21)near=true
+   if(!u.car.damage?.wounded&&(!this.local||this.visible&&p.mode!=='foot')&&dist2(u.car,p)<9.9**2&&Math.abs(p.y-u.car.y)<2.92&&p.kmh<21)near=true
    tail=u.at-6.4
   }
   while(this.path.length>72&&this.path[1].at<tail-18)this.path.shift()

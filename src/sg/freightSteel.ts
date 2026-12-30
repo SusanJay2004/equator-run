@@ -18,7 +18,7 @@ const carriers=[
 ]
 // Eight pairs of full-length enamelled panels and end doors. The paint,
 // oxidised hinges, inspection plates and shipping marks share a mip chain.
-function skins(){
+export function freightLivery(){
  const w=2048,h=256,c=canvas(w,h*8),rng=new RNG(77481)
  for(let j=0;j<8;j++){
   const [enamel,ink,name,id]=carriers[j]
@@ -157,7 +157,7 @@ const live=new WeakMap<Optics,Sheet>()
 export function steel(q:Studio){
  let pack=live.get(q.d)
  if(!pack){
-  const image=skins()
+  const image=freightLivery()
   const material=new T.ShaderMaterial({uniforms:{...q.d.u,loads:{value:image}},vertexShader:streetVertex,fragmentShader:panels})
   pack={users:0,image,material}
   live.set(q.d,pack)

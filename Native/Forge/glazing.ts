@@ -22,7 +22,9 @@ export function trafficShell(group:number,body:BatchData):Part[]{
   }
   const size=which.size
   const mesh:BatchData={coords:new Float32Array(size*5),dirs:new Int8Array(size*3),tags:new Uint8Array(size*4),indices:remap}
+  if(body.seats)mesh.seats=new Uint8Array(size)
   for(const [old,k] of which){
+   if(mesh.seats)mesh.seats[k]=body.seats![old]
    for(let t=0;t<5;t++)mesh.coords[k*5+t]=coords[old*5+t]
    for(let t=0;t<3;t++)mesh.dirs[k*3+t]=dirs[old*3+t]
    for(let t=0;t<4;t++)mesh.tags[k*4+t]=tags[old*4+t]

@@ -70,3 +70,22 @@ for(const air of [false,true]){
   c.recover(p);assert.equal(c.i,0)
  })
 }
+
+test('co-pilot eases through climbing turns and keeps full cruise on the long leg',()=>{
+ for(const hz of [30,60,90,144]){
+  const c=new Breakwater(true,true),p=new Driver(c.spawn)
+  c.begin(p);c.coPilot=true
+  let fastest=0,turn=0
+  for(let i=0;i<61*hz&&!c.done;i++){
+   if(c.window)c.decoy()
+   const input=c.control(p,{...neutral(),gas:1,boost:true},1/hz)
+   p.update(w,input,.61,1/hz)
+   fastest=Math.max(fastest,p.speed)
+   if(c.i===1&&dist(p,c.target)<63)turn=Math.max(turn,p.speed)
+   c.update(p,1/hz)
+  }
+  const report=JSON.stringify({hz,fastest,turn,centred:c.centre,evaded:c.evaded,time:c.t})
+  assert.ok(c.done&&c.evaded>=4&&c.strikes===0&&p.durability===100,report)
+  assert.ok(fastest>80&&turn>18&&turn<58&&c.centre>=8,report)
+ }
+})

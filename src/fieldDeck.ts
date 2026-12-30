@@ -15,7 +15,7 @@ export function mixerPanel(cards:number[]){
   const active=cards.includes(i)
   return '<button type="button" data-action="stem-'+i+'" aria-pressed="false"'+(active?'':' disabled')+'><i>'+two(i+1)+'</i><b>'+q.title+'</b><small>'+(active?timbres[i]:'尚未拾取')+'</small><em></em></button>'
  }).join('')+'</div>'+
- '<p id="mixMessage">'+(locked?'去屋顶寻找金色的录音卡。每张卡都能解锁一条街声音轨。':'轻点色块加入或移除音轨。八张录音可以合奏，也可以只留下自己喜欢的声音。')+'</p>'+
+ '<p id="mixMessage">'+(locked?'去屋顶找金色录音卡，每张都收着一种街巷里的声音':'点色块开关音轨，八张录音能一起放，也可以单独听其中一张')+'</p>'+
  '<footer><button data-action="mixPlay"'+(locked?' disabled':'')+'>全部播放</button><button data-action="mixStop" disabled>停止</button>'+
  '<button data-action="mixSave" disabled>保存 WAV</button><button data-action="eaves-0">去屋顶</button></footer></article>'
 }

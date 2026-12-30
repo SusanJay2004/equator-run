@@ -2,9 +2,9 @@ import {abs,clamp,cos,floor,hypot,lerp,max,min,round,sin} from './math'
 import {parade} from './silkFlight'
 
 export const acts=[
- {name:'一盏引潮',part:'序',bpm:94,bars:12,reach:1.418,reward:529,tip:'两拍追一颗珠。停在珠子上，等外圈收拢时敲鼓。',colour:'#b12c27'},
- {name:'踏浪穿云',part:'舞',bpm:111,bars:16,reach:1.294,reward:846,tip:'留心急转后的连珠。红珠敲鼓，青珠击钹。',colour:'#1a7069'},
- {name:'月满东海',part:'合',bpm:129,bars:24,reach:1.233,reward:1270,tip:'从月牙阵转入双环，最后八小节按拍连击。',colour:'#4a3665'}
+ {name:'一盏引潮',part:'序',bpm:94,bars:12,reach:1.418,reward:529,tip:'每两拍追一颗珠，停在珠子上，等外圈收拢时敲鼓',colour:'#b12c27'},
+ {name:'踏浪穿云',part:'舞',bpm:111,bars:16,reach:1.294,reward:846,tip:'急转后有几颗连珠，红珠敲鼓，青珠击钹',colour:'#1a7069'},
+ {name:'月满东海',part:'合',bpm:129,bars:24,reach:1.233,reward:1270,tip:'从月牙阵转入双环，最后八小节跟拍连击',colour:'#4a3665'}
 ]
 // Width and height of the central play plane correspond to an undistorted
 // projection on the painted stage across portrait, cinema and TV aspects.

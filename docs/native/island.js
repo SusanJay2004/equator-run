@@ -10,18 +10,22 @@ const covers=[
   ['wings','夜空里的鳐鱼灯阵','65%','49%']
 ]
 const shots=[
-  ['lan','林岚','Lin Lan','街灯下的蓝黑色短发'],
+  ['lan','林岚','Lin Lan','雨后的蓝黑色短发'],
   ['hami','哈米','Hami','橙色骑行服与耳机'],
-  ['mia','米娅','Mia','马尾、耳坠和雨雾'],
-  ['shen','沈渡','Shen Du','右侧光下的银发'],
+  ['mia','米娅','Mia','高马尾和粉色耳坠'],
+  ['shen','沈渡','Shen Du','银发和墨色外套'],
   ['wheel','驾驶席','Cockpit','在罗敏申路跟车'],
   ['rush','跑车','Robinson Road','跑车的前灯和车漆'],
   ['gate','苏丹回教堂','Kampong Gelam','从布索拉街望向金顶'],
-  ['quake','牛车水','Chinatown','雨后骑楼下的灯笼'],
+  ['quake','牛车水','Chinatown','骑楼外成排的红灯笼'],
   ['tuition','南洋理工大学','The Hive','教学楼的露台'],
-  ['beach','圣淘沙','Sentosa','从缆车俯瞰海峡'],
-  ['flowers','花铺','Florist','玻璃门后的花束和店员'],
-  ['wings','滨海湾','Marina Bay','从对岸看无人机灯阵']
+  ['beach','圣淘沙','Sentosa','缆车与圣淘沙海岸'],
+  ['flowers','花铺','Florist','花铺店员和柜台上的兰花'],
+  ['wings','滨海湾','Marina Bay','从对岸看无人机灯阵'],
+  ['takeoff','海燕 P-48','Strait Patrol','固定翼飞越新加坡海峡'],
+  ['taxi','夜班德士','Night Cab','蓝色出租车靠边接客'],
+  ['keppel','风帆集市','Keppel','吉宝南岸的熟食摊'],
+  ['swell','海峡','Singapore Strait','林岚在海面上侧身换气']
 ]
 const viewer=$('#viewer'),screenBox=$('.screen'),original=$('#original'),film=original.href
 let hero=0,frame=0,photo=false
@@ -46,7 +50,7 @@ $('.watch').onclick=e=>{
   const v=node('video')
   v.controls=true;v.playsInline=true;v.src=e.currentTarget.href;v.poster=media+'cover.webp'
   v.setAttribute('aria-label','赤道 2070 实机短片，含音乐、街道和引擎声，无对白')
-  v.onerror=()=>{$('#caption').textContent='暂时无法播放，请下载原片。'}
+  v.onerror=()=>{$('#caption').textContent='暂时无法播放，请下载原片'}
   photo=false;original.href=film;original.textContent='下载 1080p'
   $('#caption').textContent='实机短片  ·  01:20'
   screenBox.replaceChildren(v)
@@ -114,13 +118,13 @@ viewer.addEventListener('close',()=>{
 // Keep all stacked places (a station, a rooftop and a venue can coincide)
 // addressable with keyboard search, even when markers overlap on the map.
 const entries=$('#entries'),query=$('#search'),copy=$('#copy'),marks=$('.marks'),statusLine=$('#status')
-const first=['robinson','merlion','sands','sentosa','uss','nus','ntu','chinatown','sultan','jewel']
+const first=['robinson','merlion','petrel','keppel-walk','hill-police','jewel','brani-court','petrel-bay','tekong-base','tekong','sands','sentosa','uss','nus','ntu','chinatown','sultan']
 const order=q=>{const i=first.indexOf(q[0]);return i<0?first.length:i}
 const places=guide.list.slice().sort((a,b)=>order(a)-order(b))
 let selected=places[0],tile=guide.tiles[0],shown=places
 const normal=t=>t.normalize('NFKC').toLowerCase().trim().replace(/[\s·’'-]/g,'')
 const inside=(p,t)=>p[4]>=t.left&&p[4]<t.right&&p[5]>=t.top&&p[5]<t.bottom
-const countStr=()=>shown.length+' 个地点。标记取自游戏入口，部分观景点与建筑有一段距离。'
+const countStr=()=>shown.length+' 个地点　·　标记对应游戏落点'
 function position(q,fit=false){
   selected=q
   if(!inside(q,tile))tile=guide.tiles[0]
@@ -167,10 +171,10 @@ function filter(){
   }
   copy.disabled=!shown.length
   if(shown.length){position(shown[0]);return}
-  entries.append(node('p','没有匹配的地点。试试「滨海湾」或 ntu。'))
+  entries.append(node('p','没搜到，试试「海燕」或 ntu'))
   marks.replaceChildren();$('.current h3').textContent='重新搜索'
-  $('.current p').textContent='可输入街区名、英文或检索词。'
-  statusLine.textContent='未找到匹配地点。';copy.textContent='—'
+  $('.current p').textContent='可输入中文、英文或检索词'
+  statusLine.textContent='未找到匹配地点';copy.textContent='—'
 }
 query.addEventListener('input',filter)
 query.addEventListener('keydown',e=>{
@@ -185,18 +189,18 @@ entries.addEventListener('keydown',e=>{
 })
 for(const t of guide.tiles)$('#'+t.id).onclick=()=>{
   const q=shown.find(p=>inside(p,t))
-  if(!q){statusLine.textContent='当前结果不在市区内。清空搜索可以浏览全图。';return}
+  if(!q){statusLine.textContent='这个地点在市区外，切换到全岛查看';return}
   tile=t;position(inside(selected,t)?selected:q,true)
 }
 copy.onclick=async()=>{
   const key=copy.textContent
   try{
     await navigator.clipboard.writeText(key)
-    statusLine.textContent='已复制 '+key+'。在游戏地图按 F，用 Ctrl+V 粘贴，再按两次 Enter。'
+    statusLine.textContent='已复制 '+key+'　·　游戏地图按 F，Ctrl+V 粘贴，再按两次 Enter'
   }catch{
     const r=document.createRange();r.selectNodeContents(copy)
     const s=window.getSelection();s.removeAllRanges();s.addRange(r)
-    statusLine.textContent='已选中检索词 '+key+'，可以手动复制。'
+    statusLine.textContent='已选中检索词 '+key+'，按 Ctrl+C 复制'
   }
 }
 filter()

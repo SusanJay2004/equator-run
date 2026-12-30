@@ -10,6 +10,8 @@ import {Lettering,signText,mappedPlates} from '../../src/sg/wordmarks'
 import {roadLabel} from '../../src/sg/mapInk'
 import {Fabric} from '../../src/sg/fabric'
 import {Monuments} from '../../src/sg/atelier'
+import {airBase} from '../../src/sg/airBase'
+import {southern,southWalks} from '../../src/sg/southern'
 import {signatureSites} from '../../src/sg/landmarks'
 import {veranda} from '../Forge/veranda'
 import {buildings,reliefModel} from '../../src/sg/buildings'
@@ -141,6 +143,9 @@ export class Harbour{
   this.city=new Monuments(r,f,words,lights,green)
   signatureSites(this.city,()=>{}) // Live water jets are owned by the renderer.
   veranda(this.city)
+  airBase(this.city)
+  southern(this.city)
+  southWalks(this.city)
   this.layers=stream.list
   this.mats=[f.standard,f.walls,green,asphalt,f.laminate]
  }

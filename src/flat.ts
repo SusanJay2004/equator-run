@@ -93,7 +93,7 @@ export class Flat{
   this.close()
   this.planSelection=i
   this.steps=pathTo(this.area,to)
-  if(!this.steps.length){this.say('让开一点，再试试。');return}
+  if(!this.steps.length){this.say('这儿挤不下，往旁边挪一点');return}
   this.target=to
   this.g.sound('click');this.leadTime=0
  }
@@ -129,7 +129,7 @@ export class Flat{
  call(){
   this.cat.call(this.area,this.g.p.yaw)
   this.meow=1
-  this.say('柑仔，过来呀。')
+  this.say('柑仔，来！')
  }
  private plant(i:number){
   const a=this.home.garden[i],spec=plantings[i],t=this.g.profile.time
@@ -138,7 +138,7 @@ export class Flat{
   const left=readyIn(a,i,t)
   if(left<0){
    a.time=t;a.water=false
-   this.say('种好了'+spec.name+'。过一会儿来浇水吧。')
+   this.say('种好了'+spec.name+'，过一会儿再来浇水吧')
    this.g.sound('stamp')
   }else if(left===0){
    a.count++
@@ -148,10 +148,10 @@ export class Flat{
    this.g.sound('grab')
   }else if(!a.water&&t-a.time>=10){
    a.water=true;this.wave=1
-   this.say(spec.name+'浇过水了。')
+   this.say(spec.name+'已经浇过水了')
    this.g.sound('land')
   }else{
-   this.say(!a.water?'再等 '+Math.ceil(10-(t-a.time))+' 秒就能浇水。':spec.name+'还有 '+left+' 秒成熟。')
+   this.say(!a.water?'再等 '+Math.ceil(10-(t-a.time))+' 秒就能浇水':spec.name+'还有 '+left+' 秒成熟')
    return
   }
   this.g.save()
@@ -164,15 +164,15 @@ export class Flat{
   if(this.home.attention<0||this.g.profile.time-this.home.attention>=48){
    this.home.pet=Math.min(99,this.home.pet+1)
    this.home.attention=this.g.profile.time
-   this.say('柑仔蹭了蹭你的手。　亲密度 '+this.home.pet)
+   this.say('柑仔拿脑袋蹭你的手　亲密度 '+this.home.pet)
    this.g.save()
-  }else this.say('咕噜噜。')
+  }else this.say('咕噜噜……')
  }
  private drink(){
   const a=this.home,g=this.g,t=g.profile.time
-  if(a.coffee>=0&&t-a.coffee<30){this.say('壶里的水还没烧开。');return}
+  if(a.coffee>=0&&t-a.coffee<30){this.say('水还没开，再等等');return}
   a.coffee=t;g.nourished=Math.max(g.nourished,240);this.wave=1
-  this.say('咖啡加炼乳。开车时，额外回充氮气 240 秒。',4)
+  this.say('炼乳咖啡　接下来 240 秒开车时，氮气回充更快',4)
   g.save();g.sound('grab')
  }
  private applyTheme(){
@@ -222,13 +222,13 @@ export class Flat{
    if(id.startsWith('kit')&&g.profile.closet.includes(i)){this.playerKit=i;this.timeLeft=0;return}
    if(id==='wear'&&g.profile.closet.includes(this.playerKit)){
     g.profile.kit=this.playerKit
-    this.say('换上了「'+selection(this.playerKit).name+'」。')
+    this.say('换上了「'+selection(this.playerKit).name+'」')
     g.save();g.sound('stamp')
    }
   }
   if(this.page==='desk'&&id.startsWith('print')&&(g.profile.pictures[i]||i===16)){
    a.frame=i===16?-1:i
-   this.say(i===16?'换回精选照片。':'挂在客厅了。')
+   this.say(i===16?'已换回精选照片':'照片挂在客厅了')
    g.save();g.sound('snap')
   }
   if(this.page==='garden'&&id.startsWith('seed'))this.plant(i)
@@ -237,7 +237,7 @@ export class Flat{
    if(id==='stroke')this.stroke()
    if(id==='follow'){
     a.friend=!a.friend;g.save()
-    this.say(a.friend?'柑仔会跟着你。':'让它自己逛逛。')
+    this.say(a.friend?'柑仔跟上来了':'让柑仔自己逛逛')
    }
    if(id==='toy')this.guide(places.indexOf(room('toy')))
   }
@@ -278,7 +278,7 @@ export class Flat{
     this.stopFeet();this.halt()
     p.yaw=this.roomYaw=dest.yaw
     if(dest.id!=='lift')this.enter(dest)
-    else this.say('按 E 乘电梯下楼。')
+    else this.say('按 E 坐电梯下楼')
    }
   }
  }

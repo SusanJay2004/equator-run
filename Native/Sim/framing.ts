@@ -43,3 +43,9 @@ export function fitCoach(id:number,ratio:number,az:number,pitch:number,scale:num
  }
  return {x,y,z,yaw,fov:fov*(detail?.697:1)}
 }
+
+// Seat the first-person body mask on its own camera. An observer may
+// change the outgoing lens without changing the player's view preset.
+export function eyeMounted(lens:ArrayLike<number>,p:{x:number;y:number;z:number}){
+ return Math.abs(lens[0]+100*p.z)<.5&&Math.abs(lens[1]-100*p.x)<.5&&Math.abs(lens[2]-100*p.y)<.5
+}

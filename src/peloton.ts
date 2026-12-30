@@ -15,9 +15,9 @@ export const cycleNames=['林岚','孟飞','俞安','凯文','阿杰','薇薇']
 export const startFlag=1559.25,finishFlag=2312.75
 export const length=finishFlag-startFlag
 export const races=[
- {name:'追日',en:'SUN CHASER',hour:7.03,wet:.098,dir:1,crowd:0,goal:'单人计时 · 68 秒内完赛',copy:'直线不必转向。按住前进，适时冲刺。精力耗尽时松开冲刺，让肌肉缓一缓。',fee:420},
- {name:'破风',en:'ON THE WHEEL',hour:18.669,wet:.172,dir:-1,crowd:3,goal:'追逐赛 · 第一个冲过终点',copy:'贴在前车后方 2 到 12 米，省力并恢复体力。靠太近会自动减速，提前变线超车。',fee:640},
- {name:'绿衫之夜',en:'THE GREEN JERSEY',hour:19.633,wet:.714,dir:1,crowd:5,goal:'积分赛 · 总分第一',copy:'四次抢分。每次前四名得 5、3、2、1 分，终点双倍。同分按终点顺序排位。',fee:870}
+ {name:'追日',en:'SUN CHASER',hour:7.03,wet:.098,dir:1,crowd:0,goal:'单人计时 · 68 秒内完赛',copy:'直路按住前进就行，挑好时机冲刺，体力见底时松手缓一缓',fee:420},
+ {name:'破风',en:'ON THE WHEEL',hour:18.669,wet:.172,dir:-1,crowd:3,goal:'追逐赛 · 第一个冲过终点',copy:'跟在前车后面 2 至 12 米能恢复体力，太近会自动减速，想超车记得提前变线',fee:640},
+ {name:'绿衫之夜',en:'THE GREEN JERSEY',hour:19.633,wet:.714,dir:1,crowd:5,goal:'积分赛 · 总分第一',copy:'全程四次抢分，前四名依次拿 5、3、2、1 分，终点翻倍，同分看冲线顺序',fee:870}
 ]
 export type RecordBook={kit:number;best:number[];stars:number[];runs:number[];points:number;draft:number}
 export function readPeloton(o?:Partial<RecordBook>|null):RecordBook{

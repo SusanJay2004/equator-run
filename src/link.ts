@@ -5,7 +5,7 @@ import {validFinish,type Dent} from './finish'
 export const calls=['赤隼','海燕','云豹','鲸鲨','金鸢','青鹭','白鹳','黑鳍']
 export const badges=['#ff885f','#5cefc8','#d5a4ff','#66c6ff','#ffce62','#fa95b6','#bcf270','#e0eafd']
 export const version=4
-export const carTypes:Mode[]=['car','foot','boat','heli']
+export const carTypes:Mode[]=['car','foot','boat','heli','plane']
 export type NetPose=Pose&{mode:Mode;model:number;color:number;speed:number;actor?:number;tone?:number;steer?:number;stop?:number;grade?:number;bank?:number;roll?:number;pitch?:number;wheelie?:number;kit?:number;duck?:number;air?:boolean;step?:number;swim?:number;axisF?:number;axisX?:number;vy?:number;dance?:number;finish?:number;dents?:Dent}
 export type Member=NetPose&{id:number;emote:number;lobby?:boolean}
 export type Standing={id:number;gate:number;time:number;out:boolean}

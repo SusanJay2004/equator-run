@@ -19,7 +19,7 @@ async function readAsset<U>(key:string,value:string,read:(url:string)=>Promise<U
  for(let attempt=0;;attempt++){
   try{return await read(attempt?value+'?retry='+attempt:value)}
   catch(cause){
-   if(attempt>=2)throw new Error('连续三次无法载入 '+key+'。请检查网络后重新载入，或下载离线包。',{cause})
+   if(attempt>=2)throw new Error('连续三次无法载入 '+key+'，请检查网络后重试，也可以下载离线包',{cause})
    loaded?.(key,attempt+1)
    await new Promise(resolve=>setTimeout(resolve,attempt?1500:450))
   }

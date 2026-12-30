@@ -23,7 +23,7 @@ export function layoutPhoto(eye:Aim,az:number,pose:number,ratio:number,body?:num
  let lift=[2.9,.3,-62][kind],drop=[4.15,12.4,73][kind],fov=[26,31,37.6][kind]
  if(body!==undefined){
   const hull=hulls[body]
-  const size=hull?Math.max(hull[3]-hull[0],(hull[5]-hull[2])*1.52):body===-2?1120:541
+  const size=hull?Math.max(hull[3]-hull[0],(hull[5]-hull[2])*1.52):body===-3?1360:body===-2?1120:541
   const extent=Math.max(289,size)
   turn=[.668,-1.255,Math.PI+.631][kind]
   range=extent*[1.23,1.6,1.21][kind]*Math.max(1,1.633/ratio)

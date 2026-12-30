@@ -10,13 +10,30 @@ const raised=(p:V,x:number,y:number,z:number):V=>[p[0]+x,p[1]+y,p[2]+z]
 // full circumference instead of repeating the same photograph per face.
 export function barkRings(b:Batch,kind:number,variation:number,high:boolean){
  const [[bottom,base,r0,r1],[,fork,r2,r3]]=mainStem(kind,treeSeed(kind))
- const levels=high?[0,.118,.187,.254,.333,.474,.717,.884,1,1.133,1.386,1.65,1.786,1.907,2]:[0,.21,.487,1,1.613,2]
- const n=high?32:15,seed=variation*2.311+kind*3.132
+ const levels=high?[0,.109,.147,.194,.234,.288,.36,.473,.617,.792,.905,1,1.133,1.386,1.65,1.786,1.907,2]:[0,.155,.203,.321,.551,1,1.613,2]
+ const n=high?44:21,seed=variation*2.311+kind*3.132
+ // A continuous buttressed foot. Deep ridges flare into the soil at
+ // uneven angles and taper back into the load-bearing stem above it.
+ const r=new RNG(1207+461*kind+183*variation)
+ const roots=Array.from({length:kind===0?5+variation:4+variation},(_,i)=>({
+  phase:i*2.39996+r.range(-.29,.298)+seed,
+  drift:r.range(-.72,.62),thick:r.range(.126,.238),
+  power:(kind===0?.478:.308)*r.range(.746,1.037),span:r.range(.48,.859)
+ }))
  const ring=(u:number,t:number)=>{
   const a=-u*TAU
   const p=t<1?between(bottom,base,t):between(base,fork,t-1)
   const radius=t<1?r0+(r1-r0)*t:r2+(r3-r2)*(t-1)
-  const flare=.064*Math.exp(-Math.pow((t-.173)*5.17,2))*Math.pow(Math.max(0,sin(a*7.+t*.52+seed)),3)
+  let flare=0
+  if(t>0&&t<1){
+   for(const root of roots){
+    const bend=a-root.phase-root.drift*t+.043*sin(seed+t*9.13)
+    const lobe=Math.exp((cos(bend)-1)/(root.thick**2))
+    const rise=Math.max(0,1-(t-.144)/root.span)
+    flare=Math.max(flare,lobe*root.power*rise*rise)
+   }
+   flare*=Math.min(1,t/.11)
+  }
   const ridge=.0087*sin(5*a+t*1.169+seed)+.005*cos(9*a-t*2.718)+.003*sin(13*a+t*5.+seed)
   return add(p,scale(outward(a),radius+flare+ridge))
  }
@@ -98,6 +115,9 @@ export function epiphytes(g:Batch,b:Batch,kind:number,variant:number,high:boolea
   const size=(.469+kind*.041+variant*.067)*(i===1?1.34:1.04)
   mantle(b,root,angle,high,77*kind+variant*7+i)
   nest(g,root,angle,size,r,high)
+  if(kind===0&&(i===0||variant===2&&i===2)||kind===1&&variant!==1){
+   trailingFern(g,b,root,angle,78*kind+17*variant+i,high,kind===0?1.061:.792)
+  }
   if(kind===0&&i===0&&high){
    orchid(g,b,root,angle+.208,r);orchid(g,b,root,angle-.487,r)
   }
@@ -168,6 +188,40 @@ function mantle(b:Batch,root:V,angle:number,high:boolean,seed:number){
   if(high&&i%3===0){
    const q=addLocal(.011,-h-.107,sin(u)*.078)
    b.tube(mid,q,.0038,0xb19873,235,4,.0013,false)
+  }
+ }
+}
+
+// A trailing fern at a damp fork. The narrow pinnae share the midrib
+// tangent. Alternate sizes, age and droop keep both edges irregular.
+export function trailingFern(g:Batch,b:Batch,root:V,angle:number,key:number,high:boolean,size:number){
+ const r=new RNG(14263+key*3341)
+ const count=high?9:5
+ for(let i=0;i<count;i++){
+  const a=angle+r.range(-1.086,1.086),d=outward(a),side=outward(a+TAU*.25)
+  const x0=r.range(-.084,.124),sag=r.range(.68,1.457)*size
+  const bow=r.range(.233,.527)*size
+  const bend=r.range(-.33,.48)*size,wave=r.range(.067,.149)
+  const point=(v:number)=>{
+   const y=v*((.216+.19*size)-sag*v)-.135*v
+   const turn=bow*(v*1.864-v*v)
+   const drift=x0+v*bend+.187*v*wave*sin(v*11.+key)
+   return add(add(add(root,scale(d,turn)),scale(side,drift)),scale(up,y))
+  }
+  const shade=r.pick([0x527d33,0x688b3d,0x335731,0x658245,0x4e7633,0x80a44c,0x917e39])
+  if(high)for(let j=0;j<4;j++)b.tube(point(j/4),point((j+1)/4),.0064-j*.0011,0x56642a,235,3,.0054-j*.0011,false)
+  const links=high?13:7
+  for(let j=0;j<links;j++)for(const s of [-1,1]){
+   const v=(j+1.03+.167*s)/(links+1.7)
+   const q=point(v),next=point(v+.039)
+   const w=(.182+.811*Math.sin(Math.PI*Math.pow(v,.764)))*size*r.range(.096,.153)
+   const dir=unit(sub(next,q))
+   const offset=add(scale(side,s*w),add(scale(dir,.58*w),scale(d,.028*sin(v*7.+a))))
+   const tip=add(q,add(offset,scale(up,-.313*w)))
+   const mid=add(between(q,tip,.554),scale(d,.021*size))
+   const rim=scale(dir,high?.0172:.034)
+   const normal=unit(add(d,scale(up,.244+.29*sin(18*v))))
+   g.quad(q,sub(mid,rim),tip,add(mid,rim),tone(shade,.62+.44*v),3,[0,0,1,1],normal)
   }
  }
 }

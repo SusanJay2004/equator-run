@@ -47,3 +47,10 @@ export function wire(head:object,arrays:Float32Array[]=[],tail?:Buffer){
  if(tail)raw.set(tail,start)
  return raw
 }
+
+type XYZ={x:number,y:number,z:number}
+export function cameraLens(lens:Float64Array,p:XYZ,e:XYZ,fov:number){
+ // The YXZ source lifts the right wing for +Z rotation. Unreal's
+ // FRotator lowers it for positive Roll. Match the vehicle quaternion.
+ lens.set([-p.z*100,p.x*100,p.y*100,-e.y,e.x,-e.z,fov])
+}

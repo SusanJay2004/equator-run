@@ -1,0 +1,39 @@
+// All distances here use the same horizontal survey coordinates as the
+// atlas. The 8 m mask is independent of view direction and tile origin.
+float2 mapUV=(city+float2(32768.,21504.))/float2(65536.,32768.);
+float4 survey=Texture2DSample(DistrictPlan,DistrictPlanSampler,mapUV);
+float2 groundRay=(AbsPos.xy-CameraPosition.xy)*.01;
+float planRange=length(groundRay);
+float aboveFloor=max(.0,(CameraPosition.z-AbsPos.z)*.01);
+float quality=round(clamp(ViewQuality,0.,3.));
+float3 detailR=quality<.5 ? float3(463.,813.,1640.) :
+               quality<1.5 ? float3(709.,1349.,2541.) :
+               quality<2.5 ? float3(992.,1892.,3394.) : float3(1256.,2522.,4410.);
+float streetR=quality<.5 ? 564. : quality<1.5 ? 874. : quality<2.5 ? 1260. : 1748.;
+float forestR=quality<.5 ? 235. : quality<1.5 ? 320. : quality<2.5 ? 494. : 662.;
+float landR=quality<.5 ? 1110. : quality<1.5 ? 1968. : quality<2.5 ? 2905. : 4380.;
+float aerialTint=eq.noise(city*.0123);
+float districtTone=.49*aerialTint+.31*eq.noise(city*.00267)+.20*eq.noise(city*.0502);
+float ambientBlock=clamp(.23+1.60*survey.g,.46,1.41);
+float arterial=smoothstep(.122,.91,survey.b);
+float greener=smoothstep(.086,.691,survey.r);
+// Keep patches of reflected sky, bare earth and shade in the canopy at
+// altitude, even beyond the last instance of a full resolution tree.
+float underwood=eq.noise(city*.082+districtTone*1.14);
+float dapple=(underwood-.5)*.312+(aerialTint-.5)*.148;
+float3 tropical=lerp(float3(.026,.058,.031),float3(.090,.141,.044),districtTone);
+float3 district=lerp(float3(.118,.124,.115),float3(.206,.173,.138),districtTone);
+tropical*=float3(.951+dapple*1.53,1.054+dapple,.903+dapple*.68);
+district=lerp(district,tropical,greener)*ambientBlock;
+float3 carriage=lerp(float3(.079,.087,.088),float3(.195,.192,.165),districtTone);
+float overhead=smoothstep(99.,353.,aboveFloor);
+float pathBlend=smoothstep(.48*streetR,.927*streetR,max(planRange,aboveFloor*3.28));
+pathBlend=max(pathBlend,.69*overhead);
+district=lerp(district,carriage,pathBlend*arterial);
+float3 roadFire=lerp(float3(.52,.317,.155),float3(.643,.504,.31),aerialTint);
+float districts=eq.noise(city*.0031+float2(.1,.65));
+float localLight=eq.noise(city*.0197);
+float lampTone=eq.noise(city*.064);
+roadFire*=night*(1.+.224*wet)*max(pathBlend,overhead)*(.48+.826*districts)*
+       (.176+.692*localLight+.294*lampTone)*arterial;
+roadFire+=night*overhead*float3(.046,.036,.021)*arterial*(.34+.85*lampTone);

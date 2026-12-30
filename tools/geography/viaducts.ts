@@ -120,7 +120,27 @@ for(let tier=0;tier<4;tier++){
  bytes=encode()
  city.profiles=readProfiles(Uint8Array.from(bytes).buffer,city.streets.length)
 }
+// A footbridge and a raised road can carry the same mapped layer. Inspect
+// the actual vertical gap after the carriageways have their final grades.
+// Keep real underpasses below the road deck, which is 1.18 m thick.
+const walks=[...crossings(r,true)]
+for(let pass=0;pass<8;pass++){
+ for(const c of walks){
+  const difference=r.value(c.upper,c.i,c.t)-r.value(c.lower,c.j,c.u)
+  if(difference< -3.55||difference>=5.49)continue
+  seed(c)
+ }
+ // Lifting a shared approach can also consume space at the next crossing.
+ if(!dirty.size)break
+ propagate()
+ bytes=encode()
+ city.profiles=readProfiles(Uint8Array.from(bytes).buffer,city.streets.length)
+}
 const baked=new Roadbed(city)
+for(const c of walks){
+ const diff=baked.value(c.upper,c.i,c.t)-baked.value(c.lower,c.j,c.u)
+ if(diff> -3.55&&diff<5.08)throw Error('Insufficient room at walk '+c.upper.index+' over '+c.lower.index+' gap '+diff)
+}
 const all=spans.map(c=>({c,gap:baked.value(c.upper,c.i,c.t)-baked.value(c.lower,c.j,c.u)})).sort((a,b)=>a.gap-b.gap)
 const low=all.filter(x=>x.gap<(x.c.upper.kind<6?5.18:4.6))
 const out=gzipSync(bytes,{level:9})

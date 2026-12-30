@@ -9,16 +9,16 @@ function visit(name:string,area:string,tip:string,at:Pose,hour:number,slug:strin
  return {...at,name,area,tip,hour,slug}
 }
 export const eastVisits=[
- visit('坤成路','KOON SENG RD','到彩色店屋里找一找，六家店敞开了门。',{...koonSeng,y:.023},16.661,'katong'),
- visit('狮城夜市','PASAR MALAM','沿着灯笼往里走，靠近摊头按 E 点菜或帮厨。',{...fairEntry,...lineAt(pasar,.367,-37.851)},19.742,'hawker'),
- visit('丽华戏院','RIVOLI','按 E 开拍，也可走到海报前选片。',{...publicLobby,...lineAt(rivoli,0,-28.419)},19.465,'rivoli'),
- visit('南屏雅苑','PEONY HALL','看看大厅里等人修复的花砖。',{...peonyInlay},10.21,'peony'),
- visit('东岸车房','EAST SIDECARS','按 E 借一辆边车 · 自驾或边走边拍。',{...lineAt(garageEast,0,-30.074),yaw:garageEast.yaw+Math.PI,y:.14},16.8,'sidecar'),
- visit('珍珠戏台','PEARL STAGE','按 E 操龙逐珠，也可两人合作打鼓击钹。',{...lineAt(stageEast,0,-26.78),yaw:stageEast.yaw+Math.PI,y:.14},20.184,'pearl'),
- visit('海风车社','EAST COAST PARK','按 E 借车兜风，或加入海堤公路赛。',{...clubGate},17.835,'peloton'),
- visit('组屋羽球','KAKI SPORT CLUB','按 E 下场 · 单打挑战或同机双人。',{...shuttleDoors[0]},16.48,'shuttle'),
- visit('翡翠棋亭','CONGKAK CLUB','按 E 坐下 · 播贝壳，挑战今日一手。',shellDoors[0],17.62,'congkak'),
- visit('珊瑚泳会','CORAL SWIM CLUB','按 E 参加泳赛，或走进池中自由泳。',bathDoor,11.43,'pool')
+ visit('坤成路','KOON SENG RD','彩色店屋里有六家店开着门',{...koonSeng,y:.023},16.661,'katong'),
+ visit('狮城夜市','PASAR MALAM','跟着灯笼走到摊前，按 E 点菜或帮厨',{...fairEntry,...lineAt(pasar,.367,-37.851)},19.742,'hawker'),
+ visit('丽华戏院','RIVOLI','按 E 开拍，也能到海报前选片',{...publicLobby,...lineAt(rivoli,0,-28.419)},19.465,'rivoli'),
+ visit('南屏雅苑','PEONY HALL','大厅里有几块花砖等你修好',{...peonyInlay},10.21,'peony'),
+ visit('东岸车房','EAST SIDECARS','E 借边车　自己开或沿途拍照',{...lineAt(garageEast,0,-30.074),yaw:garageEast.yaw+Math.PI,y:.14},16.8,'sidecar'),
+ visit('珍珠戏台','PEARL STAGE','E 舞龙逐珠　两人可合作打鼓击钹',{...lineAt(stageEast,0,-26.78),yaw:stageEast.yaw+Math.PI,y:.14},20.184,'pearl'),
+ visit('海风车社','EAST COAST PARK','E 借车　沿海兜风或参加海堤公路赛',{...clubGate},17.835,'peloton'),
+ visit('组屋羽球','KAKI SPORT CLUB','E 下场　单打或同机双人',{...shuttleDoors[0]},16.48,'shuttle'),
+ visit('翡翠棋亭','CONGKAK CLUB','E 入座　播贝壳或挑战今日一手',shellDoors[0],17.62,'congkak'),
+ visit('珊瑚泳会','CORAL SWIM CLUB','E 参加泳赛　直接下水可以自由游泳',bathDoor,11.43,'pool')
 ]
 export function katongEntry(hash:string){return eastVisits.findIndex(q=>'#'+q.slug===hash)}
 export const across=(p:P)=>inEast(p.x,p.z)

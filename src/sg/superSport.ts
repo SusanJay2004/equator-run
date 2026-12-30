@@ -19,7 +19,7 @@ import {decodeFinish,Dent} from '../finish'
 import {sin,cos,clamp,lerp,smooth} from '../math'
 export interface CarPosture{
  steering:number;wheel:number;speed:number;pitch?:number;roll?:number;sink?:number
- brake?:number;lights?:number;indicate?:number;siren?:boolean;dents?:Dent;spoiler?:number
+ brake?:number;lights?:number;indicate?:number;siren?:boolean;dents?:Dent;spoiler?:number;gearHeight?:number
 }
 export class SuperSport{
  readonly group=new T.Group()

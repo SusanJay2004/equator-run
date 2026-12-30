@@ -1,5 +1,7 @@
 #include "IsleDirector.h"
 #include "Monsoon.h"
+#include "FlightShadows.h"
+#include "QuayMesh.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Equator.h"
@@ -54,14 +56,14 @@ void AIsleDirector::SetDaylight(float Altitude,float Azimuth,float Cover,float H
     SkyState.R=B.Night;
     if(Lens)
     {
-        // A short shoulder in the night curve keeps dark materials
-        // separate without raising the exposure of shop windows.
+        // Lift the low end, with slightly less lift in blue to preserve skin
+        // tones in moonlight. Keep lit shop windows at the chosen exposure.
         auto& FX=Lens->GetCameraComponent()->PostProcessSettings;
         FX.bOverride_ColorGammaShadows=1;
         FX.bOverride_ColorCorrectionShadowsMax=1;
-        FX.ColorCorrectionShadowsMax=.133f;
-        const float K=B.Night*(.054f+.023f*B.Storm);
-        FX.ColorGammaShadows=FVector4(1.+K*.914,1.+K,1.+K*1.079,1.);
+        FX.ColorCorrectionShadowsMax=.156f;
+        const float K=B.Night*(.103f+.026f*B.Storm);
+        FX.ColorGammaShadows=FVector4(1.+K*1.021,1.+K*.958,1.+K*.81,1.);
     }
     for (auto& M : Palette)
         if (auto* Dyn = Cast<UMaterialInstanceDynamic>(M))
@@ -71,6 +73,14 @@ void AIsleDirector::SetDaylight(float Altitude,float Azimuth,float Cover,float H
     if (Level!=WeatherQuality)
     {
         WeatherQuality=Level;
+        Sun->ContactShadowLengthInWS=true;
+        Sun->ContactShadowLength=EquatorShadows::ContactLength(Level);
+        Sun->ContactShadowCastingIntensity=.61f;
+        Sun->ContactShadowNonCastingIntensity=0.f;
+        Sun->MarkRenderStateDirty();
+        for (const auto Slot : {ESurface::Horizon,ESurface::Terrain})
+            if (auto* Layer=Cast<UMaterialInstanceDynamic>(Palette[int32(Slot)]))
+                Layer->SetScalarParameterValue(TEXT("ViewQuality"),float(Level));
         Clouds->SetVisibility(Level>0 && CloudCover!=nullptr);
         Clouds->SetViewSampleCountScale(Level>2?1.f:Level>1?.682f:.434f);
         Clouds->SetShadowViewSampleCountScale(Level>2?.937f:.536f);
@@ -93,7 +103,7 @@ void AIsleDirector::SetDaylight(float Altitude,float Azimuth,float Cover,float H
     Sun->SetLightColor(B.Daylight);
     Moon->SetWorldRotation(B.Satellite);
     Moon->SetIntensity(B.Lunar);
-    Skylight->SetIntensity(3.08f+.88f*B.Night+.71f*B.Storm);
+    Skylight->SetIntensity(3.08f+1.463f*B.Night+.71f*B.Storm);
     Skylight->SetLightColor(B.SkyLight);
     Sky->SetMieScatteringScale(.00218f+.0058f*B.Haze+.0024f*B.Storm);
     Sky->SetSkyAndAerialPerspectiveLuminanceFactor(B.Atmosphere);

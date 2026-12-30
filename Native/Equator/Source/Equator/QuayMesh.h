@@ -8,7 +8,7 @@
 enum class ESurface : uint8
 {
     City, Tower, Road, Leaves, Glass, Terrain, Signs, Sea,
-    Body, GlassCar, Wheel, Interior, Light, Fabric, Hair, Skin, Iris, Nozzle, Count
+    Body, GlassCar, Wheel, Interior, Light, Fabric, Hair, Skin, Iris, Nozzle, Horizon, Count
 };
 constexpr int32 QuaySlots = static_cast<int32>(ESurface::Count);
 

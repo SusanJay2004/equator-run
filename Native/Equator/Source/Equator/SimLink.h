@@ -23,6 +23,7 @@ public:
     FSimLink()=default;
     virtual ~FSimLink() override;
     bool Start(bool bTest);
+    void UpdatePlaySpeed(bool bActive,bool bPaused);
     bool Send(const FString& Text);
     FSimPtr Take();
     void Finish();
@@ -33,6 +34,10 @@ private:
     virtual uint32 Run() override;
     virtual void Stop() override;
     FProcHandle Process;
+#if PLATFORM_WINDOWS && !WITH_EDITOR
+    double NextPowerCheck=0.;
+    bool bMains=false,bRequested=false,bOwnClient=false,bOwnCity=false;
+#endif
     void* Input=nullptr;
     void* Output=nullptr;
     void* Diagnostic=nullptr;

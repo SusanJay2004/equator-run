@@ -1,4 +1,5 @@
 #include "CastMember.h"
+#include "HandEffect.h"
 #include "FacialPerformance.h"
 #include "Wear.h"
 #include "Equator.h"
@@ -59,7 +60,8 @@ void ACastMember::Headgear(bool bHelmet,bool bInterior,UMaterialInterface* Paint
     Face->SetVisibility(bShow);
     const bool bHair=bShow && (Garment<8 || Garment>13);
     Cut->SetVisibility(bHair && bUsingStrands);
-    if (Crop) Crop->SetVisibility(bHair && !bUsingStrands);
+    if (!bHair) Cover.Reset();
+    if (Crop) Crop->SetVisibility(bHair && (!bUsingStrands || !Cover.Ready(Cut.Get())));
     if (Coat) Coat->SetVectorParameterValue(TEXT("Features"),FLinearColor(bInterior?1.f:0.f,bShow?0.f:1.f,float(Grip),0));
     if (bHelmet && !bInterior && !Helmet)
     {
@@ -89,6 +91,8 @@ ACastMember::ACastMember()
     Body->SetupAttachment(RootComponent);
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Body->SetReceivesDecals(false);
+    Body->SetLightAttachmentsAsGroup(true);
+    Body->SetCastInsetShadow(true);
     Body->SetLightingChannels(true,true,false);
     Body->SetGenerateOverlapEvents(false);
     Body->SetCanEverAffectNavigation(false);
@@ -160,7 +164,7 @@ bool ACastMember::Choose(int32 Id,const FLinearColor& Sky,bool bHero,int32 Look)
     Face->SetMaterialByName(TEXT("Skin"),Skin);
     Face->SetMaterialByName(TEXT("Cornea"),Cornea);
     Face->SetMaterialByName(TEXT("Feature"),Filament);
-    Texture->SetForceMipLevelsToBeResident(bHero?120.f:0.f);
+    Cover.Reset();
     bUsingStrands=false;
     if (bHero && !bSwim && UGroomBlueprintLibrary::IsHairStrandsSupportedInWorld(this) &&
         !FParse::Param(FCommandLine::Get(),TEXT("EqNoGroom")))
@@ -238,7 +242,7 @@ bool ACastMember::Choose(int32 Id,const FLinearColor& Sky,bool bHero,int32 Look)
     }
     Cut->SetVisibility(bUsingStrands);
     if (!bUsingStrands && Cut->GroomAsset) Cut->SetGroomAsset(nullptr,nullptr,true);
-    if (!bUsingStrands && !bSwim)
+    if (!bSwim)
     {
         const FString Path=FString::Printf(TEXT("/Game/Generated/Prop/SM_Crop%s.SM_Crop%s"),*Name,*Name);
         auto* Model=LoadObject<UStaticMesh>(nullptr,*Path);
@@ -265,7 +269,7 @@ bool ACastMember::Choose(int32 Id,const FLinearColor& Sky,bool bHero,int32 Look)
         if (!Crop->IsRegistered()) Crop->RegisterComponent();
         UE_LOG(LogEquator,Display,TEXT("Fibre ribbons %s"),*Name);
     }
-    if (Crop) Crop->SetVisibility(!bUsingStrands && !bSwim);
+    if (Crop) Crop->SetVisibility(!bSwim);
     Environment(Sky);
     Expression(0,0,0,0,FVector2D::ZeroVector);
     UE_LOG(LogEquator,Display,TEXT("Cast %s slots=%d morphs=%d"),*Name,Face->GetNumMaterials(),Head->GetMorphTargets().Num());
@@ -323,7 +327,7 @@ void ACastMember::Expression(float Blink,float Open,float Smile,float Focus,FVec
 }
 
 
-void ACastMember::Carry(float Draw,float Recoil,float Guard,const FLinearColor& Weather)
+void ACastMember::Carry(float Draw,float Recoil,float Guard,bool bRotary,float Barrel,const FLinearColor& Weather)
 {
     const int32 Mode=Draw>.404f?2:Guard>.38f?1:0;
     if (Draw<.003f && !Mode && !Grip && !Props.Num()) return;
@@ -335,12 +339,12 @@ void ACastMember::Carry(float Draw,float Recoil,float Guard,const FLinearColor& 
         Trim->SetVectorParameterValue(TEXT("Band"),FLinearColor(.234f,.914f,.943f));
     }
     Trim->SetVectorParameterValue(TEXT("SkyState"),Weather);
-    static const TCHAR* Names[]={TEXT("Swift"),TEXT("Casing"),TEXT("GuardL"),TEXT("GuardR"),TEXT("GraspL"),TEXT("GraspR")};
+    static const TCHAR* Names[]={TEXT("Kestrel"),TEXT("Hurricane"),TEXT("GuardL"),TEXT("GuardR"),TEXT("GraspL"),TEXT("GraspR"),TEXT("Spindle")};
     if (!Props.Num()) Props.SetNum(UE_ARRAY_COUNT(Names));
     Grip=Mode;
     for (int32 J=0; J<Props.Num(); ++J)
     {
-        const bool bShow=J<2?Draw>.004f:J/2==Grip;
+        const bool bShow=(J<2||J==6)?Draw>.004f&&(bRotary?J!=0:J==0):J/2==Grip;
         auto* Component=Props[J].Get();
         if (bShow && !Component)
         {
@@ -356,17 +360,15 @@ void ACastMember::Carry(float Draw,float Recoil,float Guard,const FLinearColor& 
             Component->SetReceivesDecals(false);
             Component->SetStaticMesh(Asset);
             Component->SetMaterial(0,Trim);
-            Component->SetupAttachment(Body,(J<2 || J%2)?TEXT("wristR"):TEXT("wristL"));
+            Component->SetupAttachment(Body,(J<2 || J==6 || J%2)?TEXT("wristR"):TEXT("wristL"));
             Component->RegisterComponent();
         }
         if (!Component) continue;
         Component->SetVisibility(bShow);
-        if (bShow && J<2)
+        if (bShow && (J<2 || J==6))
         {
             const float Enter=FMath::Clamp(Draw*2.2f,.04f,1.f);
-            Component->SetRelativeScale3D(FVector(Enter));
-            const FVector Shift=FVector(-.0168,.1028,.9945)*(J==1?Recoil*1.8:0.);
-            Component->SetRelativeLocation(FVector(.5,-2.6,-8.9)*(1.-Enter)+Shift);
+            Component->SetRelativeTransform(EquatorGlove::Attachment(J==6,Barrel,Enter,Recoil));
         }
     }
 }

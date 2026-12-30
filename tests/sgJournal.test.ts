@@ -91,8 +91,8 @@ test('2070 / malformed graphics, clock mode and player-provided data stay within
 const a=loadCity()
 const i=new Island(a)
 i.sky.weather='clear'
-test('2070 / 44+ anchors all resolve near their surface including the beaches, campuses, piers and atrium',()=>{
- assert.ok(places.length>=44)
+test('every waypoint lands on its surface with road or overwater guidance',()=>{
+ assert.ok(places.length>=157)
  assert.equal(new Set(places.map(s=>s.id)).size,places.length)
  for(const t of places){
   assert.ok(i.visit(landing(t)),t.id)
@@ -102,7 +102,21 @@ test('2070 / 44+ anchors all resolve near their surface including the beaches, c
   assert.ok(Number.isFinite(i.p.y))
   if(t.mode==='boat')assert.ok(i.pavement.wet(i.p.x,i.p.z,i.p.y,true))
   if(t.mode==='foot')assert.equal(i.pavement.wet(i.p.x,i.p.z,i.p.y),false)
-  if(t.mode==='boat'||t.mode==='heli')continue
+  if(t.mode==='boat'||t.mode==='heli'||t.mode==='plane')continue
+  if(t.id==='tekong'||t.id==='tekong-base'){
+   // There is no road to Tekong from the main island. Check that the
+   // local road works, then guide across the sea using a direct bearing.
+   const other=byId(t.id==='tekong'?'tekong-base':'tekong')!
+   const local=i.n.route(i.p,other)
+   assert.ok(local && local.walkOut<180,t.id)
+   assert.ok(i.visit(landing(byId('robinson')!)))
+   const nav=new Guidance(i)
+   nav.set(t)
+   assert.equal(nav.route,undefined)
+   assert.ok(nav.final && Number.isFinite(nav.course))
+   assert.ok(Math.abs(nav.left-dist(i.p,t))<.1)
+   continue
+  }
   const route=i.n.route(goldenShoe,t)
   assert.ok(route,t.id)
   assert.ok(route.walkOut<320,t.id)

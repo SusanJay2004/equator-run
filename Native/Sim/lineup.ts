@@ -3,7 +3,12 @@ import {B} from '../../src/sg/cut'
 import {JOINTS} from './actor'
 import {goldenShoe} from '../../src/sg/island'
 import {unitHash} from '../../src/sg/atlas'
-import type {Walker} from '../../src/sg/parade'
+import {gait,type Walker} from '../../src/sg/parade'
+import {seaLevel} from '../../src/sg/ground'
+import {swimRate} from '../../src/sg/crawl'
+import {cape,fieldPoint} from '../../src/sg/cape'
+import {byId,landing} from '../../src/sg/places'
+import {offset,heading} from '../../src/math'
 import type {Driver} from './driver'
 import {doorsAround,placeOf,type Place} from '../../src/sg/doorways'
 import {clearLanding} from '../../src/sg/street/landing'
@@ -19,6 +24,16 @@ export class Lineup{
  private building=-1
  private opened=0
  scene(g:Driver,take:number){
+  if(take>=1130&&take<=1134){
+   if(this.take!==take){
+    const point=fieldPoint(3.1,58)
+    const target=take===1134?landing(byId('coast')!):{point,mode:'foot' as const,y:cape.y+.04,yaw:cape.yaw}
+    g.i.sky.setTime('hold',14.37);g.i.sky.weather='clear'
+    if(!g.enter(target))throw Error('Crowd test location')
+    if(take===1134){g.i.p.mode='foot';g.i.p.place(g.i.p.pose());g.i.sync()}
+   }
+   return
+  }
   if(take>=720&&take<752){
    const next=Math.max(0,Math.min(7,Math.floor((++this.iteration-102)/36)))
    if(next!==this.panel){
@@ -107,6 +122,33 @@ export class Lineup{
   if(take>=90&&frame===19&&g.room)throw Error('Exiting '+take)
  }
  arrange(g:Driver,take:number){
+  // Exercise the civilian and service rigs in the same pass as everyday
+  // residents, including their actual wardrobe, skin materials and LOD.
+  if(take>=1130&&take<=1134){
+   const k=take-1130,swim=k===4,group=k===3,velocity=[1.34,5.12,6.59,5.7,1.537][k]
+   const {p}=g.i,yaw=cape.yaw
+   if(this.take!==take){
+    this.take=take
+    this.iteration=0
+    this.people=(group?[6,8,3,14]:[[0],[8],[13],[0],[9]][k]).map((style,n)=>({
+     x:p.x,y:swim?seaLevel:p.y,z:p.z,yaw,style,look:0,seed:543+409*n+k*167,
+     phase:0,speed:velocity,officer:style===8,swim:swim?1:0
+    }))
+   }
+   const t=++this.iteration/60
+   const origin=offset(p,yaw,(t-4.5)*velocity,0)
+   for(const [n,person] of this.people.entries()){
+    const at=offset(origin,yaw,group?-.77*Math.abs(n-1):0,group?(n-1.5)*1.16:0)
+    person.x=at.x;person.z=at.z
+    person.phase=t*(swim?swimRate(velocity):gait(person,velocity))+n*1.43
+   }
+   const along=swim?.54:group?4.53:k===2?1.42:0
+   const lateral=swim?2.83:group?1.27:k===2?-3.01:3.38
+   const eye=offset(origin,yaw,along,lateral),az=heading(eye,origin)
+   const y=this.people[0].y+(swim?.43:1.04)
+   g.lens.set([-eye.z*100,eye.x*100,y*100,az,swim?-.117:-.038,0,group?33:36])
+   return this.people
+  }
   if(take>=720&&take<752){
    const k=this.panel,m=g.resolve(take%4),s=m.actor.scale
    const h=[.92,1.04,1.327,1.327,1.387,.795,1.202,.941][k]*s

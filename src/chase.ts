@@ -4,10 +4,10 @@ import {bikeModel,CarPose,Driver} from './vehicles'
 import type {Line} from './content'
 
 export const nightFiles=[
- {title:'蓝灯逃脱',subtitle:'CUT THE SIGNAL',tag:'自由追逐',brief:'自选座驾，在当前位置开始。躲进小巷，或把巡逻车甩在高架后面。',heat:3,hour:-1,limit:0,pay:1600,voice:[1,'别让他们看见你转弯。长按油门，甩开搜索灯！']},
- {title:'一串备用钥匙',subtitle:'SPARE KEYS',tag:'大巴窑 · 徒步换乘',brief:'穿过组屋，在电箱边取钥匙。选摩托抄近路，或直奔南面的跑车，再甩掉追兵。',heat:2,hour:18.71,limit:145,pay:2200,voice:[2,'岚，钥匙绑在楼下那只蓝箱子上。穿过底层就能看到，别在路口停！']},
- {title:'雨带西移',subtitle:'WESTBOUND',tag:'西部高架 · 雨夜',brief:'沿高架开过四座信标。时速 85 以上穿过蓝色一侧，能给残影充能并降低警戒。',heat:4,hour:21.83,limit:156,pay:2850,voice:[1,'听得到吗？红色那边在录车牌。走蓝色那边，车速别低于八十五。']},
- {title:'替身计划',subtitle:'TURN THE TIDE',tag:'跨湾大桥 · 引开追兵',brief:'以 40 km/h 以上的车速吸引巡逻队，累计 18 秒。等伙伴安全过桥，再想办法脱身。',heat:5,hour:5.99,limit:125,pay:3250,voice:[3,'我们的车还没过桥。岚，能不能让他们只看见你？再争取十八秒。']}
+ {title:'蓝灯逃脱',subtitle:'CUT THE SIGNAL',tag:'自由追逐',brief:'挑辆车就地出发，钻进小巷或上高架甩开巡逻车',heat:3,hour:-1,limit:0,pay:1600,voice:[1,'趁他们看不见再拐，踩油门，甩开那盏灯！']},
+ {title:'一串备用钥匙',subtitle:'SPARE KEYS',tag:'大巴窑 · 徒步换乘',brief:'到组屋楼下的电箱旁拿钥匙，骑摩托抄小路，或去南边取跑车甩开追兵',heat:2,hour:18.71,limit:145,pay:2200,voice:[2,'岚，穿过楼下的空地，看见蓝电箱了吗？钥匙绑在上面，别停在路口！']},
+ {title:'雨带西移',subtitle:'WESTBOUND',tag:'西部高架 · 雨夜',brief:'高架上有四座信标，时速达到 85 公里时走蓝侧，能给残影充能并降低警戒',heat:4,hour:21.83,limit:156,pay:2850,voice:[1,'听得见吗？红灯那边在拍车牌，走蓝灯这边，别低于八十五！']},
+ {title:'替身计划',subtitle:'TURN THE TIDE',tag:'跨湾大桥 · 引开追兵',brief:'时速保持在 40 公里以上，让巡逻队跟住你满 18 秒，等伙伴过桥再脱身',heat:5,hour:5.99,limit:125,pay:3250,voice:[3,'岚，能把他们引过去吗？再撑十八秒，我们的车就过桥了！']}
 ] satisfies {title:string,subtitle:string,tag:string,brief:string,heat:number,hour:number,limit:number,pay:number,voice:Line}[]
 export const chaseID=(raw:string)=>{
  const q=/^#chase(?:=([0-3]))?$/.exec(raw)

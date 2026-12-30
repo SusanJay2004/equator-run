@@ -23,8 +23,8 @@ export function voyageTickets(g:Driver,door:Waypoint):Ticket|undefined{
  if(door.id!=='liner'&&door.id!=='tide')return
  const db=g.save.profile
  const stroll={head:'登船参观',tag:'自由行',note:'三层甲板、泳池、舞会与六间唱片室',go:()=>new Voyage(g,false)}
- const story={head:'潮汐行动',tag:db.tideBest.filter(Boolean).length+' / 4',note:'午夜登船，取回母盘。选不同的登船和离船路线可抵达四个结局。',go:()=>new Voyage(g,true)}
- return {title:'潮汐号',latin:'TIDELINE  /  MARINA SOUTH',detail:'已收录 '+db.sleeves.length+' / 6 张黑胶。选择地点后，船员会带路。',rows:[
+ const story={head:'潮汐行动',tag:db.tideBest.filter(Boolean).length+' / 4',note:'午夜登船取回母盘，去和回各选一条路，共有四种结局',go:()=>new Voyage(g,true)}
+ return {title:'潮汐号',latin:'TIDELINE  /  MARINA SOUTH',detail:'已收录 '+db.sleeves.length+' / 6 张黑胶　选好地点，跟船员走',rows:[
   ...door.id==='tide'?[story,stroll]:[stroll,story],
   ...destinations.map((d,n)=>({head:d.name,tag:d.slot<0?'领航':db.sleeves.includes(n)?'已收藏':'黑胶 '+d.badge,
    note:d.slot<0?'U 切换领航，按方向键接管':sleeves[n].hint,go:()=>new Voyage(g,false,n)}))

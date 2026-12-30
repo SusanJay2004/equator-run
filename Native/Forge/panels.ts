@@ -14,12 +14,13 @@ const rigs=JSON.parse(readFileSync(join(library,'Fleet.json'),'utf8'))
 const {words}=signage(loadCity())
 const other:Record<number,[V,number]>={
  '-1':[[.138,1.687,-1.093],.454],
+ '-3':[[0,1.344,-2.278],.637],
  '-2':[[.214,1.292,-2.345],.683],
  8:[[.613,1.47,-5.446],.656],
  13:[[.665,1.912,-4.216],.549]
 }
 for(const {id,view} of rigs){
- if(id>=9&&id<=11)continue
+ if(id>=9&&id<=11||process.argv.includes('plane')&&id!==-3)continue
  const dials=new Batch(),glass=new Batch()
  function add(pos:V,w:number,h:number,code:number,yaw=0,pitch=0){
   const axis=new T.Euler(pitch,yaw,0)
@@ -51,5 +52,5 @@ for(const {id,view} of rigs){
  }
  const parts=[{name:'Cluster',mesh:dials.pack()}]
  if(!other[id])parts.push({name:'Rear',mesh:glass.pack()})
- saveProp('Panels'+(id+2),[{screen:1,parts}])
+ saveProp('Panels'+(id===-3?16:id+2),[{screen:1,parts}])
 }

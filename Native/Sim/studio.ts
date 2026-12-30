@@ -27,7 +27,7 @@ export function studioTickets(g:Driver,d:Waypoint):Ticket|undefined{
   ['上楼回家',furnishings[a.design].name],['去衣帽间','衣柜','wardrobe'],['看看柑仔','亲密度 '+a.pet,'cat'],
   ['屋顶菜圃','香兰 / 辣椒 / 酸柑','garden'],['阳台看海','望远镜','scope'],['在客厅歇一会儿','沙发','couch']
  ]
- return {title:'南窗工作室',latin:'105 LORONG 1  /  TOA PAYOH',detail:'进门后按 M 选房间。E 使用身边的物件，V 切换视角，C 唤猫。按 R 返回上一步，Esc 下楼。',
+ return {title:'南窗工作室',latin:'105 LORONG 1  /  TOA PAYOH',detail:'M 选房间，E 用身边的物件，V 换视角，C 叫猫过来　R 回上一步，Esc 下楼',
   rows:entries.map(([head,tag,to])=>({head,tag,go:()=>new Studio(g,d,to)}))}
 }
 
@@ -146,7 +146,7 @@ export class Studio extends Match implements HomeHost{
    case 'salon':this.take('design');break
    case 'wardrobe':this.take('wear');break
    case 'desk':
-    h.home.frame=j;h.say('挂好了，客厅正在展示「'+photoNames[j]+'」。')
+    h.home.frame=j;h.say('客厅挂上了「'+photoNames[j]+'」')
     this.save();this.sound('snap');break
    case 'garden':this.take('seed'+j);break
    case 'kitchen':this.take('kopi');break
@@ -260,7 +260,7 @@ export class Studio extends Match implements HomeHost{
  protected info():Moment{
   const h=this.home,q=h.page,a=h.home,i=h.focus
   const header='南窗工作室  /  105 LORONG 1'
-  if(h.intro>0)return {header,label:'大巴窑 · 105 号楼',detail:'回家第 '+a.visits+' 次',body:'风从南窗进来。',prompt:'E  跳过'}
+  if(h.intro>0)return {header,label:'大巴窑 · 105 号楼',detail:'回家第 '+a.visits+' 次',body:'南窗开着，正好有风',prompt:'E  跳过'}
   if(h.walking){
    const t=h.target,n=h.closest
    return {header,label:t?'前往  ·  '+t.name:n?.name??(inside(h.area)?'家里':'天台花园'),detail:furnishings[h.design].name+'    '+(h.view?'第一人称':'跟随视角'),

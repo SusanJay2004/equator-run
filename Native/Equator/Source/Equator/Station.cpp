@@ -1,4 +1,5 @@
 #include "StreetCanvas.h"
+#include "MenuText.h"
 #include "IsleDirector.h"
 #include "Engine/Canvas.h"
 
@@ -22,18 +23,11 @@ void FStreetCanvas::Button(double X,double Y,double U,double V,const FString& Na
 
 int32 FStreetCanvas::Wrap(double X,double Y,double U,const FString& Value,double Size,Dye Color,double Spacing)
 {
-    if(Value.IsEmpty())return 0;
-    int32 Lines=0,Start=0;
-    for(int32 Jx=0;Jx<Value.Len();++Jx)
-    {
-        const bool bBreak=Value[Jx]==TCHAR(10);
-        if(!bBreak && Dim(Value.Mid(Start,Jx-Start+1),Size,Book).X<=U)continue;
-        if(!bBreak && FString(TEXT("。，？！、」』）")).Contains(Value.Mid(Jx,1)))++Jx;
-        Text(X,Y+Lines++*Spacing,Value.Mid(Start,Jx-Start),Size,Color,Book,Left,U+12.);
-        Start=Jx+int(bBreak);
-    }
-    if(Value.Len()>Start)Text(X,Y+Lines++*Spacing,Value.Mid(Start),Size,Color,Book,Left,U+12.);
-    return Lines;
+    return EquatorUI::FlowCopy(Value,U,
+        [&](const FString& Part){return Dim(Part,Size,Book).X;},
+        [&](const FString& Part,int32 Line){
+            Text(X,Y+Line*Spacing,Part,Size,Color,Book,Left,U+12.);
+        });
 }
 
 void FStreetCanvas::Screen(AIsleDirector&,const J&,const J& HUD,const J& Menu)
@@ -103,7 +97,7 @@ void FStreetCanvas::Start(const J& Menu,const J& HUD)
         Text(A+U-23,Y,S(Row,TEXT("tag")),14.,bActive||bHover?Ink:Soft,Heavy,Right,114.,!bActive&&!bHover);
     }
     Line(P(X,H-73),P(W-X,H-73),1.,Fade(Soft,.32f));
-    Text(X,H-41.,TEXT("WIN64      /      06.00"),15.,Soft,Condensed);
+    Text(X,H-41.,TEXT("WIN64      /      07.00"),15.,Soft,Condensed);
     Text(W-X,H-41.,S(HUD,TEXT("road")).ToUpper(),18.,Snow,Condensed,Right,331.);
     Disc(P(W-X-Dim(S(HUD,TEXT("road")).ToUpper(),18.,Condensed).X-14.,H-39.),3.,Lime,13);
 }
@@ -439,7 +433,7 @@ void FStreetCanvas::Browse(const J& Menu,const J& HUD)
         Text(X+U-12.,Y+Step*.5-4.,S(Item,TEXT("tag")),16.5,bLit?Ink:Ice,Condensed,Right,70.);
         Bind(X,Y,U,Step,Key);
     }
-    if(!Count)Text(X,244.,TEXT("未找到结果，换个路名试试。"),16.,Soft);
+    if(!Count)Text(X,244.,TEXT("没找到这个地点，试试附近的路名"),16.,Soft);
     if(Count>8)
     {
         const double Start=Top+103.;

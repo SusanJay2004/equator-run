@@ -1,10 +1,11 @@
-import {clamp,dist} from '../../math'
+import {clamp,dist,type Pose} from '../../math'
 import type {Profile} from '../../save'
 import type {Island} from '../island'
 import {Guidance} from '../guidance'
 import {landing,metres,modeLabel} from '../places'
 import type {Moment} from '../moment'
 import {air,east,finales,flyer,harbour,landingSite,names,onSite,story,startAt,type Step} from './story'
+import {stationDoor} from '../hillStreet'
 import {Patrol} from './patrol'
 
 type Page='choice'|'end'|'retry'
@@ -23,7 +24,13 @@ export const displayTime=(secs:number)=>{
 }
 export const moneyText=(v:number)=>'S$ '+Math.round(v).toLocaleString('en-US')
 
+// Hill Street, entrance on the east pavement of the historic landmark.
+// The holding room is a fictional 2070 interior within the same footprint.
+export {stationDoor}
+export const holdingRoom={x:-398.9,z:-526,y:.27,yaw:0}
+type Detention={left:number;total:number;taken:number;exit:Pose}
 export class Career{
+ custody?:Detention
  readonly patrol:Patrol
  playing=false
  timer=0
@@ -34,6 +41,14 @@ export class Career{
  private brokeAway=false
  constructor(readonly i:Island,private getProfile:()=>Profile,readonly nav:Guidance,readonly send:Events){
   this.patrol=new Patrol(i)
+  i.street.remark=t=>this.send.note(t,1.91)
+  i.street.collectCash=amount=>{
+   const db=this.db
+   db.proceeds=Math.min(db.money,db.proceeds??0)+amount
+   db.money+=amount
+   this.send.note('捡到 '+moneyText(amount)+'   ·   被捕会没收',2.34)
+   this.send.save()
+  }
   i.street.report=(n,cause)=>{
    if(!this.playing)this.patrol.alert(n,cause)
   }
@@ -42,7 +57,38 @@ export class Career{
  get stage(){return this.playing?this.chapter?.stages[this.db.stage]:undefined}
  get chapter(){return story[this.db.chapter]}
  get goal(){return this.stage?.trigger==='escape'?undefined:this.stage}
- get live(){return this.playing||!!this.patrol.heat}
+ get live(){return this.playing||!!this.patrol.heat||!!this.custody}
+ detain(stars:number,resume=0){
+  const {i,db}=this
+  if(this.custody)return
+  const taken=Math.min(db.money,db.proceeds??0)
+  db.money-=taken;db.proceeds=0
+  const total=resume||4.5+stars*1.61
+  const door=stationDoor
+  this.nav.set()
+  i.others.length=0
+  const ok=i.visit({point:door,mode:'foot',yaw:door.yaw})
+  const exit=ok?i.p.pose():{...door,y:i.pavement.at(door.x,door.z)}
+  this.custody={left:total,total,taken,exit}
+  db.detained=total
+  i.p.mode='foot';i.p.place(holdingRoom)
+  i.sync()
+  this.send.refresh()
+  this.send.note('已被截停   ·   旧禧街警察局',1.77)
+  this.send.save()
+ }
+ private serve(dt:number){
+  const cell=this.custody!,i=this.i
+  this.db.detained=cell.left=Math.max(0,cell.left-dt)
+  if(cell.left>0)return
+  this.custody=undefined
+  delete this.db.detained
+  i.p.place(cell.exit)
+  i.sync();i.populate()
+  this.send.refresh()
+  this.send.note('已获释   ·   禧街 140 号',3)
+  this.send.save()
+ }
  get time(){return this.timer>0?displayTime(this.timer):''}
  private finish(){
   const db=this.db
@@ -145,8 +191,11 @@ export class Career{
  }
  update(dt:number){
   if(this.page)return
+  if(this.custody){this.serve(dt);return}
+  if(this.db.proceeds&&this.db.money<this.db.proceeds)this.db.proceeds=this.db.money
   const p=this.i.p
   if(this.patrol.heat){
+   const stars=this.patrol.heat
    const result=this.patrol.update(dt)
    if(result==='escaped'){
     this.brokeAway=true;this.db.escapes++
@@ -155,11 +204,8 @@ export class Career{
     this.send.save()
    }
    if(result==='caught'){
-    const fine=Math.min(180,this.db.money)
-    this.db.money-=fine
-    this.send.save()
     if(this.playing)this.fail('被巡逻队截停')
-    else this.send.note('被巡逻队截停   ·   −'+moneyText(fine))
+    else this.detain(stars)
     return
    }
   }
@@ -177,6 +223,11 @@ export class Career{
  status(touch=false):Moment{
   const s=this.stage,p=this.i.p,patrol=this.patrol,heat=patrol.heat
   const m:Moment={heat,markers:heat?patrol.trackers:[]}
+  if(this.custody){
+   const {left,total,taken}=this.custody
+   return {header:'旧禧街警察局   /   2070',label:'拘留中',meter:1-left/total,
+    detail:'距释放   '+Math.ceil(left)+' 秒',body:taken?'没收涉案现金   −'+moneyText(taken):'随身财物已登记'}
+  }
   if(s){
    const d=dist(p,s)
    const op=s.trigger

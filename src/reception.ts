@@ -107,9 +107,16 @@ export function reception(cam:P,t:number,show:(a:Walker)=>void,alert=0,spotlight
   show(pose)
  }
  for(let i=0;i<4;i++){
-  const a=t*.28+i*1.747,j=i===1||i===2
-  const p=person(400+i,69.62+(i-1.5)*2.804,5.36*sin(a),1,cos(a)>0?Math.PI:0)
-  p.swim=1;p.speed=j?.916:1.149;p.step=4.924*t+i
+  // Round ends keep the swimmer moving through the turn. The old
+  // sinusoidal shuttle stopped entirely, then flipped a half turn.
+  const speed=[1.184,.983,1.063,1.297][i],radius=.528,run=10.776
+  const half=run+Math.PI*radius,path=mod(t*speed+i*.318*half,half*2)
+  const sign=path<half?1:-1,d=path%half
+  const a=Math.max(d-run,0)/radius
+  const x=69.62+(i-1.5)*2.804-sign*radius*cos(a)
+  const z=sign*(Math.min(run,d)-run*.5+radius*sin(a))
+  const p=person(400+i,x,z,1,(sign===1?Math.PI:0)-a)
+  p.swim=1;p.speed=speed;p.step=(.372+speed*.171)*TAU*t+i
   p.y=decks[1]
   show(p)
  }

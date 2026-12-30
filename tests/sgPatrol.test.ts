@@ -55,7 +55,10 @@ test('on foot, a real witness pursues and catches a stationary player, even outs
  assert.ok(dist(witness,p)<8.88)
  ticks(494)
  assert.equal(patrol.heat,0)
- assert.equal(db.money,240)
+ assert.equal(db.money,420)
+ assert.ok(c.custody)
+ ticks(421)
+ assert.ok(!c.custody)
  assert.ok(notes.some(x=>x.includes('截停')))
  assert.notEqual(witness.response?.kind,'chase')
 })
@@ -68,6 +71,7 @@ test('foot dispatch starts on the road and sends an officer from the car, withou
  ticks(309)
  assert.ok(s.responders.some(w=>w.officer&&w.response?.kind==='chase'))
  ticks(588)
+ if(c.custody)ticks(600)
  assert.equal(patrol.heat,0)
  assert.ok(notes.some(x=>x.includes('截停')))
 })
@@ -98,4 +102,22 @@ test('offences escalate to five, have a debounce and clear sirens when the incid
  assert.equal(patrol.heat,5)
  patrol.clear()
  assert.ok(i.traffic.cars.every(v=>!v.siren))
+})
+
+test('refreshing an officer’s sighting preserves the stop signal and a lost lead expires',()=>{
+ setup()
+ const w=person(2.21,0,true)
+ ticks(1)
+ let age=0
+ for(let n=0;n<166;n++){
+  if(n%11===0)s.pursue(1,[],true)
+  s.step(1/60)
+  assert.equal(w.response?.kind,'chase')
+  assert.ok(w.response!.age>age,'an updated location restarted the animation')
+  age=w.response!.age
+ }
+ assert.ok(dist(w,p)<1.51)
+ assert.ok(Math.abs(Math.cos(w.yaw-p.yaw)+1)<.14)
+ ticks(370)
+ assert.notEqual(w.response?.kind,'chase')
 })

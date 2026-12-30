@@ -29,6 +29,31 @@ namespace EquatorRun {
                meter.Speed(2,999999999,1002)!="" || meter.Speed(1,5000000000L,1088)!="")
                 throw new Exception("local volumes counted as network bytes");
             var root=Path.Combine(scratch,"Win64");
+            // The default location can already hold a complete previous release.
+            // Reuse only a matching edition, never overwrite another copy.
+            var manifest=new Catalog();
+            var old=Path.Combine(scratch,"Equator Run 2070");
+            var side=old+" ("+manifest.Version+")";
+            if(Installer.Destination(manifest,scratch)!=old)throw new Exception("first install path");
+            Directory.CreateDirectory(old);
+            File.WriteAllText(Path.Combine(old,Catalog.Exe),"previous");
+            if(Installer.Destination(manifest,scratch)!=side || Directory.Exists(side))
+                throw new Exception("offer another location without creating it");
+            if(File.ReadAllText(Path.Combine(old,Catalog.Exe))!="previous")
+                throw new Exception("changed an older install");
+            Directory.CreateDirectory(side);
+            File.WriteAllText(Path.Combine(side,"keep.txt"),"unrelated");
+            if(Installer.Destination(manifest,scratch)==side)
+                throw new Exception("occupied alternate");
+            File.Copy(Path.Combine(root,Catalog.Exe),Path.Combine(old,Catalog.Exe),true);
+            var js=Path.Combine("Equator","Content","Runtime","equator.cjs");
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(old,js)));
+            File.Copy(Path.Combine(root,js),Path.Combine(old,js));
+            if(Installer.Destination(manifest,scratch)!=old)
+                throw new Exception("same version must use full verification");
+            File.WriteAllText(Path.Combine(old,js),"1.0.0");
+            if(Installer.Destination(manifest,scratch)==old)
+                throw new Exception("same bootstrap, different version");
             var folder=Path.Combine(scratch,"赤道 2070");
             Directory.CreateDirectory(folder);
             foreach(bool legacy in new[]{false,true}){

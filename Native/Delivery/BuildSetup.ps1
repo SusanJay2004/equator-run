@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory)][string]$Folder,
-  [string]$Version="6.0.0",
+  [string]$Version="7.0.0",
   [switch]$TestMode
 )
 $ErrorActionPreference="Stop"

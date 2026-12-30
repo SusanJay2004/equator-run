@@ -36,13 +36,13 @@ if(k==49||k==50)
 }
 if(k==47)
 {
-    float3 diffuse=Texture2DSample(Visage,VisageSampler,uv).rgb*float3(.876,.844,.833);
+    float3 diffuse=Texture2DSample(Visage,VisageSampler,uv).rgb*float3(.904,.861,.833);
     float3 pigment=eq.encoded(Swatch7.rgb);
-    albedo=lerp(pigment*.927,diffuse,saturate(Ink.r));
+    albedo=lerp(pigment*.948,diffuse,saturate(Ink.r));
     albedo=lerp(albedo,float3(.042,.006,.009),smoothstep(.16,.86,Ink.b));
     Rough=.549-.032*rain;
     Gloss=.283;
-    Occ=1.-.66*saturate(.81*Ink.g+.63*Ink.b);
+    Occ=1.-.62*saturate(.75*Ink.g+.76*Ink.b);
     Alpha=1.;
     Glow=albedo*float3(.121,.092,.085);
     return max(float3(.0021,.0013,.0013),albedo);
@@ -61,11 +61,18 @@ Rough=.657;
 Gloss=.317;
 if(k==1 || k==10)
 {
-    albedo=lerp(albedo,eq.encoded(Swatch7.rgb),k==1?.923:.63);
-    Rough=.543-.039*rain+grain*.068;
-    Gloss=.317;
-    albedo*=.973+.063*eq.noise(rest*27.46)+.032*grain;
-    Glow=albedo*float3(.083,.058,.041);
+    // The same measured complexion as the face. A bracelet or a shirt
+    // cuff can shade an arm, but cannot tint the underlying skin.
+    float3 complexion=eq.encoded(Swatch7.rgb);
+    float warmth=.65*eq.noise(rest*27.46)+.35*eq.noise(rest*49.78)-.5;
+    float mask=smoothstep(.234,.59,complexion.r);
+    albedo=lerp(albedo,complexion,k==1?.987:.853)*(.892-.098*mask);
+    albedo*=1.+float3(.143,.184,.218)*warmth+.053*grain;
+    float2 pores=float2(grain,eq.noise(rest*398.1+3.47)-.5)*fine;
+    Nrm=normalize(float3(.118*pores,1.));
+    Rough=.569-.039*rain+grain*.095-.059*warmth;
+    Gloss=.268;
+    Glow=albedo*float3(.063,.049,.038);
 }
 else if(k==2||k==11)
 {
@@ -109,7 +116,12 @@ else
     float cotton=eq.noise(rest*float2(171.3,31.6)+67.82);
     float nap=(flax+cotton-1.)*(.46+.54*fine);
     float dye=.982+.061*(eq.noise(plane*19.465)-.5);
-    albedo*=dye+.264*(wear-.37)+grain*.233+nap*.084+stitch*.048;
+    albedo*=dye+.193*(wear-.37)+grain*.192+nap*.076+stitch*.047;
+    // Preserve the dye underneath, soften the retroreflective highlights
+    // of woven jackets and their sleeve panels under hard overhead light.
+    float luma=dot(albedo,float3(.252,.661,.087));
+    float weft=saturate(max(albedo.r,max(albedo.g,albedo.b))-.31);
+    albedo=lerp(albedo,luma.xxx,weft*.239)*(1.-.268*weft);
     Rough=.647+.075*grain+.044*nap-.119*dull;
     if(k==31||k==40||k==42)
     {
@@ -174,7 +186,88 @@ else
     }
     if(k==36)albedo*=.858+.232*stitch;
     albedo*=1.-dull*.147;
-    Nrm=normalize(float3(grain*.213+.072*nap,.149*stitch,1.));
+    // Shallow compression folds radiate from the elbows, armholes, knees
+    // and the trouser band. Keep them on the neutral cloth as it deforms.
+    float2 loom=float2(grain*.213+.072*nap,.149*stitch);
+    float span=max(length(ddx(rest)),length(ddy(rest)));
+    float fibreLOD=1.-smoothstep(.006,.029,span);
+    if(k>=30 && k<=46 && k!=35 && k!=36 && k!=37 && k!=38 && k!=43 && k!=45 && k!=46)
+    {
+        float lateral=abs(DetailUV.x);
+        float h=DetailUV.y-.877;
+        float bias=(eq.noise(rest*14.37)-.5);
+        float row=0.;
+        float force=0.;
+        float contact=0.;
+        if(part==0)
+        {
+            float armpit=(h-.241-lateral*.723+.014*bias);
+            float lower=(h-.071-lateral*.421-DetailUV.x*.124+.022*bias);
+            float seam=1.-smoothstep(.049,.131,abs(lower));
+            float gathered=(1.-smoothstep(.013,.078,abs(armpit)))*smoothstep(.063,.171,lateral);
+            row=lerp(armpit,lower,smoothstep(.0,.58,seam));
+            force=.773*seam+.942*gathered;
+            contact=.231*smoothstep(.076,.149,lateral)*(1.-smoothstep(.01,.09,abs(armpit)));
+            contact+=.213*smoothstep(.402,.476,h)*(1.-smoothstep(.053,.121,lateral));
+        }
+        else if(part==4 || part==5 || part==8 || part==9)
+        {
+            // Folds fan inwards from the crook of the elbow. A raised
+            // upper sleeve has an uninterrupted shoulder highlight.
+            float armSide=DetailUV.x<0.?-1.:1.;
+            float insideArm=1.-smoothstep(-.043,.027,Anatomy.x);
+            float offsetArm=(lateral-.178)*armSide;
+            row=h-.153+.476*Anatomy.x+.016*bias+.314*offsetArm;
+            float sleeve=1.-smoothstep(.018,.117,abs(row));
+            force=(.074+.871*sleeve)*(.452+.548*insideArm);
+            contact=.164*(1.-smoothstep(.133,.206,lateral))*smoothstep(.212,.316,h);
+        }
+        else if(part==2 || part==3 || part==6 || part==7)
+        {
+            float knee=h+.402-.277*Anatomy.x-.171*lateral+.019*bias;
+            float boot=h+.681+.581*Anatomy.x+.017*bias;
+            row=lerp(knee,boot,1.-smoothstep(.062,.132,abs(boot)));
+            force=1.216*(1.-smoothstep(.012,.132,abs(row)));
+            contact=.176*(1.-smoothstep(.006,.061,lateral))*smoothstep(-.267,-.091,h);
+        }
+        // Light falls off as the collar rolls over and the shoulder seam
+        // curves back towards the arm. Keep this in bind space. A world-
+        // aligned pattern would swim across the sleeve during a sprint.
+        if(part==0 || part==4 || part==8){
+            float across=lateral-.118;
+            float curved=h-.476+across*.414+.012*bias;
+            float shoulder=smoothstep(.061,.141,lateral)*
+                 (1.-smoothstep(.18,.253,lateral))*(1.-smoothstep(.035,.13,abs(curved)));
+            float neck=1.-smoothstep(.023,.073,abs(h-.456+.009*bias));
+            neck*=1.-smoothstep(.052,.135,lateral);
+            float diagonal=sin(71.*curved+.727*sin(34.*lateral)+.592*bias);
+            float heel=smoothstep(.216,.302,h)*(1.-smoothstep(.306,.379,h));
+            float inside=(1.-smoothstep(.033,.116,abs(lateral-.144)))*heel;
+            float press=(.104*neck+.084*inside+.042*shoulder)*fibreLOD;
+            albedo*=1.-press+shoulder*(.019*diagonal+.037*bias)*fibreLOD;
+            Occ*=1.-.873*press;
+            loom+=float2(.062*sign(DetailUV.x),.094)*diagonal*shoulder*fibreLOD;
+        }
+        // A broad trough and a second, broken tuck. Vary spacing with
+        // local grain so the light cannot read as a repeating stripe.
+        float skew=sin(DetailUV.x*25.8+Anatomy.x*11.94+part*.813);
+        float ridge=(row+.0067*skew)*lerp(44.,65.,saturate(.51+.883*bias));
+        float upperCrease=ridge-1.46-.36*skew;
+        float lowerCrease=ridge+.91+.77*bias;
+        float primary=exp(-ridge*ridge*1.61);
+        float upperFold=exp(-upperCrease*upperCrease*2.65);
+        float lowerFold=exp(-lowerCrease*lowerCrease*3.69);
+        float tension=ridge*primary*2.73+.923*upperCrease*upperFold+.743*lowerCrease*lowerFold;
+        float shadow=saturate(.83*primary+.46*upperFold+.272*lowerFold);
+        force*=fibreLOD;
+        albedo*=1.-.131*force*shadow-.71*contact;
+        albedo*=1.+.043*force*tension;
+        Occ*=1.-.183*force*shadow-.59*contact;
+        loom+=float2(.064+.031*skew,.151)*force*tension;
+        Rough+=.051*force*shadow;
+        Gloss*=.856+.101*force;
+    }
+    Nrm=normalize(float3(loom,1.));
 }
 // Hair and clothing are welded into one draw. Part indices are lost
 // there, so use the palette slot and material ID to spare caps, earpieces,

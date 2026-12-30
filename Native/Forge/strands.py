@@ -1,4 +1,5 @@
 """Fibre generator for the four signature cuts. Millimetres, root first."""
+from functools import lru_cache
 from pathlib import Path
 import sys
 import json
@@ -37,6 +38,54 @@ def pigment(index,key):
     else:
         c=srgb*np.array([.821,.87,.929])
     return np.maximum(.032,c)**2.13
+
+@lru_cache(maxsize=1)
+def scalp(index):
+    from head import finish,sculpt,normals,cKDTree
+    a=finish(sculpt(index),2)
+    return a.v,normals(a.v,a.q),cKDTree(a.v)
+
+def anchor(index,rib,width):
+    """Fit the root, then let the lock return to its authored silhouette."""
+    from head import hair_border
+    x,y,z=rib[:,0].T
+    selected=(z<-26)&(abs(x)<65)&(y>133)
+    if not selected.any():return
+    v,n,kd=scalp(index)
+    p=rib[selected].copy()
+    # Trace through the skin, including locks that begin inside the head.
+    # The tangent of the first exposed segment identifies the hairline.
+    count=min(9,p.shape[1])
+    near=p[:,:count]
+    ix=kd.query(near)[1]
+    lift=((near-v[ix])*n[ix]).sum(2)
+    row=np.arange(len(p))
+    along=np.cumsum(np.linalg.norm(np.diff(p,axis=1,prepend=p[:,:1]),axis=2),axis=1)
+    seen=lift>0.
+    j=seen.argmax(1)
+    j0=np.maximum(j-1,0)
+    a=lift[row,j0]
+    u=np.clip(-a/np.maximum(.01,lift[row,j]-a),0.,1.)
+    crossing=p[row,j0]*(1.-u[:,None])+p[row,j]*u[:,None]
+    gap=hair_border(crossing,index)
+    leading=ss(64,46,abs(x[selected]))*ss(-26,-39,z[selected])*ss(133,153,y[selected])
+    edge=leading*seen.any(1)*ss(14.,0.,gap)
+    # Move the denser, thick guard hairs up behind the shorter wisps.
+    # Do not remove an overhanging fringe by clamping every vertex.
+    move=np.clip(5.3-gap,0.,12.6)*edge
+    shift=1.-ss(0.,32.,along-along[row,j0,None])
+    p[:,:,1]+=move[:,None]*shift
+    w=width[selected]
+    w*=1.-(.423*edge[:,None])*(1.-ss(0.,19.,along-along[row,j0,None]))
+    width[selected]=w
+    # Spread the correction into the guide, keeping the end of each
+    # flyaway free. A second projection handles a change of nearest face.
+    for _ in range(2):
+        ix=kd.query(p[:,0])[1]
+        distance=((p[:,0]-v[ix])*n[ix]).sum(1)
+        inward=np.maximum(0.,distance+.59)*leading
+        p-=n[ix,None,:]*(inward[:,None]*(1.-ss(0.,16.,along)))[:,:,None]
+    rib[selected]=p
 
 def bundle(index,guide,count,seed):
     rng=np.random.default_rng(seed)
@@ -103,6 +152,7 @@ def bundle(index,guide,count,seed):
     rib+=waves*(.81+.72*loose[:,:,None])
     thick=[.078,.086,.074,.081][index]*rnd(.841,1.211)*(1.-.204*fly)
     width=thick*(.83+.17*ss(0,.073,t))*(1.-.871*ss(.631,1.,t))
+    anchor(index,rib,width)
     tone=pigment(index,int(guide['pigment']))*(rng.lognormal(-.098,.449,(count,1)))
     tone=np.clip(tone*rng.uniform(.949,1.047,(count,3)),.0018,.708)
     gloss=np.clip(rng.normal([.354,.455,.392,.386][index],.039,count),.247,.561)
@@ -198,8 +248,15 @@ def frizz(index,count):
     sway=rnd(-6.,6.)*t**1.76+rnd(.39,1.92)*np.sin(rnd(5.,12.)*t)*t
     p=follicle[:,None]+tangent[:,None]*(t*span)[:,:,None]+transverse[:,None]*sway[:,:,None]+n[:,None]*arc[:,:,None]
     width=rnd(.038,.071)*(1.-.876*ss(.346,1.,t))
+    # Thin the sparse first row along the forehead. Preserve full thickness
+    # at the temples and nape, where these hairs also cover the undercut.
+    soft=(lift*back)*(1.-ss(-4.,9.,hair_border(follicle,index)[:,None]))
+    width*=1.-.527*soft
     tone=np.array([[.028,.022,.034],[.013,.008,.007],[.082,.023,.018],[.048,.044,.049]])[index]
     colour=tone*rng.lognormal(.01,.412,(count,1))
+    # Short pale strands tie the silver part into the roots of the quiff.
+    if index==3:
+        colour+=lift*back*rnd(.018,.226)*np.array([.961,.952,1.])
     return p,width,np.clip(colour,.003,.421),rng.uniform(.381,.529,count)
 
 def split(p,w,c,g):

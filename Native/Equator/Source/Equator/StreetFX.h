@@ -3,6 +3,7 @@
 #include "ProceduralMeshComponent.h"
 #include "QuayMesh.h"
 #include "Waterline.h"
+#include "WakeTrace.h"
 
 class FJsonObject;
 class AIsleDirector;
@@ -54,6 +55,7 @@ private:
     TWeakObjectPtr<UProceduralMeshComponent> Spray;
     TArray<FDrop> Rain;
     EquatorWaterline::FFilm Film;
+    FWakeTrace Wake;
     TArray<FQuayLamp> Nearby;
     TArray<FSource> Points,Spots;
     TArray<FSpill> Fixtures,Beacons;
@@ -75,6 +77,7 @@ private:
     void Streak(const FVector& A,const FVector& B,float Width,FColor Tint,float Power);
     void Downpour(const FJsonObject& Meta);
     void Breakup(const FSimFrame& State,const FTransform& Hero,TConstArrayView<FTransform> Joints,bool bShelter);
-    void Flash(const FJsonObject& Meta);
+    void DisplaceWater(const FSimFrame& State,const FTransform& Hero,TConstArrayView<FTransform> Joints);
+    void Flash(const FJsonObject& Meta,const FTransform& Hero,TConstArrayView<FTransform> Joints);
     void Send();
 };

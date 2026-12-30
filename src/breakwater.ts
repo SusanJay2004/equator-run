@@ -1,6 +1,6 @@
 import {abs,at,clamp,cos,dist,heading,hypot,lerp,max,min,mix,offset,Pose,P,sin,wrap} from './math'
 import {flightPad,skiff} from './liner'
-import type {Motor as Driver,Input} from './motion'
+import {heliCruise,type Motor as Driver,type Input} from './motion'
 
 // The sea treatment crosses below two lanes of the viaduct. The air route
 // climbs over Tanjong and Chinatown, then dives down the centre of the bay.
@@ -94,10 +94,17 @@ export class Breakwater{
   let throttle=clamp(1-(abs(angle)-.495)*.77,.13,1),lift=k.lift
   if(this.air){
    const dy=target.y-p.y
-   const rate=k.boost?61:41
-   const need=(abs(dy)-target.r*.35)/15.67+.198
-   throttle*=clamp((d+6)/(rate*max(.21,need)),.142,1)
-   if(abs(lift)<.07)lift=clamp((dy-p.vy*.184)/max(6.2,13.5*d/rate),-1,1)
+   const rate=heliCruise(k.boost),next=this.gates[this.i+1]
+   // Allow the rotors to lose forward speed before banking. A long
+   // straight can still use full collective at either cruise speed.
+   const turn=next?abs(wrap(next.yaw-target.yaw)):0
+   const corner=clamp(49/(.526+turn),32,rate)
+   const approach=clamp((d-target.r-26)/(rate*1.69))
+   const cornerSpeed=lerp(corner,rate,approach)
+   const need=(abs(dy)-target.r*.32)/16.3+.262
+   const speed=min(cornerSpeed,(d+6)/max(.21,need))
+   throttle*=clamp(speed/rate,.142,1)
+   if(abs(lift)<.07)lift=clamp((dy-p.vy*.184)/max(6.2,14.1*d/max(24,speed)), -1,1)
   }
   return {...k,steer,lift,gas:k.gas*throttle}
  }

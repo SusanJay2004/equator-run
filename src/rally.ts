@@ -2,9 +2,9 @@ import {abs,at,clamp,decay,dist,hypot,max,min,P,RNG,sin,smooth} from './math'
 import {Bird,BirdFlight,other,Side,sign,Stroke,strike} from './shuttle'
 
 export const meetings=[
- {court:'北区组屋',name:'阿华',bio:'组屋球局的召集人。先看准落点，再把球送去他够不到的半场。',hour:16.28,base:380,wind:.117,returnSpeed:3.894,read:.285},
- {court:'南屏雅苑',name:'心瑜',bio:'出手快，喜欢压后场。等她退到底线，再吊一拍网前。',hour:18.648,base:610,wind:.539,returnSpeed:4.841,read:.213},
- {court:'海角公园',name:'贾米尔',bio:'沿海有阵风。他擅长扣杀，用平快吊球逼他起低球。',hour:19.91,base:835,wind:1.102,returnSpeed:5.816,read:.148}
+ {court:'北区组屋',name:'阿华',bio:'约这场球的就是他，看清落点，往他来不及回防的半场打',hour:16.28,base:380,wind:.117,returnSpeed:3.894,read:.285},
+ {court:'南屏雅苑',name:'心瑜',bio:'她出手快，爱压后场，等她退到底线，轻轻吊个网前球',hour:18.648,base:610,wind:.539,returnSpeed:4.841,read:.213},
+ {court:'海角公园',name:'贾米尔',bio:'海边有阵风，他擅长扣杀，试试贴网快吊，逼他低手接球',hour:19.91,base:835,wind:1.102,returnSpeed:5.816,read:.148}
 ]
 export type RallyLog={won:number[];games:number[];best:number[];smash:number;clean:number;pair:number}
 export function rallyLog(q?:Partial<RallyLog>):RallyLog{

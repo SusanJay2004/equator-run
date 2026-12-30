@@ -12,6 +12,7 @@ export function envelope(model:number,mode:Mode='car'){
  switch(mode){
   case 'foot': return [.247,.246,1.731]
   case 'boat': return [5.89,1.728,3.22]
+  case 'plane': return [5.27,5.42,3.04]
   case 'heli': return [3.615,1.24,3.577]
  }
  if(model===9)return [1.071,.417,1.65]
@@ -22,7 +23,7 @@ export function envelope(model:number,mode:Mode='car'){
 }
 export const boundsOf=(p:Pose,model:number,mode:Mode='car',speed=0):Body=>{
  const [half,width]=envelope(model,mode)
- return {x:p.x,y:p.y,z:p.z,yaw:p.yaw,half,width,speed}
+ return {x:p.x,y:p.y,z:p.z,yaw:p.yaw,half,width,speed,model}
 }
 export const within=(p:P)=>Number.isFinite(p.x)&&Number.isFinite(p.z)&&p.x>limits.west&&p.x<limits.east&&p.z>limits.north&&p.z<limits.south
 export function currentStreet(r:Roadbed,p:Pose){

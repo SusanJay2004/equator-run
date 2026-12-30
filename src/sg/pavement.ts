@@ -35,18 +35,27 @@ function xyz(g:Geo,i:number){
  j=k[i+1]*5;b.set(x[j],x[j+1],x[j+2])
  j=k[i+2]*5;c.set(x[j],x[j+1],x[j+2])
 }
-// Most foot probes hit the same six metre block several times in a row.
-// Remember exact float32 triangle extents only on dense blocks actually
-// queried. The narrow phase uses the original vertices and normal tests.
+// A pavement page can contain every storey of a building. Add one
+// enclosing box per run of faces, preserving contact order for the
+// narrow phase. Keep both levels contiguous and release them together.
+const run=16
+function outside(box:Float32Array,i:number,x0:number,x1:number,z0:number,z1:number,y0:number,y1:number){
+ return y1<box[i+4]||y0>box[i+5]||x1<box[i]||x0>box[i+1]||z1<box[i+2]||z0>box[i+3]
+}
 function indexPage(p:Page){
  const n=p.list.length
  if(p.boxes||n<28)return p.boxes
- const box=p.boxes=new Float32Array(n*6)
- for(let j=0,k=0;j<n;j++,k+=6){
-  xyz(p.geo,p.list[j])
-  box[k]=Math.min(a.x,b.x,c.x);box[k+1]=Math.max(a.x,b.x,c.x)
-  box[k+2]=Math.min(a.z,b.z,c.z);box[k+3]=Math.max(a.z,b.z,c.z)
-  box[k+4]=Math.min(a.y,b.y,c.y);box[k+5]=Math.max(a.y,b.y,c.y)
+ const box=p.boxes=new Float32Array((n+Math.ceil(n/run))*6)
+ for(let base=0,bound=n*6;base<n;base+=run,bound+=6){
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity,z0=Infinity,z1=-Infinity
+  const end=Math.min(n,base+run)
+  for(let j=base,k=j*6;j<end;j++,k+=6){
+   xyz(p.geo,p.list[j])
+   x0=Math.min(x0,box[k]=Math.min(a.x,b.x,c.x));x1=Math.max(x1,box[k+1]=Math.max(a.x,b.x,c.x))
+   z0=Math.min(z0,box[k+2]=Math.min(a.z,b.z,c.z));z1=Math.max(z1,box[k+3]=Math.max(a.z,b.z,c.z))
+   y0=Math.min(y0,box[k+4]=Math.min(a.y,b.y,c.y));y1=Math.max(y1,box[k+5]=Math.max(a.y,b.y,c.y))
+  }
+  box[bound]=x0;box[bound+1]=x1;box[bound+2]=z0;box[bound+3]=z1;box[bound+4]=y0;box[bound+5]=y1
  }
  return box
 }
@@ -178,21 +187,25 @@ export class Pavement{
    const {geo:g,list}=page
    if(roadsOnly&&!g.road)continue
    const boxes=indexPage(page)
-   for(let j=0,k=0;j<list.length;j++,k+=6){
-    if(boxes&&(x<boxes[k]||x>boxes[k+1]||z<boxes[k+2]||z>boxes[k+3]||upper+.02<boxes[k+4]||lo-.02>boxes[k+5]))continue
-    const i=list[j]
-    xyz(g,i)
-    if(x<Math.min(a.x,b.x,c.x)||x>Math.max(a.x,b.x,c.x)||z<Math.min(a.z,b.z,c.z)||z>Math.max(a.z,b.z,c.z))continue
-    const dx=b.x-a.x,dz=b.z-a.z,mx=c.x-a.x,mz=c.z-a.z
-    const det=dx*mz-dz*mx
-    if(Math.abs(det)<.00003)continue
-    const u=((x-a.x)*mz-(z-a.z)*mx)/det
-    const v=(dx*(z-a.z)-dz*(x-a.x))/det
-    if(u<-.00001||v<-.00001||u+v>1.00001)continue
-    const h=a.y+(b.y-a.y)*u+(c.y-a.y)*v
-    if(h<=best||h>upper||h<lo)continue
-    if(!g.road&&Math.abs(tri.getNormal(normal).y)<.648)continue
-    best=h
+   for(let base=0,bound=list.length*6;base<list.length;base+=run,bound+=6){
+    if(boxes&&outside(boxes,bound,x,x,z,z,lo-.02,upper+.02))continue
+    const end=Math.min(list.length,base+run)
+    for(let j=base,k=base*6;j<end;j++,k+=6){
+     if(boxes&&outside(boxes,k,x,x,z,z,lo-.02,upper+.02))continue
+     const i=list[j]
+     xyz(g,i)
+     if(x<Math.min(a.x,b.x,c.x)||x>Math.max(a.x,b.x,c.x)||z<Math.min(a.z,b.z,c.z)||z>Math.max(a.z,b.z,c.z))continue
+     const dx=b.x-a.x,dz=b.z-a.z,mx=c.x-a.x,mz=c.z-a.z
+     const det=dx*mz-dz*mx
+     if(Math.abs(det)<.00003)continue
+     const u=((x-a.x)*mz-(z-a.z)*mx)/det
+     const v=(dx*(z-a.z)-dz*(x-a.x))/det
+     if(u<-.00001||v<-.00001||u+v>1.00001)continue
+     const h=a.y+(b.y-a.y)*u+(c.y-a.y)*v
+     if(h<=best||h>upper||h<lo)continue
+     if(!g.road&&Math.abs(tri.getNormal(normal).y)<.648)continue
+     best=h
+    }
    }
   }
   return best
@@ -228,48 +241,52 @@ export class Pavement{
     const {geo:g,list}=group
     if(g.road&&!group.wall)continue
     const boxes=indexPage(group)
-    for(let t=0,q=0;t<list.length;t++,q+=6){
-     if(boxes&&(maxY<boxes[q+4]||minY>boxes[q+5]||x+rx<boxes[q]||x-rx>boxes[q+1]||z+rz<boxes[q+2]||z-rz>boxes[q+3]))continue
-     const i=list[t]
-     xyz(g,i)
-     if(x+rx<Math.min(a.x,b.x,c.x)||x-rx>Math.max(a.x,b.x,c.x)||z+rz<Math.min(a.z,b.z,c.z)||z-rz>Math.max(a.z,b.z,c.z))continue
-     if(minY>Math.max(a.y,b.y,c.y)||maxY<Math.min(a.y,b.y,c.y))continue
-     const n=tri.getNormal(normal)
-     if(Math.abs(n.y)>(g.road?.52:.764))continue
-     if(hull){
-      // Compare with the sloping chassis. Side faces of a street kerb
-      // (F.curb) are tyre support, not a wall across the front bumper.
-      if(!g.road&&!g.custom&&g.tag[g.index[i]*4+3]===50&&Math.max(a.y,b.y,c.y)<y+.418+spread)continue
-      a.y-=hull.offset(a.x,a.z);b.y-=hull.offset(b.x,b.z);c.y-=hull.offset(c.x,c.z)
-      if(lo>Math.max(a.y,b.y,c.y)||hi<Math.min(a.y,b.y,c.y))continue
-     }
-     if(!tiny&&Math.max(Math.abs(b.y-a.y),Math.abs(c.y-a.y),Math.abs(c.y-b.y))<.095&&Math.abs(n.y)>.177)continue
-     // Horizontal edges nearest the player, plus intersections of
-     // both caps with this face. This also handles slanted pillars.
-     const low=cap1,high=cap2
-     low.x=high.x=Infinity
-     for(let h=0;h<3;h++){
-      const u=h===0?a:h===1?b:c,v=h===0?b:h===1?c:a
-      if(Math.max(u.y,v.y)<lo||Math.min(u.y,v.y)>hi)continue
-      let start=0,end=1
-      if(Math.abs(v.y-u.y)>1e-7){
-       const a1=(lo-u.y)/(v.y-u.y),a2=(hi-u.y)/(v.y-u.y)
-       if(a1>0&&a1<1){
-        aa.lerpVectors(u,v,a1)
-        if(low.x===Infinity)low.copy(aa)
-        else if(hull)hull.edge(low,aa)
-        else segment(low,aa,x,z,r,test)
-       }
-       if(a2>0&&a2<1){
-        bb.lerpVectors(u,v,a2)
-        if(high.x===Infinity)high.copy(bb)
-        else if(hull)hull.edge(high,bb)
-        else segment(high,bb,x,z,r,test)
-       }
-       start=Math.max(0,Math.min(a1,a2));end=Math.min(1,Math.max(a1,a2))
+    for(let base=0,bound=list.length*6;base<list.length;base+=run,bound+=6){
+     if(boxes&&outside(boxes,bound,x-rx,x+rx,z-rz,z+rz,minY,maxY))continue
+     const end=Math.min(list.length,base+run)
+     for(let t=base,q=base*6;t<end;t++,q+=6){
+      if(boxes&&outside(boxes,q,x-rx,x+rx,z-rz,z+rz,minY,maxY))continue
+      const i=list[t]
+      xyz(g,i)
+      if(x+rx<Math.min(a.x,b.x,c.x)||x-rx>Math.max(a.x,b.x,c.x)||z+rz<Math.min(a.z,b.z,c.z)||z-rz>Math.max(a.z,b.z,c.z))continue
+      if(minY>Math.max(a.y,b.y,c.y)||maxY<Math.min(a.y,b.y,c.y))continue
+      const n=tri.getNormal(normal)
+      if(Math.abs(n.y)>(g.road?.52:.764))continue
+      if(hull){
+       // Compare with the sloping chassis. Side faces of a street kerb
+       // (F.curb) are tyre support, not a wall across the front bumper.
+       if(!g.road&&!g.custom&&g.tag[g.index[i]*4+3]===50&&Math.max(a.y,b.y,c.y)<y+.418+spread)continue
+       a.y-=hull.offset(a.x,a.z);b.y-=hull.offset(b.x,b.z);c.y-=hull.offset(c.x,c.z)
+       if(lo>Math.max(a.y,b.y,c.y)||hi<Math.min(a.y,b.y,c.y))continue
       }
-      if(hull)hull.edge(u,v,start,end)
-      else segment(u,v,x,z,r,test,start,end)
+      if(!tiny&&Math.max(Math.abs(b.y-a.y),Math.abs(c.y-a.y),Math.abs(c.y-b.y))<.095&&Math.abs(n.y)>.177)continue
+      // Horizontal edges nearest the player, plus intersections of
+      // both caps with this face. This also handles slanted pillars.
+      const low=cap1,high=cap2
+      low.x=high.x=Infinity
+      for(let h=0;h<3;h++){
+       const u=h===0?a:h===1?b:c,v=h===0?b:h===1?c:a
+       if(Math.max(u.y,v.y)<lo||Math.min(u.y,v.y)>hi)continue
+       let start=0,end=1
+       if(Math.abs(v.y-u.y)>1e-7){
+        const a1=(lo-u.y)/(v.y-u.y),a2=(hi-u.y)/(v.y-u.y)
+        if(a1>0&&a1<1){
+         aa.lerpVectors(u,v,a1)
+         if(low.x===Infinity)low.copy(aa)
+         else if(hull)hull.edge(low,aa)
+         else segment(low,aa,x,z,r,test)
+        }
+        if(a2>0&&a2<1){
+         bb.lerpVectors(u,v,a2)
+         if(high.x===Infinity)high.copy(bb)
+         else if(hull)hull.edge(high,bb)
+         else segment(high,bb,x,z,r,test)
+        }
+        start=Math.max(0,Math.min(a1,a2));end=Math.min(1,Math.max(a1,a2))
+       }
+       if(hull)hull.edge(u,v,start,end)
+       else segment(u,v,x,z,r,test,start,end)
+      }
      }
     }
    }
@@ -283,23 +300,28 @@ export class Pavement{
   if(len<.000001)return len
   ray.origin.set(from.x,from.y,from.z);ray.direction.copy(direction).multiplyScalar(1/len)
   let best=len
+  const minX=Math.min(from.x,to.x),maxX=Math.max(from.x,to.x)
+  const minY=Math.min(from.y,to.y),maxY=Math.max(from.y,to.y)
+  const minZ=Math.min(from.z,to.z),maxZ=Math.max(from.z,to.z)
   const stamp=++this.query
-  const x0=Math.floor(Math.min(from.x,to.x)/cell),x1=Math.floor(Math.max(from.x,to.x)/cell)
-  const z0=Math.floor(Math.min(from.z,to.z)/cell),z1=Math.floor(Math.max(from.z,to.z)/cell)
+  const x0=Math.floor(minX/cell),x1=Math.floor(maxX/cell)
+  const z0=Math.floor(minZ/cell),z1=Math.floor(maxZ/cell)
   for(let j=z0;j<=z1;j++)for(let k=x0;k<=x1;k++){
    const page=this.tiles.get(j*batch+k)
    if(!page)continue
    for(const group of page.groups){
     const {geo:g,list}=group,bounds=indexPage(group)
-    for(let u=0,t=0;u<list.length;u++,t+=6){
-     if(bounds&&(Math.min(from.y,to.y)>bounds[t+5]||Math.max(from.y,to.y)<bounds[t+4]||
-      Math.max(from.x,to.x)<bounds[t]||Math.min(from.x,to.x)>bounds[t+1]||
-      Math.max(from.z,to.z)<bounds[t+2]||Math.min(from.z,to.z)>bounds[t+3]))continue
-     xyz(g,list[u])
-     if(Math.min(from.y,to.y)>Math.max(a.y,b.y,c.y)||Math.max(from.y,to.y)<Math.min(a.y,b.y,c.y))continue
-     if(ray.intersectTriangle(a,b,c,false,cross)){
-      const d=cross.distanceTo(ray.origin)
-      if(d>margin&&d<best)best=d
+    for(let base=0,bound=list.length*6;base<list.length;base+=run,bound+=6){
+     if(bounds&&outside(bounds,bound,minX,maxX,minZ,maxZ,minY,maxY))continue
+     const end=Math.min(list.length,base+run)
+     for(let u=base,t=base*6;u<end;u++,t+=6){
+      if(bounds&&outside(bounds,t,minX,maxX,minZ,maxZ,minY,maxY))continue
+      xyz(g,list[u])
+      if(Math.min(from.y,to.y)>Math.max(a.y,b.y,c.y)||Math.max(from.y,to.y)<Math.min(a.y,b.y,c.y))continue
+      if(ray.intersectTriangle(a,b,c,false,cross)){
+       const d=cross.distanceTo(ray.origin)
+       if(d>margin&&d<best)best=d
+      }
      }
     }
    }

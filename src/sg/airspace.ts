@@ -6,9 +6,9 @@ import {alongside} from './roadstead'
 import {inside,type Footing} from './footing'
 
 export const monsoon=[
- {id:'monsoon',name:'飞越英比奥',en:'Imbiah Ridge',tip:'从观景塔掠过山脊，转过离岸小岛，在西乐索滩头降落。',x:-3902,z:3460,heading:-78},
- {id:'monsoon=1',name:'追逐季风',en:'Village Sky Court',tip:'从酒店的高空花园出发，绕过沙洲，折返巴拉湾。',x:-3580,z:3795,heading:-9},
- {id:'monsoon=2',name:'双桅回旋',en:'Southern Lookout',tip:'从巴拉湾小岛的双塔跃出，在双桅船上空借上升气流爬高。',x:-3404,z:4218,heading:1}
+ {id:'monsoon',name:'飞越英比奥',en:'Imbiah Ridge',tip:'从观景塔掠过山脊，绕过小岛，在西乐索滩头落地',x:-3902,z:3460,heading:-78},
+ {id:'monsoon=1',name:'追逐季风',en:'Village Sky Court',tip:'从酒店的空中花园起飞，绕沙洲折回巴拉湾',x:-3580,z:3795,heading:-9},
+ {id:'monsoon=2',name:'双桅回旋',en:'Southern Lookout',tip:'从巴拉湾小岛的双塔起跳，到双桅船上方借上升气流爬高',x:-3404,z:4218,heading:1}
 ]
 export const beaches=['西乐索','巴拉湾','丹戎海滩']
 // Launch decks are imagined additions to the real observation sites and

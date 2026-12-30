@@ -32,8 +32,10 @@ export const cycleModel=11
 export const sidecarModel=10
 export const bikeModel=9
 export const modelsForSale=[0,bikeModel,2,1,4,3,5,7]
+export const heliCruise=(boost:boolean)=>boost?84:56
+export const heliLift=22
 export const boatName='Mako 38',heliName='Swift H6'
-export type Mode='car'|'foot'|'boat'|'heli'
+export type Mode='car'|'foot'|'boat'|'heli'|'plane'
 export type Input={gas:number,steer:number,strafe:number,lift:number,brake:boolean,boost:boolean,jump:boolean,view:number,fire?:boolean,attack?:boolean,cameraFoot?:boolean,aim?:boolean,stroll?:boolean}
 export const neutral=():Input=>({gas:0,steer:0,strafe:0,lift:0,brake:false,boost:false,jump:false,view:0})
 export type CarPose=Pose & {model:number;color:number;finish?:number;dents?:Dent}
@@ -73,8 +75,9 @@ export class Motor implements Pose{
  get bicycle(){return this.model===cycleModel&&this.mode==='car'}
  get sidecar(){return this.model===sidecarModel&&this.mode==='car'}
  get bike(){return this.model===bikeModel&&this.mode==='car'}
- get radius(){return this.mode==='foot'?.38:this.mode==='boat'?1.8:this.mode==='heli'?1.65:modelRadius(this.model)}
- get name(){return this.mode==='foot'?'林岚  LIN':this.ski?'蓝火  B-07':this.mode==='boat'?boatName:this.mode==='heli'?heliName:cars[this.model].name}
+ get flying(){return this.mode==='plane'||this.mode==='heli'}
+ get radius(){return this.mode==='plane'?4.86:this.mode==='foot'?.38:this.mode==='boat'?1.8:this.mode==='heli'?1.65:modelRadius(this.model)}
+ get name(){return this.mode==='foot'?'林岚  LIN':this.ski?'蓝火  B-07':this.mode==='boat'?boatName:this.mode==='heli'?heliName:this.mode==='plane'?'海燕 P-48':cars[this.model].name}
  hit(strength:number,nx=sin(this.yaw),nz=-cos(this.yaw),axle=0){
   if(this.invuln>0||strength<2.4)return
   this.impact=max(this.impact,strength)
@@ -204,7 +207,7 @@ export class Motor implements Pose{
   if(k.cameraFoot)this.yaw=wrap(k.view)
   else if(this.speed>.25)this.yaw=turn(this.yaw,atan2(this.vx,-this.vz),13,dt)
   this.step+=this.speed*dt*1.93
-  if(k.jump&&!this.air&&this.swim<.29){this.vy=6.9;this.air=true}
+  if(k.jump&&!this.air&&this.swim<.29){this.vy=k.cameraFoot?7.876:6.9;this.air=true}
  }
  private sail(dt:number,k:Input){
   this.steering=decay(this.steering,k.steer,6,dt)
@@ -217,14 +220,46 @@ export class Motor implements Pose{
  }
  private fly(dt:number,k:Input){
   this.yaw+=k.steer*dt*1.37
-  const v=k.boost?66:43
-  this.vy=decay(this.vy,k.lift*17,4.4,dt)
-  const p=offset(at(0,0),this.yaw,v*k.gas,24*k.strafe)
+  const v=heliCruise(k.boost)
+  this.vy=decay(this.vy,k.lift*heliLift,4.4,dt)
+  const p=k.brake?at(0,0):offset(at(0,0),this.yaw,v*k.gas,24*k.strafe)
   this.vx=decay(this.vx,p.x,k.brake?5:1.48,dt);this.vz=decay(this.vz,p.z,k.brake?5:1.48,dt)
   this.speed=hypot(this.vx,this.vz);this.side=k.strafe
   this.y=clamp(this.y+this.vy*dt,0,370)
   this.roll=decay(this.roll,(-k.steer-k.strafe)*.23,4.1,dt);this.pitch=decay(this.pitch,-k.gas*.23,4.1,dt)
-  this.step+=dt*34;this.rpm=.52+this.speed*.006
+  this.step+=dt*34;this.rpm=min(1,.52+this.speed*.00555)
+ }
+ private wing(dt:number,k:Input){
+  // Speeds are metres per second. Throttle commands thrust rather than
+  // a backwards velocity, and the wing only lifts once it has airflow.
+  const on=this.grounded,slow=k.gas<-.1||k.brake
+  const boost=k.boost&&k.gas>.18&&!slow
+  const target=slow?(on?0:k.brake?25:39):k.gas>.1?(boost?135.6:121.7):on?0:clamp(this.speed,56,118)
+  const force=slow?(on?19.4:16.8):target<this.speed?(on?4.32:1.9):boost?15.72:12.63
+  this.speed+=clamp(target-this.speed,-force*dt,force*dt)
+  const flow=smooth(23,39,this.speed)
+  const rotate=on&&!slow&&this.speed>48&&k.gas>.5&&k.lift>=0
+  const climb=rotate?max(.44,k.lift):k.lift
+  const lifting=flow>0&&climb>0
+  if(lifting)this.grounded=false
+  const taxi=on&&!lifting
+  const command=clamp(k.steer+.31*k.strafe,-1,1)
+  const bank=taxi?0:-command*(.28+.57*smooth(24,85,this.speed))
+  this.steering=decay(this.steering,command,6.46,dt)
+  this.roll=decay(this.roll,bank,taxi?5.4:2.64,dt)
+  const turn=taxi?this.steering*smooth(0,4,this.speed)*lerp(.76,.176,smooth(6,36,this.speed)):
+   -this.roll*lerp(.876,.458,smooth(34,130,this.speed))+.096*k.strafe
+  this.yaw=wrap(this.yaw+turn*dt)
+  const glide=flow*climb*min(39,.374*this.speed)
+  this.vy=taxi?0:decay(this.vy,glide-(1-flow)*8.7,2.37,dt)
+  this.y=clamp(this.y+this.vy*dt,0,574)
+  if(this.y>=574&&this.vy>0)this.vy=0
+  this.pitch=decay(this.pitch,taxi?0:atan2(this.vy,max(21,this.speed))+.038,4.51,dt)
+  this.vx=sin(this.yaw)*this.speed;this.vz=-cos(this.yaw)*this.speed
+  this.step+=dt*lerp(15,69,this.rpm)
+  this.wheel+=this.speed*dt/.294
+  this.boosting=boost
+  this.rpm=decay(this.rpm,.145+.39*clamp(this.speed/136)+(slow?0:boost?.46:k.gas>.1?.327:.18),2.5,dt)
  }
  integrateVelocity(dt:number,k:Input,wet:number,offroad:boolean,grade=0){
   const mode=this.mode
@@ -237,6 +272,7 @@ export class Motor implements Pose{
   else if(mode==='car')this.drive(dt,k,wet,offroad)
   else if(mode==='foot')this.walk(dt,k)
   else if(mode==='boat')this.sail(dt,k)
+  else if(mode==='plane')this.wing(dt,k)
   else this.fly(dt,k)
  }
  rebound(nx:number,nz:number,bounce:number,axle=0){

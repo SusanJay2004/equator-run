@@ -148,13 +148,13 @@ export class Crew{
  panel(){
   const {g,link:n}=this,r=n.race
   const rows:Line[]=[]
-  let detail=n.status||'同一局域网内，最多八人一起逛岛或比赛。'
+  let detail=n.status||'同一局域网最多八人，可以一起逛岛、跑比赛'
   let title='车队',tip='L  关掉面板    Enter  确认'
   if(!n.connected){
    if(n.pending){rows.push(row('stop','取消连接'))}
    else if(this.ask){
     title='选择网络'
-    detail=this.addresses.length?'仅选择你信任的专用网络。房主离开后房间关闭。':'未找到专用网卡，请连接 Wi-Fi 或网线后再试。'
+    detail=this.addresses.length?'请选信任的专用网络，房主离开时房间会一并关闭':'没有可用的专用网络，请连上 Wi-Fi 或插好网线后重试'
     this.addresses.forEach((address,i)=>rows.push(row('bind.'+i,address,i?'开房':'推荐')))
     rows.push(row('hold','取消'))
    }else{
@@ -163,7 +163,7 @@ export class Crew{
      row('close','返回街头'))
    }
   }else if(this.leave){
-   detail=n.hosting?'离开后所有队员都会断开连接。':'离开房间会同时退出本场比赛。'
+   detail=n.hosting?'你是房主，离开会让所有队员断线':'离开房间也会退出这场比赛'
    rows.push(row('hold','留在车队'),row('end',n.hosting?'关闭房间':'确认离开'))
   }else{
    title='车队    '+n.participants.length+' / 8'

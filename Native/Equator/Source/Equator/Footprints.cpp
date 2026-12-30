@@ -82,8 +82,47 @@ void FFootprints::Frame(const FJsonObject& State,TConstArrayView<float> Packet,c
         const float* D=Packet.GetData()+195+24*J;
         const FVector Offset(D[2],D[3],D[4]);
         const double Gap=Offset.Size();
-        if (Gap>=9900. || D[1]<0.f) continue;
+        if (Gap>=9900.) continue;
         const int32 Model=int32(D[1]);
+        if (Model==-3 || Model==-2)
+        {
+            // Contact only, independent of the sun / moon shadow. Use the
+            // actual tyre and skid offsets from Petrel and Falcon. Project
+            // only near the flight surface, never into the storey below.
+            if (int32(D[0])!=0) continue;
+            const double Height=FMath::Max(0.,State.GetNumberField(TEXT("gearHeight"))*100.);
+            if (Height>=342.) continue;
+            const FVector Ground=Origin+Offset-FVector(0.,0.,Height);
+            const FQuat Yaw=FRotator(0.,FQuat(D[5],D[6],D[7],D[8]).Rotator().Yaw,0.).Quaternion();
+            auto Place=[&](double Along,double Side){return Ground+Yaw.RotateVector(FVector(Along,Side,0.));};
+            const float Fade=float(1.-FMath::SmoothStep(0.,342.,Height));
+            const float Touch=float(1.-FMath::SmoothStep(.4,31.,Height));
+            const float Cushion=float(1.-FMath::SmoothStep(1.,67.,Height));
+            const double Spread=Height*.247;
+            if (Model==-3)
+            {
+                Draw(Place(12.,0.),Yaw,FVector(13.,157.+Spread,484.+Spread),0.f,.386f*Fade);
+                Draw(Place(-68.,0.),Yaw,FVector(13.,486.+Spread,163.+Spread),0.f,.198f*Fade);
+                for (const double Side : {-99.,0.,99.})
+                {
+                    const FVector Tyre=Place(Side==0.?281.6:-55.6,Side);
+                    Draw(Tyre,Yaw,FVector(12.,41.+Spread,52.+Spread),0.f,.567f*Cushion);
+                    Draw(Tyre,Yaw,FVector(10.,14.,17.),.25f,.912f*Touch);
+                }
+            }
+            else
+            {
+                Draw(Place(31.,0.),Yaw,FVector(16.,186.+Spread,388.+Spread),0.f,.402f*Fade);
+                for (const double Side : {-102.3,102.3})
+                {
+                    const FVector Skid=Place(22.,Side);
+                    Draw(Skid,Yaw,FVector(13.,39.+Spread,224.+Spread),0.f,.486f*Cushion);
+                    Draw(Skid,Yaw,FVector(12.,13.,213.),.25f,.812f*Touch);
+                }
+            }
+            continue;
+        }
+        if (Model<0) continue;
         const bool bDriver=D[18]>.5f;
         const bool bBike=bDriver && Model>=9 && Model<=11;
         const bool bBus=Model==8;
@@ -98,6 +137,7 @@ void FFootprints::Frame(const FJsonObject& State,TConstArrayView<float> Packet,c
     const float* D=Packet.GetData()+195+24*Total+7*Pivots;
     for (int32 J=0;J<People;J++,D+=120)
     {
+        if (int32(D[4])&16) continue; // No sole decals on the water
         const FVector Offset(D[5],D[6],D[7]);
         const double Gap=Offset.Size();
         if (Gap>3150.) continue;

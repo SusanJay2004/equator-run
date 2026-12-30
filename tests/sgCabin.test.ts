@@ -69,3 +69,31 @@ test('both hands wrap round the rim on right hand drive cars',()=>{
   assert.ok(touch.every(n=>n>20),'hand disconnected '+[id,...touch])
  }
 })
+
+import {exitPose as rescueExit,assistAt} from '../src/sg/cabinAid'
+import {dist as distance,wrap as deltaYaw,smooth as easeOut,offset as shift} from '../src/math'
+import {seatChart as layouts} from '../src/sg/trafficSeats'
+
+test('a rescuer follows the near shoulder and steps round the patient on release',()=>{
+ for(const model of [0,1,5,7,8,11,16])for(const seat of layouts[model])for(const yaw of [0,1.8,-2.96]){
+  const car={x:1703,z:-82,y:2.83,yaw,width:model===8?1.267:.987,model}
+  const side=model===8||seat.x<0?-1:1
+  const front=model!==8?-seat.z:seat.index===0||seat.z< -2.5?4.875:seat.z>2.62?-4.83:.938
+  const floor={...shift(car,yaw,front-.216,side*(car.width+1.485)),yaw,y:car.y}
+  const origin={...shift(floor,yaw,1,.84*side),yaw,y:car.y}
+  const c={car,seat,side,progress:0} as any
+  let previous=0
+  for(let j=0;j<277;j++){
+   const t=j/60
+   c.progress=easeOut(1.574,3.616,t)
+   const p=rescueExit(c,floor)
+   const body={x:p.x+floor.x,z:p.z+floor.z}
+   const {stance,contact}=assistAt(c,floor,origin,t)
+   if(t>1.45&&t<=3.59)assert.ok(distance(stance,contact)<1.13,'within reach')
+   if(t>2.3)assert.ok(distance(stance,body)>.6,'keep boots clear of casualty')
+   if(j>0)assert.ok(Math.abs(deltaYaw(stance.yaw-previous))<.123,'no sudden turn')
+   if(j===276)assert.ok(distance(stance,origin)<.002)
+   previous=stance.yaw
+  }
+ }
+})

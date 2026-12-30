@@ -114,6 +114,15 @@ export class Footpaths{
     x+=u*t;z+=v*t
    }
    walk.node(x,z,h+(side?.114:0))
+   // Follow the baked slope between sparse survey points. A long ramp can
+   // rise by several metres even when both end knots are at the same level.
+   if(!side&&i+3<p.length&&this.r.raised(s)){
+    const n=Math.ceil(Math.hypot(p[i+2]-x,p[i+3]-z)/1.89)
+    for(let j=1;j<n;j++){
+     const t=j/n
+     walk.node(lerp(x,p[i+2],t),lerp(z,p[i+3],t),this.r.value(s,i,t)+this.r.level(s))
+    }
+   }
   }
   return walk.complete()
  }

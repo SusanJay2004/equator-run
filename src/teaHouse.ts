@@ -8,13 +8,13 @@ import {neighbourTables} from './residents'
 
 export const regulars=[
  {name:'阿荣',title:'茶室伙计',grade:'入门',english:'RONG',unit:4,skin:3,award:470,
-  hello:'我看着茶壶，你看着炮。先走吧。',take:'这步算在我那杯咖啡上。',warn:'慢慢想，别漏了身后那匹马。',loss:'等我收摊，再摆一盘。',win:'别急，摆回去再看一眼？'},
+  hello:'茶壶我看着，炮你看着。来，先走！',take:'这一步嘛，算我那杯咖啡钱',warn:'慢慢想，身后那匹马还没动呢',loss:'等我收了摊，咱俩再来一盘',win:'别急，摆回去再看一眼？'},
  {name:'安琪',title:'插画师',grade:'进阶',english:'ANGIE',unit:5,skin:9,award:970,
-  hello:'椅子空着。来，红棋归你。',take:'画到这里，该收掉这条线了。',warn:'看清我下一笔要落在哪儿了吗？',loss:'你这盘走得漂亮，我得把它画下来。',win:'留张棋谱吧，下次换个开头。'},
+  hello:'这儿有空位，红棋给你',take:'这条线画到这儿，我可要收笔了',warn:'看清我下一笔要落在哪儿了吗？',loss:'这盘走得漂亮，等我画下来',win:'棋谱留下吧，下回换个开头试试'},
  {name:'梁伯',title:'退休船长',grade:'高手',english:'CAPT. LEONG',unit:6,skin:6,award:1680,
-  hello:'知道当年船上怎么打发长夜吗？',take:'过了河，回头就难了。',warn:'先顾船尾，别急着靠岸。',loss:'收锚。下一盘你掌舵。',win:'风向会变。下次再试。'}
+  hello:'知道当年船上怎么打发长夜吗？',take:'兵过了河可回不了头',warn:'顾着点船尾，靠岸还早呢',loss:'收锚！下一盘换你掌舵',win:'等风转了再来一盘？'}
 ]
-export const pieceRules=['','将帅只能在九宫内沿直线走一格，不能隔空对面。','士在九宫里走一步斜线。','相走田，不能过河，田心不能有棋子。','马先走一直再走一斜，第一步不能被挡住。','车沿直线走，不能越子。','炮平时像车，吃子要隔着一枚棋子。','兵只能向前一步，过河后可以左右平移。']
+export const pieceRules=['','将帅在九宫内横竖走一格，两将之间不能空着直对','士在九宫内斜走一格','相走田，不可过河，田字正中有子就过不去','马先直走一格，再斜走一格，第一格有子就蹩马腿','车沿横线或竖线走，不能越子','炮走直线，吃子时中间要隔一枚棋子','兵每次朝前走一格，过河后也能横走一格']
 export const puzzleBase=5,duet=4
 export const doorCount=puzzleBase+studies.length
 export const chessID=(s:string)=>{
@@ -132,27 +132,27 @@ export class TableGame{
  get speaker(){
   if(this.infoTime>0)return this.info
   const m=this.match
-  if(this.failed)return '要步步将军，黑方已经逃出了杀网。'
+  if(this.failed)return '黑将脱身了，这题每步都要将军'
   if(m.result){
    const {kind,winner}=m.result
-   if(this.problem&&winner===1)return '漂亮。你用 '+Math.ceil(m.history.length/2)+' 手解开了这局。'
-   if(kind==='perpetual')return '同一方连续长将，长将方判负。'
-   if(kind==='draw')return '同一局面出现三次，握手言和。'
-   if(kind==='bare')return '双方只剩将帅和士象，握手言和。'
-   if(kind==='long')return '达到本桌和棋手数，握手言和。'
-   if(kind==='stalemate')return '无子可走，困毙。'
-   if(this.local)return '将死。要不要换边再来？'
+   if(this.problem&&winner===1)return '漂亮！只用 '+Math.ceil(m.history.length/2)+' 手就破了这局'
+   if(kind==='perpetual')return '单方连续长将，长将方判负'
+   if(kind==='draw')return '同一局面第三次出现，这局和棋'
+   if(kind==='bare')return '双方只剩将帅和士象，和棋'
+   if(kind==='long')return '已到本桌手数上限，和棋'
+   if(kind==='stalemate')return '无子可走，困毙'
+   if(this.local)return '将死！换边再来一盘？'
    return winner===1?this.opponent.loss:this.opponent.win
   }
   if(this.motion)return m.last?.word??''
-  if(this.hint>=0)return '可以试试「'+notation(m.b,this.hint)+'」。'
+  if(this.hint>=0)return '可以试试「'+notation(m.b,this.hint)+'」'
   if(this.selected>=0)return pieceRules[Math.abs(m.b[this.selected])]
-  if(this.problem)return '红先，每手都要将军。'+this.problem.limit+' 手内将死黑将。'
-  if(this.local)return '两人轮流点选自己的棋子，红先。'
-  if(m.check)return this.turn?this.opponent.warn:'将军。'
+  if(this.problem)return '红先，步步将军，'+this.problem.limit+' 手内将死黑将'
+  if(this.local)return '红方先走，轮流选自己的棋子'
+  if(m.check)return this.turn?this.opponent.warn:'将军！'
   if(!m.last)return this.opponent.hello
-  if(!this.turn)return '让我再想一想。'
-  return m.last.take?this.opponent.take:'轮到红方，选棋子，再选落点。'
+  if(!this.turn)return '让我想想……'
+  return m.last.take?this.opponent.take:'红方走，先选棋子再选落点'
  }
  say(msg:string,seconds=2.6){this.info=msg;this.infoTime=seconds}
  private cancel(){
@@ -176,7 +176,7 @@ export class TableGame{
    if(resume&&line.length){
     const ok=line.every(m=>this.match.play(m))
     if(ok&&!this.match.result){
-     this.helped=this.log.assisted[id-1];this.say('已接上第 '+this.match.history.length+' 手。')
+     this.helped=this.log.assisted[id-1];this.say('已接上第 '+this.match.history.length+' 手')
     }else this.match=new Match()
    }
    this.record()
@@ -229,19 +229,19 @@ export class TableGame{
   if(this.selected===square){this.selected=this.hint=-1;return true}
   if(p*g.side>0){
    this.hint=-1;this.selected=square
-   if(!this.choice.length)this.say(g.check?'先解将，得换一枚棋。':'这枚棋暂时不能动。')
+   if(!this.choice.length)this.say(g.check?'这步解不了将，换枚棋子试试':'这枚棋子现在动不了')
    return true
   }
   if(this.selected<0){
-   this.say(this.local?'先选'+(g.side===red?'红':'黑')+'方棋子。':'先点一枚红棋。')
+   this.say(this.local?'先选'+(g.side===red?'红':'黑')+'方的棋子':'先选一枚红棋')
    return false
   }
   const m=moveId(this.selected,square)
   if(!g.legal.includes(m)){
-   this.say(g.check?'还在被将军。试试挡将、吃子或走开。':pieceRules[Math.abs(g.b[this.selected])])
+   this.say(g.check?'还在被将军，试着挡住、吃掉对方的棋子或挪开将帅':pieceRules[Math.abs(g.b[this.selected])])
    return false
   }
-  if(this.problem&&!checkingMoves(g.b).includes(m)){this.say('这是连将题，每步都要将军。');return false}
+  if(this.problem&&!checkingMoves(g.b).includes(m)){this.say('连将题的每一步都得将军');return false}
   if(!g.play(m))return false
   this.animate(m)
   return true
@@ -300,7 +300,7 @@ export class TableGame{
   // This variation gets its own match. Leave the resident's saved game alone.
   this.start(this.id,false,true)
   this.match=game;this.intro=1;this.changed=true
-  this.say('推演中 · 不会覆盖原局，也不计胜负。')
+  this.say('推演中　保留原局，不计胜负')
   return true
  }
  auto(){

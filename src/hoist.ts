@@ -1,5 +1,5 @@
 import {abs,at,clamp,cos,dist,dist2,lerp,max,P,sin,smooth} from './math'
-import {Input,neutral,Motor} from './motion'
+import {Input,neutral,Motor,heliCruise,heliLift} from './motion'
 
 type Pilot=Pick<Motor,'x'|'y'|'z'|'vx'|'vy'|'vz'|'kmh'|'yaw'>
 export const rescueLimit=192,rescueRadius=25,approachMin=9,approachMax=38
@@ -41,9 +41,9 @@ export class Hoist{
   const a=this.target,dx=a.x-p.x,dz=a.z-p.z
   const vx=dx*1.68-.46*p.vx,vz=dz*1.68-.46*p.vz
   const altitude=this.phase==='land'?.31:17
-  return {...neutral(),gas:clamp((vx*sin(p.yaw)-vz*cos(p.yaw))/43,-.49,.49),
+  return {...neutral(),gas:clamp((vx*sin(p.yaw)-vz*cos(p.yaw))/heliCruise(false),-.49,.49),
    strafe:clamp((vx*cos(p.yaw)+vz*sin(p.yaw))/24,-.78,.78),
-   lift:clamp(((altitude-p.y)*1.8-.32*p.vy)/17,-.47,.49)}
+   lift:clamp(((altitude-p.y)*1.8-.32*p.vy)/heliLift,-.47,.49)}
  }
  update(p:Pilot,dt:number){
   if(!this.active)return

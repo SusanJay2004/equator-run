@@ -21,7 +21,7 @@ export function emberTickets(g:Driver,d:Waypoint):Ticket|undefined{
  if(d.id!=='ember'&&!emberLink(d.id))return
  const db=g.save.profile.dispatch,focus=Number(d.id.split('=')[1])-1
  return {title:'火线来电 · 中央消防局',latin:'62 HILL STREET   /   AERIAL 42   /   '+badges(db)+' ★',
-  detail:'E 出车。默认引导驾驶，转向即可接管，U 切回引导。到场后用鼠标或 WASD 瞄准，Q 找目标，按住左键或空格操作。',
+  detail:'按 E 出车，转向接手驾驶，U 恢复引导　到场后按 Q 找目标，鼠标或 WASD 瞄准，按住左键或空格操作',
   rows:Array.from({length:focus>=0?1:10},(_,j)=>{
    const n=focus>=0?focus:j,c=calls[n%5],score=db.scores[n]
    return {head:c.title+'  ·  '+c.district,tag:(n>=5?'季风':'常规')+(score?'  '+'★'.repeat(rankFor(score)):''),

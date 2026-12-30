@@ -3,6 +3,8 @@ import {existsSync} from 'node:fs'
 import {canInspect,screenTour} from './inspection'
 import {createInterface} from 'node:readline'
 import {Driver} from './driver'
+import {eyeMounted} from './framing'
+import {seaSurface} from '../../src/sg/coastline'
 import {FleetFrame,cabinProbe,bodyProbe} from './convoy'
 import {Residents} from './residents'
 import {animalFrame,faunaStride} from './wildlife'
@@ -33,6 +35,7 @@ const argv=process.argv.slice(2)
 const demo=argv.includes('--studio')
 const dir=join(__dirname,'..','IsleData')
 const residents=new Residents(dir)
+import {districtCue,districtFrame} from './fieldTest'
 import {frameCall,stageCall} from './screentest'
 import {approach,establish} from './establish'
 const fitting=demo?new Lineup():null
@@ -90,6 +93,7 @@ function start(){
   const stood=i.toggle()
   if(stood.effect){i.p.yaw=goldenShoe.yaw;i.follow.set(goldenShoe.yaw)}
  }
+ if(run.profile.detained)game.career.detain(1,run.profile.detained)
  if(slot.blocked)game.notify('存档未能读取，已关停自动存档',9)
  ready=true
  report('World ready in '+Math.round(performance.now()-t)+' ms, '+game.index.live.size+' solid regions')
@@ -110,13 +114,13 @@ function frame(g:Driver,c:Command){
    i.sky.step(i.p,0,Date.now(),true)
   }
  }
- if(demo)stageCall(c)
+ if(demo){stageCall(c);districtCue(g,c)}
  fitting?.scene(g,c.argument)
  const a=g.step(desk.input(c))
  desk.style(a)
  if(inspect==='done')desk.exit=true
  else if(inspect)g.expose()
- if(demo)frameCall(g,a,c)
+ if(demo){frameCall(g,a,c);districtFrame(g,a,c)}
  const extra=fitting?.arrange(g,c.argument)
  if(extra?.length||demo&&establish(a.lens,c.argument,c.id))a.hide=true
  const heavenly=sheet.frame(plate?.ms??i.sky.epoch,i.p)
@@ -138,21 +142,28 @@ function frame(g:Driver,c:Command){
  const space=desk.salon??g.room
  const room=space?.describe(),door=g.threshold()
  const wildlife=animalFrame(scenic.animals)
+ const eyes=!!(!desk.posing&&!room&&!extra?.length&&a.foot&&a.hide&&(g.tour?g.tour.eyes:follow.inside&&eyeMounted(a.lens,g.camera.position)))
+ const atSea=!room&&Math.abs(p.y-seaSurface)<.47
+ const afloat=atSea&&p.mode==='boat'?2:atSea&&!a.hide&&!p.air&&p.mode==='foot'&&p.swim>.06?1:0
+ const wake=afloat?[p.x,p.z,Math.sin(p.yaw),-Math.cos(p.yaw),afloat,
+  afloat===2?Math.min(1,Math.abs(p.speed)/15):p.swim*(.131+.869*Math.min(1,Math.abs(p.speed)*.529))]:undefined
  const head={
-  contact:climate.sample(g,a,desk.actor,desk.kit,c.dt,desk.posing),
+  wake,contact:climate.sample(g,a,desk.actor,desk.kit,c.dt,desk.posing),
   lights:scenic.lights.points.length/6,paper:g.tour?.paper,card:g.tour?.showCard(),beasts:wildlife.length/faunaStride,...(desk.page==='photo'?desk.photoOptions():g.tour?.optics),
   room,shelter:g.tour?.shelter,venue:!!g.tour,split:g.tour?.split,swimmer:p.swim*(.25+.75*Math.min(1,p.speed*.544)),cable:g.tour?.cable,sets:scenic.pieces,fan:scenic.fan,lamps:scenic.lamps,wakes:scenic.wakes,door:door?.title,drain:drainage.sample(g,!!room||!!g.tour?.shelter,a.lens),
   id:c.id,warp:g.warp,elapsed:i.clock,lens:Array.from(a.lens),place:Array.from(a.place),
   people:desk.salon?0:residents.count,close:desk.salon?0:residents.nearCount,
-  trace:desk.settings.v.blood?traces(street.marks,a.place):[],planted:a.foot&&!g.tour&&!p.air&&p.swim<.11,
+  gearHeight:p.flying?p.radioHeight:0,
+  trace:desk.settings.v.blood?traces(street.marks,a.place):[],planted:a.foot&&(!a.hide||eyes)&&!g.tour&&!p.air&&p.swim<.11,
+  windows:convoy.windows.length?convoy.windows:undefined,
   party:team.members,cars:convoy.count,joints:convoy.joints,helmet:a.helmet,cockpit:a.cockpit,
   portrait:desk.posing&&a.foot,actor:desk.actor,kit:desk.kit,foot:a.foot,hidden:a.hide,mode:p.mode,model:p.model,
-  eyes:!!(!desk.posing&&!room&&!extra?.length&&a.foot&&a.hide&&(g.tour?g.tour.eyes:follow.inside)),
-  heavenly,
+  eyes,heavenly,
   sky:[sky.hour,sky.wet,sky.rain,sky.cloud,sky.haze,triple.alt,triple.azimuth,sky.flash],
+  rotary:hands.weapon==='rotary',barrel:hands.barrel,
   gun:desk.posing?[0,0,0,0,0,0]:[hands.draw,hands.focus,hands.recoil,hands.strike,hands.guard,hands.hit],
   reduced:desk.settings.v.reduced,flashes:hands.flashes.map(q=>[q.age,q.seed,+q.solid,+q.person,-q.start.z*100,q.start.x*100,q.start.y*100,-q.end.z*100,q.end.x*100,q.end.y*100]),
-  transfer:desk.crew.transfer(),hud:dials.frame(g,undefined,peers),screen:desk.panel(),prefs:desk.prefs,mix:g.sound.frame(desk.page),
+  transfer:desk.crew.transfer(),hud:dials.frame(g,undefined,peers,a.view),screen:desk.panel(),prefs:desk.prefs,mix:g.sound.frame(desk.page),
   metrics:[g.index.live.size,g.index.vegetation,g.index.errors,g.index.misses,performance.now()-begin]
  }
  return wire(head,[a.rig,motors,people,linked,wildlife,scenic.lights.points],space?.take())

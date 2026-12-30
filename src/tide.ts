@@ -100,19 +100,19 @@ export class TideRaid{
    this.entry=n
    this.cut(n?'service':'floor','cut')
    this.face(p,landing)
-   this.say(n?'沈雁　｜　海图桌在船头。别碰门上的红线。':'沈雁　｜　看见玻璃顶了吗？来舞池中央找我。',4.08)
+   this.say(n?'沈雁　｜　海图桌在船头，绕开门口的红线':'沈雁　｜　看见玻璃顶了吗？我在舞池中间',4.08)
   }else if(this.phase==='choice'){
    this.route=n
    this.cut('exit','alarm')
    p.yaw=Math.PI*-.5;this.snapped=true
-   this.say(n?'沈雁　｜　去二层，直升机在船尾。':'沈雁　｜　一层的船尾有快艇，往下走！',3.98)
+   this.say(n?'沈雁　｜　上二层，去船尾找直升机':'沈雁　｜　一层的船尾有快艇，往下走！',3.98)
    if(this.assistedWalk)this.waiting=true
   }
  }
  private startFight(p:Driver){
   this.fight=new Wardens(this.assist,this.perk,this.alerted)
   this.cut('fight','breach');this.face(p,jammer)
-  this.say('林岚　｜　我来拦住它们，你去开驾驶台。',2.738)
+  this.say('林岚　｜　我拦住它们，你去开驾驶台',2.738)
  }
  private startChase(p:Driver){
   this.chase=this.depart?.(!!this.route,this.assist)??new Breakwater(!!this.route,this.assist)
@@ -126,9 +126,9 @@ export class TideRaid{
   this.cut('array','chord')
   p.yaw=d?Math.PI*.5:0;p.crouch=false
   this.snapped=true
-  this.say(this.perk==='echo'?'沈雁　｜　干得漂亮！鞋跟里的回声片能让护盾多撑一会。':
-   this.perk==='jam'?'沈雁　｜　信号很干净。我给你多留了两个脉冲单元。':
-   '沈雁　｜　他们发现我们了。注意金色那架！',4.416)
+  this.say(this.perk==='echo'?'沈雁　｜　踩准了！鞋跟里的回声片能让盾多撑一会儿':
+   this.perk==='jam'?'沈雁　｜　信号清楚了，给你多留了两格脉冲':
+   '沈雁　｜　被发现了！当心金色那架！',4.416)
  }
  private trip(){
   if(this.alarm)return
@@ -147,7 +147,7 @@ export class TideRaid{
    case 'service':
     this.cut('wire','orient')
     this.face(p,doorway)
-    this.say('沈雁　｜　蹲下会更安全。',2.17)
+    this.say('沈雁　｜　低头，蹲着走',2.17)
     break
    case 'wire':
     this.cut('tune','cell')
@@ -201,7 +201,7 @@ export class TideRaid{
    this.pilot.cancel();this.assistedWalk=false;this.waiting=false
   }else if(!this.near(p)){
    this.assistedWalk=this.pilot.leadTo(p,q.p)>=0
-   if(!this.assistedWalk)this.say('先走到舱门外，再按 U。',2.5)
+   if(!this.assistedWalk)this.say('先出舱门，再按 U',2.5)
   }
  }
  use(p:Driver){
@@ -282,7 +282,7 @@ export class TideRaid{
    if(a.failed)this.fall('阵列失守','fight')
    else if(a.done){
     this.cut('bridge','chord')
-    this.say('沈雁　｜　驾驶台开了。母盘在那台金色唱机上。')
+    this.say('沈雁　｜　门开了！看驾驶台里那部金色唱机，母盘就在上面')
    }
    return
   }

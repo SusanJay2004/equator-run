@@ -20,7 +20,7 @@ export function airTickets(g:Driver,door:Waypoint):Ticket|undefined{
   const rows=ix===0?
    [up>=0?hop(highStops[0],'207 m'):hop(lobbyStops[0],'地面'),hop(infinity,'207 m'),hop(wingsuit,'起跳台')]:
    [hop(up>=0?highStops[ix]:lobbyStops[ix],up>=0?'22 m':'地面')]
-  return {title:door.title,latin:ix===0?'SANDS   /   TOWER 03':'OCBC SKYWAY',detail:'出电梯后可步行，在入口处按 E 返回。',rows}
+  return {title:door.title,latin:ix===0?'SANDS   /   TOWER 03':'OCBC SKYWAY',detail:'出电梯可步行游览，回程到入口按 E',rows}
  }
  const j=monsoon.findIndex((q,i)=>q.id===door.id||terraces[i].id===door.id)
  if(j>=0){

@@ -39,14 +39,25 @@ float grain=eq.noise(stroma*.115);
 float gold=eq.noise(stroma*.49);
 float mottling=.58*grain+.42*gold-.5;
 float3 pigment=Pigment.rgb;
-pigment*=lerp(1.,.683,neck)*float3(1.+.123*ear,1.-.137*ear,1.-.088*ear);
+pigment*=lerp(1.,.836,neck)*float3(1.+.064*ear,1.-.063*ear,1.-.052*ear);
 pigment*=1.+float3(.139,.186,.211)*mottling;
 // Bring the colour reference back to diffuse reflectance. Keep small
 // asymmetries, brows, freckles, stubble and the vermilion border.
-float3 tint=portrait*float3(.876,.844,.833);
+// The reference already contains the studio's occlusion under the brow,
+// around the nose and along the jaw. Restore soft diffuse colour there
+// before the dynamic lights and the ambient occlusion pass shade it again.
+float3 tint=portrait*float3(.904,.861,.833);
+float2 infra=(oval-float2(32.,99.))/float2(21.,10.);
+float2 malar=(oval-float2(43.,74.))/float2(21.,27.);
+float socketFloor=exp(-dot(infra,infra));
+float softTissue=exp(-dot(malar,malar));
+float skinOnly=(1.-.97*interior)*(1.-.88*lips)*(1.-hairShadow);
+float lift=(.142*socketFloor+.087*softTissue+.031*nose)*skinOnly;
+tint+=lift*max(float3(0.,0.,0.),pigment-tint);
+tint*=1.+float3(.063,.012,-.018)*softTissue*skinOnly;
 float lidEdge=exp(-.055*(mm.y-112.)*(mm.y-112.));
 tint=lerp(tint,pigment*float3(.868,.744,.687),(.55+.422*lidEdge)*active);
-float3 diff=lerp(pigment*.922,tint,front);
+float3 diff=lerp(pigment*.948,tint,front);
 float spot=eq.noise(stroma*3.14159);
 float macro=eq.noise(stroma*.874);
 float micro=eq.noise(stroma*6.16);
@@ -107,13 +118,14 @@ Nrm=normalize(float3(N,1.));
 float cuticle=(spot-.5)*microMask+(macro-.5)*fine;
 diff*=1.+.076*cuticle+.054*(micro-.5)*microMask-.089*falloff*microMask;
 diff*=1.+float3(.051,.089,.102)*mottling;
-float occluded=saturate(crease*.81+interior*.63);
-Occ=1.-.76*occluded;
-diff*=lerp(float3(1,1,1),float3(.52,.371,.325),saturate(crease*.73));
+float cavity=crease*(1.-.18*orbit-.13*socketFloor);
+float occluded=saturate(cavity*.75+interior*.76);
+Occ=1.-.702*occluded;
+diff*=lerp(float3(1,1,1),float3(.621,.533,.491),saturate(cavity*.662));
 diff=lerp(diff,float3(.042,.006,.009),smoothstep(.16,.86,interior));
 // Smile flush and fine lip folds appear with motion and changing light.
 diff*=1.+float3(.037,-.016,-.017)*cheek*(.262+.865*Features.z);
-diff*=1.+lips*.096*furrow*fine;
+diff*=1.+lips*(.092*furrow*fine+float3(.071,.022,.019));
 diff*=1.+float3(.071,-.052,-.065)*heat*(.875*cheek+.48*ear+.184*nose+.119*forehead)*bare;
 diff*=1.-.053*damp-.061*beads;
 float roots=hairShadow*(1.+(.26-.14*hairShadow)*beard);
@@ -122,10 +134,10 @@ Occ*=1.-.481*roots;
 float sheet=eq.noise(stroma*.29+grain);
 float sebum=(.42+.58*sheet)*(.155+.69*nose+.29*forehead+.124*orbit+.28*lips);
 Gloss=.255+.065*nose+.048*forehead+.134*lips+.021*orbit+.141*sebum;
-Rough=.594-.109*forehead-.137*nose-.116*lips-.034*orbit+.082*cuticle+.078*mottling;
+Rough=.571-.095*forehead-.119*nose-.131*lips-.029*orbit+.082*cuticle+.078*mottling;
 Rough+=interior*.15+.061*crease+.019*cheek+lips*(.116*furrow-.052);
 Rough=clamp(Rough+.218*falloff*microMask+.067*hairShadow-.059*sebum,.269,.922);
 Gloss+=.045*damp+.117*beads;
 Rough=lerp(clamp(Rough-.065*damp,.246,.922),.144,beads*.933);
-Scatter=saturate(.448+.211*ear+.146*nose+.054*forehead-.1*orbit-.28*interior-.26*hairShadow);
+Scatter=saturate(.509+.161*ear+.142*nose+.05*forehead+.086*softTissue-.079*orbit-.28*interior-.26*hairShadow);
 return clamp(diff,.001,.86);

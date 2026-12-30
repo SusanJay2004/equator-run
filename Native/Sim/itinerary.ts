@@ -3,6 +3,7 @@ import {StreetIndex} from '../../src/sg/streetIndex'
 import {roadLabel} from '../../src/sg/mapInk'
 import {limits,xy,cellRange} from '../../src/sg/atlas'
 import {within} from '../../src/sg/access'
+import {baseArrival} from '../../src/sg/cape'
 import {places,metres,coordinates,modeLabel,shelves,entryFrame,landing,type Waypoint} from '../../src/sg/places'
 import {doorsAround,roomLabel,placeOf,type Entrance,type Place} from '../../src/sg/doorways'
 import {clearLanding} from '../../src/sg/street/landing'
@@ -77,7 +78,7 @@ export class JourneyMap{
    const nums=q.split(/[,，\s]+/g).map(Number)
    if(nums.length===2&&nums.every(Number.isFinite)){
     const p=xy(Math.max(...nums),Math.min(...nums))
-    if(within(p))this.rows.unshift({...p,id:'coords',title:'指定坐标',en:coordinates(p),group:'选点',mode:this.g.i.atlas.water(p.x,p.z)?'boat':'foot'})
+    if(within(p))this.rows.unshift({...p,id:'coords',title:'指定坐标',en:coordinates(p),group:'选点',mode:this.g.i.atlas.water(p.x,p.z)?'boat':'foot',...baseArrival(p)})
    }
    if(this.rows[0]?.id!==q)this.rows.push(...this.streets.find(q))
   }
@@ -95,8 +96,9 @@ export class JourneyMap{
   if(!within({x,z}))return '请在新加坡附近选点'
   const {atlas}=this.g.i
   const st=atlas.distanceToStreet(x,z,clamp(580/this.scale,9,122),s=>s.kind<=4&&!(s.flags&32)&&!!s.name)
-  const sea=atlas.water(x,z)&&(!st.road||st.d>13)
-  this.custom={x,z,title:!sea&&st.road?.name||'自定位置',en:coordinates({x,z}),group:'选点',id:'pin',mode:sea?'boat':'car',onLane:!sea}
+  const apron=baseArrival({x,z})
+  const sea=!apron&&atlas.water(x,z)&&(!st.road||st.d>13)
+  this.custom={x,z,title:apron?'岬湾空军基地':!sea&&st.road?.name||'自定位置',en:coordinates({x,z}),group:'选点',id:'pin',mode:sea?'boat':'car',onLane:!sea,...apron}
   this.focus=false
   return ''
  }
@@ -116,7 +118,10 @@ export class JourneyMap{
   const {g,dest}=this
   if(g.career.live||g.shifts.run)return '任务或追捕期间不能快速移动'
   if(!dest)return '先在地图上选一个目的地'
-  if(!visit(g,dest,aspect))return '这里没有安全落点，请试试附近的街道'
+  if(!visit(g,dest,aspect)){
+   const land=dest.onLane&&(dest.id==='pin'||dest.id.startsWith('road-'))&&!g.i.atlas.water(dest.x,dest.z)
+   if(!land||!visit(g,{...dest,mode:'foot',onLane:false},aspect))return '这里没有安全落点，试试附近的街道'
+  }
   g.nav.set()
   g.notify(dest.title)
   return ''

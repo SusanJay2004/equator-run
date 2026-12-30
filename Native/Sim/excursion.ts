@@ -15,6 +15,7 @@ import {nearestBay} from '../../src/sg/busLine'
 
 import {surfLink} from '../../src/sg/sportsWater'
 import {mailStop,nearMarket,travelLink} from '../../src/sg/islandGuide'
+import {quayCounters,quayTableAt} from '../../src/sg/quayCounters'
 import {atCounter} from '../../src/sg/venues/stalls'
 import {mileLink,mileAt,nearMile} from '../../src/sg/goldenMile'
 import {aliases} from '../../src/amberVisit'
@@ -22,7 +23,7 @@ import {deckVisit} from '../../src/sg/baySpace'
 import {emberLink} from '../../src/sg/hillStreet'
 const sites=['rivoli','mix','concert','pearl','boat','prints','letters','amber','spiral','ember','chess','jade','tides','dragon','home','island','hawker','peony','relay','roofs','wake','liner','tide','wing','pool','shuttle','delta','marine','spar']
 const stations=places.filter(p=>['高架','巴士','缆车','动物'].includes(p.group)||sites.includes(p.id)||p.id.startsWith('court=')||p.id.startsWith('post=')||monsoon.some(t=>t.id===p.id))
-export const station=(id:string)=>stations.find(t=>t.id===id)??mileLink(id)??emberLink(id)??surfLink(id)??travelLink(id)??gelamSites.find(t=>t.id===id)
+export const station=(id:string)=>stations.find(t=>t.id===id)??mileLink(id)??emberLink(id)??surfLink(id)??travelLink(id)??gelamSites.find(t=>t.id===id)??quayCounters.find(t=>t.spot.id===id)?.spot
 export function stationAt(g:Driver){
  const p=g.i.p
  if(g.room||g.tour||g.shifts.run||g.career.live)return
@@ -33,6 +34,8 @@ export function stationAt(g:Driver){
  }
  if(dockEntry(p))return station('liner')
  if(p.air||p.mode!=='foot'||p.swim>.12)return
+ const quay=quayTableAt(p)
+ if(quay)return quay
  const market=nearMarket(p)
  if(market)return market.spot
  if(atCounter(p)&&Math.abs(p.y)<2)return station('hawker')

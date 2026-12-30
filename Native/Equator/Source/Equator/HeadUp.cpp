@@ -93,7 +93,7 @@ void FStreetCanvas::Tracks(const J& HUD,const FChartView& Map,bool bLarge)
 
 void FStreetCanvas::Radar(const J& HUD,const FString& Mode)
 {
-    const bool Foot=Mode==TEXT("foot"), Air=Mode==TEXT("heli")||Mode==TEXT("boat");
+    const bool Foot=Mode==TEXT("foot"), Air=Mode==TEXT("heli")||Mode==TEXT("plane")||Mode==TEXT("boat");
     const double R=82.,Yaw=N(HUD,TEXT("heading"));
     const double Speed=N(HUD,TEXT("speed"));
     const double Zoom=(Air?.31:Foot?1.31:.714)/(1.+FMath::Clamp((Speed-40.)*.003,0.,.62));
@@ -141,8 +141,10 @@ void FStreetCanvas::Instruments(const J& HUD,const FString& Mode)
         }
         Disc(At,1.63,Lime,10);
         Gradient(W-278,H-100,278.,75.,Fade(Ink,0.f),Fade(Ink,.66f));
-        Text(W-43,H-74,TEXT("SWIFT     P9"),24.,Snow,Italic,Right,180.,true);
-        Text(W-43,H-48,TEXT("雨燕     /     Q  收起"),13.,Ice,Heavy,Right,180.,true);
+        const bool bRotary=B(HUD,TEXT("rotary"));
+        Text(W-43,H-74,bRotary?TEXT("加特林"):TEXT("AK-47"),24.,Snow,bRotary?Heavy:Italic,Right,180.,true);
+        Text(W-43,H-48,bRotary?TEXT("5  AK-47      Q  收起"):TEXT("6  加特林      Q  收起"),13.,Ice,Heavy,Right,205.,true);
+        if(bRotary)Line(P(W-170,H-29),P(W-170+127*N(HUD,TEXT("spin")),H-29),2.5,Lime);
         return;
     }
     const auto Boost=B(HUD,TEXT("boosting"));
@@ -169,7 +171,7 @@ void FStreetCanvas::Instruments(const J& HUD,const FString& Mode)
     }
     Rect(X,Y,210.,2.77,Fade(Ink,.87f)); Rect(X,Y,Energy*210.,2.77,Boost?Snow:Ice);
     Text(X,Y+18.,S(HUD,TEXT("vehicle")).ToUpper(),17.5,Snow,Condensed,Left,148.,true);
-    const FString Info=Mode==TEXT("heli")?FString::Printf(TEXT("%.0f M"),N(HUD,TEXT("height"))):FString::Printf(TEXT("%.0f%%"),Condition);
+    const FString Info=(Mode==TEXT("heli")||Mode==TEXT("plane"))?FString::Printf(TEXT("%.0f M"),N(HUD,TEXT("height"))):FString::Printf(TEXT("%.0f%%"),Condition);
     Text(X+210.,Y+18.,Info,16.,Condition<40?Rose:Soft,Condensed,Right,57.,true);
 }
 
@@ -420,7 +422,7 @@ void FStreetCanvas::Boot(AIsleDirector& World,float Alpha)
     else
     {
         Rect(0.,Info.Y-19.,W,83.*Size,Fade(Ink,.89f));
-        Text(Info.X,Info.Y,TEXT("加载未完成，请检查文件是否解压完整。按 Esc 退出。"),17.*Size,Flare,Book);
+        Text(Info.X,Info.Y,TEXT("加载失败，请检查游戏文件是否齐全　Esc 退出"),17.*Size,Flare,Book);
         Text(Info.X,Info.Y+26.*Size,World.Problem.Left(115),15.*Size,Soft,Book,Left,W-171);
     }
 }

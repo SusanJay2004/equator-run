@@ -1,3 +1,6 @@
+import {groundLights} from './groundLights'
+import {firstResponse} from './firstResponse'
+import {taxiPassenger} from './taxiPassenger'
 import {BayPoints,LightStream} from './luminary'
 import {pinStreet} from './club'
 import {Wildlife} from './wildlife'
@@ -70,7 +73,7 @@ export class SceneProps {
     this.road(3,goal,g,Prop.destination,p.mode==='foot'?1.574:3.93)
    }
   }
-  if(p.mode==='boat'||p.mode==='heli'||r instanceof Flyover)return
+  if(p.mode==='boat'||p.flying||r instanceof Flyover)return
   const path=nav.final?undefined:nav.route?.path
   if(!path||path.length<=nav.index+1)return
   const stride=p.mode==='foot'?4.41:11.71
@@ -113,10 +116,12 @@ export class SceneProps {
   this.animals.length=this.occupants.length=this.pieces.length=this.fan.length=this.wakes.length=this.lamps.length=0
   this.lights.clear()
   if(stage||g.room)return
+  if(!g.tour&&firstResponse(this,g))return
   if(!g.tour?.studio&&(p.x-roof105.x)**2+(p.z-roof105.z)**2<1110**2)this.put(36111,294,roof105,roof105.y)
   this.nature.collect(g,this,g.tour?.wildlife)
   renderExpress(this,g)
   if(g.tour){g.tour.props(this);return}
+  groundLights(this,p,i.sky.sun.alt)
   this.show.paint(g)
   pinStreet(g,this)
   this.navigation(g)
@@ -152,17 +157,8 @@ export class SceneProps {
     this.actor(4252+j*532,offset(q,q.yaw,.443,.521),q.y+1.175,q.yaw,.456)
    }
   }else if(r instanceof AirRescue)this.hoist(r,t)
-  else if(r instanceof NightCab){
-   const q=r.trip.passenger(p)
-   if(dist(p,q)<145&&!(q.seat>.94&&i.follow.hide)){
-    const dy=i.pavement.at(q.x,q.z,q.y,.52),k=q.fold
-    const y=!q.seat&&Math.abs(dy-q.y)<.62?lerp(dy,q.y,k):q.y
-    const pos=offset(q,p.yaw,-.076*smooth(.67,1,q.seat),.159*q.reach*(1-k)*(1-r.trip.door))
-    const a=this.actor(360072+r.trip.n,pos,y+(.288+p.heave)*k,q.yaw,k>.54?.47:undefined,q.gaze)
-    a.speed=q.speed;a.phase=q.step
-    a.style=r.trip.n+3
-   }
-  }else if(r instanceof WestPort&&!r.moving){
+  else if(r instanceof NightCab)taxiPassenger(this,g,r)
+  else if(r instanceof WestPort&&!r.moving){
    for(const [j,v] of r.yard.guards.entries()){
     const a=berthPoint(v)
     if(dist(p,a)>201.)continue

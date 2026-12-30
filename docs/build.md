@@ -1,6 +1,6 @@
 # 从源码重建 Windows 客户端
 
-只想玩的话，运行 [Windows 安装器](https://github.com/SusanJay2004/equator-run/releases/download/v6.0.0/EquatorRun-6.0.0-Setup.exe) 即可。以下步骤适合改模型、改街景或复现测试的人。
+只想玩的话，运行 [Windows 安装器](https://github.com/SusanJay2004/equator-run/releases/download/v7.0.0/EquatorRun-7.0.0-Setup.exe) 即可。以下步骤适合改模型、改街景或复现测试的人。
 
 ## 先准备
 
@@ -10,16 +10,16 @@
 
 | 取得内容 | 用途 |
 |---|---|
-| [v6.0.0 源码](https://github.com/SusanJay2004/equator-run/tree/v6.0.0) | 客户端 C++、导入器、模拟代码、地图源数据与测试 |
-| [v6.0.0 安装完的游戏](https://github.com/SusanJay2004/equator-run/releases/download/v6.0.0/EquatorRun-6.0.0-Setup.exe) | 复用已分块的岛屿、环境音效、字库和运行时 |
-| [Studio.zip](https://github.com/SusanJay2004/equator-run/releases/download/v6.0.0/EquatorRun-6.0.0-Studio.zip) | 角色、车辆、材质等模型与纹理输入。保留压缩包，脚本会校验并解压 |
+| [v7.0.0 源码](https://github.com/SusanJay2004/equator-run/tree/v7.0.0) | 客户端 C++、导入器、模拟代码、地图源数据与测试 |
+| [v7.0.0 安装完的游戏](https://github.com/SusanJay2004/equator-run/releases/download/v7.0.0/EquatorRun-7.0.0-Setup.exe) | 复用已分块的岛屿、环境音效、字库和运行时 |
+| [Studio.zip](https://github.com/SusanJay2004/equator-run/releases/download/v7.0.0/EquatorRun-7.0.0-Studio.zip) | 角色、车辆、材质等模型与纹理输入。保留压缩包，脚本会校验并解压 |
 
 构建会在工作目录写入几份完整地图、编译中间文件和着色器缓存。请另留一块空目录，建议预留 80 GB。引擎和编译器另计。示例使用 PowerShell，在仓库根目录执行。根据本机位置更改前四行。
 
 ```powershell
 $engine = "$env:USERPROFILE\Epic Games\UE_5.9"
 $client = 'D:\Games\Equator Run 2070'
-$kit = "$env:USERPROFILE\Downloads\EquatorRun-6.0.0-Studio.zip"
+$kit = "$env:USERPROFILE\Downloads\EquatorRun-7.0.0-Studio.zip"
 $studio = 'D:\EquatorDev'
 npm ci
 npm --prefix Native ci
@@ -71,7 +71,18 @@ node Native/Delivery/TestRuntime.mjs "$studio\Builds\Windows" --routes
 node tools/guide.mjs
 ```
 
-`npm run core` 运行通用模拟测试。`npm test` 运行依赖导入数据的用例。`--routes` 直接启动已打包的模拟进程，检查地图、票务、室内、存档与故事衔接。要检查多次往返时应用是否稳定，可在 `--routes` 后加 `--laps=12`。前 12 圈共用一个模拟进程，最后重启一次检查存档。运行期间无需打开图形界面。
+`npm run core` 检查通用模拟，`npm test` 还会读取已导入的人物和地图数据
+
+`TestRuntime.mjs` 只调用指定游戏目录里的模拟程序，另建临时存档。可以在试装目录上用同样的命令复测
+
+| 参数 | 实际走过的路线 |
+|---|---|
+| 不加参数 | 20 个目的地，包括德光岛公路、基地、跑道、空中巡航和禧街。用玩家输入换人、切枪、收枪、开车环视，进出十种室内，重启后读档并进入第一章 |
+| `--all` | 扩展至地图上的 157 个目的地 |
+| `--routes` | 在全岛检查的基础上逐一选择票务项目，确认能进入和退出 |
+| `--routes --laps=12` | 同一个模拟进程连续跑十二圈，最后重启一次检查存档 |
+
+这些命令无需图形界面。要看实际画面，运行下方的 `CheckGraphics.ps1`
 
 `tools/guide.mjs` 离线检查下载页，依赖本机 Chrome 或 Edge，也可通过 `CHROME_PATH` 指定 Chromium 的路径。
 
@@ -93,6 +104,22 @@ python -m unittest Native/Delivery/delivery_test.py -v
 & .\Native\Delivery\TestSetup.ps1
 ```
 
+## 比较同一路段的帧时间
+
+用接上电源的电脑，等其他编译和渲染任务结束，再运行 [TestPacing.ps1](../Native/Delivery/TestPacing.ps1)。需要打包好的 Development 版，脚本会在输出目录下新建单独的测试目录
+
+```powershell
+& .\Native\Delivery\TestPacing.ps1 -Client "$studio\Builds\Windows" -Output "$studio\Work"
+```
+
+开头的 `Results` 后面是本次目录。随时可以用 `-Report` 加这个路径重读逐帧 CSV，无需重启游戏。每段分别保留日志和最后一张游戏画面
+
+| 回放 | 760 | 761 | 762 | 766 |
+|---|---|---|---|---|
+| 视角 | 沿街跑步 | 车后跟拍 | 摩托 | 驾驶室 |
+
+1440p 使用自动渲染比例，1080p 固定 100%。脚本去掉每段记录开头的 80 帧，按剩下 584 帧的实际总耗时计算 FPS。P95 从快到慢取第 555 帧，最后一列统计超过 1/30 秒的帧数。四段回放都按住加速和前进，遇到路口、行人或墙面时照常发生碰撞
+
 ## 生成 Shipping 版
 
 准备发布新模型后，可带 `-logPSO` 参数运行 Development 客户端，走遍常用街区和角色机位，正常退出，再执行 `& .\Native\Forge\BundlePipelines.ps1 @build -Format SM6`。此步骤需要本机记录。它只影响预热覆盖，不影响能否生成游戏。
@@ -107,12 +134,14 @@ node Native/Delivery/TestClimate.mjs "$studio\Shipment\Windows"
 & .\Native\Delivery\CheckGraphics.ps1 -Client "$studio\Shipment\Windows" -Api dx12
 & .\Native\Delivery\CheckGraphics.ps1 -Client "$studio\Shipment\Windows" -Api dx11 -Quality 1
 
-$out = "$studio\Export\6.0.0"
-python Native/Delivery/pack.py "$studio\Shipment\Windows" $out --version 6.0.0
+$out = "$studio\Export\7.0.0"
+python Native/Delivery/pack.py "$studio\Shipment\Windows" $out --version 7.0.0
 & .\Native\Delivery\BuildSetup.ps1 -Folder $out
 ```
 
-图像检查从一份全新存档出发，经由游戏自己的输入和摄影功能留下 21 张 PNG。第一行的 `Profile` 是输出目录。查看其中的 `capture.csv` 和 `Saved\Screenshots\Windows`，特别留意脸、头发、手的位置和街口贴图。脚本检查进程退出码、图片尺寸、数量和重复文件，画面是否正确仍需要人来判断。天气检查使用本地模拟的服务，能在断网时重跑。
+图像检查从一份全新存档出发，按游戏里的按键顺序拍下 21 张 PNG。第一行的 `Profile` 是输出目录。打开其中的 `review.html`，点图看原尺寸，留意头发边缘、方向盘上的手、行人的脚和街口贴图
+
+图下的文字和 `capture.csv` 的 `Scene` 列标的是预定机位。脚本会检查退出码、图片尺寸、数量和重复文件。驾驶途中仍可能碰车、触发追捕或被带到警局，复测时请看图核对地标，偏航时保留当轮画面再跑一遍。天气检查在本地模拟服务中断，可以断网重跑
 
 输出路径用新的空目录。分卷清单 `install.txt` 会嵌入安装器。自编译的分卷与正式版的哈希通常不同，离线测试时请把自己生成的一整套放在同一目录。自建网络发行渠道需同时更改 `Native/Delivery/Installer.cs` 的地址和版本号，避免混用正式版分卷。
 

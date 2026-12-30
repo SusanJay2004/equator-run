@@ -1,0 +1,20 @@
+// The grid is centred on a quantised camera position. The time and
+// sample points match the pixel stage; the horizon remains at sea level.
+float2 grid=AbsPos.xy;
+float2 world=(grid+SeaAnchor.xy)*.01;
+float2 xy=float2(world.y,-world.x);
+float radial=length(grid)*.01;
+float amplitude=0.;
+if (radial<161.)
+{
+    float2 rel=xy-WakeOrigin.xy;
+    float amount=ocean.nearBody(rel,WakeOrigin.z);
+    float3 sea=ocean.waves(xy,SeaAnchor.z,SkyState.b,ocean.sheltered(xy),radial);
+    amplitude=sea.x*(1.-.62*amount);
+    if(WakeOrigin.z>1.5 && dot(rel,rel)<625.)
+    {
+        float4 section=ocean.track(xy,WakeOrigin.xy,WakeFlow.xy,WakeFlow.z,TrailA,TrailB,TrailC,TrailD);
+        amplitude+=ocean.bow(section,SeaAnchor.z);
+    }
+}
+return float3(SeaAnchor.xy,amplitude*100.);

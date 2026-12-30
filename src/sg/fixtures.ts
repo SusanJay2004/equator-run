@@ -44,7 +44,7 @@ export function planter(b:Batch,leaves:Batch,x:number,y:number,z:number,yaw:numb
  const stone=rng.pick([0x66685d,0x3a3a39,0xa29d95,0x62695e]),h=low?.313:.593
  b.place(x,y,z,yaw,()=>{
   b.box(0,h*.49,0,length,h,.93,stone,F.stone,0,false)
-  b.box(0,h+.014,0,length-.183,.064,.747,0x32312b,F.dark)
+  b.box(0,h+.014,0,length-.183,.064,.747,0x503e2b,F.mulch)
   b.box(0,h-.092,0,length+.028,.058,.985,0x8a8f88,F.silver)
   if(!low)b.panel(0,h*.33,-.476,length*.98,.021,0,rng.pick([cream,aqua]),F.led)
  })

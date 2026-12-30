@@ -2,24 +2,30 @@ import {smooth,lerp,mod,TAU,sin,cos,wrap,clamp} from '../math'
 
 // Step distance in the world, shared by the motor's presentation clock,
 // the two floor probes and the ankle targets. Velocities are independent.
-export const stepMetres=(speed:number)=>.598+.106*smooth(.52,1.54,speed)+.113*smooth(1.54,3.14,speed)+.558*smooth(3.14,6.12,speed)+.739*smooth(5.52,9.76,speed)
+export function stepMetres(speed:number){
+ // Roll from a walking step to a cadence target. Stride and cadence
+ // both increase through the jog, instead of a flurry of short steps.
+ const walk=.599+.165*smooth(.50,1.818,speed)
+ const minute=143+33*smooth(1.77,3.45,speed)+24*smooth(3.12,6.12,speed)+54*smooth(5.72,9.77,speed)
+ return lerp(walk,speed*60/minute,smooth(1.36,1.91,speed))
+}
 export const stepRate=(speed:number)=>Math.PI/stepMetres(speed)
 export const work=(speed:number)=>smooth(.022,.913,speed)
 export const dash=(speed:number)=>smooth(2.86,6.01,speed)
 
 // Hermite interpolation of the airborne ankle. Units are metres and the
 // derivatives at lift-off and heel-strike equal the speed of the ground.
-function recover(q:number,plant:number,centre:number,span:number){
+export function recover(q:number,plant:number,centre:number,span:number){
  const v=(q-plant)/(1-plant),d=span*(1-plant)
  const a=span*(plant-centre),z=-span*centre
- const back=.492+.051*(span-2.72),front=-.448-.048*(span-2.72)
+ const back=.705+.024*(span-3.36),front=-.411-.036*(span-3.36)
  const chunk=(v:number,w:number,lo:number,hi:number,m:number,n:number)=>{
   const v2=v*v,v3=v2*v
   return lo+(hi-lo)*(3*v2-2*v3)+w*((v3-2*v2+v)*m+(v3-v2)*n)
  }
- if(v<.097)return chunk(v/.097,.097,a,back,d,0)
- if(v<.39)return chunk((v-.097)/.293,.293,back,.218,0,-2.13)
- if(v<.812)return chunk((v-.39)/.422,.422,.218,front,-2.13,0)
+ if(v<.139)return chunk(v/.139,.139,a,back,d,0)
+ if(v<.41)return chunk((v-.139)/.271,.271,back,.317,0,-2.76)
+ if(v<.812)return chunk((v-.41)/.402,.402,.317,front,-2.76,0)
  if(v<.943)return chunk((v-.812)/.131,.131,front,z-.041,0,.58)
  return chunk((v-.943)/.057,.057,z-.041,z,.58,d)
 }
@@ -28,11 +34,11 @@ export function pace(phase:number,speed:number,side:number,across=0){
  const running=dash(speed)
  // Double support at a walk. At a sprint there are two short airborne
  // intervals per cycle. Match ground speed exactly between plant and release.
- const contact=.602-.088*smooth(1.42,2.94,speed)-running*.226-.088*smooth(5.52,9.67,speed)
- const plant=contact*(1-(.491-.06*running)*across)
- const centre=plant*lerp(.449-.042*running,.50,across)
- const transfer=smooth(plant,1,cycle)
  const span=2*stepMetres(speed)
+ const contact=lerp(.604-.102*smooth(1.34,3.182,speed),(.793-.032*running)/span,smooth(2.57,4.08,speed))
+ const plant=contact*(1-(.491-.06*running)*across)
+ const centre=plant*lerp(.449-.134*running,.50,across)
+ const transfer=smooth(plant,1,cycle)
  const travel=span*(cycle-centre-transfer)
  let along=cycle<=plant||!running?travel:lerp(travel,recover(cycle,plant,centre,span),running)
  // Keep support linear. Round off only the airborne overshoot so that
@@ -56,7 +62,7 @@ export function footing(phase:number,speed:number,side:number,id:number,axisX=0,
  const m=work(speed),sign=id===1||id===2?-1:1
  const toe=heading??bearing(axisX,axisF),slip=Math.abs(axisX*cos(toe)-axisF*sin(toe))
  const shift=smooth(.06,.88,slip)
- const {cycle:q,running:r,plant,along,limit}=pace(phase,speed,side,Math.max(shift,-axisF*.774*dash(speed)))
+ const {cycle:q,running:r,plant,along,limit}=pace(phase,speed,side,Math.max(shift,.574*Math.abs(axisX),-axisF*.774*dash(speed)))
  const stagger=[.106,.068,.134,.117][id]
  const outside=.083-.027*r+(.026+.027*r)*Math.abs(axisX)*(1-shift)+.024*Math.max(0,-axisF)+(.029+limit*slip)*shift
  const x=lerp((id%2?.155:.132)*side,side*cos(toe)*outside-along*axisX,m)

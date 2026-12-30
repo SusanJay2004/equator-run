@@ -1,6 +1,7 @@
 /** IK uses the original metre space. Only local poses cross this
  * boundary. Rendering, material state and skinning belong to UE. */
 import * as T from 'three'
+import {type Barrier,shorten,recoil} from './clearance'
 import {Cut} from '../../src/sg/cut'
 import {castStyles} from '../../src/sg/costume'
 import {Performer,type Action} from '../../src/sg/performer'
@@ -51,9 +52,10 @@ export class Motion{
    flex[i].rotation.set(0,0,0,'XYZ')
   }
  }
- sample(action:Action){
+ sample(action:Action,wall?:Barrier){
   this.reset()
-  this.actor.pose(action)
+  this.actor.pose(wall?shorten(action,wall,this.id):action)
+  if(wall)recoil(this.actor,wall,action.speed)
   return this.pack()
  }
  pack(){

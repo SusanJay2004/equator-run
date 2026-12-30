@@ -4,7 +4,7 @@ import {MeshoptSimplifier} from 'meshoptimizer'
 import {compact} from './grade'
 import {saveProp} from './prop'
 
-export function cameo(id:number){
+export function cameo(id:number,reduced=724){
  const data=readFileSync(join(process.env.EQUATOR_WORK!,'Cast','Cameo'+id+'.cage'))
  const n=data.readUInt32LE(0),m=data.readUInt32LE(4)
  if(data.length!==8+n*27+4*m||m%3!==0)throw Error('Truncated portrait')
@@ -27,7 +27,7 @@ export function cameo(id:number){
  offset+=4*n
  for(let i=0;i<n;i++)attrs[6*i+5]=tags[4*i]/255
  for(let i=0;i<m;i++,offset+=4)indices[i]=data.readUInt32LE(offset)
- return [[1,2480],[.0182,724]].map(([screen,goal])=>{
+ return [[1,2480],[.0182,reduced]].map(([screen,goal])=>{
   const [out]=MeshoptSimplifier.simplifyWithAttributes(indices,coords,5,attrs,6,
    [.0016,.0016,.0016,.025,.025,.007],null,goal*3,.013,['ErrorAbsolute','RegularizeLight'])
   const {mesh}=compact({coords,dirs,tags,indices},out)

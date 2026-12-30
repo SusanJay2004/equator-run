@@ -21,6 +21,18 @@ export function customFinish(batch:BatchData,mat:T.Material,shape:string,layer:n
  const {coords,tags,indices}=batch
  const u=(mat as T.ShaderMaterial).uniforms
  function set(id:number){for(let i=3;i<tags.length;i+=4)tags[i]=id}
+ // The source shipping material uses its finish byte as a paint seed.
+ // Keep the seed out of the City shader's material IDs. Preserve the
+ // distinction between the two alignments of a port and a ship stack.
+ if(u?.loads?.value?.isTexture){
+  for(let i=3;i<tags.length;i+=4){
+   const seed=tags[i]
+   tags[i-3]=seed
+   tags[i]=seed>128?241:240
+  }
+  return 0
+ }
+ if(mat.userData.freightApron){set(242);return 0}
  const defs=(mat as T.ShaderMaterial).defines
  if(defs?.SOUTH_COAST){
   const tag=[7,7,7,3,7,137,71,14,13,9,9,236,9,234,237,71,132,9,23,69,13,33,235,13,60,29,14,235,237]

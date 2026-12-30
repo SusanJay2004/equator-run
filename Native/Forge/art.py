@@ -38,6 +38,7 @@ for name,file in {'Forest':'sg/botanic','Flora':'plants','Ads':'sg/billboards','
     register(name,Path('assets')/(file+'.webp'))
 register('Podium',art/'T_Podium.png')
 register('Tilt',art/'T_Tilt.png')
+register('Freight',art/'T_Freight.png')
 register('Watch',art/'T_Watch.png')
 register('Gallery',Path('Native/Art/Gallery.jpg'))
 register('StreetType',art/'T_StreetType.png','type')
@@ -46,4 +47,8 @@ for name,key,channel in [('Timber','fine_grained_wood','col'),('Canvas','rough_l
                          ('Stone','terrazzo_tiles','diff'),('Parquet','wood_floor','diff')]:
     register(name,library/(key+'_'+channel+'_2k.jpg'))
     register(name+'N',library/(key+'_nor_gl_2k.jpg'),'normal')
+if (art/'T_DistrictPlan.png').is_file():
+    register('DistrictPlan',art/'T_DistrictPlan.png','masks')
+if (art/'T_SeaBand.png').is_file():
+    register('SeaBand',art/'T_SeaBand.png','swell')
 (art/'manifest.json').write_text(json.dumps(sheets,indent=2),encoding='utf8')

@@ -36,6 +36,37 @@ bool FArrivalTest::RunTest(const FString&)
     TestFalse(TEXT("Empty region cannot lock controls"),A.Blocking());
     A.Step(7.6,0,0,false);
     TestFalse(TEXT("Reveal even in open water"),A.Visible());
+    A.Visit(Hill,8.);
+    A.Step(10.7,47,109,false);
+    A.Step(11.2,87,109,false);
+    TestTrue(TEXT("Keep the cover while the landing surfaces are arriving"),A.Blocking());
+    A.Step(11.26,109,109,true);
+    A.Step(11.28,109,109,true);
+    A.Step(11.30,109,109,true);
+    TestFalse(TEXT("Reveal a slow crossing as soon as the cells settle"),A.Blocking());
+    A.Visit(Bay,12.);
+    A.Step(12.5,4,45,false);
+    A.Step(20.2,4,45,false);
+    TestFalse(TEXT("A damaged archive cannot lock the player out"),A.Blocking());
+    A.Visit(Hill,21.);
+    A.Step(21.1,3,210,false);
+    A.Step(28.68,159,210,false);
+    A.Step(28.83,167,210,false);
+    TestTrue(TEXT("A busy disk must not expose a missing road during active progress"),A.Blocking());
+    A.Step(29.,210,210,true);
+    A.Step(29.02,210,210,true);
+    A.Step(29.04,210,210,true);
+    TestFalse(TEXT("No fixed delay after the last surface"),A.Blocking());
+    A.Visit(Bay,31.);
+    A.Step(31.12,3,290,false);
+    A.Step(38.65,155,290,false);
+    A.Step(38.92,159,290,false);
+    TestTrue(TEXT("Bridge streaming gets the same grace period"),A.Blocking());
+    A.Step(41.22,159,290,false);
+    TestFalse(TEXT("A real stall expires even if decoding previously advanced"),A.Blocking());
+    A.Visit(Hill,42.);
+    for (int K=1; K<19; ++K) A.Step(42.+K,K,400,false);
+    TestFalse(TEXT("Bound the total wait even on pathological storage"),A.Blocking());
     return true;
 }
 #endif

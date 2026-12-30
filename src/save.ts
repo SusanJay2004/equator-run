@@ -30,7 +30,7 @@ import {readService,type ServiceBook} from './hawker'
 import {readJournal,type Journal} from './fieldwork'
 export type GhostFrame=[number,number,number,number]
 export interface Profile{
- version:1;money:number;chapter:number;stage:number;ending:number;time:number;hour:number;story:boolean
+ version:1;money:number;proceeds?:number;detained?:number;chapter:number;stage:number;ending:number;time:number;hour:number;story:boolean
  model:number;unlocked:number[];colors:number[];tune:number[];found:number[];awards:number[];pictures:string[]
  servings:number[];tasted:number[]
  vaults:number;quiet:number;yardBest:number;baskets:number[]
@@ -75,7 +75,7 @@ export interface Profile{
 export type Preferences={quality:number;volume:number;radio:number;songs:number;shake:boolean;hud:boolean;touch:boolean;autoTime:boolean;weather:number;assist:boolean}
 export const defaultOptions=():Preferences=>({quality:3,volume:.62,radio:1,songs:.63,shake:true,hud:true,touch:false,autoTime:true,weather:0,assist:true})
 export function cleanProfile():Profile{
- return {version:1,money:1600,chapter:0,stage:0,ending:-1,time:0,hour:18.42,story:true,model:0,
+ return {version:1,money:1600,proceeds:0,chapter:0,stage:0,ending:-1,time:0,hour:18.42,story:true,model:0,
   unlocked:[0],kit:0,closet:owned(null),colors:cars.map(c=>c.color),tune:cars.map(()=>0),found:[],awards:[],pictures:readPictures(null),
   finishes:cars.map(()=>0),reels:['','',''],inbox:[],callsign:'林岚',fieldbook:readJournal(),chess:readChess(),slide:readSlide(),flat:restoreHome(),spiral:readBook(),passport:0,flavors:0,skies:skyRecords(),river:readAlbum(),pins:readPins(),booth:readBooth(),dispatch:readShift(),marquee:restoreCard(),bill:readBill(),aquatic:readSwim(),cowries:readLedger(),swings:rallyLog(),rides:readPeloton(),outing:readOutings(),night:readService(),ceramics:readCeramics(),wakes:wakeRecords(),chaseBest:[0,0,0,0,0],
   stripTimes:Array(30).fill(0),stripGold:[],cabs:Array(12).fill(0),roofCards:[],roofBest:[0,0,0],sleeves:[],tideBest:[0,0,0,0],
@@ -108,6 +108,8 @@ export function readProfile(data:string):Profile{
  p.flavors=Math.floor(number(obj.flavors,0,255))
  p.closet=owned(obj.closet);p.kit=p.closet.includes(obj.kit)?obj.kit:0
  for(const k of ['money','time','top','distance','jump','passes','escapes','taxi','orders','drift'] as const)p[k]=number(obj[k],p[k])
+ if(number(obj.detained,0)>0)p.detained=Math.min(14,number(obj.detained,0))
+ p.proceeds=Math.floor(Math.max(0,Math.min(p.money,number(obj.proceeds,0))))
  p.hour=mod(number(obj.hour,18.42),24)
  p.chapter=Math.floor(number(obj.chapter,0,chapters.length))
  p.stage=Math.floor(number(obj.stage,0,(chapters[p.chapter]?.stages.length||1)-1))

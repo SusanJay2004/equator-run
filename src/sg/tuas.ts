@@ -59,6 +59,7 @@ void main(){
 `
 export function apron(q:Studio,x:number,z:number,w:number,d:number,y=slab){
  const surface=new T.ShaderMaterial({vertexShader:streetVertex,fragmentShader:concrete,uniforms:q.d.u})
+ surface.userData.freightApron=true
  const floor=new Batch(),span=Math.ceil(w/46),n=Math.ceil(d/45)
  for(let i=0;i<span;i++)for(let j=0;j<n;j++){
   floor.tile(x-w*.5+w*(i+.5)/span,y,z-d*.5+d*(j+.5)/n,w/span+.002,d/n+.002,white,F.slab)

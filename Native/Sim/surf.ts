@@ -18,16 +18,16 @@ export function surfTickets(g:Driver,door:Waypoint):Ticket|undefined{
  const rows=raceTitles.map((head,n)=>{
   const best=db.wakes[n]
   return {head,tag:n===4?'不限时':n===3?'最高 '+best.score:best.time?displayTime(best.time):'领航',
-   note:seaTracks[n]?.def.hint??(n===3?'90 秒。起跳后 X 加方向做花式，落水前松手。':'手动操舵，沿海滩自由探索。'),
+   note:seaTracks[n]?.def.hint??(n===3?'90 秒，起跳后按 X 加方向键做花式，落水前松手':'自己掌舵，沿海滩随处逛逛'),
    go:()=>new Surf(g,n,false)}
  })
  for(let n=0;n<3;n++){
   const best=db.wakes[n]
-  rows.push({head:raceTitles[n]+' · 手动',tag:best.solo?displayTime(best.solo):'自主',note:'自行控制方向，完成全程另加 S$ 220。',go:()=>new Surf(g,n,true)})
+  rows.push({head:raceTitles[n]+' · 手动',tag:best.solo?displayTime(best.solo):'自主',note:'手动掌舵跑完全程，多得 S$ 220',go:()=>new Surf(g,n,true)})
  }
  const n=Number(door.id.split('=')[1])
  if(n>0)rows.unshift(...rows.splice(n,1))
- return {title:'破浪俱乐部',latin:'SILOSO / SENTOSA',detail:'W 油门，A D 转向，空格压弯，Shift 喷射，J 跳。E 切领航，V 视角，R 归位。',rows}
+ return {title:'破浪俱乐部',latin:'SILOSO / SENTOSA',detail:'W 加速，A、D 转向，空格压弯，Shift 喷射，J 跳跃　E 切换领航，V 换视角，R 归位',rows}
 }
 export class Surf extends Match{
  readonly retry=true

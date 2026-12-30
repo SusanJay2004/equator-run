@@ -19,7 +19,8 @@ public:
     ~FStreetFleet();
     bool Start(AIsleDirector* Owner);
     bool Frame(TConstArrayView<float> Data,int32 Count,int32 Joints,const FVector& Origin,
-        const FLinearColor& Sky,bool bCut,bool bCockpit,TConstArrayView<float> Crew={});
+        const FLinearColor& Sky,bool bCut,bool bCockpit,TConstArrayView<float> Crew={},TConstArrayView<float> Windows={});
+    static constexpr int32 WindowRecord=19;
     UMaterialInterface* PlayerFinish(int32 Key=0) const;
     int32 Visible() const { return Live.Num(); }
     bool Ready() const;
@@ -28,6 +29,7 @@ private:
     {
         int32 Model=INDEX_NONE;
         bool bRigid=false;
+        bool bMarked=false;
         uint32 Stamp=0;
         TWeakObjectPtr<UMeshComponent> Shell;
         TWeakObjectPtr<UMaterialInstanceDynamic> Paint;
@@ -38,7 +40,7 @@ private:
     };
     TWeakObjectPtr<AIsleDirector> Parent;
     TStrongObjectPtr<UMaterialInterface> Traffic,Machine,Window;
-    TStrongObjectPtr<USkeletalMesh> Rigs[16];
+    TStrongObjectPtr<USkeletalMesh> Rigs[17];
     TStrongObjectPtr<UStaticMesh> Autos[18];
     TMap<int32,FEntry> Live;
     TStrongObjectPtr<class UTextureRenderTarget2D> RearSource;

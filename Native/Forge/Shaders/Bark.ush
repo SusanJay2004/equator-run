@@ -18,10 +18,16 @@ float3 dye=lerp(ink,float3(.123,.099,.084),.48*trunk);
 float3 barkHue=lerp(lerp(bark,second,.479),bark,axial);
 float3 fleck=float3(.074,.102,.036)*(.437+speck*.972);
 albedo=lerp(dye*(.434+float3(1.906,2.141,3.18)*barkHue),fleck,moss*.59);
-albedo*=lerp(1.,.59,soak)*(.682+.318*arm.r);
+// Dark plates, grey-green lichen and a damper root collar. Let the
+// higher scaffold share the same hue without bright grey cut ends.
+float epiphyte=smoothstep(.51,.786,.67*patches+.33*speck);
+float lichens=smoothstep(.65,.84,.42*patches+.58*eq.noise(float2(q.x*9.27,q.y*4.43)));
+float3 stain=lerp(float3(.074,.089,.031),float3(.165,.19,.119),lichens);
+albedo=lerp(albedo*float3(.819,.736,.592),stain,.43*epiphyte);
+albedo*=lerp(1.,.58,soak)*(.622+.36*arm.r)*(.881+.201*patches);
 Occ=.498+.502*arm.r;
 Rough=clamp(.27+.626*arm.g-.277*soak,.353,.944);
-Gloss=.257+.091*soak;
+Gloss=.192+.129*soak;
 Nrm=eq.bump(grooves,lerp(.391,.645,axial));
 if(k==235){
     albedo=ink*(.708+.384*speck)*(.841+.184*arm.r)*(1.-.27*wet);

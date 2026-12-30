@@ -145,7 +145,7 @@ export class RemoteFrame{
    buf[at+203]=bones.length/7
    buf.set(bones,at+204)
    this.members.push({id:m.id,name:label(m.id),kit:m.kit??0,actor:m.actor??0,model:motor?.bp.id??-9,
-    wave:m.emote>.064,y:p.large?421:p.mode==='heli'?380:p.mode==='boat'?277:p.mode==='foot'?209:226,at})
+    wave:m.emote>.064,y:p.large?421:p.flying?380:p.mode==='boat'?277:p.mode==='foot'?209:226,at})
    if(motor)this.motors.push({state:m,motor,at,wheel:p.wheel})
    at+=204+bones.length
   }

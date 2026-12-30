@@ -5,9 +5,9 @@ import {baths} from './townPlan'
 export type WaterCue='set'|'go'|'miss'|'dive'|'catch'|'pull'|'turn'|'length'|'end'
 export type Beat='left'|'right'|'push'
 export const meets=[
- {name:'一口气',label:'25 米',lengths:1,time:12.79,hour:11.8,bonus:465,tip:'熟悉出发台和左右手的节奏。距离短，可以全程冲刺。'},
- {name:'金色折返',label:'50 米',lengths:2,time:25.63,hour:18.321,bonus:748,tip:'触壁前的金色区域按蹬壁。快转身争取后半程。'},
- {name:'流光夜泳',label:'100 米',lengths:4,time:53.43,hour:20.249,bonus:1164,tip:'来回四趟。巡航保存体力，冲刺留给关键时刻。'}
+ {name:'一口气',label:'25 米',lengths:1,time:12.79,hour:11.8,bonus:465,tip:'先练起跳，再找左右手的节奏，这段够短，可以全程冲刺'},
+ {name:'金色折返',label:'50 米',lengths:2,time:25.63,hour:18.321,bonus:748,tip:'触壁前看准金色区域蹬壁，转身越快，后半程越占先'},
+ {name:'流光夜泳',label:'100 米',lengths:4,time:53.43,hour:20.249,bonus:1164,tip:'四趟都要游完，起步留点力气，最后再冲刺'}
 ]
 export const names=['小璐','文博','林岚','苏菲亚','浩然','阿扬']
 export const mine=2

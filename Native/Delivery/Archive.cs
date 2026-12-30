@@ -12,8 +12,8 @@ using System.Globalization;
 [assembly: AssemblyDescription("Windows 游戏安装器")]
 [assembly: AssemblyCompany("Equator Run")]
 [assembly: AssemblyProduct("Equator Run 2070")]
-[assembly: AssemblyVersion("6.0.0.0")]
-[assembly: AssemblyFileVersion("6.0.0.0")]
+[assembly: AssemblyVersion("7.0.0.0")]
+[assembly: AssemblyFileVersion("7.0.0.0")]
 
 namespace EquatorRun {
     internal sealed class Record {

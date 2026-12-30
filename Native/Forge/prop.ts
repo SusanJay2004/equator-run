@@ -36,6 +36,7 @@ export function prop(name:string,cuts:Detail[]){
    for(let j=0;j<size;j++){
     const o=j*28
     for(let k=0;k<5;k++)raw.writeFloatLE(c[5*j+k],o+4*k)
+    raw[o+23]=part.mesh.seats?.[j]??0
     raw[o+20]=n[3*j];raw[o+21]=n[3*j+1];raw[o+22]=n[3*j+2]
     for(let k=0;k<4;k++)raw[o+24+k]=t[j*4+k]
    }

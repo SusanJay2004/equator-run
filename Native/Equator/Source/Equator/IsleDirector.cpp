@@ -1,6 +1,7 @@
 #include "IsleDirector.h"
 #include "StreetSound.h"
 #include "Promenade.h"
+#include "Tide.h"
 #include "Transit.h"
 #include "Equator.h"
 #include "CastMember.h"
@@ -42,10 +43,11 @@
 #if !UE_BUILD_SHIPPING
 #include "Misc/FileHelper.h"
 #include "RHI.h"
-#if !UE_BUILD_SHIPPING
 #include "DynamicResolutionState.h"
 #include "Engine/Engine.h"
-#endif
+#include "Engine/GameViewportClient.h"
+#include "HAL/FileManager.h"
+#include "StripCapture.h"
 #endif
 #if WITH_EDITOR
 #include "AssetCompilingManager.h"
@@ -105,7 +107,8 @@ AIsleDirector::AIsleDirector()
 void AIsleDirector::InstallCityMaterials()
 {
     constexpr const TCHAR* Keys[] = { TEXT("City"),TEXT("Tower"),TEXT("Road"),TEXT("Leaves"),
-        TEXT("Glass"),TEXT("Terrain"),TEXT("Signs"),TEXT("Sea") };
+        TEXT("Glass"),TEXT("Terrain"),TEXT("Signs"),TEXT("Sea"),TEXT("Horizon") };
+    static_assert(int32(ESurface::Horizon)==18, "Keep the townMesh export slot in sync");
     Palette.SetNum(QuaySlots);
     for (auto& M : Palette) M=UMaterial::GetDefaultMaterial(MD_Surface);
     for (int32 I=0; I<UE_ARRAY_COUNT(Keys); ++I)
@@ -115,7 +118,8 @@ void AIsleDirector::InstallCityMaterials()
         {
             auto* Dyn = UMaterialInstanceDynamic::Create(M, this);
             Dyn->SetVectorParameterValue(TEXT("SkyState"), SkyState);
-            Palette[I] = Dyn;
+            const auto Slot = I==UE_ARRAY_COUNT(Keys)-1 ? int32(ESurface::Horizon) : I;
+            Palette[Slot] = Dyn;
         }
         else UE_LOG(LogEquator,Error,TEXT("Cannot load %s"),*Path);
     }
@@ -124,24 +128,7 @@ void AIsleDirector::InstallCityMaterials()
 void AIsleDirector::InitWater()
 {
     auto Ocean = MakeShared<FQuayMeshData,ESPMode::ThreadSafe>();
-    constexpr int32 Grid=64;
-    const float Length=124000.f;
-    for (int32 Z=0;Z<=Grid;++Z)
-    {
-        for (int32 X=0;X<=Grid;++X)
-        {
-            const FVector3f P((X-Grid/2)*Length,(Z-Grid/2)*Length,-137.f);
-            FDynamicMeshVertex Vertex(P,FVector2f(float(X)/Grid,float(Z)/Grid),FColor::White);
-            Vertex.SetTangents(FVector3f::XAxisVector,FVector3f::YAxisVector,FVector3f::ZAxisVector);
-            Vertex.TextureCoordinate[1] = FVector2f(0,0);
-            Ocean->Vertices.Add(Vertex);
-            Ocean->Bounds+=FVector(P);
-            if (X==Grid || Z==Grid) continue;
-            const uint32 A=Z*(Grid+1)+X, B=A+Grid+1;
-            Ocean->Indices.Append({A,B,A+1, B,B+1,A+1});
-        }
-    }
-    Ocean->Sections.Add({ESurface::Sea,0,uint32(Ocean->Indices.Num())});
+    EquatorTide::Surface(*Ocean);
     auto* OceanPart = NewObject<UQuayMesh>(this);
     OceanPart->SetMobility(EComponentMobility::Static);
     OceanPart->SetCastShadow(false);
@@ -219,8 +206,10 @@ void AIsleDirector::BeginPlay()
 {
     Super::BeginPlay();
     Started = LastFrame = FPlatformTime::Seconds();
-    SetupView();
+    // SetupView sets the first weather and visibility parameters on the
+    // dynamic palette, including the user's initial quality level.
     InstallCityMaterials();
+    SetupView();
 #if !UE_BUILD_SHIPPING
     int32 Model=INDEX_NONE;
     const TCHAR* Cmd=FCommandLine::Get();
@@ -301,6 +290,7 @@ void AIsleDirector::BeginPlay()
 #if !UE_BUILD_SHIPPING
     bReplay=FParse::Value(FCommandLine::Get(),TEXT("EqReplay="),Replay);
     bPreviewArrival=bReplay && FParse::Param(FCommandLine::Get(),TEXT("EqArrival"));
+    bReplayArrival=bReplay && FParse::Param(FCommandLine::Get(),TEXT("EqJourney"));
     bShowTestUI=FParse::Param(FCommandLine::Get(),TEXT("EqHud")) || (Replay>=100 && Replay<180) || (Replay>=210 && Replay<260);
     if (bReplay && StripCount==0 && !Shot.IsEmpty())
     {
@@ -309,6 +299,10 @@ void AIsleDirector::BeginPlay()
             SampleGoal=FMath::Clamp(Value,90,9600);
     }
     bFixedPlayback=bReplay && !SampleGoal && !FParse::Param(FCommandLine::Get(),TEXT("EqRealtime"));
+    if (bFixedPlayback && !Shot.IsEmpty() && StripCount>0 && FParse::Param(FCommandLine::Get(),TEXT("EqRaw")))
+        RawStrip=MakeShared<FStripCapture>();
+    bPrimeStrip=bFixedPlayback && !Shot.IsEmpty() && StripCount>0 &&
+        FParse::Param(FCommandLine::Get(),TEXT("EqPrime"));
 #endif
     Particles=MakeShared<FStreetFX>();
     if (!Particles->Start(this)) Problem=TEXT("Unable to load the street lighting rig");
@@ -406,6 +400,22 @@ void AIsleDirector::Tick(float DeltaSeconds)
     if (SampleGoal) ActorsDone=FPlatformTime::Seconds();
 #endif
     Atlas->Update(Target, Level, Palette);
+#if !UE_BUILD_SHIPPING
+    // A fixed-step take can start from a cold disk. Hold the simulation at
+    // the first populated pose until all tiles in its initial plan arrive.
+    // Allow ordinary streaming for every subsequent movement and camera cut.
+    if (bPrimeStrip && Steps>=3 && Current && Problem.IsEmpty())
+    {
+        const double Elapsed=FPlatformTime::Seconds()-Started;
+        if (Atlas->Errors || Elapsed>104.)
+            Problem=TEXT("Unable to prime the initial strip location");
+        else if (!Atlas->Waiting() && Atlas->Attached())
+        {
+            bPrimeStrip=false;
+            UE_LOG(LogEquator,Display,TEXT("STUDIO primed %d cells at step %d in %.2fs"),Atlas->Attached(),Steps,Elapsed);
+        }
+    }
+#endif
     if(Arrival.Visible())
     {
         const FIntPoint Progress=Arrival.Blocking()?Atlas->NearProgress():FIntPoint(0,0);
@@ -415,13 +425,26 @@ void AIsleDirector::Tick(float DeltaSeconds)
 #if !UE_BUILD_SHIPPING
     if (SampleGoal) AtlasDone=FPlatformTime::Seconds();
 #endif
-    if(!bPause)WharfSeconds+=bFixedPlayback?1./60.:DeltaSeconds;
+#if !UE_BUILD_SHIPPING
+    if(!bPrimeStrip || Steps<3)
+#endif
+    {
+        if(!bPause)WharfSeconds+=bFixedPlayback?1./60.:DeltaSeconds;
+    }
     // Use the exact clock which decides whether a driver stops at the
     // line. Unlike material time this is frozen during map and wardrobe.
     if (auto* Lamps=Cast<UMaterialInstanceDynamic>(Palette[int32(ESurface::City)]))
     {
         const double RoadClock=Current && Current->Data?Current->Data->GetNumberField(TEXT("elapsed")):WharfSeconds;
         Lamps->SetScalarParameterValue(TEXT("SignalTime"),float(FMath::Fmod(RoadClock,46.)));
+    }
+    if (auto* Water=Cast<UMaterialInstanceDynamic>(Palette[int32(ESurface::Sea)]))
+    {
+        const FVector Eye=Lens?Lens->GetActorLocation():Target;
+        // In centimetres, the same coordinate frame as the local ocean.
+        const double X=FMath::GridSnap(Eye.X,EquatorTide::Spacing);
+        const double Y=FMath::GridSnap(Eye.Y,EquatorTide::Spacing);
+        Water->SetVectorParameterValue(TEXT("SeaAnchor"),FLinearColor(float(X),float(Y),float(WharfSeconds)));
     }
     if(auto* Sheet=Cast<UMaterialInstanceDynamic>(Palette[int32(ESurface::Glass)]))
     {
@@ -451,6 +474,9 @@ void AIsleDirector::Tick(float DeltaSeconds)
 
 void AIsleDirector::EndPlay(const EEndPlayReason::Type Reason)
 {
+#if !UE_BUILD_SHIPPING
+    CloseStrip();
+#endif
     if (StreetSound) StreetSound->Close();
     if (Simulation) Simulation->Finish();
     FrameClock.Reset();
@@ -477,6 +503,25 @@ void AIsleDirector::EndPlay(const EEndPlayReason::Type Reason)
     Super::EndPlay(Reason);
 }
 
+#if !UE_BUILD_SHIPPING
+void AIsleDirector::AppendStrip(int32 Width,int32 Height,const TArray<FColor>& Pixels)
+{
+    if (!RawStrip || !RawStrip->Sink ||
+        !RawStrip->Layout.Append(*RawStrip->Sink,StripIndex-1,Width,Height,Pixels))
+        Problem=TEXT("Invalid or incomplete BGRA frame");
+}
+
+void AIsleDirector::CloseStrip()
+{
+    if (!RawStrip) return;
+    if (RawStrip->Handle.IsValid())
+        UGameViewportClient::OnScreenshotCaptured().Remove(RawStrip->Handle);
+    if (RawStrip->Sink && !RawStrip->Sink->Close())
+        Problem=TEXT("Cannot finish BGRA strip");
+    RawStrip.Reset();
+}
+#endif
+
 void AIsleDirector::StudioTick()
 {
 #if !UE_BUILD_SHIPPING
@@ -496,6 +541,14 @@ void AIsleDirector::StudioTick()
         FPlatformMisc::RequestExitWithStatus(false,11);
         return;
     }
+    if (RawStrip && RawStrip->Layout.Count!=StripIndex && Problem.IsEmpty())
+        Problem=TEXT("Expected one viewport capture per strip step");
+    if (RawStrip && StripIndex>=StripCount)
+    {
+        const FStripLayout& L=RawStrip->Layout;
+        UE_LOG(LogEquator,Display,TEXT("STUDIO BGRA %d x %d frames=%d"),L.Width,L.Height,L.Count);
+        CloseStrip();
+    }
     if (bReplay && !Problem.IsEmpty())
     {
         UE_LOG(LogEquator,Error,TEXT("SIMULATION: %s"),*Problem);
@@ -505,8 +558,26 @@ void AIsleDirector::StudioTick()
     if (bReplay && StripIndex<StripCount && Steps>=StripStart+StripInterval*StripIndex)
     {
         const FString Seq=FString::Printf(TEXT("%s_%04d.png"),*FPaths::ChangeExtension(Shot,TEXT("")),StripIndex);
+        if (RawStrip && StripIndex==0)
+        {
+            const FString Path=FPaths::ChangeExtension(Shot,TEXT("bgra"));
+            auto& Listener=UGameViewportClient::OnScreenshotCaptured();
+            if (Listener.IsBound())
+            {
+                Problem=TEXT("Another viewport capture is already active");
+                return;
+            }
+            RawStrip->Sink.Reset(IFileManager::Get().CreateFileWriter(*Path,FILEWRITE_NoReplaceExisting));
+            if (!RawStrip->Sink)
+            {
+                Problem=TEXT("Cannot create a new BGRA file");
+                return;
+            }
+            RawStrip->Handle=Listener.AddUObject(this,&AIsleDirector::AppendStrip);
+        }
         FScreenshotRequest::RequestScreenshot(Seq,false,false);
-        UE_LOG(LogEquator,Display,TEXT("STUDIO sequence %d @ %d -> %s"),StripIndex,Steps,*Seq);
+        if (!RawStrip)
+            UE_LOG(LogEquator,Display,TEXT("STUDIO sequence %d @ %d -> %s"),StripIndex,Steps,*Seq);
         ++StripIndex;
         return;
     }

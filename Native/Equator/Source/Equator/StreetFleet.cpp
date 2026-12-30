@@ -2,6 +2,7 @@
 #include "StreetTiming.h"
 #include "ApplianceRig.h"
 #include "Registration.h"
+#include "FlightPanel.h"
 #include "PartyStream.h"
 #include "CastMember.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -48,8 +49,8 @@ bool FStreetFleet::Make(FEntry& Item,int32 Model,bool bRigid,const FTransform& A
     UMeshComponent* Shell=nullptr;
     if (bRigid)
     {
-        const int32 Id=Model+2;
-        if (Id<0 || Id>=16) return false;
+        const int32 Id=Model==-3?16:Model+2;
+        if (Id<0 || Id>=17) return false;
         if (!Rigs[Id])
         {
             const FString Name=FString::Printf(TEXT("/Game/Generated/Cast/SK_Ride%d.SK_Ride%d"),Id,Id);
@@ -60,6 +61,7 @@ bool FStreetFleet::Make(FEntry& Item,int32 Model,bool bRigid,const FTransform& A
         Body->SetSkinnedAssetAndUpdate(Rigs[Id].Get());
         Body->bComponentUseFixedSkelBounds=true;
         Body->SetBoundsScale(1.13f);
+        Body->SetCastInsetShadow(true);
         Body->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
         Shell=Body;
     }
@@ -152,6 +154,10 @@ void FStreetFleet::Shade(FEntry& Item,const float* S,const FLinearColor& Sky,boo
     Base->SetVectorParameterValue(TEXT("Lamps"),FLinearColor(S[11],S[12],S[13]));
     Both(TEXT("Strobe"),FLinearColor(S[14],!Item.bRigid?-1.f:bInterior?1.f:0.f,float(int32(S[19])&8191)/8191.f));
     Both(TEXT("Axle"),FLinearColor(S[15],S[16],S[17]));
+    if (!Item.bRigid)
+    {
+        Base->SetVectorParameterValue(TEXT("Features"),FLinearColor(S[20],S[21],0));
+    }
     if (Item.bRigid)
     {
         Base->SetVectorParameterValue(TEXT("CreaseL"),FLinearColor(S[20],S[22],int32(S[19])/8192-1));
@@ -160,9 +166,19 @@ void FStreetFleet::Shade(FEntry& Item,const float* S,const FLinearColor& Sky,boo
 }
 
 bool FStreetFleet::Frame(TConstArrayView<float> Data,int32 Count,int32 Joints,const FVector& Origin,
-    const FLinearColor& Sky,bool bCut,bool bCockpit,TConstArrayView<float> Crew)
+    const FLinearColor& Sky,bool bCut,bool bCockpit,TConstArrayView<float> Crew,TConstArrayView<float> Windows)
 {
     if (Count<0 || Count>280 || Joints<0 || Joints>160 || Count*Record+Joints*7>Data.Num()) return false;
+    if (Windows.Num()%WindowRecord || Windows.Num()>Count*WindowRecord) return false;
+    float Last=-1;
+    for (int32 I=0;I<Windows.Num();I+=WindowRecord)
+    {
+        const float Row=Windows[I];
+        if (!FMath::IsFinite(Row) || Row<=Last || Row>=Count || Row!=float(int32(Row))) return false;
+        Last=Row;
+    }
+    static const FName Chip[] = { TEXT("Features"), TEXT("ChipB"), TEXT("ChipC"), TEXT("ChipD") };
+    int32 Next=0;
     ++Stamp;
     bool bDriver=false;
     for (int32 Row=0;Row<Count;++Row)
@@ -190,6 +206,35 @@ bool FStreetFleet::Frame(TConstArrayView<float> Data,int32 Count,int32 Joints,co
         Body->SetWorldTransform(At,false,nullptr,bSnap?ETeleportType::TeleportPhysics:ETeleportType::None);
         E.Stamp=Stamp;
         Shade(E,V,Sky,bCockpit&&Key==0);
+        const bool bMarked=Next<Windows.Num() && Windows[Next]==float(Row);
+        if ((E.bMarked || bMarked) && E.Glass.IsValid())
+        {
+            // A different vehicle may take over the player's stable key.
+            // Clear all channels once when its replacement has intact glass.
+            auto* Glass=E.Glass.Get();
+            for (int32 J=0;J<4;++J)
+            {
+                const int32 N=Next+1+3*J;
+                const FLinearColor Hit=bMarked?FLinearColor(Windows[N],Windows[N+1],Windows[N+2]):FLinearColor::Black;
+                Glass->SetVectorParameterValue(Chip[J],Hit);
+            }
+        }
+        if (!bRigid && (E.bMarked || bMarked))
+        {
+            // Static traffic shares the two extra pose channels with
+            // articulated-car dents. Never feed those dents to a seat.
+            const FLinearColor Hinge=bMarked?FLinearColor(Windows[Next+13],Windows[Next+14],Windows[Next+15]):FLinearColor::Black;
+            const FLinearColor Access=bMarked?FLinearColor(Windows[Next+16],Windows[Next+17],Windows[Next+18]):FLinearColor::Black;
+            for (auto* Material : {E.Paint.Get(),E.Glass.Get()})
+            {
+                if (!Material) continue;
+                Material->SetVectorParameterValue(TEXT("SeatHinge"),Hinge);
+                Material->SetVectorParameterValue(TEXT("Access"),Access);
+                Material->SetVectorParameterValue(TEXT("Injury"),FLinearColor(V[22],V[23],0));
+            }
+        }
+        E.bMarked=bMarked;
+        if (bMarked) Next+=WindowRecord;
         const bool bMember=FPartyStream::Driver(Key) && V[18]>=3.f;
         if (Key==0 || bMember)
         {
@@ -216,6 +261,11 @@ bool FStreetFleet::Frame(TConstArrayView<float> Data,int32 Count,int32 Joints,co
                 const FVector Position(Bone[0],Bone[1],Bone[2]);
                 if (!Axis.IsNormalized() || Position.ContainsNaN()) return false;
                 Rig->BoneSpaceTransforms[J]=FTransform(Axis,Position);
+            }
+            if (Id==-3 && Key==0 && bCockpit && Pivots>1 && E.Paint.IsValid())
+            {
+                const FQuat FramePose=Q*Rig->BoneSpaceTransforms[1].GetRotation();
+                E.Paint->SetVectorParameterValue(TEXT("Features"),FFlightPanel::Read(FramePose,P.Z));
             }
             Rig->MarkRefreshTransformDirty();
         }
@@ -290,7 +340,7 @@ void FStreetFleet::Dash(bool bInside,bool bRefresh)
     if (!Panels.IsValid() || PanelModel!=Model || Panels->GetAttachParent()!=Shell)
     {
         if (Panels.IsValid()) Panels->DestroyComponent();
-        const int32 Key=Model+2;
+        const int32 Key=Model==-3?16:Model+2;
         const FString Path=FString::Printf(TEXT("/Game/Generated/Prop/SM_Panels%d.SM_Panels%d"),Key,Key);
         auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path);
         if (!Mesh) { UE_LOG(LogEquator,Error,TEXT("Missing cabin panels for %d"),Model);return; }

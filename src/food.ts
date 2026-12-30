@@ -7,17 +7,17 @@ export type Stall=P & {
 // Coordinates mark the clear standing area at the front, not the kiosk.
 export const stalls:Stall[]=[
  {x:-499,z:-10,yaw:-Math.PI/2,name:'牛车水美食街',sign:120,dish:'鲜虾叻沙',english:'PRAWN LAKSA',district:'牛车水',price:7,
-  steps:['烫粉','浇汤','铺虾','撒叶'],orders:['少汤','加虾','双份粉','特辣'],greeting:'晚市到了！汤要趁热，粉别烫过头。',accent:0xe64a2a,tile:6},
+  steps:['烫粉','浇汤','铺虾','撒叶'],orders:['少汤','加虾','双份粉','特辣'],greeting:'晚市开档！汤趁热上，粉烫久了可就软了',accent:0xe64a2a,tile:6},
  {x:306.75,z:-616,yaw:0,name:'Roti House',sign:102,dish:'印度煎饼',english:'ROTI PRATA',district:'小印度',price:4,
-  steps:['抛饼','刷油','翻面','咖喱'],orders:['原味','双层','脆边','浓咖喱'],greeting:'接住面团，手腕一翻。隔壁金铺订了二十份。',accent:0xc3449a,tile:6},
+  steps:['抛饼','刷油','翻面','咖喱'],orders:['原味','双层','脆边','浓咖喱'],greeting:'面团接稳，手腕一翻！隔壁金铺还等着二十份呢',accent:0xc3449a,tile:6},
  {x:-612.5,z:-801,yaw:0,name:'宝莲茶室',sign:64,dish:'咖椰吐司与咖啡',english:'KAYA TOAST & KOPI',district:'大巴窑',price:5,
-  steps:['烤面包','抹咖椰','拉咖啡','加炼奶'],orders:['少甜','双份咖椰','厚片','浓咖啡'],greeting:'组屋里的第一盏灯，永远是咖啡档的。',accent:0x35a68c,tile:0},
+  steps:['烤面包','抹咖椰','拉咖啡','加炼奶'],orders:['少甜','双份咖椰','厚片','浓咖啡'],greeting:'楼上还没亮灯，楼下咖啡已经冲好了',accent:0x35a68c,tile:0},
  {x:-612.5,z:485,yaw:0,name:'阿林鸡饭',sign:89,dish:'海南鸡饭',english:'CHICKEN RICE',district:'莱佛士坊',price:6,
-  steps:['盛饭','斩鸡','切瓜','辣酱'],orders:['小份','加鸡','加饭','多辣'],greeting:'开夜班车的人都是熟客。辣椒酱可不能少。',accent:0x427aab,tile:1},
+  steps:['盛饭','斩鸡','切瓜','辣酱'],orders:['小份','加鸡','加饭','多辣'],greeting:'开夜班车那几位都认得，辣椒酱记得多给一碟',accent:0x427aab,tile:1},
  {x:961,z:-129,yaw:Math.PI,name:'花园市集',sign:127,dish:'椰糖煎蕊',english:'PANDAN CENDOL',district:'滨海花园',price:4,
-  steps:['刨冰','淋椰浆','加煎蕊','椰糖'],orders:['少糖','双份煎蕊','多冰','浓椰浆'],greeting:'刨冰化得快，赶在最后一班观光车前出杯。',accent:0x239d98,tile:2},
+  steps:['刨冰','淋椰浆','加煎蕊','椰糖'],orders:['少糖','双份煎蕊','多冰','浓椰浆'],greeting:'赶在末班观光车开走前出杯，刨冰可不等人',accent:0x239d98,tile:2},
  {x:923,z:295,yaw:0,name:'海风夜市',sign:123,dish:'炭烤沙爹',english:'CHARCOAL SATAY',district:'东海岸',price:9,
-  steps:['串肉','烤炙','刷蜜','蘸酱'],orders:['原味','蜜汁','双份','多酱'],greeting:'把扇子给你，今天的海风刚好适合生炭。',accent:0xe98631,tile:6}
+  steps:['串肉','烤炙','刷蜜','蘸酱'],orders:['原味','蜜汁','双份','多酱'],greeting:'扇子给你，今天这阵海风刚好够把炭火吹旺',accent:0xe98631,tile:6}
 ]
 export const counter=(a:Stall)=>offset(a,a.yaw,-5.1)
 export const stallNear=(p:P,r=8.4)=>stalls.findIndex(q=>dist2(q,p)<r*r)

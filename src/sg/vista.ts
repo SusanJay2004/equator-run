@@ -1,3 +1,4 @@
+import {busRows} from './trafficSeats'
 import {passenger as rider} from './riders'
 import {seatPair,grip} from './seatShell'
 import {busCab} from './trafficCabin'
@@ -231,7 +232,6 @@ function interior(b:Batch,pilot:boolean,d:Envelope,words:Lettering,faces?:Faces)
  b.box(0,1.263,5.446,2.344,2.126,.416,teal,G.matte)
  b.box(0,1.225,5.444,2.486,2.192,.411,0x244b53,G.dark)
  const passenger=(x:number,h:number,z:number,id:number)=>rider(b,x,h+.291,z,id,faces)
- let j=0
  for(const top of [false,true]){
   const y=top?2.793:.479
   const roof=top?4.044:2.273
@@ -241,27 +241,22 @@ function interior(b:Batch,pilot:boolean,d:Envelope,words:Lettering,faces?:Faces)
    b.box(.9*k,roof-.084,0,.022,.018,11.291,0x89dfeb,G.interior)
    for(const [start,end] of k>0?[[-5.52,-3.377],[-.721,5.417]]:[[-5.52,5.417]])
     b.tube([.403*k,roof-.095,start],[.403*k,roof-.095,end],.019,orange,anodised,10)
-   for(let i=-6;i<=6;i++){
-    const z=i*.817+.142
-    if(!top&&(z>4.16||z< -4.124||k===-1&&z> -1.858&&z<.171||
-     (z>d.front-.97&&z<d.front+1.217)||(z>d.back-.946&&z<d.back+1.177))||
-     k>0&&z> -3.715&&z<-.21)continue
+  }
+ }
+ busRows(d,(top,k,i,z,j,x,index)=>{
+    const y=top?2.793:.479,roof=top?4.044:2.273
     seatPair(b,k,y,z,!top&&(i===-2||i===0||i===1||i===4))
     if(!top&&i%3!==0)grip(b,.403*k,roof-.095,z)
     if(i%3===0){
      b.box(.33*k,y+.821,z-.021,.058,.122,.058,graphite,G.dark)
      b.oval(.324*k,y+.839,z-.049,.023,.024,.013,0xff5a31,G.interior,7,4)
     }
-    if(j%5<3||!top&&i===3&&k<0)passenger(.951*k,y,z,j)
-    else if(j%7<2)passenger(.566*k,y,z,j)
+    if(x)b.seat(index,()=>passenger(x,y,z,j))
     if(i%3===0){
      b.cyl(.338*k,(y+roof)*.5,z,.017,roof-y,orange,anodised,12)
      for(const h of [y+.77,y+.888,roof-.115])b.cyl(.338*k,h,z,.021,.019,trim,G.dark,10)
     }
-    j++
-   }
-  }
- }
+ })
  for(let i=0;i<11;i++){
   const z=-3.061+i*.217,y=.408+i*.211
   b.box(.768,y,z,.817,.212,.217,graphite,rubberMat)

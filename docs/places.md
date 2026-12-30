@@ -1,8 +1,10 @@
 # 赤道 2070 · 全岛入口
 
-在 Windows 客户端按 **M** 打开地图，按 **F** 输入表内的检索词，也可以用 **Ctrl+V** 粘贴。选中结果后按一次 **Enter** 结束输入，再按 **Enter** 前往，或按 **E** 导航。150 个入口也能在 [GeoJSON 地图](places.geojson) 上查看。
+在游戏里按 **M** 打开地图，按 **F** 搜索，支持 **Ctrl+V** 粘贴检索词。按 **Enter** 结束输入，再按一次即可出发。想自己开过去，改按 **E** 导航
 
-坐标取自角色、车辆或镜头的起始点。比如“滨海湾金沙”从对岸看酒店，“空中花园”才在楼顶。空中、水上、轨道和演出地点可能共用平面位置。请勿将这些坐标用于实际导航。
+在 [GeoJSON 地图](places.geojson) 上看全部 157 个起点
+
+“滨海湾金沙”从对岸望向酒店，“空中花园”从楼顶出发。表里的经纬度标记游戏起点，同一处上空、水面和轨道可能共用坐标，仅供游玩
 
 [地标](#地标) · [海湾](#海湾) · [街区](#街区) · [自然](#自然) · [校园](#校园) · [空中](#空中) · [水上](#水上) · [生活](#生活) · [动物](#动物) · [缆车](#缆车) · [高架](#高架) · [海岛](#海岛) · [巴士](#巴士)
 
@@ -61,8 +63,10 @@
 | 国家体育场 | National Stadium | `stadium` | 步行 | [1.30484, 103.87447](https://www.openstreetmap.org/?mlat=1.304838&mlon=103.874472#map=18/1.304838/103.874472) |
 | 如切路 | Joo Chiat Road | `jalan` | 驾驶 | [1.30871, 103.90291](https://www.openstreetmap.org/?mlat=1.308709&mlon=103.902911#map=18/1.308709/103.902911) |
 | 坤成路 · 彩色店屋 | Koon Seng Road | `koon` | 步行 | [1.31022, 103.90243](https://www.openstreetmap.org/?mlat=1.310219&mlon=103.902435#map=18/1.310219/103.902435) |
+| 旧禧街警察局 · 2070 | Old Hill Street Police Station | `hill-police` | 步行 | [1.29067, 103.84850](https://www.openstreetmap.org/?mlat=1.290668&mlon=103.848497#map=18/1.290668/103.848497) |
 | 禧街 · 中央消防局 | Hill Street · Central Fire Station | `central-fire` | 步行 | [1.29209, 103.84955](https://www.openstreetmap.org/?mlat=1.292094&mlon=103.849553#map=18/1.292094/103.849553) |
 | 罗敏申路 · 步行街景 | Robinson Road · McCallum Street | `street` | 步行 | [1.27869, 103.84877](https://www.openstreetmap.org/?mlat=1.278692&mlon=103.848769#map=18/1.278692/103.848769) |
+| 吉宝南岸 · 风帆集市 | Keppel · Sail Market | `keppel-walk` | 步行 | [1.26900, 103.83532](https://www.openstreetmap.org/?mlat=1.268998&mlon=103.835323#map=18/1.268998/103.835323) |
 
 ## 自然
 
@@ -101,6 +105,8 @@
 | 超级树 · 空中步道 | Supertree Grove · OCBC Skyway | `canopy` | 步行 | [1.28164, 103.86367](https://www.openstreetmap.org/?mlat=1.281638&mlon=103.863671#map=18/1.281638/103.863671) |
 | 超级树 · 北端平台 | Supertree Grove · OCBC Skyway | `canopy-north` | 步行 | [1.28238, 103.86411](https://www.openstreetmap.org/?mlat=1.28238&mlon=103.864108#map=18/1.28238/103.864108) |
 | 金沙 · 无边泳池 | Infinity Pool | `infinity` | 步行 | [1.28416, 103.86087](https://www.openstreetmap.org/?mlat=1.284158&mlon=103.860874#map=18/1.284158/103.860874) |
+| 海燕 P-48 · 固定翼 | Tekong · Petrel P-48 | `petrel` | 固定翼 | [1.40825, 104.07496](https://www.openstreetmap.org/?mlat=1.408248&mlon=104.074963#map=18/1.408248/104.074963) |
+| 海燕 P-48 · 海峡巡航 | Petrel · Strait Patrol | `petrel-bay` | 固定翼 | [1.25374, 103.87627](https://www.openstreetmap.org/?mlat=1.253741&mlon=103.876269#map=18/1.253741/103.876269) |
 
 ## 水上
 
@@ -209,6 +215,9 @@
 | 南端双塔 · 邮戳 | Southern Lookout | `post=7` | 步行 | [1.24783, 103.82152](https://www.openstreetmap.org/?mlat=1.247827&mlon=103.821525#map=18/1.247827/103.821525) |
 | 影城门前 · 邮戳 | Universal Studios Singapore | `post=8` | 步行 | [1.25692, 103.82109](https://www.openstreetmap.org/?mlat=1.256916&mlon=103.82109#map=18/1.256916/103.82109) |
 | 丹戎湾 · 邮戳 | Tanjong Beach | `post=9` | 步行 | [1.24331, 103.82735](https://www.openstreetmap.org/?mlat=1.243305&mlon=103.827353#map=18/1.243305/103.827353) |
+| 德光岛公路 | Tekong Highway · Pulau Tekong | `tekong` | 驾驶 | [1.40908, 104.07059](https://www.openstreetmap.org/?mlat=1.409076&mlon=104.070588#map=18/1.409076/104.070588) |
+| 德光岛 · 岬湾空军基地 | Cape Air Base · Pulau Tekong | `tekong-base` | 步行 | [1.40771, 104.07125](https://www.openstreetmap.org/?mlat=1.407709&mlon=104.071248#map=18/1.407709/104.071248) |
+| 布拉尼岛 · 雨庭 | Pulau Brani · Rain Court | `brani-court` | 步行 | [1.25947, 103.83791](https://www.openstreetmap.org/?mlat=1.259466&mlon=103.837911#map=18/1.259466/103.837911) |
 
 ## 巴士
 

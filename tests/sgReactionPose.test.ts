@@ -121,3 +121,24 @@ test('The supporting hand stays close enough to push off the street before risin
   }
  }
 })
+
+test('a foot patrol signals stop once in range and keeps the other forearm near the vest',()=>{
+ const street=new StreetEncounter({} as any)
+ for(const model of [8,15]){
+  const officer=visitor(model*31)
+  officer.officer=true
+  // The native renderer evaluates relative to the walker for precision.
+  const identity={...officer,x:2357.4,z:-641.6}
+  const r=street.react(officer,'chase',{x:identity.x,z:identity.z-1.22},7.04)
+  r.age=1.11
+  rig.pose(officer,0,model,2,1.1,contacts,1,identity)
+  const palm=(bone:number)=>pos(bone).map((x,row)=>x-.325*rig.data[bone*12+row*4+1])
+  const hands=[palm(5),palm(9)].sort((a,b)=>a[2]-b[2])
+  const head=pos(1)
+  assert.ok(hands[0][2]<-.397&&hands[0][1]>head[1]-.171,'signal '+hands[0])
+  assert.ok(hands[1][2]<-.151&&hands[1][2]>-.393&&hands[1][1]>head[1]-.51,'vest '+hands[1])
+  r.age=6.96
+  rig.pose(officer,0,model,2,6.96,contacts,1,identity)
+  assert.ok(Math.max(palm(5)[1],palm(9)[1])<head[1]-.246)
+ }
+})

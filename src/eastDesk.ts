@@ -54,7 +54,7 @@ export class EastDesk{
     const yaw=-Math.PI/2
     g.p.move(point(1.873,-2.542,yaw))
     g.home.roomYaw=yaw;g.home.pitch=-.164
-    g.home.say('加东手艺　·　餐区和卧室各挂了一幅。',4)
+    g.home.say('加东手艺　餐区和卧室各挂了一幅',4)
     return 'home'
    }
   }
@@ -88,14 +88,14 @@ export class EastDesk{
   if(g.inRun||g.online||g.p.mode!=='foot'||this.page!=='meal'||!q||!onShift(q.i,g.hour)||counterAt(g.p)!==q)return false
   const [cn,,price,,detail]=plates[q.dish]
   if(this.receipt)return false
-  if(b.money<price){this.receipt='余额不够，帮厨出几单赚点餐费吧。';return false}
+  if(b.money<price){this.receipt='钱还差一点，去后厨帮忙赚顿饭钱？';return false}
   const bit=1<<q.dish,first=!(b.night.tastes&bit)
   b.money-=price;b.night.tastes|=bit
   const bonus=first&&b.night.tastes===63?860:0
   b.money+=bonus;g.nourished=248
   g.sound(first?'stamp':'grab')
   g.save()
-  this.receipt=detail+(bonus?'　六味集齐，奖励 S$ 860。':'　已付 S$ '+price+'。')
+  this.receipt=detail+(bonus?'　六味集齐，奖励 S$ 860':'　已付 S$ '+price)
   g.notice(cn+'　·　氮气回充加快',bonus?'六味集齐　+ S$ 860':'狮城夜市　'+flavorsOf(b.night)+' / 6')
   if(g.waypoint&&dist2(g.waypoint,q.receipt)<.01){g.waypoint=null;g.navigate()}
   return true

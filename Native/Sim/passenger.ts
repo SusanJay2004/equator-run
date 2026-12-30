@@ -43,7 +43,7 @@ export function tickets(g:Driver,door:Waypoint):Ticket{
  if(b>=0){
   const list=b===7?[0,1,2,3,4,5,6]:[b]
   return {latin:'36     /     ORCHARD  TO  SUNTEC',title:stationTitles[b],
-   detail:b===7?'本段已到终点，可从任意一站重新上车。':'上层前排看乌节路。按 E 预约下车，X 直达下一站。',
+   detail:b===7?'到终点了，想再坐一趟就选个站上车吧':'上层前排看乌节路最清楚，E 按铃下车，X 直达下一站',
    rows:list.map(from=>({head:b===7?stationTitles[from]:'上车，开往新达城',tag:stationIds[from],go:()=>new Coach(g,from)}))}
  }
  const id=trainDoors.findIndex(p=>p.spot.id===door.id)
@@ -51,7 +51,7 @@ export function tickets(g:Driver,door:Waypoint):Ticket{
  const first=direction(id)
  const dirs:Direction[]=[first,first===1?-1:1]
  return {title:s.name+'站',latin:s.code+'     /     '+s.english.toUpperCase(),
-  detail:railNames[s.line]+'高架快线     上车后按 V 看车厢，X 到下一站。2070 年规划为虚构线路。',
+  detail:railNames[s.line]+'高架快线　V 看车厢，X 直达下一站　这条 2070 年的线路为游戏虚构',
   rows:dirs.filter(dir=>goesFrom(id,dir)).map(dir=>{
    const r=new RailTrip(id,dir,g.i.clock,serviceList)
    return {head:r.label,tag:r.waitingTime,note:r.service.order.slice(r.service.order.indexOf(id)+1).map(j=>stops[j].name).join('   ·   '),go:()=>new Express(g,id,dir)}

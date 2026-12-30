@@ -2,7 +2,7 @@ import * as T from 'three'
 import {join} from 'node:path'
 import {readFileSync} from 'node:fs'
 import {Parade,room,wardrobe,type Walker} from '../../src/sg/parade'
-import {cuts} from '../../src/wardrobe'
+import {cuts,palette} from '../../src/wardrobe'
 import {walkAt,motionTime} from '../../src/sg/inbetween'
 import {unitHash} from '../../src/sg/atlas'
 import type {GroundContacts} from '../../src/sg/contacts'
@@ -51,7 +51,7 @@ export class Residents{
   const {i,lens}=g
   const t=i.clock+g.remainder
   const view=motionTime(i.clock,1/60,clamp(g.remainder*60))
-  const street=[i.crowd.people,i.street.responders,...(i.street.hosts??[])]
+  const street=[i.crowd.people,i.street.responders,i.street.casualties,...(i.street.hosts??[])]
   const list=g.room?[g.room.patrons,...street.map(group=>group.filter(p=>!g.room!.contains(p))),...extra]:[...street,...extra]
   // Rooms, telephoto views, stage and chase cameras can be kilometres
   // from the follow camera. Use the lens actually delivered to Unreal.
@@ -59,19 +59,28 @@ export class Residents{
   this.origin.set(lens[1]*.01,lens[2]*.01,-lens[0]*.01)
   this.eye.set(Math.sin(yaw)*flat,Math.sin(pitch),-Math.cos(yaw)*flat)
   return this.draw(list,this.origin,this.eye,g.place,t,view,i.quality,lens[6],
-    i.p.mode==='foot'&&!g.tour?{x:g.place[1]*.01,y:g.place[2]*.01+1.543*g.place[7],z:-g.place[0]*.01}:undefined)
+    i.p.mode==='foot'&&!g.tour?{x:g.place[1]*.01,y:g.place[2]*.01+1.543*g.place[7],z:-g.place[0]*.01}:undefined,
+    i.p.mode==='car'&&i.follow.inside?0:g.camera.aspect)
  }
- draw(groups:readonly (readonly Walker[])[],pos:T.Vector3,dir:T.Vector3,base:ArrayLike<number>,clock:number,interp:number,quality:number,vertical=54,partner?:Partner){
+ draw(groups:readonly (readonly Walker[])[],pos:T.Vector3,dir:T.Vector3,base:ArrayLike<number>,clock:number,interp:number,quality:number,vertical=54,partner?:Partner,aspect=0){
   const reach=[64,98,145,190][quality]
+  // Enclose all four screen corners in a cone, with extra room for
+  // shadows, arm motion and turns. Inside a vehicle the mirror has its
+  // own view. Keep the original wide set there and for custom cameras.
+  const halfWidth=Math.max(Math.tan(8*Math.PI/180),Math.tan(clamp(vertical,1,155)*Math.PI/360)*aspect)
+  const halfAngle=aspect>0?Math.atan(halfWidth*Math.hypot(1,1/aspect)):Math.PI
+  const cone=aspect>0?Math.cos(halfAngle+.154):-1
   const list=this.sorted
   list.length=0
   for(const group of groups)for(const p of group){
+   if(p.removed||p.response?.cabin&&!p.response.cabin.progress)continue
    const w=walkAt(p,interp)
    const x=w.x-pos.x,z=w.z-pos.z,y=w.y+.94-pos.y
    const dist=x*x+y*y+z*z
    if(dist>reach*reach)continue
    const d=Math.sqrt(dist)
-   if(d>18&&x*dir.x+y*dir.y+z*dir.z<-.047*d)continue
+   const depth=x*dir.x+y*dir.y+z*dir.z
+   if(d>18&&depth<-.047*d || d>32&&depth<cone*d-9.25)continue
    const entry=this.items[list.length]??={person:p,pose:w,d}
    entry.person=p;entry.pose=w;entry.d=d
    list.push(entry)
@@ -89,7 +98,7 @@ export class Residents{
    const model=wardrobe(w)
    let stamp=this.prev.get(person)
    if(!stamp||stamp.model!==model){
-    const face=(Math.floor(unitHash(w.seed+19419)*8)%8)*2+Number(!!cuts[model][2])
+    const face=w.passenger?.face??((Math.floor(unitHash(w.seed+19419)*8)%8)*2+Number(!!cuts[model][2]))
     stamp={id:this.serial++,face,model,last:-100,lod:0,fibre:false}
     this.prev.set(person,stamp)
    }
@@ -103,7 +112,17 @@ export class Residents{
    actor.seed=w.seed;actor.yaw=w.yaw;actor.phase=w.phase;actor.look=w.look
    actor.speed=w.speed;actor.role=w.role;actor.style=w.style;actor.officer=w.officer
    actor.response=w.response;actor.idle=w.idle;actor.seat=w.seat;actor.routine=w.routine
-   actor.clockBias=w.clockBias;actor.swim=w.swim
+   actor.clockBias=w.clockBias;actor.swim=w.swim;actor.board=w.board
+   // Pose the whole chain relative to the walker, including the handle.
+   // Project the bed with the same interpolation used for its rider.
+   if(w.care){
+    const target=w.care.cot
+    const b='seed' in target?walkAt(target as Walker,interp):target
+    const hand=w.care.contact
+    actor.care={tend:w.care.tend,grip:w.care.grip,reach:w.care.reach,
+     contact:hand?{x:hand.x-w.x,y:hand.y-w.y,z:hand.z-w.z,yaw:hand.yaw}:undefined,
+     cot:{x:b.x-w.x,y:b.y-w.y,z:b.z-w.z,yaw:b.yaw}}
+   }else actor.care=undefined
    const talk=w.seat?tableBeat(person,clock):undefined
    actor.talk=talk
    const fallen=w.response?.kind==='fall'
@@ -113,19 +132,27 @@ export class Residents{
    stamp.fibre=lod===2&&places>0&&!w.officer&&inFront>.184*d&&
     d<limit*(stamp.fibre&&last===2?1.247:1.)&&uncovered.includes(model)
    if(stamp.fibre)places--
-   const flags=Number(!!actor.umbrella)+2*Number(!!actor.phone)+4*Number(!!w.officer)+8*Number(stamp.fibre)
+   const flags=Number(!!actor.umbrella)+2*Number(!!actor.phone)+4*Number(!!w.officer)+8*Number(stamp.fibre)+16*Number(!!w.swim)
    this.pose.pose(actor,0,model,lod,clock,marker,(stamp.face%2?0:1),person)
    const a=this.pose.data
    if(actor.phone)alignMobile(a,!!cuts[model][2])
    const watch=lod===2||d<12.7?stamp.attention??=new Regard():undefined
    watch?.follow(a,w,clock,talk?.focus??partner,!!actor.phone,talk?.attend)
    const o=PERSON*r
-   f[o]=stamp.id;f[o+1]=model;f[o+2]=lod;f[o+3]=stamp.face;f[o+4]=flags
+   // 5 equipment bits + two signed 9-bit hand poses are exact in a float.
+   const palm=this.pose.gesture
+   const left=Math.round(palm[0]*255)&511,right=Math.round(palm[1]*255)&511
+   f[o]=stamp.id;f[o+1]=model;f[o+2]=lod;f[o+3]=stamp.face;f[o+4]=flags|(left<<5)|(right<<14)
    f[o+5]=-w.z*100-base[0];f[o+6]=w.x*100-base[1];f[o+7]=w.y*100-base[2]
    const size=Math.hypot(a[0],a[4],a[8])
    f[o+8]=size;f[o+9]=a[200]
    f[o+10]=a[198];f[o+11]=a[208];f[o+12]=a[209];f[o+13]=a[210];f[o+14]=watch?.x??a[211]*1.48;f[o+15]=watch?.y??.63*Math.sin(.78*clock+w.seed)
    for(let i=0;i<10;i++)f[o+16+i]=packed(a,156+4*i)
+   if(w.passenger){
+    const c=w.passenger.coat,face=w.passenger.face
+    f[o+16]=f[o+17]=c
+    f[o+22]=palette((face+1)*89,(face*5+9)%12)[6]
+   }
    if(this.skin[stamp.face])f[o+23]=this.skin[stamp.face]
    if(grey.has(stamp.face))f[o+22]=stamp.face===14?0x807976:stamp.face===4?0x514c50:0x363034
    f[o+26]=fallen?1:0

@@ -21,3 +21,15 @@ test('all turntables keep the body between the controls and the right edge',()=>
   }
  }
 })
+
+import {eyeMounted} from '../Sim/framing'
+test('a cutaway cannot show an isolated first person torso on the road',()=>{
+ const at={x:24438.51,y:31.32,z:-13335.87}
+ const lens=Float64Array.of(-at.z*100,at.x*100,at.y*100,0,0,0,45)
+ assert.equal(eyeMounted(lens,at),true)
+ for(let d=0;d<3;d++){
+  lens[d]+=80
+  assert.equal(eyeMounted(lens,at),false)
+  lens[d]-=80
+ }
+})

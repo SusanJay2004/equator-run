@@ -12,7 +12,10 @@ const saloon=[
  (x:number,y:number,z:number)=>.091-z,
  (x:number,y:number,z:number)=>z+.944-(y-1.01)*1.12-(x+.894)*.886
 ]
-export function separate(src:T.BufferGeometry,cuts=saloon){
+// Disjoint pieces built as units (glass, mirror, posts) must not be
+// sliced by a bodywork cutting plane. Ranges refer to original vertices.
+export type Mount=[from:number,end:number,moves:boolean]
+export function separate(src:T.BufferGeometry,cuts=saloon,mounts:readonly Mount[]=[]){
  const {position:p,uv,normal,tint,surface}=src.attributes
  const indices=src.index!.array
  const mask=new Uint8Array(p.count)
@@ -25,6 +28,7 @@ export function separate(src:T.BufferGeometry,cuts=saloon){
   norm.push(normal.getX(i)*127,normal.getY(i)*127,normal.getZ(i)*127)
   tags.push(tint.getX(i)*255,tint.getY(i)*255,tint.getZ(i)*255,surface.getX(i))
  }
+ for(const [from,end,moves] of mounts)mask.fill(moves?0:255,from,end)
  function split(i:number,j:number,t:number){
   const k=attrs.length/5
   for(let a=0;a<5;a++)attrs.push(lerp(attrs[5*i+a],attrs[5*j+a],t))

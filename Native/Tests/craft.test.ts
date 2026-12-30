@@ -109,3 +109,68 @@ test('Old Airport Road. Six dishes, three burners and no double payment at end o
   }
  }finally{g.dispose()}
 })
+
+import {quayCounters} from '../../src/sg/quayCounters'
+test('a meal on the waterfront has a clear approach and never advances the island passport',()=>{
+ const g=depot(),db=g.save.profile
+ try{
+  db.money=970
+  const ids=new Set<string>()
+  for(const {spot,dish} of quayCounters){
+   assert.ok(visit(g,spot),spot.id)
+   assert.equal(stationAt(g)?.id,spot.id)
+   const p=g.i.p
+   assert.ok(Math.hypot(p.x-spot.x,p.z-spot.z)<1.69)
+   assert.ok(g.i.mesh.bump(p.x,p.y,p.z,.284,.176,1.596,false).push<.09)
+   const door=station(spot.id)!
+   assert.equal(door.id,spot.id)
+   const before=db.money
+   const part=tickets(g,door).rows[0].go()
+   assert.ok(part instanceof Receipt)
+   assert.ok(g.board(part));sample(g)
+   assert.equal(db.money,before-dish.price)
+   assert.equal(db.flavors,0)
+   assert.equal(db.night.tastes,0)
+   g.key('E')
+   assert.equal(stationAt(g)?.id,spot.id)
+   ids.add(spot.id)
+  }
+  assert.equal(ids.size,quayCounters.length)
+  assert.ok(ids.size>24)
+  db.money=0
+  const part=tickets(g,stationAt(g)!).rows[0].go()
+  assert.ok(part instanceof Receipt)
+  assert.ok(g.board(part));sample(g)
+  assert.equal(db.money,0)
+  assert.match(part.status().body??'',/余额/)
+ }finally{g.index.close()}
+})
+
+test('both shoulder distances keep the lens outside the tiled kiosk and the two front uprights',()=>{
+ const g=depot(),{follow,p}=g.i
+ try{
+  const failures:string[]=[]
+  for(const {spot,width} of quayCounters){
+   assert.ok(visit(g,spot),spot.id)
+   assert.ok(typeof spot.yaw==='number'&&Number.isFinite(spot.yaw),spot.id+' needs a counter facing')
+   const s=Math.sin(spot.yaw),c=Math.cos(spot.yaw)
+   let clear=0
+   for(const mode of [0,1])for(let k=0;k<72;k++){
+    follow.set(spot.yaw+Math.PI*k/36,mode)
+    follow.frame(g.camera,p,1/60)
+    const eye=g.camera.position,dx=eye.x-spot.x,dz=eye.z-spot.z
+    const x=Math.abs(dx*c+dz*s),z=dx*s-dz*c-5.968
+    // The front face of each upright projects beyond the tiled return.
+    const post=Math.abs(x-width*.5+.133)<.178&&Math.abs(z+4.607)<.2
+    const wall=Math.abs(x-width*.5+.079)<.113&&z> -4.534&&z<2.487
+    const rear=x<width*.5&&z> -2.01&&z<2.6
+    if(eye.y<3.9&&(post||wall||rear)){
+     if(failures.length<5)failures.push([spot.id,mode,k,x,z,eye.y].join(' '))
+    }
+    if(Math.hypot(dx,dz)>3)clear++
+   }
+   assert.ok(clear>42,spot.id+' orbit collapsed')
+  }
+  assert.deepEqual(failures,[])
+ }finally{g.index.close()}
+})

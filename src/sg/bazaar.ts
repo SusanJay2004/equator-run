@@ -8,10 +8,11 @@ import {coconut,garden} from './trees'
 import {planter,bench,bollard} from './fixtures'
 import {bazaar,bazaarMenus,postcards} from './islandGuide'
 import {signs,table} from './venues/foodHall'
-import {showDish} from '../counterFood'
+import {stallDish} from './plating'
+export {stallDish}
 
 const ivory=0xfff1d7,straw=0xffce79,hot=0xff532b,teal=0x55f4dd,ink=0x102027
-const bronze=0xbb7335,oak=0x89482d,ceramic=0xdddac1,sea=0x106b73,silver=0xb9c6c5
+const bronze=0xbb7335,oak=0x89482d,ceramic=0xdddac1,silver=0xb9c6c5
 function mailbox(q:Studio,j:number){
  const {b,w,sign,leaves}=q
  const p=postcards[j],{x,z}=p.point
@@ -52,39 +53,6 @@ function mailbox(q:Studio,j:number){
    for(let n=-1;n<=1;n++)garden(leaves,1.046+n*.199,.514,-.308,r.range(.739,1.08),r)
   }
   q.light(-.192,2.089,.587,3.051,straw,1.041)
- })
-}
-function special(b:Batch,id:number,x:number,y:number,z:number,r:RNG){
- if(id===3||id===6){showDish(b,x,y,z,3,r);return}
- b.place(x,y,z,0,()=>{
-  const rice=0xf8e9d1,leaf=0x679c38
-  b.cyl(0,.036,0,.17,.06,rice,F.ceramic,14,.221)
-  if(id===0){
-   b.cyl(0,.125,0,.134,.148,sea,F.ceramic,18,.23)
-   b.cyl(0,.205,0,.222,.021,0xe65b23,F.paint,18)
-   for(let j=0;j<9;j++){
-    const v=j*2.399
-    b.oval(.103*cos(v),.229,.103*sin(v),.051,.038,.029,j%3?0xff8b33:leaf,F.woven,7,4)
-   }
-  }else if(id===1||id===2){
-   for(let j=0;j<3;j++)b.box(0,.084+.04*j,0,.24,.043,.221,j===1?0xefd076:0xd69745,F.woven,j*.077)
-   b.cyl(.13,.137,-.113,.067,.121,ink,F.ceramic,9,.087)
-   b.cyl(.13,.198,-.113,.072,.014,id===1?0xaf5927:0x47261d,F.stone,10)
-  }else if(id===4){
-   b.cyl(0,.189,0,.106,.289,0xdfe2ab,F.glass,10,.165)
-   b.oval(0,.343,0,.149,.09,.138,ivory,F.stone,9,5)
-   for(let j=0;j<7;j++)b.oval(.083*cos(j),.406,.083*sin(j),.027,.033,.061,j%3?leaf:oak,F.paint,6,3)
-   b.beam([.097,.318,0],[.19,.56,.04],.019,teal)
-  }else if(id===5){
-   for(let j=-2;j<=2;j++){
-    const x=j*.068
-    b.box(x,.106,0,.013,.013,.43,bronze,F.wood)
-    for(let k=-1;k<=1;k++)b.oval(x,.11,k*.081,.036,.037,.058,r.pick([0xe37c31,0xb86120,0xe99732]),F.woven,7,4)
-   }
-  }else for(const s of [-1,1]){
-   b.oval(.09*s,.123,0,.096,.097,.116,0xc76922,F.woven,11,5)
-   for(let j=0;j<7;j++)b.oval(.09*s+r.range(-.051,.051),.209,r.range(-.061,.061),.007,.004,.008,ivory,F.stone,5,3)
-  }
  })
 }
 function traders(q:Studio,seed:RNG){
@@ -132,7 +100,7 @@ function traders(q:Studio,seed:RNG){
    b.box(-1.542,1.272,-2.575,.586,.537,.389,ink,F.steel)
    b.panel(-1.541,1.309,-2.779,.416,.201,0,0x40828c,F.glass)
    b.box(-1.541,1.137,-2.788,.449,.019,.044,teal,F.strip)
-   for(let j=0;j<4;j++)special(b,i,.279+j*.543,1.011,-2.757,seed)
+   for(let j=0;j<4;j++)stallDish(b,i,.279+j*.543,1.011,-2.757,seed)
    for(let j=0;j<5;j++){
     const x=-1.61+j*.679
     b.beam([x,2.884,-1.134],[x,2.467,-1.136],.033,ink)
