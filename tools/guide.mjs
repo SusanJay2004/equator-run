@@ -2,7 +2,8 @@
 // release assets into a temporary context. Do not touch a player's clipboard.
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync,mkdirSync} from 'node:fs'
-import {resolve,join} from 'node:path'
+import {resolve,join,dirname} from 'node:path'
+import {createHash} from 'node:crypto'
 import {chromium} from 'playwright-core'
 const root=resolve('.'),frames=process.env.EQUATOR_PREVIEWS
 const home='https://guide.invalid/equator-run/'
@@ -15,8 +16,46 @@ const browserPath=process.env.CHROME_PATH||[
  '/usr/bin/chromium','/usr/bin/google-chrome',
  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 ].find(existsSync)
-const shots=pageCode.match(/href="https:\/\/github.com\/SusanJay2004\/equator-run\/releases\/download\/v7\.0\.0\/EquatorRun-7\.0\.0-Setup\.exe"/g)||[]
+const shots=pageCode.match(/href="https:\/\/github.com\/SusanJay2004\/equator-run\/releases\/download\/v8\.0\.0\/EquatorRun-8\.0\.0-Setup\.exe"/g)||[]
 assert.equal(shots.length,2)
+assert.ok(pageCode.includes('href="https://github.com/SusanJay2004/equator-run/releases/download/v8.0.0/EquatorRun-Upgrade.exe"'))
+// A published checksum list is optional in source-only builds. When supplied,
+// also check the public download sizes against the matching pair of manifests.
+const sumsPath=process.env.EQUATOR_CHECKSUMS
+const sumsFile=sumsPath?readFileSync(sumsPath,'utf8').trim().split(/\r?\n/):[]
+const source=readFileSync('README.md','utf8')
+const expected=[]
+if(sumsPath){
+ const readRows=name=>{
+  const bytes=readFileSync(join(dirname(sumsPath),name))
+  const digest=createHash('sha256').update(bytes).digest('hex')
+  assert.ok(sumsFile.includes(digest+'  '+name),'Check release metadata for '+name)
+  return bytes.toString('utf8').trim().split(/\r?\n/).map(r=>r.split('\t'))
+ }
+ const [version,...catalog]=readRows('install.txt')
+ const [channel,...patches]=readRows('EquatorRun-Windows.channel')
+ assert.equal(version[1],channel[1])
+ const size=(tag)=>catalog.reduce((s,c)=>s+(c[0]===tag?Number(c[1]):0),0)
+ assert.equal(size('part'),Number(version[2]))
+ for(const bytes of [size('part'),size('file')]){
+  const label=(bytes/1e9).toFixed(2)+' GB'
+  assert.ok(source.includes(label))
+  assert.ok(source.includes((bytes/2**30).toFixed(2)+' GiB'))
+  assert.ok(pageCode.includes(label.replace(' ','&nbsp;')))
+ }
+ for(const [n,row] of patches.entries()){
+  if(row[0]!=='base')continue
+  const pieces=patches.slice(n+1,n+1+Number(row[6]))
+  assert.equal(pieces.length,Number(row[6]))
+  assert.ok(pieces.every(p=>p[0]==='part'))
+  const bytes=pieces.reduce((s,p)=>s+Number(p[1]),0)
+  const label=(bytes/1e6).toFixed(1)+' MB'
+  const disk=Math.ceil((Number(row[5])+bytes+144*2**20)/1e9)+' GB'
+  assert.ok(source.includes('| v'+row[1]+' | '+label+' | '+disk+' |'))
+  expected.push(['v'+row[1].split('.')[0],label,disk])
+ }
+ assert.equal(expected.length,2)
+}
 if(frames)mkdirSync(frames,{recursive:true})
 const b=await chromium.launch({executablePath:browserPath,headless:true})
 try{
@@ -77,6 +116,17 @@ try{
   await page.keyboard.press('Escape')
   await page.locator('video').waitFor({state:'detached'})
   assert.equal(await page.locator('video').count(),0)
+  const take=page.locator('.street-film')
+  await take.scrollIntoViewIfNeeded()
+  await take.locator('img').evaluate(s=>s.decode())
+  await screen('street','#street')
+  await take.click()
+  await page.waitForFunction(()=>document.querySelector('video')?.readyState>=2)
+  const street=await page.locator('video').evaluate(v=>[v.videoWidth,v.videoHeight,v.duration])
+  assert.deepEqual(street,[1280,720,24])
+  assert.match(await page.locator('#original').getAttribute('href'),/EquatorRun-8\.0\.0-Street\.mp4$/)
+  await page.keyboard.press('Escape')
+  await page.locator('video').waitFor({state:'detached'})
   const album=page.locator('.gallery button')
   await album.first().scrollIntoViewIfNeeded()
   await page.locator('.gallery button img').evaluateAll(list=>Promise.all(list.map(img=>{img.loading='eager';return img.decode()})))
@@ -119,9 +169,27 @@ try{
   await page.locator('#isle').click()
   await entry.first().focus();await page.keyboard.press('ArrowDown')
   assert.equal(await page.locator('#copy').textContent(),'merlion')
+  assert.equal(await page.locator('.scroll').getAttribute('href'),'#street')
+  const routes=await page.locator('.existing .delta span').allTextContents()
+  for(const [version,download,disk] of expected){
+   const row=routes.find(text=>text.startsWith(version+'　'))
+   assert.ok(row?.replaceAll('\u00a0',' ').includes('下载 '+download+'，预留 '+disk))
+  }
+  const upgrade=page.locator('.existing a')
+  assert.ok(await upgrade.isVisible())
+  assert.equal(await upgrade.getAttribute('href'),'https://github.com/SusanJay2004/equator-run/releases/download/v8.0.0/EquatorRun-Upgrade.exe')
   const verify=page.locator('details').filter({has:page.locator('code.checksum')})
   await verify.locator('summary').click()
-  assert.match(await verify.locator('code').innerText(),/^[a-f0-9]{64}$/)
+  const sums=await verify.locator('code.checksum').evaluateAll(codes=>codes.map(el=>[el.dataset.filename,el.textContent]))
+  assert.deepEqual(sums.map(([name])=>name),['EquatorRun-Upgrade.exe','EquatorRun-8.0.0-Setup.exe'])
+  assert.notEqual(sums[0][1],sums[1][1])
+  for(const [name,digest] of sums){
+   assert.match(digest,/^[a-f0-9]{64}$/)
+   if(sumsPath)assert.ok(sumsFile.includes(digest+'  '+name),'Incorrect SHA-256 for '+name)
+  }
+  assert.equal(await page.locator('#street .sub span').count(),3)
+  assert.ok(await page.locator('#street .sub span').evaluateAll(keys=>keys.every(el=>el.getClientRects().length===1)))
+  await screen('checksums','#install')
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
   await verify.locator('summary').click()
   await page.locator('summary').last().click()
@@ -129,7 +197,7 @@ try{
   await screen('install','#install')
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
   assert.deepEqual(errors,[])
-  console.log(width,height,'passed',json.features.length,'places,',await album.count(),'images, film',video)
+  console.log(width,height,'passed',json.features.length,'places,',await album.count(),'images, films',video,street)
   if(width===393){
    await page.goto(home+'?place=train%3D9#map')
    await page.waitForFunction(()=>document.querySelector('#copy')?.textContent==='train=9')

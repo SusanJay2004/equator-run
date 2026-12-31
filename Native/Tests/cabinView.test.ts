@@ -19,7 +19,7 @@ test('a first frame inside the cockpit transmits the same orientation for every 
    new Quaternion().setFromEuler(new Euler(pitch,-yaw,roll,'YXZ')).angleTo(camera.quaternion)
   const err=native(f.lens[3],f.lens[4],f.lens[5])
   assert.ok(err<.0001,'runway horizon differs by '+err)
-  for(let id=-3;id<=13;id++){
+  for(let id=-3;id<=17;id++){
    const m=g.cars.variant(id)
    for(const yaw of [-3.14,-2.42,-1.59,-.77,.35,1.57,2.93]){
     const p=i.p

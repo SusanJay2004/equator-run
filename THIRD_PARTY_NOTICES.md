@@ -58,7 +58,7 @@ The four vehicle passenger albedos in `assets/sg/complexions.webp` use the head 
 
 The editing tools use [meshoptimizer](https://github.com/zeux/meshoptimizer) to prepare reduced meshes and precomputed passenger indices. See its MIT notice below. Solar positions also use [NOAA approximate equations](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF).
 
-Street ambience and effects use original, non-musical recordings generated with OpenAI Sound and procedural effects. The cue table is in `src/sg/soundCues.ts`. The client streams or mixes these sounds locally. `Native/Forge/soundbank.py` converts the project’s sound sheet into the runtime bank.
+Street ambience, effects and the drivers’ spoken reactions use original, non-musical audio generated with OpenAI Sound and procedural effects. The 16 reactions in `assets/sg/owners.flac` use synthetic voices. The cue table is in `src/sg/soundCues.ts`. The client streams or mixes these sounds locally. `Native/Forge/soundbank.py` converts the project’s sound sheet into the runtime bank.
 
 ## Astronomy Engine 2.1.19
 

@@ -18,6 +18,11 @@
 namespace
 {
 constexpr int32 Record=24;
+// Keep in sync with motorSlot. Ride16 is the fixed-wing aircraft.
+constexpr int32 RigIndex(int32 Model)
+{
+    return Model==-3?16:Model>=14?Model+3:Model+2;
+}
 const FName WheelFinish[]={TEXT("Spiral"),TEXT("Bronze"),TEXT("Rally"),TEXT("Twin")};
 FLinearColor Swatch(int32 RGB)
 {
@@ -49,8 +54,8 @@ bool FStreetFleet::Make(FEntry& Item,int32 Model,bool bRigid,const FTransform& A
     UMeshComponent* Shell=nullptr;
     if (bRigid)
     {
-        const int32 Id=Model==-3?16:Model+2;
-        if (Id<0 || Id>=17) return false;
+        const int32 Id=RigIndex(Model);
+        if (Id<0 || Id>=int32(UE_ARRAY_COUNT(Rigs))) return false;
         if (!Rigs[Id])
         {
             const FString Name=FString::Printf(TEXT("/Game/Generated/Cast/SK_Ride%d.SK_Ride%d"),Id,Id);
@@ -308,7 +313,7 @@ void FStreetFleet::Dash(bool bInside,bool bRefresh)
     }
     auto* Shell=Player->Shell.Get();
     if (!Shell) return;
-    const bool bUseMirror=Model>=0 && (Model<8 || Model==12);
+    const bool bUseMirror=Model>=0 && (Model<8 || Model==12 || Model>=14);
     if (bUseMirror && !RearCamera.IsValid())
     {
         auto* Rear=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Material/M_RearView.M_RearView"));
@@ -340,7 +345,7 @@ void FStreetFleet::Dash(bool bInside,bool bRefresh)
     if (!Panels.IsValid() || PanelModel!=Model || Panels->GetAttachParent()!=Shell)
     {
         if (Panels.IsValid()) Panels->DestroyComponent();
-        const int32 Key=Model==-3?16:Model+2;
+        const int32 Key=RigIndex(Model);
         const FString Path=FString::Printf(TEXT("/Game/Generated/Prop/SM_Panels%d.SM_Panels%d"),Key,Key);
         auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path);
         if (!Mesh) { UE_LOG(LogEquator,Error,TEXT("Missing cabin panels for %d"),Model);return; }

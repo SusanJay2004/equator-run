@@ -36,6 +36,7 @@ export function dimensions(id:number):Envelope{
 const city:Record<number,number[]>={
  1:[2.487,1.033,1.78],2:[2.172,.911,1.458],4:[2.424,.977,1.355],
  5:[2.461,.985,1.59],6:[2.461,.984,1.561],7:[2.897,1.038,2.245],
+ 9:[1.071,.417,1.65],
  8:[6.158,1.32,4.365],14:[2.461,.972,1.43],15:[2.607,1.001,1.55],
  16:[2.43,.995,1.66],17:[2.493,1.047,1.3]
 }
@@ -48,4 +49,4 @@ export function footprint(model:number){
  return [half,width]
 }
 const profile=Array.from({length:18},(_,id)=>dimensions(id))
-export function streetRadius(id:number){return (profile[id]??profile[14]).radius}
+export function streetRadius(id:number){return id===9?.31:(profile[id]??profile[14]).radius}

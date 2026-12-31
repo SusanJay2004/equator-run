@@ -17,10 +17,13 @@ const sweeps=[
 ] as const
 const rank=(items:number[],q:number)=>items.length?items.sort((a,b)=>a-b)[Math.floor(q*(items.length-1))]:0
 
-test('actual feet and head in world space under acceleration, support, turns and braking',()=>{
+// At night a passing car clears the right boot during the first sidestep.
+// Exercise the release as well as the clear daytime path.
+for(const hour of [12,22.82])test('actual feet and head in world space under acceleration, support, turns and braking at '+hour,()=>{
  const g=new Driver(cityMap(join(dir,'Survey')),dir,newRun()),{i}=g
  try{
   i.sky.weather='cloud'
+  i.sky.setTime('hold',hour)
   const faults:string[]=[]
   for(let id=0;id<4;id++)for(const [name,keys] of sweeps){
    i.active=id

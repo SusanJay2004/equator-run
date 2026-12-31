@@ -61,7 +61,12 @@ def build(studio, archive):
                     raise ValueError(file.name)
             members["Cast/"+file.name] = file
             counts[ending] = 1+counts.get(ending,0)
-    if counts.get("eas",0)<59 or counts.get("era",0)<163 or counts.get("eag",0)<19:
+    required = {f"Cast/Ride{i}.era" for i in range(21)}
+    required.add("Cast/StreetHelmet.eas")
+    required.update(f"Cast/Panels{i}.eas" for i in range(17,21))
+    if not required <= members.keys():
+        raise RuntimeError(f"Missing driveable models {required - members.keys()}")
+    if counts.get("eas",0)<90 or counts.get("era",0)<168 or counts.get("eag",0)<19:
         raise RuntimeError(f"Incomplete geometry payload {counts}")
     archive.parent.mkdir(exist_ok=True,parents=True)
     with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=4) as z:

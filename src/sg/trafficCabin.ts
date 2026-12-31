@@ -1,6 +1,6 @@
 import {Batch,V,add,between,tone} from '../geometry'
 import {TAU,sin,cos} from '../math'
-import {frontAxis,frontGuest,frontCoat} from './trafficSeats'
+import {frontAxis,frontGuest,frontCoat,frontHinge,frontLatch} from './trafficSeats'
 import {foldedLeg} from './seated'
 import {driverHead,driverStyle} from './driverHead'
 import type {Faces} from './facialMesh'
@@ -143,6 +143,49 @@ export function driverAxis(d:Envelope){
  return frontAxis(d)
 }
 
+// The moving insert terminates just inside the painted skin. Both cut
+// edges, the capping and the lower return are visible with the door open.
+function doorCard(b:Batch,d:Envelope,k:number){
+ const {beam:B,glass0,glass1,belt}=d
+ const {z,back,bottom}=frontHinge(d),inside=frontLatch(d,true)
+ const forward=z+.006,aft=back-.006,length=aft-forward,centre=(aft+forward)*.5
+ const top=belt-.031,base=bottom+.006,h=top-base
+ const box=(x:number,y:number,at:number,w:number,high:number,l:number,c:number,m:number=G.dark)=>{
+  b.box(k*x,y,at,w,high,l,c,m)
+ }
+ const panel=B*.813
+ const depth=B*.128
+ const side=panel+depth*.5
+ const storm=d.model===17?0x632534:d.model===15?0x784f35:d.model===5?0x203e48:0x2c343c
+ // Split the long inner rail at both seams. No stationary strip crosses
+ // the opening, including on the van with the high wheel housing.
+ for(const [a,t] of [[glass0+.081,z-.007],[back+.006,glass1-.081]]){
+  if(t-a>.01)box(side,belt-.188,(a+t)*.5,depth,.341,t-a,trim)
+ }
+ box(side,(top+base)*.5,centre,depth,h,length,trim)
+ box(panel-.004,top-h*.293,centre,.011,h*.402,length-.047,storm,G.cushion)
+ box(side,top-.006,centre,depth+.014,.019,length-.012,0x161920,G.rubber)
+ for(const end of [forward+.007,aft-.007]){
+  box(side,(top+base)*.5,end,depth+.011,h,.013,trim)
+  box(panel+.015,(top+base)*.5,end,.012,h,.014,carbon,G.rubber)
+ }
+ const draw=inside.y-.037
+ box(panel-.026,draw,inside.z+.013,.064,.045,length*.489,storm,G.cushion)
+ box(panel-.034,draw+.022,inside.z-.151,.042,.008,.112,carbon)
+ box(panel-.024,draw+.031,inside.z-.151,.01,.008,.041,0x6598a2,G.interior)
+ box(panel-.008,inside.y+.008,inside.z,.024,.037,.192,carbon)
+ for(const end of [-1,1])box((panel+inside.x)*.5,inside.y,inside.z+end*.078,panel-inside.x,.018,.017,satin,G.silver)
+ b.tube([k*inside.x,inside.y,inside.z-.082],[k*inside.x,inside.y,inside.z+.082],.013,0x99a5ad,G.silver,9,.011)
+ const speaker=forward+.172,low=base+h*.24
+ const r=Math.min(.073,h*.168)
+ b.tube([k*panel,low,speaker],[k*(panel-.014),low,speaker],r,carbon,G.rubber,16)
+ for(let i=-2;i<=2;i++)box(panel-.018,low+r*i*.245,speaker,.005,.003,r*(1.65-.15*Math.abs(i)),0x414954,G.cushion)
+ box(panel-.006,base+.043,aft-.094,.018,.028,.098,0x97221e,G.matte)
+ box(side,(top+base)*.5,aft-.004,.05,.072,.013,satin,G.silver)
+ box(side,(top+base)*.5,aft-.002,.031,.022,.012,carbon)
+ box(B*.799,bottom-.024,centre,B*.247,.039,length+.026,carbon,G.rubber)
+ box(B*.824,bottom-.005,centre,B*.077,.006,length*.701,0x626a73,G.silver)
+}
 export function cabin(b:Batch,d:Envelope,faces?:Faces){
  const {model:id,beam:B,height:H,glass0:a,glass1:z,roof0:h,belt}=d
  const [seats]=driverAxis(d),van=id===7
@@ -169,7 +212,7 @@ export function cabin(b:Batch,d:Envelope,faces?:Faces){
    b.oval(...add(pad,[t*.178,-.018,-.053]),.045,.268,.076,trim,G.cushion,7,5)
    b.beam(add(pad,[t*.135,-.181,-.081]),add(pad,[t*.135,.223,-.081]),.006,seam,G.cushion)
   }
-  b.box(k*(B-.208),belt-.188,(z+a)*.5,.133,.361,z-a-.146,trim,G.dark)
+  doorCard(b,d,k)
   if(k>0||frontGuest(id))b.seat(k>0?0:1,()=>occupant(b,k*seats,y+.068,knee+.02,d,wheel,faces))
  }
  steering(b,wheel)

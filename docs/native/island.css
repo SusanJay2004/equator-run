@@ -212,3 +212,33 @@ dialog::backdrop{background:#010508f5;backdrop-filter:blur(10px)}
   :root{scroll-behavior:auto}
   *,*:after,*:before{transition:none!important}
 }
+
+#street{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(276px,1fr);align-items:center;gap:clamp(28px,5vw,92px)}
+#street h2{font-size:clamp(36px,3.7vw,70px);margin-bottom:21px}
+#street .sub{margin-bottom:0;text-wrap:balance}
+#street .sub span{white-space:nowrap}
+#street .sub+.sub{margin-top:14px}
+#street kbd{color:var(--paper);font:600 1.08em var(--latin)}
+.street-film{display:block;position:relative;isolation:isolate;overflow:hidden;background:#122025}
+.street-film img{display:block;width:100%;height:auto}
+.street-film span{position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:12px;font-size:16px;font-weight:700;color:white;padding:12% 5% 4%;background:linear-gradient(transparent,#031116e0)}
+.street-film .play{color:var(--black);border:0;background:var(--green);width:48px;height:48px}
+.street-film:is(:hover,:focus-visible) .play{transform:scale(1.1);background:#fff}
+.street-film b{font:600 17px var(--latin);margin-left:auto;letter-spacing:.09em}
+.install>div:first-child p{text-wrap:balance}
+.install .existing .delta{font-size:15px;margin-top:8px;color:var(--paper);font-variant-numeric:tabular-nums}
+.install .existing .delta span{display:block}
+.notes details p+p{margin-top:12px}
+.install .existing{padding-bottom:29px;border-bottom:1px solid var(--line);margin-bottom:27px}
+.install h3{font-size:22px;margin-bottom:6px}
+.install .existing .more{font-size:17px;color:var(--green);border-bottom-color:#819c3f}
+.install .existing .more:hover{color:#fff;border-bottom-color:#fff}
+@media(max-width:920px){
+ #street{grid-template-columns:1fr;gap:22px}
+ #street h2 br{display:none}
+ #street h2{font-size:clamp(28px,6.3vw,43px);margin-bottom:12px}
+ #street .sub+.sub{margin-top:6px}
+ .street-film .play{width:39px;height:39px}
+ .street-film span{font-size:15px;gap:9px}
+}
+@media(max-width:359px){#street h2 br{display:block}}

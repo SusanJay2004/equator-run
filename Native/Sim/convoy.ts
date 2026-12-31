@@ -39,7 +39,7 @@ export class FleetFrame{
  // channels and seat masks, even on a change of driver or parking.
  readonly windows:number[]=[]
  private marks(row:number,damage?:CabinDamage){
-  if(row>=this.count||!damage||!damage.glass&&!damage.wounded)return
+  if(row>=this.count||!damage||!damage.glass&&!damage.wounded&&!damage.left&&!damage.right)return
   const chips=damage.chips??(damage.glass?[damage.glass]:[])
   this.windows.push(row)
   for(let j=0;j<4;j++){
@@ -64,8 +64,8 @@ export class FleetFrame{
  private road(c:TrafficPose,key:number){
   const q=this.quat.setFromEuler(this.euler.set(c.pitch,-c.yaw,c.roll,'YXZ'))
   const before=this.count
-  this.vehicle(key,c.model,c.x,c.y,c.z,q,c.color,0,c.brake,c.lights,c.indicate,c.siren,c.wheel,c.steering,c.speed,c.model<0?1:0)
-  if(this.count>before&&c.damage&&c.model>=0){
+  this.vehicle(key,c.model,c.x,c.y,c.z,q,c.color,0,c.brake,c.lights,c.indicate,c.siren,c.wheel,c.steering,c.speed,c.model<0||c.model===9?1:0)
+  if(this.count>before&&c.damage&&c.model>=0&&c.model!==9){
    this.marks(before,c.damage)
    const at=before*STRIDE
    this.raw[at+20]=c.damage.empty&65535

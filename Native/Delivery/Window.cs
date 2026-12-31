@@ -24,7 +24,7 @@ namespace EquatorRun {
         readonly string[] places={"ROBINSON ROAD","LAN   /   MANTA","MARINA BAY"};
         readonly Image[] shots=new Image[3];
         int shot;
-        bool active,closing,ready,paused,error;
+        bool active,closing,ready,paused,error,existing,upgrading;
         CancellationTokenSource stop;
         string message,amount;
         float fill;
@@ -138,9 +138,11 @@ namespace EquatorRun {
             SetReady(false);
             amount="";fill=0;
             message="点安装即可下载，也可把离线分卷放到安装器旁";
-            if(IsInstalled()) {
-                message="已找到游戏，校验文件后即可启动";
-                go.Text="校验游戏    →";
+            existing=IsInstalled();
+            upgrading=existing && Installer.NeedsUpdate(catalog,file.Text);
+            if(existing) {
+                message=upgrading?"已找到游戏，点击更新后将保留原有存档":"已找到游戏，校验文件后即可启动";
+                go.Text=upgrading?"更新游戏    →":"校验游戏    →";
             }
             Invalidate();
         }
@@ -155,7 +157,7 @@ namespace EquatorRun {
         void Choose(object sender,EventArgs e) {
             if(active)return;
             using(var d=new FolderBrowserDialog()) {
-                d.Description="选择安装位置。遇到旧版本，会为新版本另建文件夹";
+                d.Description="选择安装位置，或选中原游戏目录进行更新";
                 d.ShowNewFolderButton=true;
                 if(Directory.Exists(file.Text))d.SelectedPath=file.Text;
                 if(d.ShowDialog(this)==DialogResult.OK) {
@@ -214,13 +216,13 @@ namespace EquatorRun {
             var watch=Stopwatch.StartNew();
             var meter=new InstallMeter();
             long last=-200;
-            message="准备安装…";amount="";fill=0;
+            message=IsInstalled()?"正在检查本机游戏":"准备安装…";amount="";fill=0;
             Invalidate();
             try{
                 await Task.Run(delegate {
                     new Installer(catalog,root,false,token,(stage,title,done,total)=>{
                         long now=watch.ElapsedMilliseconds;
-                        string rate=meter.Speed(stage,done,now);
+                        string rate=meter.Speed(stage==7?1:stage,done,now);
                         if(now-last<94 && done<total)return;
                         float fraction=meter.Fraction(stage,done,total);
                         last=now;
@@ -228,16 +230,16 @@ namespace EquatorRun {
                             if(active&&key==serial){
                                 message=rate.Length>0?title+"     "+rate:title;
                                 fill=fraction;
-                                amount=Installer.Volume(done)+"  /  "+Installer.Volume(total);
+                                amount=stage==6 || stage==10?"":Installer.Volume(done)+"  /  "+Installer.Volume(total);
                                 Invalidate(D(40,340,400,60));
                             }
                         }));
                     }).Run();
                 },token);
-                message="校验通过，游戏已装好";amount="100%";fill=1;SetReady(true);
+                message=upgrading?"更新完成，存档已保留":existing?"游戏文件校验通过":"校验通过，游戏已装好";amount="100%";fill=1;SetReady(true);
             }catch(OperationCanceledException) {
                 message="已暂停，下载进度已保留";amount="";paused=true;
-                go.Text="继续安装    →";
+                go.Text="继续    →";
             }catch(Exception ex) {
                 paused=true;error=true;message="安装中断，点「继续」重试或另选目录";amount="";
                 go.Text="继续    →";
@@ -307,7 +309,8 @@ namespace EquatorRun {
             Label(g,"2070",155,86,68,Green,true,"Bahnschrift");
             Label(g,"新加坡     /     WINDOWS  x64",41,168,14,Cyan);
             Block(g,40,205,390,1,Color.FromArgb(40,58,67));
-            Label(g,"下载   "+Installer.Volume(catalog.Packed),40,217,14,Muted);
+            string mode=ready?"已安装":upgrading?"仅下载更新内容":existing?"校验本机文件":"下载   "+Installer.Volume(catalog.Packed);
+            Label(g,mode,40,217,14,Muted);
             Label(g,"安装后   "+Installer.Volume(catalog.Unpacked),430,217,14,Muted,false,"Microsoft YaHei UI",true);
             Label(g,"游戏文件夹",40,255,14,Paper,true);
             Block(g,40,283,311,43,Well);

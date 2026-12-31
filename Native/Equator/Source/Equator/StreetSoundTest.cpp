@@ -11,7 +11,7 @@ bool FEquatorAcoustics::RunTest(const FString& Parameters)
     auto Bus=MakeShared<FStreetSoundBus>();
     TestFalse(TEXT("Truncated bank"),Bus->ReadBank({69,81,83,54,128,187,0,0,2,0,0,0}));
     if(!TestTrue(TEXT("Load stereo bank from the installed game"),Bus->Load()))return false;
-    TestEqual(TEXT("Number of cues"),Bus->Clips.Num(),53);
+    TestEqual(TEXT("Number of cues"),Bus->Clips.Num(),69);
     auto Cue=[](const TCHAR* Name,int32 Id,float Gain,float Pan,float Delay)
     {
         TSharedPtr<FJsonValue> V=MakeShared<FJsonValueArray>(TArray<TSharedPtr<FJsonValue>>{
@@ -21,6 +21,27 @@ bool FEquatorAcoustics::RunTest(const FString& Parameters)
         return V;
     };
     FJsonObject Data;
+    for(const TCHAR* Prefix:{TEXT("ownerm"),TEXT("ownerf")})
+    {
+        for(int32 I=0;I<8;++I)
+        {
+            const FString Key=FString::Printf(TEXT("%s%d"),Prefix,I);
+            const int32* Index=Bus->Keys.Find(Key);
+            if(!TestNotNull(*Key,Index))return false;
+            TestFalse(TEXT("Driver protests are one-shots"),Bus->Clips[*Index].bLoop);
+            FStreetMixer Speech(Bus,48000);
+            Data.SetArrayField(TEXT("mix"),{Cue(*Key,0,.76f,0.f,0.f)});
+            Bus->Frame(Data,1.f);
+            float Stereo[1024];
+            double Energy=0.;
+            for(int32 Block=0;Block<48;++Block)
+            {
+                Speech.OnGenerateAudio(Stereo,UE_ARRAY_COUNT(Stereo));
+                for(float Sample:Stereo)Energy+=FMath::Abs(Sample);
+            }
+            TestTrue(*FString::Printf(TEXT("Audible speech %s"),*Key),Energy>1.);
+        }
+    }
     for(int32 Rate:{44100,48000,96000})
     {
         FStreetMixer Mixer(Bus,Rate);

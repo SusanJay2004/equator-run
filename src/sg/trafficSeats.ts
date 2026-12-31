@@ -11,10 +11,17 @@ export const passengerCoat=(id:number)=>[0x426861,0x7e383e,0xdfce9a,0xbcd9e1,0x2
  0x8e8a86,0x584869,0x247581,0x9e7641,0xe4ddcf,0x38463b][(id*5+1)%13]
 export const frontCoat=(model:number,id:number)=>model===8?0x5793a5:model===6?0x21324d:
  [0x244959,0x914540,0xd3c89c,0xb5d1dd,0x202539,0x49537b,0x9f6236][(id*3+1)%7]
-export function passengerLook(model:number,seat:Seat){
+// The cap belongs to the uniform, independently of the portrait index.
+// The scooter's head is always articulated. Pick a garment without a hat,
+// headphones or a hood, matching the portrait and the original proportions.
+const ridingGear=[0,1,2,3,4,5,2,11,4,1,0,11,2,13,14,3]
+export const seatOutfit=(model:number,portrait:number)=>model===6?(portrait%2?15:8):
+ model===9?ridingGear[portrait]:portrait
+export function passengerLook(model:number,seat:Seat,vehicle?:number){
  const busRider=model===8&&seat.index>0
- const face=seatId(seat.style,busRider)
- const coat=busRider?passengerCoat(seat.style):frontCoat(model,seat.style)
+ const style=model===9&&vehicle!==undefined?Math.abs(vehicle):seat.style
+ const face=seatId(style,busRider)
+ const coat=busRider?passengerCoat(style):frontCoat(model,style)
  return {face,coat}
 }
 export const frontAxis=(d:Envelope)=>d.model===8?[.683,-4.918]:[d.beam*([1,7,16].includes(d.model)?.485:.443),d.roof0+.152]
@@ -24,6 +31,12 @@ export function frontHinge(d:Envelope){
  const van=d.model===7
  return {x:d.model===8?0:d.beam*.944,z:van?-2.154:Math.max(d.front+d.radius+.076,d.glass0+.055),
   back:van?-.816:Math.max(.065,d.roof0+.543),bottom:van?.821:d.sill+.062,top:d.height-.094}
+}
+export function frontLatch(d:Envelope,inside=false){
+ const {z,back}=frontHinge(d)
+ const van=d.model===7
+ return inside?{x:d.beam*.756,y:d.belt-(van?.114:.197),z:back-(back-z)*.412}:
+  {x:d.beam+.014,y:d.belt-(van?.147:.184),z:back-.193}
 }
 export const frontGuest=(id:number)=>id===5||id%3===1
 export function busRows(d:Envelope,visit:(top:boolean,k:number,i:number,z:number,style:number,x:number,index:number)=>void){
@@ -39,6 +52,7 @@ export function busRows(d:Envelope,visit:(top:boolean,k:number,i:number,z:number
  }
 }
 function seats(model:number){
+ if(model===9)return [{index:0,x:0,y:.948,z:.227,style:model}]
  const d=dimensions(model),[x,z]=frontAxis(d)
  const y=model===8?.906:d.belt-.366+(model===7?.232:0)
  const seats:Seat[]=[{index:0,x,y,z,style:model}]

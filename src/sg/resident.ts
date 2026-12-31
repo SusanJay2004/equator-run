@@ -243,6 +243,12 @@ export function streetDress(index:number,lod:number,faces?:Faces,articulate=fals
 
 // A shaped carrier worn over the civilian skeleton, including a body
 // camera and reflective lettering which follows the curve of the back.
+export function patrolPin(cap:Batch){
+ const plate=0x1a3247,brite=0xcfebef
+ cap.oval(0,.191,-.106,.015,.018,.004,0xefbd5f,M.metal,10,6)
+ cap.oval(0,.191,-.109,.011,.014,.004,plate,M.metal,9,6)
+ for(const k of [-1,1])cap.tube([.008*k,.194,-.113],[0,.184,-.114],.0027,brite,M.thread,5)
+}
 export function officerKit(){
  const b=new Batch(),cap=new Batch()
  const cloth=0x122237,plate=0x1a3247,rim=0x405d6b,brite=0xcfebef,tag=0x75cef6
@@ -291,9 +297,7 @@ export function officerKit(){
  b.oval(-.026,.268,-.176,.002,.002,.002,0xff6731,M.glow,6,4)
  b.box(.052,.273,-.154,.084,.028,.009,rim,M.metal)
  for(let j=0;j<4;j++)b.box(.029+.016*j,.273,-.16,.009,.018,.004,j<2?tag:cloth,M.thread)
- cap.oval(0,.191,-.106,.015,.018,.004,0xefbd5f,M.metal,10,6)
- cap.oval(0,.191,-.109,.011,.014,.004,plate,M.metal,9,6)
- for(const k of [-1,1])cap.tube([.008*k,.194,-.113],[0,.184,-.114],.0027,brite,M.thread,5)
+ patrolPin(cap)
  return join([[0,b.geometry()],[1,cap.geometry()]])
 }
 export function parasol(){

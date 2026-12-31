@@ -119,3 +119,38 @@ test('menus cannot move, strike, warp or spend unconfirmed money; search receive
   assert.ok(i.clock>after)
  }finally{g.dispose()}
 })
+
+test('door sequence is pausable but a menu cannot replace its driver, car or landing',async t=>{
+ const {takeoverCue}=await import('../Sim/takeoverCue')
+ const work=process.env.EQUATOR_WORK!,dir=join(work,'..','Equator','Content','IsleData')
+ const root=mkdtempSync(join(work,'paused-door-'))
+ t.after(()=>rmSync(root,{recursive:true,force:true,maxRetries:2}))
+ const g=new Driver(cityMap(join(dir,'Survey')),dir,newRun())
+ try{
+  const a=new Desk(g,false,root)
+  const tick=(keys:string[],id:number)=>{
+   const c=request(JSON.stringify({keys,id,argument:1172,dt:1/60,held:0}))
+   const f=a.input(c)
+   a.style(g.step(f))
+   return a.panel()?.key
+  }
+  a.key('Row0')
+  for(let id=1;id<=162;id++){
+   const c={id,keys:[] as string[],argument:1172,held:0}
+   takeoverCue(g,c)
+   tick(c.keys,id)
+  }
+  const take=g.i.takeover
+  assert.ok(take)
+  const before=take.elapsed
+  assert.equal(tick(['G','M','L','Y','C','E','F','B','R'],163),undefined)
+  assert.equal(tick(['Tab'],164),'pause')
+  assert.equal(tick(['G','M','L','C'],165),'pause')
+  assert.equal(tick(['Escape'],166),undefined)
+  assert.ok(take.elapsed-before<=.04)
+  assert.equal(g.i.takeover,take)
+  for(let j=167;j<=348&&g.i.takeover;j++)tick([],j)
+  assert.equal(g.i.p.mode,'car')
+  assert.equal(g.career.patrol.heat,1)
+ }finally{g.dispose()}
+})

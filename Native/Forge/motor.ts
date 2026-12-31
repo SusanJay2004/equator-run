@@ -10,7 +10,7 @@ import {loadCity} from '../../tools/sg/read'
 import {Batch} from '../../src/geometry'
 import {vehicleRig} from '../../src/sg/cast'
 import {forging} from '../../src/sg/rims'
-import {modelsForSale,bikeModel} from '../../src/motion'
+import {modelsForSale,bikeModel,motorSlot,streetModels} from '../../src/motion'
 import {detailTable} from '../../src/sg/screenDetail'
 import {unpackFaces} from '../../src/sg/facialMesh'
 import {kiteHelmet} from '../../src/sg/kiteHelmet'
@@ -92,9 +92,9 @@ function make(id:number){
    for(const [type,section] of layerNames.entries()){
     const face=new Batch()
     const rolling=forging(axle,part.side,type,!!c?.fast,c?.hero??true,face)
-    if(type===0)pieces.push({section:'Bodywork',bone,mesh:capture(rolling.rim,m,mat),group:id+2})
+    if(type===0)pieces.push({section:'Bodywork',bone,mesh:capture(rolling.rim,m,mat),group:motorSlot(id)})
     const spokes=face.geometry(true)
-    pieces.push({section,bone,mesh:capture(spokes,m,mat),group:id+2})
+    pieces.push({section,bone,mesh:capture(spokes,m,mat),group:motorSlot(id)})
     spokes.dispose();rolling.rim.dispose();rolling.caliper.dispose()
    }
    return
@@ -104,10 +104,10 @@ function make(id:number){
   // The glass and shell use separate index lists over a shared array.
   // Strip unused vertices, including the faces behind the driver's window.
   const mesh=id===8?compact(raw,Uint32Array.from(raw.indices)).mesh:raw
-  pieces.push({section,bone:items.get(target)!,mesh,group:id===-3?16:id+2})
+  pieces.push({section,bone:items.get(target)!,mesh,group:motorSlot(id)})
  })
  pieces.sort((a,b)=>a.section.localeCompare(b.section))
- const key='Ride'+(id===-3?16:id+2)
+ const key='Ride'+motorSlot(id)
  saveCoach(key,joints,pieces)
  const template=car.template?{fast:car.template.fast,axles:car.template.axles.map((a:any)=>({r:a.r,track:a.track})),spec:{tail:car.template.spec.tail}}:undefined
  const view={template,pilot:car.pilot,seatPose:vec(car.seatPose),seatScale:car.seatScale,bars:typeof car.bars==='number'?car.bars:undefined,resting:car.resting,gloveAngle:car.gloveAngle,eye:vec(car.eye),m:car.m}
@@ -119,20 +119,38 @@ async function fleetBake(){
 // Seats are visible through tinted glass. Preserve the UVs and use the
 // precomputed passenger reduction to leave the detail budget for the hero.
 detailTable(new Uint8Array(readFileSync('assets/sg/distance.mesh')))
+const doors=process.argv.includes('doors')
+if(doors){
+ // Only the right-hand-drive street shells have front latch hardware.
+ // Keep the other rigs, including aircraft and the taxi boarding axis.
+ const fleet=join(data,'Fleet.json')
+ const keep=JSON.parse(readFileSync(fleet,'utf8'))
+ for(const id of [1,2,4,5,6,7,...streetModels])keep[motorSlot(id)]=make(id)
+ if(keep.length!==21||keep.some((r:{id:number},j:number)=>motorSlot(r.id)!==j))throw Error('Incomplete vehicle library')
+ writeFileSync(fleet,JSON.stringify(keep))
+}
+if(process.argv.includes('street')){
+ const fleet=join(data,'Fleet.json')
+ const keep=JSON.parse(readFileSync(fleet,'utf8')).slice(0,17)
+ if(keep.length!==17||keep.some((r:{id:number},j:number)=>motorSlot(r.id)!==j))throw Error('Incomplete vehicle library')
+ writeFileSync(fleet,JSON.stringify([...keep,...streetModels.map(id=>make(id))]))
+ return
+}
 if(process.argv.includes('plane')){
  // Append a slot without renumbering a saved vehicle or changing an old rig.
  const fleet=join(data,'Fleet.json')
- const existing=JSON.parse(readFileSync(fleet,'utf8')).slice(0,16)
+ const saved=JSON.parse(readFileSync(fleet,'utf8'))
+ const existing=saved.slice(0,16)
  if(existing.length!==16||existing.some((r:{id:number},j:number)=>r.id!==j-2))throw Error('Incomplete vehicle library')
- writeFileSync(fleet,JSON.stringify([...existing,make(-3)]))
+ writeFileSync(fleet,JSON.stringify([...existing,make(-3),...saved.slice(17)]))
  return
 }
 if(onlyBus)make(8)
 const onlyWheels=process.argv.includes('wheels')
 if(onlyWheels)for(const id of modelsForSale)if(id!==bikeModel)make(id)
-if(!onlyBus&&!onlyWheels&&!process.argv.includes('traffic')){
+if(!doors&&!onlyBus&&!onlyWheels&&!process.argv.includes('traffic')){
  for(let id=-2;id<=13;id++)rigs.push(make(id))
- rigs.push(make(-3))
+ rigs.push(make(-3),...streetModels.map(id=>make(id)))
  writeFileSync(join(data,'Fleet.json'),JSON.stringify(rigs))
  const hat=new Batch()
  kiteHelmet(hat)

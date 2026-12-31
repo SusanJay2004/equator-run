@@ -25,7 +25,14 @@ export const cars=[
  {name:'Albatross 72',cn:'信天翁',body:'bicycle',power:3.94,limit:20,steer:1.19,grip:1.12,color:0,cost:0},
  {name:'Bintang 68',cn:'星辰',body:'roadster',power:11.37,limit:54,steer:1.055,grip:.893,color:0,cost:0},
  {name:'Swift 42',cn:'雨燕云梯',body:'ladder',power:5.76,limit:33,steer:.703,grip:1.56,color:4,cost:0},
+ {name:'Katong S',cn:'加东轿车',body:'saloon',power:9.9,limit:51,steer:1.02,grip:1.09,color:3,cost:0},
+ {name:'Tembusu 6',cn:'青木行政车',body:'estate',power:9.47,limit:52,steer:.95,grip:1.14,color:6,cost:0},
+ {name:'Bukit EX',cn:'山岭跨界车',body:'crossover',power:10.45,limit:54,steer:.97,grip:1.18,color:8,cost:0},
+ {name:'Solstice R',cn:'至日跑车',body:'grandtourer',power:14.2,limit:68,steer:1.08,grip:1.14,color:9,cost:0},
 ] as const
+// The aircraft was added after Ride0..Ride15. Its slot is persistent.
+export const streetModels=[14,15,16,17]
+export const motorSlot=(id:number)=>id===-3?16:id>=14?id+3:id+2
 export const swiftModel=13
 export const bintangModel=12
 export const cycleModel=11

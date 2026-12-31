@@ -68,7 +68,7 @@ def publish(root,out,version,limit=320*1024*1024):
                 rel=path.relative_to(root)
                 name=rel.as_posix()
                 if root not in path.resolve().parents or not portable(name):raise ValueError(name)
-                if any(k.casefold() in {'saved','logs','crashes','intermediate','deriveddatacache','debugfiles','screenshots'} for k in rel.parts):continue
+                if any(k.casefold() in {'saved','logs','crashes','intermediate','deriveddatacache','debugfiles','screenshots','savegames','.equator-update'} for k in rel.parts):continue
                 if path.suffix.lower() in ('.pdb','.log','.obj','.ilk','.tmp','.dmp','.user','.bak','.suo','.old','.pyc','.map','.mdmp'):continue
                 if path.name.lower() in ('.ds_store','desktop.ini','thumbs.db'):continue
                 if path.parent==root and re.fullmatch(r'Manifest_(?:NonUFSFiles|UFSFiles|DebugFiles)_Win64\.txt',name):continue

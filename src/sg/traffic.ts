@@ -225,6 +225,7 @@ export function overlapVehicles(a:Body,b:Body,margin=0){
 const bound=():Body=>({x:0,y:0,z:0,yaw:0,half:0,width:0,speed:0})
 export class Commuter implements TrafficPose{
  readonly mobile=true
+ held=false
  slide?:TrafficPose['slide']
  damage?:TrafficPose['damage']
  x=0;y=0;z=0;yaw=0;speed=0;wheel=0
@@ -262,7 +263,7 @@ export class Commuter implements TrafficPose{
   }else{this.yaw=yaw;this.y=y+.007;this.pitch=pitch}
  }
  setRate(t:number){
-  if(this.slide){this.room=this.desired=0;return}
+  if(this.held||this.slide){this.room=this.desired=0;return}
   const {target,stop}=this.route.speedLimit(t,this.speed,this.half,this.advantage)
   this.room=Math.max(0,stop-.061)
   this.desired=this.damage?.wounded?0:target
@@ -314,7 +315,7 @@ export class Commuter implements TrafficPose{
  private vx=loc();private vz=loc()
  forecast(){
   const v=this.arrival
-  if(this.slide){v.x=this.x;v.y=this.y;v.z=this.z;v.yaw=this.yaw;v.half=this.half;v.width=this.width;v.speed=this.speed;return}
+  if(this.held||this.slide){v.x=this.x;v.y=this.y;v.z=this.z;v.yaw=this.yaw;v.half=this.half;v.width=this.width;v.speed=this.speed;return}
   const r=this.route,d=r.progress+Math.min(this.room,this.speed*.632)
   r.sample(d,v)
   r.sample(d+this.half*.62,this.vx);r.sample(d-this.half*.62,this.vz)
@@ -325,7 +326,7 @@ export class Commuter implements TrafficPose{
   this.lastWheel=this.wheel;this.lastPitch=this.pitch;this.lastRoll=this.roll;this.lastSteer=this.steering
   const a=this.old
   a.x=this.x;a.y=this.y;a.z=this.z;a.yaw=this.yaw;a.half=this.half;a.width=this.width;a.speed=this.speed
-  if(this.slide){this.travel=0;return}
+  if(this.held||this.slide){this.travel=0;return}
   const prev=this.speed
   const v=clamp(this.desired,prev-dt*7.65,prev+dt*(this.model===8?1.41:2.64))
   const distance=this.travel=Math.min(Math.max(0,v*dt),this.room)
@@ -454,7 +455,7 @@ export class Traffic{
   if(!this.fresh&&d>this.radius-13&&cos(start.yaw-heading(start,p))<0)return false
   if(!(s.flags&32)&&Math.abs(start.y-p.y)>64&&(!('mode' in p)||p.mode!=='heli'&&p.mode!=='plane'))return false
   const bus=at>8&&lane===0&&s.kind<=3&&!express(s)&&!(s.flags&64)&&s.width>6.3&&rng.chance(.152)
-  const id=bus?8:rng.pick([1,1,2,2,2,4,4,5,5,7,14,14,14,14,14,14,14,14,15,15,16,17])
+  const id=bus?8:rng.pick([1,1,2,2,2,4,4,5,5,7,9,14,14,14,9,14,14,14,15,15,16,17])
   const [half]=footprint(id)
   if(this.closure?.(start.x,start.y,start.z,half,true,start.yaw))return false
   for(const c of this.cars){

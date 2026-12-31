@@ -1,3 +1,4 @@
+import {jawAt,type Speech} from './ownerCalls'
 import {linkJoint} from '../twoLinks'
 import {Stroke} from './crawl'
 import {railHeight} from './stretcherPath'
@@ -18,13 +19,15 @@ export type TableBeat={
 }
 export interface Walker extends Pose{
  talk?:TableBeat
+ speech?:Speech
  board?:{fold:number;duck:number;progress:number;tilt:T.Quaternion}
  seed:number;look:number;speed:number;phase:number
  role?:'clerk'|'security'|'delivery'|'medic'
  care?:{tend:number;grip:number;cot:Pose;contact?:Pose;reach?:number}
  response?:import('./encounter').Response
- style?:number;officer?:boolean
+ style?:number;officer?:boolean;helmet?:boolean
  passenger?:{face:number;coat:number}
+ ride?:import('./takeover').OccupantPose
  means?:'resident'|'executive';removed?:boolean
  phone?:boolean;umbrella?:boolean;idle?:number
  seat?:number;routine?:number;clockBias?:number;swim?:number
@@ -116,6 +119,30 @@ const root=new T.Matrix4(),local=new T.Matrix4(),chest=new T.Matrix4(),working=n
 function part(m:T.Matrix4,x:number,y:number,z:number,a=0,b=0,c=0,s=1){
  return m.compose(v.set(x,y,z),q.setFromEuler(euler.set(a,b,c,'YXZ')),scale.setScalar(s))
 }
+// One transform drives the skinned torso and the two jacket contacts.
+// It is also evaluated before the crowd draw so an arm never reaches for
+// the previous frame of a moving shoulder.
+const liftStep=(t:number,a:number,b:number)=>sin(Math.PI*clamp((t-a)/(b-a)))
+function riderChest(p:Walker,clock:number,natural:number){
+ const r=p.ride!,{bike,sitting:s,duck,side,flail,shout,twist}=r
+ const h=lerp(natural,bike?1.022:.907,s)
+ const hip=lerp(.877+.004*sin(clock*3),r.hip/h,s)-.069*flail-.051*duck+.124*r.lift
+ const lean=lerp(-.076,bike?-.623:-.112,s)-.437*duck-.194*flail+.109*twist
+ const swivel=side*(.279*twist+.178*flail+.039*shout*cos(clock*14))
+ part(root,p.x,p.y,p.z,0,-p.yaw,0,h)
+ chest.multiplyMatrices(root,part(local,0,hip,0,lean,swivel,.127*side*(twist-flail)))
+ return {hip,h,lean}
+}
+export function jacketContacts(p:Walker,time:number,actor:{x:number,z:number}){
+ const female=!!cuts[wardrobe(p)][2]
+ riderChest(p,time+p.seed%361,stature(p.seed,female))
+ const reach=Math.atan2(actor.x-p.x,p.z-actor.z)-p.yaw
+ const width=(female?.181:.199)*(.901+.194*unitHash(p.seed+4))
+ return [-1,1].map(k=>{
+  const angle=reach-.856*k
+  return new T.Vector3(sin(angle)*(width+.034),.397+k*.022,-cos(angle)*.154).applyMatrix4(chest)
+ })
+}
 // Chin height in the ribcage frame. The nape skin uses the same
 // pivot when interpolating towards the collar in crowd.ts.
 export const jawHeight=(female:boolean)=>female?.519:.515
@@ -174,6 +201,62 @@ export class Parade{
   for(let k=0;k<3;k++){
    const i=offset+4*k
    a[i]=e[k];a[i+1]=e[k+4];a[i+2]=e[k+8];a[i+3]=e[k+12]
+  }
+ }
+ // The driver on an open bike, the person inside a cab and the
+ // protesting pedestrian use one skeleton throughout the dismount.
+ private ride(p:Walker,female:boolean,build:number,clock:number,natural:number){
+  const r=p.ride!,{bike,sitting:s,duck,side,flail,shout,reach,twist}=r
+  const {hip,h,lean}=riderChest(p,clock,natural)
+  this.write(0,chest)
+  working.multiplyMatrices(chest,part(local,0,jawHeight(female),jawForward,-lean*.837+.123*duck+.061*shout*sin(clock*17),-.516*side*twist-.163*flail+.182*shout*smooth(.76,1,r.stride),.042*shout))
+  this.write(1,working)
+  // Keep the sampled jaw through the transition from driver to pedestrian.
+  this.data[this.base+209]=0
+  this.data[this.base+210]=.934*shout+.052*twist
+  const bone=(n:number,a:T.Vector3,b:T.Vector3)=>{
+   q.setFromUnitVectors(armRest,direction.subVectors(b,a).normalize())
+   q.multiply(ease.setFromAxisAngle(armUp,-p.yaw))
+   working.compose(a,q,scale.setScalar(h))
+   this.write(n,working)
+  }
+  for(let i=0;i<2;i++){
+   const k=i*2-1,j=2+i*4,outer=k===side
+   const sweep=bike&&!outer?r.lift:0
+   const clear=sin(Math.PI*s)
+   shoulder.set(k*.088,hip,0).applyMatrix4(root)
+   const plant=liftStep(r.stride,outer?.42:.74,outer?.749:.983)
+   const footY=lerp(.119,bike?.459:.264,s)+sweep*.633+.101*clear+.081*plant
+   const footZ=lerp(k*(.108+.151*flail),bike?-.022:-.402,s)+.392*sweep-.159*plant
+   const footX=lerp(.145+.104*flail,bike?.257:.127,s)+.096*clear
+   lap.set(k*footX,footY,footZ).applyMatrix4(root)
+   elbowPole.set(k*(.115+.468*twist+(bike?.32*s:0)),.319,-1).transformDirection(root)
+   const bend=linkJoint(shoulder,lap,elbowPole,.404*h,.364*h)
+   bone(j,shoulder,bend)
+   bone(j+1,bend,lap)
+   socket.set(0,-.364,0).applyMatrix4(working)
+   hinge.multiplyMatrices(root,part(local,0,0,0,-.177*s+.31*sweep,-.126*k-.265*twist,0)).setPosition(socket)
+   this.write(10+i,hinge)
+   shoulder.set(k*(female?.18:.194)*build,.416,0).applyMatrix4(chest)
+   // Catch the stumble with the outside hand. Then make two short,
+   // asymmetric demands and let the hands fall before the chase.
+   const time=r.protest??0
+   const jab=liftStep(time,.037,.486)+.76*liftStep(time,.493,1.064)
+   const insist=shout*smooth(.566,.972,r.stride)*(1-smooth(.903,1.391,time))
+   const point=insist*(outer?.39*(1-jab):.478+.494*jab)
+   const wag=point*sin(clock*11.2)
+   // Let go of the wheel with the palms up before the knees turn.
+   // Hold the forearms in front of the chest until both feet clear.
+   const ward=bike?0:smooth(.001,.233,r.stride)*(1-smooth(.548,.837,r.stride))
+   const x=lerp(.207+.26*flail+(outer?.23:.01)*insist-.065*point,bike?.311:.155,reach)+.093*ward
+   const wheel=bike?.081:.258+.087*(1-smooth(.415,.542,r.hip))
+   const y=lerp(-.083+.413*flail+.611*point+.043*wag,wheel,reach)
+   const z=lerp(-.068-.278*twist-.456*point-.032*wag,bike?-.664:-.438,reach)
+   lap.set(k*x,hip+y+(.394-.264*reach+(outer?.05:0))*ward,z-.138*ward).applyMatrix4(root)
+   elbowPole.set(k*(.656+.292*flail+1.063*ward),-1+.645*ward,.37).transformDirection(root)
+   const elbow=linkJoint(shoulder,lap,elbowPole,.268*h,.309*h)
+   bone(j+2,shoulder,elbow);bone(j+3,elbow,lap)
+   this.gesture[i]=-.7*reach+.39*flail+.921*point
   }
  }
  private collapse(p:Walker,contact:GroundContacts,female:boolean,build:number,clock:number,height:number){
@@ -367,7 +450,8 @@ export class Parade{
   const vowel=spoken*clamp(.284+.274*sin(cadence)+.142*sin(cadence*.397))
   const alarmed=flinch+.647*alarm*(1-flinch)
   const gaze=clock+.193*sin(clock*.653),j=Math.floor(gaze),u=smooth(.04,.139,gaze-j)
-  data[i++]=Math.max(.741*flinch,vowel,talk?.jaw??0)
+  const jaw=p.speech&&(p.ride||action?.protest||t-p.speech.start<3.14)?jawAt(p.speech,t):vowel
+  data[i++]=Math.max(.741*flinch,jaw,talk?.jaw??0)
   data[i++]=Math.max(hello*(.67+.176*sin(clock*3.19)),talk?.smile??0,.213*offer)
   data[i++]=alarmed
   data[i]=lerp(sin((j-1)*2.472),sin(j*2.472),u)*(.946-.533*spoken)
@@ -376,6 +460,7 @@ export class Parade{
    this.collapse(p,contact,female,build,clock,height)
    return
   }
+  if(p.ride){this.ride(p,female,build,clock,natural);return}
   if(board)root.compose(v.set(p.x,p.y,p.z),board.tilt,scale.setScalar(height))
   else part(root,p.x,p.y,p.z,0,-p.yaw,0,height)
   if(p.swim){

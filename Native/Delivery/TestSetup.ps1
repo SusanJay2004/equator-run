@@ -10,7 +10,7 @@ if(Test-Path -LiteralPath $Qa){throw "Temporary name collision"}
 $Origin=Join-Path $Qa 'Win64'
 $Images=Join-Path $Qa 'Release Files'
 $Dest=Join-Path $Qa ("2070 "+[char]0x8d64+[char]0x9053)
-$Exe=Join-Path $Images 'EquatorRun-7.0.0-Setup.exe'
+$Exe=Join-Path $Images 'EquatorRun-8.0.0-Setup.exe'
 function Test-SetupProcess([string]$Op,[string]$Target,[int]$Expected) {
     $report=Join-Path $Qa 'failure.txt'
     $process=Start-Process -FilePath $Exe -ArgumentList @($Op,('"{0}"' -f $Target)) -RedirectStandardError $report -PassThru -Wait -WindowStyle Hidden
@@ -23,11 +23,11 @@ try {
     [IO.File]::WriteAllText((Join-Path $Origin 'Equator.exe'),"offline test asset")
     $Runtime=Join-Path $Origin 'Equator\Content\Runtime'
     New-Item -ItemType Directory -Path $Runtime | Out-Null
-    [IO.File]::WriteAllText((Join-Path $Runtime 'equator.cjs'),"7.0.0")
+    [IO.File]::WriteAllText((Join-Path $Runtime 'equator.cjs'),"8.0.0")
     $Bytes=New-Object byte[] (2600003)
     ([Random]::new(2070)).NextBytes($Bytes)
     [IO.File]::WriteAllBytes($Scene,$Bytes)
-    & $Python (Join-Path $PSScriptRoot 'pack.py') $Origin $Images --version 7.0.0 --mib 1
+    & $Python (Join-Path $PSScriptRoot 'pack.py') $Origin $Images --version 8.0.0 --mib 1
     if ($LASTEXITCODE) {throw 'pack failed'}
     & (Join-Path $PSScriptRoot 'BuildSetup.ps1') -Folder $Images
     # Complete, Chinese paths, re-check without writing, altered installed file.
@@ -52,9 +52,9 @@ try {
     $Local=Join-Path $Qa 'All offline'
     Test-SetupProcess --install $Local 0
     Test-SetupProcess --verify $Local 0
-    $Part=Join-Path $Images 'EquatorRun-7.0.0-Windows.zip.002'
-    $Cache=Join-Path $Qa '.equator-download-7.0.0'
-    $Cached=Join-Path $Cache 'EquatorRun-7.0.0-Windows.zip.002.partial'
+    $Part=Join-Path $Images 'EquatorRun-8.0.0-Windows.zip.002'
+    $Cache=Join-Path $Qa '.equator-download-8.0.0'
+    $Cached=Join-Path $Cache 'EquatorRun-8.0.0-Windows.zip.002.partial'
     New-Item -Path $Cache -ItemType Directory | Out-Null
     $Other=Join-Path $Cache 'unrelated.bin'
     [IO.File]::WriteAllText($Other,'untouched')

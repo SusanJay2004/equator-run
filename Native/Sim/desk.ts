@@ -40,7 +40,7 @@ const pages:Record<string,Page>={L:'crew',Y:'jobs',T:'weather',C:'cast',G:'garag
 export const raw=(id:string,head:string,tag?:string,note?:string):Line=>({id,head,tag,note})
 const slips=[
  ['步行与驾驶','移动',[
-  ['WASD','前进、倒车和转向'],['鼠标','直接环视，步行、驾驶和瞄准可分别调速'],['滚轮','调整镜头远近'],['F','上下车或换车'],['B','叫来纸鸢 900R'],['R','叫车或重试当前路段'],['Shift','奔跑或氮气加速'],['空格','跳跃或手刹'],['K','慢走'],['V  /  Z','切换视角或按住回头看']]],
+  ['WASD','前进、倒车和转向'],['鼠标','直接环视，步行、驾驶和瞄准可分别调速'],['滚轮','调整镜头远近'],['F','上下车，抢走有人驾驶的车会加一星'],['B','摆脱通缉后可叫摩托'],['R','无通缉时叫车，任务中可重试'],['Shift','奔跑或氮气加速'],['空格','跳跃或手刹'],['K','慢走'],['V  /  Z','切换视角或按住回头看']]],
  ['街边与室内','互动',[
   ['E','进店、打招呼、搭乘电梯'],['Esc','出门或下楼'],['X','下蹲或站起'],['Q','拔枪或收枪'],['5  /  6','AK-47  /  加特林'],['左键  /  U','出拳或射击'],['右键  /  I','举枪瞄准'],['1 - 4','切换角色'],['M  /  C  /  G','地图、人物和车库'],['T  /  P','天气和摄影']]],
  ['地图与镜头','导航',[
@@ -113,7 +113,7 @@ export class Desk{
   const {i}=g
   if(page===this.page)return
   if(page==='crew')this.crew.refresh()
-  if(page==='title')this.history.length=0
+  if(page==='title'){i.cancelTakeover();this.history.length=0}
   else if(push&&this.page)this.history.push({page:this.page,index:this.index})
   this.error=''
   this.page=page
@@ -251,7 +251,8 @@ export class Desk{
     const {title,latin,detail,rows}=this.ticket!
     return {title,latin,detail,rows:rows.map((r,k)=>raw('fare'+k,r.head,r.tag,r.note)),action:'出发'}
    }
-   case 'pause':return {title:'暂停',latin:'PAUSE',rows:g.tour?tab(g).filter(q=>['play','weather','photo','help','settings'].includes(q.id||'')):tab(g)}
+   case 'pause':return {title:'暂停',latin:'PAUSE',rows:g.tour||g.i.takeover?tab(g).filter(q=>
+     ['play','weather','photo','help','settings'].includes(q.id||'')||!!g.i.takeover&&q.id==='title'):tab(g)}
 
    case 'settings':{
     const rows=this.settings.rows()
@@ -287,7 +288,7 @@ export class Desk{
     return {title:f.name,latin:'THE END',detail:f.detail,rows:[raw('done','回到街头')]}
    }
    case 'quit':return {title:'退出游戏？',latin:'SIGN OFF',rows:[raw('Back','返回'),raw('exit','保存并退出')]}
-   case 'credits':return {title:'制作与来源',latin:'EQUATOR RUN   /   7.0',
+   case 'credits':return {title:'制作与来源',latin:'EQUATOR RUN   /   8.0.0',
     rows:[raw('Back','新加坡 · 2070','SUSAN JAY'),raw('Back','渲染','Unreal Engine 5'),
      raw('Back','数据','OpenStreetMap'),raw('Back','天气','data.gov.sg'),
      raw('Back','字形','Noto Sans CJK   /   Barlow'),raw('Back','部分材质','Poly Haven'),
@@ -349,6 +350,9 @@ export class Desk{
    return
   }
   if(!this.page){
+   // Keep pause and camera controls available while the driver's door
+   // is moving. A garage, activity or map would change the reserved spot.
+   if(g.i.takeover&&!['Tab','Escape','P','T','/'].includes(k))return
    if(g.tour&&!['T','P','/','Tab'].includes(k)){
     g.key(k)
     return

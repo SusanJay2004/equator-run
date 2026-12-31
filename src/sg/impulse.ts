@@ -147,7 +147,7 @@ export function slideVehicles(dt:number,f:Footing,cars:readonly Commuter[],block
   if(speed<.018&&abs(s.spin)<.017){
    c.speed=s.x=s.z=s.spin=0
    if(!car)c.slide=undefined
-   else if(s.force<2.9&&s.age>1.8&&!car.damage?.wounded){
+   else if(!car.held&&s.force<2.9&&s.age>1.8&&!car.damage?.wounded){
     // A light tap can be corrected once clear. Leave serious wrecks
     // parked until out of sight rather than snapping them to the spline.
     const r=car.route

@@ -1,4 +1,4 @@
-﻿赤道 2070    EQUATOR RUN    7.0.0
+赤道 2070    EQUATOR RUN    8.0.0
 Windows x64    ·    https://susanjay2004.github.io/equator-run/
 
 从罗敏申路出发
@@ -55,6 +55,10 @@ https://susanjay2004.github.io/equator-run/#map 可查其他入口
 镜头转得太慢或太快，按 Tab 进「设置」
 步行环视、驾驶环视、瞄准都能单独调整，也可以关掉驾驶视角自动回正
 
+靠近停下或慢行的汽车、摩托，按 F 抢车。新加坡的主驾在右边，站在右侧更快
+车主被拉下车可能会追你。抢到有司机的车加一星，最高五星，开空车不加星
+被通缉时依旧可以按 F 换车。甩开追兵，避开视线，星消后 R 和 B 就能叫车
+
 在自由活动中，挨拳倒下的人可能爬起来追你。伤得重会有救护车来接
 有人身亡后留下现金，走近就能捡起。普通车窗挡不住枪弹
 星越多，来追你的警员越多。被捕后在旧禧街警察局短暂停留
@@ -99,14 +103,20 @@ Windows 版沿用本机原生版存档，不会自动读取旧网页版存档
 再试「均衡」或「轻量」。选「电影」或提高渲染比例会增加显卡负载
 遇到 DX12 兼容问题，试试安装器里的「DX11 兼容启动」
 
-安装
+安装与更新
 ────────────────────────────────────
-https://github.com/SusanJay2004/equator-run/releases/tag/v7.0.0
-下载 EquatorRun-7.0.0-Setup.exe，选择一个有 19 GB 以上可用空间的盘
+https://github.com/SusanJay2004/equator-run/releases/tag/v8.0.0
+装过 6.0.0 或 7.0.0，可先退出游戏，运行一次 EquatorRun-Upgrade.exe
+没找到游戏时，选原来放 Equator.exe 的目录。无需卸载，也不用重下所有分卷
+
+从 8.0.0 起，用桌面快捷方式或游戏目录最外层的 Equator.exe 启动
+启动时会从 GitHub 检查更新，玩到一半不会弹窗。可以稍后再更，断网时玩本机版
+下载中断后，下次启动会续传。等到显示正在保存时，请让它完成再关机
+
+首次安装请下载 EquatorRun-8.0.0-Setup.exe，选择有 19 GB 以上可用空间的盘
 安装器会逐卷下载、校验、解压，结束时可创建桌面快捷方式
 离线安装需把同版安装器和所有 Windows.zip 分卷放在一起
 玩游戏不用下载 Studio.zip 或单独安装虚幻引擎
-安装后也能从游戏目录最外层的 Equator.exe 启动
 
 缺少运行库时，从微软官网下载并安装 Visual C++ x64，再打开安装器
 https://learn.microsoft.com/zh-cn/cpp/windows/latest-supported-vc-redist

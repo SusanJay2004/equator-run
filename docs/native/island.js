@@ -44,20 +44,22 @@ function cover(n){
 }
 $('.reel .back').onclick=()=>cover(hero-1)
 $('.reel .next').onclick=()=>cover(hero+1)
-$('.watch').onclick=e=>{
+function watch(e){
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
   e.preventDefault()
   const v=node('video')
-  v.controls=true;v.playsInline=true;v.src=e.currentTarget.href;v.poster=media+'cover.webp'
-  v.setAttribute('aria-label','赤道 2070 实机短片，含音乐、街道和引擎声，无对白')
+  const street=e.currentTarget.dataset.source
+  v.controls=true;v.playsInline=true;v.src=e.currentTarget.href;v.poster=media+(street?'kerb.webp':'cover.webp')
+  v.setAttribute('aria-label',street?'海湾舫道的四次换车，含街道声、英语喊话和中文字幕':'赤道 2070 实机短片，含音乐、街道和引擎声，无对白')
   v.onerror=()=>{$('#caption').textContent='暂时无法播放，请下载原片'}
-  photo=false;original.href=film;original.textContent='下载 1080p'
-  $('#caption').textContent='实机短片  ·  01:20'
+  photo=false;original.href=street||film;original.textContent=street?'下载 1440p':'下载 1080p'
+  $('#caption').textContent=street?'海湾舫道  ·  00:24':'实机短片  ·  01:20'
   screenBox.replaceChildren(v)
   $('.pagers').hidden=true
   viewer.showModal()
   v.play().catch(()=>{})
 }
+$('.watch').onclick=$('.street-film').onclick=watch
 function show(n){
   photo=true
   frame=(n+shots.length)%shots.length

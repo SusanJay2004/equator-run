@@ -16,7 +16,7 @@ export const B={
  tailL:19,tailR:20,
  pipL:21,dipL:22,thumbL:23,pipR:24,dipR:25,thumbR:26
 }
-export type Piece='trouser'|'sleeve'|'coat'|'shirt'|'glove'|number
+export type Piece='boot'|'trouser'|'sleeve'|'coat'|'shirt'|'glove'|number
 type Joint={parent:number,point:V}
 export class Cut{
  cfg:Silhouette
@@ -94,7 +94,12 @@ export class Cut{
     const arm=x>0?9:5,leg=x>0?16:13
     let j=0,k=0,q=0
     if(typeof part==='number')j=part
-    else if(part==='trouser'){
+    else if(part==='boot'){
+     // The collar and the trousers enclose the same hinge. Let only
+     // the upper follow the calf, leaving the toe box and tread rigid.
+     j=leg+2;k=leg+1
+     q=code.getX(i)===C.sole?0:smooth(.063,.196,y)*smooth(-.144,-.061,z)
+    }else if(part==='trouser'){
      if(y>.746){j=leg;k=0;q=seatWeight(x,y)}
      else if(y>.265){j=leg+1;k=leg;q=smooth(.442,.605,y)}
      else{j=leg+2;k=leg+1;q=smooth(.063,.196,y)}

@@ -17,5 +17,5 @@ void AEquatorMode::StartPlay()
     if (FParse::Param(FCommandLine::Get(),TEXT("EqUnit"))) return;
 #endif
     GetWorld()->SpawnActor<AIsleDirector>();
-    UE_LOG(LogEquator, Display, TEXT("Singapore | Unreal Engine native client v7"));
+    UE_LOG(LogEquator, Display, TEXT("Singapore | Unreal Engine native client v8.0.0"));
 }

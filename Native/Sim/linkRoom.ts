@@ -74,7 +74,7 @@ function feed(socket:TLSSocket,limit:number,receive:(body:any)=>void){
   }
  })
 }
-const protocol='equator-v7.'+version
+const protocol='equator-v8.'+version
 const tls={minVersion:'TLSv1.3',maxVersion:'TLSv1.3'} as const
 function push(socket:TLSSocket,line:string){
  if(socket.destroyed||!socket.writable)return

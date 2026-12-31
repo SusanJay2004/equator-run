@@ -1,7 +1,7 @@
 {
   "name": "equator-run",
   "private": true,
-  "version": "7.0.0",
+  "version": "8.0.0",
   "description": "赤道 2070 · Equator Run for Windows",
   "type": "module",
   "scripts": {

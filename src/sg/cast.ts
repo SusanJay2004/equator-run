@@ -18,7 +18,7 @@ import {Falcon} from './falcon'
 import {Mako} from './mako'
 const rideId=(mode:Mode,model:number)=>mode==='boat'?-1:mode==='heli'?-2:mode==='plane'?-3:model
 const bodyFinish=(model:number,color:number)=>model===-1?0x009ba4:model===-2?0xb5c0c8:model===-3?0xd6dfdd:color
-const isCar=(id:number)=>id>=-3&&id<=13
+const isCar=(id:number)=>id>=-3&&id<=17
 export const frameFor=(id:number)=>id===8||id===13?Heavy:id===-3?Petrel:id===-2?Falcon:id===-1?Mako:id===0||id===3?SuperSport:id>=9&&id<=11?TwoWheels:Touring
 import {Optics} from './optics'
 import {GroundContacts} from './contacts'

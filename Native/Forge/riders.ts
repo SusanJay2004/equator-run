@@ -18,7 +18,8 @@ import {compact} from './grade'
 // An occupant needs no per-character proxy, tick, texture set or extra
 // material slot. The scene compiler seats a static variant of the actual
 // pedestrian inside the vehicle's body mesh, before LODs are generated.
-import {seatId} from '../../src/sg/trafficSeats'
+import {seatId,seatOutfit} from '../../src/sg/trafficSeats'
+import {patrolPin} from '../../src/sg/resident'
 export {seatId}
 const skin:number[][]=JSON.parse(readFileSync(join(process.env.EQUATOR_WORK!,'..','Equator','Content','IsleData','Pigments.json'),'utf8'))
 const swatch=Array.from({length:16},(_,i)=>{
@@ -95,10 +96,11 @@ function passengerHair(style:number,id:number){
  return b.count?b.pack(true):undefined
 }
 const loaded=new Map<number,Entry[][]>()
-function actor(i:number){
- const prev=loaded.get(i)
+function actor(i:number,patrol:boolean){
+ const key=i+(patrol?16:0)
+ const prev=loaded.get(key)
  if(prev)return prev
- const look=npcLook(i,2)
+ const look=npcLook(seatOutfit(patrol?6:0,i),2)
  const layer=passengerHair(look.style,i)
  const rims=new Batch()
  eyewear(rims,i,true)
@@ -112,7 +114,12 @@ function actor(i:number){
  if(look.style!==1&&look.style!==7){
   const b=new Batch()
   streetHair(b,look,undefined,false)
+  if(patrol)patrolPin(b)
   const base=b.pack(),{coords,dirs,tags,indices}=base
+  if(patrol)for(let j=0;j<tags.length;j+=4){
+   const dye=tags[j]*65536+tags[j+1]*256+tags[j+2]
+   if(dye===0x100||dye===0x101)tags.set([33,50,77],j)
+  }
   const attr=new Float32Array(coords.length/5*4)
   for(let v=0;v<attr.length/4;v++){
    attr[4*v+3]=tags[4*v+3]
@@ -133,13 +140,13 @@ function actor(i:number){
    levels[lite].push(portrait(mesh,i,false))
   }
  }
- loaded.set(i,levels)
+ loaded.set(key,levels)
  return levels
 }
 
 function draw(b:Batch,id:number,lite:boolean,nod=0){
  const i=seatId(id,lite)
- const entries=actor(i)[+lite]
+ const entries=actor(i,!lite&&id===6)[+lite]
  // Tilt the face and hair together around the upper cervical joint.
  // Never rotate cached vertices in place, even on a repeated bus route.
  const c=Math.cos(nod),s=Math.sin(nod)

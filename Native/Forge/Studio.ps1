@@ -64,7 +64,7 @@ try{
  & node Native/Forge/compile.mjs runtime
  if($LASTEXITCODE -ne 0){throw 'Runtime build failed'}
  $ArtTypes=Get-ChildItem -LiteralPath "$Work\Cast" -File | Where-Object {$_.Extension -in @('.eas','.eag','.era')} | Sort-Object Name
- if($ArtTypes.Count -lt 241){throw 'Incomplete studio kit'}
+ if($ArtTypes.Count -lt 277 -or $ArtTypes.Name -notcontains 'StreetHelmet.eas'){throw 'Incomplete studio kit'}
  Write-Host "Staged $($ArtTypes.Count) models at $Project"
  if(!$PrepareOnly){
   Invoke-EquatorBuild 'Editor'

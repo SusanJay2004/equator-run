@@ -6,14 +6,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SusanJay2004/equator-run/releases/download/v7.0.0/EquatorRun-7.0.0-Setup.exe"><img width="35%" src="docs/readme/download.svg" alt="下载 Windows 版"></a>
+  <a href="https://github.com/SusanJay2004/equator-run/releases/download/v8.0.0/EquatorRun-8.0.0-Setup.exe"><img width="35%" src="docs/readme/download.svg" alt="下载 Windows 版"></a>
   <a href="https://susanjay2004.github.io/equator-run/docs/native/island.mp4"><img width="30%" src="docs/readme/play.svg" alt="看 80 秒实机短片"></a>
   <a href="https://susanjay2004.github.io/equator-run/#map"><img width="30%" src="docs/readme/map.svg" alt="打开全岛地图"></a>
 </p>
 
 <p align="center">
-  <strong>赤道 2070</strong>　·　<a href="https://github.com/SusanJay2004/equator-run/releases/tag/v7.0.0">v7.0.0</a>　·　Windows x64　·　UE 5.9<br>
-  <sub>下载 7.34 GB　 /　安装后 9.55 GB　 /　请预留 19 GB</sub>
+  <strong>赤道 2070</strong>　·　<a href="https://github.com/SusanJay2004/equator-run/releases/tag/v8.0.0">v8.0.0</a>　·　Windows x64　·　UE 5.9<br>
+  <sub>首次下载 7.35 GB　 /　安装后 9.56 GB　 /　请预留 19 GB</sub><br>
+  已装 v6 或 v7？<a href="https://github.com/SusanJay2004/equator-run/releases/download/v8.0.0/EquatorRun-Upgrade.exe"><strong>点这里原地升级</strong></a>，不用重装
 </p>
 
 > **林岚**　米娅，今晚还能点歌吗？<br>
@@ -27,6 +28,19 @@
   <a href="https://susanjay2004.github.io/equator-run/?frame=rush#frames"><img width="49%" src="docs/native/rush.webp" alt="罗敏申路 · 游隼 GT"></a>
   <a href="https://susanjay2004.github.io/equator-run/?frame=quake#frames"><img width="49%" src="docs/native/quake.webp" alt="牛车水 · 雨后骑楼"></a>
 </p>
+
+## 警灯亮了，换辆车走
+
+<p align="center">
+  <a href="https://susanjay2004.github.io/equator-run/#street"><img width="49%" src="docs/native/kerb.webp" alt="海湾舫道 · 右侧车门打开，司机抬手抗议"></a>
+  <a href="https://susanjay2004.github.io/equator-run/#street"><img width="49%" src="docs/native/bars.webp" alt="沈渡拉住摩托骑手的肩膀"></a>
+</p>
+
+新加坡的方向盘在右边。靠近停下或慢行的汽车、摩托，按 <kbd>F</kbd> 动手。从左边过去也行，得多绕几步
+
+听到车主在身后喊，别急着回头。抢到车就多一颗星，最高五星。路边的空车可以直接开。被通缉时照样能换车，等星星消了再按 <kbd>R</kbd> 叫座驾、<kbd>B</kbd> 叫摩托
+
+[看海湾舫道的四次换车 · 24 秒实机原声](https://susanjay2004.github.io/equator-run/docs/native/street.mp4)　·　[下载 1440p 原片](https://github.com/SusanJay2004/equator-run/releases/download/v8.0.0/EquatorRun-8.0.0-Street.mp4)
 
 ## 从德光岛起飞
 
@@ -87,18 +101,37 @@
 ## 出发前
 
 <details>
-<summary><strong>安装游戏</strong>　在线下载、离线分卷与校验</summary>
+<summary><strong>已有游戏</strong>　怎么带着存档升级？</summary>
 
-在 64 位 Windows 上预留 19 GB，运行 [安装器](https://github.com/SusanJay2004/equator-run/releases/download/v7.0.0/EquatorRun-7.0.0-Setup.exe)，选空文件夹，等它逐卷下载、核对并解压。玩游戏无需另装 UE5 或下载 Studio 素材包
+**v6.0.0 和 v7.0.0**　退出游戏，运行一次 [升级器](https://github.com/SusanJay2004/equator-run/releases/download/v8.0.0/EquatorRun-Upgrade.exe)。它会找原来的安装目录，找不到时选中放着 `Equator.exe` 的文件夹。也可以打开 v8 安装器，选原目录，再点「更新游戏」
 
-安装器按 GiB 显示，下载 6.84 GiB，安装后 8.89 GiB。更新时选择新目录，确认能读到原来的行程后再处理旧版
+| 现有版本 | 这次下载 | 建议在游戏盘留出 |
+|:--|--:|--:|
+| v7.0.0 | 123.7 MB | 2 GB |
+| v6.0.0 | 595.8 MB | 6 GB |
 
-- **离线安装**　从 [v7.0.0 发布页](https://github.com/SusanJay2004/equator-run/releases/tag/v7.0.0) 取同版安装器和 `.zip.001` 至 `.zip.022` 全部 22 卷，放在同一文件夹后运行安装器
+补丁支持断点续传。更新会临时占用一些空间，核对完再替换游戏文件。原来的存档和照片会保留
+
+**从 v8 开始**　照常双击快捷方式或最外层的 `Equator.exe`。有新版就自动补齐变化的部分，更新完直接进游戏。开着游戏时不会弹窗。赶时间可以选「稍后更新」，断网也能继续玩
+
+想一起联机，请先把大家的游戏更新到同一版本
+
+</details>
+
+<details>
+<summary><strong>第一次安装</strong>　在线下载、离线分卷与校验</summary>
+
+在 64 位 Windows 上预留 19 GB，运行 [安装器](https://github.com/SusanJay2004/equator-run/releases/download/v8.0.0/EquatorRun-8.0.0-Setup.exe)，选空文件夹，等它逐卷下载、核对并解压。玩游戏无需另装 UE5 或下载 Studio 素材包
+
+安装器按 GiB 显示，下载 6.85 GiB，安装后 8.90 GiB
+
+- **离线安装**　从 [v8.0.0 发布页](https://github.com/SusanJay2004/equator-run/releases/tag/v8.0.0) 取同版安装器和 `.zip.001` 至 `.zip.022` 全部 22 卷，放在同一文件夹后运行安装器
 - **首次启动**　在安装完成页创建桌面快捷方式，或打开安装目录最外层的 `Equator.exe`。遇到 DX12 兼容问题可选「DX11 兼容启动」
-- **核对文件**　安装器未做 Windows 代码签名，下载后可在所在目录用 PowerShell 计算文件指纹，与 [SHA-256 清单](https://github.com/SusanJay2004/equator-run/releases/download/v7.0.0/SHA256SUMS.txt) 中同名文件的记录比对
+- **核对文件**　安装器和升级器未做 Windows 代码签名，下载后可在所在目录用 PowerShell 计算文件指纹，与 [SHA-256 清单](https://github.com/SusanJay2004/equator-run/releases/download/v8.0.0/SHA256SUMS.txt) 中同名文件的记录比对
 
 ```powershell
-Get-FileHash .\EquatorRun-7.0.0-Setup.exe -Algorithm SHA256
+Get-FileHash .\EquatorRun-8.0.0-Setup.exe -Algorithm SHA256
+Get-FileHash .\EquatorRun-Upgrade.exe -Algorithm SHA256
 ```
 
 </details>
@@ -134,5 +167,5 @@ Get-FileHash .\EquatorRun-7.0.0-Setup.exe -Algorithm SHA256
 </p>
 
 <p align="center">
-  <sub>地图数据 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>　 ·　 短片配乐《Sunline》由 Sound 生成　 ·　 <a href="THIRD_PARTY_NOTICES.md">引擎、字体与素材许可</a></sub>
+  <sub>地图数据 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>　 ·　 80 秒短片配乐《Sunline》由 Sound 生成　 ·　 <a href="THIRD_PARTY_NOTICES.md">引擎、字体与素材许可</a></sub>
 </p>

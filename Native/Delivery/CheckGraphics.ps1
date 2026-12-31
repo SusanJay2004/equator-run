@@ -7,11 +7,22 @@ param(
  [ValidateRange(0,3)][int]$Quality=2,
  [ValidateRange(960,3840)][int]$Width=1600,
  [ValidateRange(540,2160)][int]$Height=900,
- [string]$Output=[IO.Path]::GetTempPath()
+ [string]$Output=[IO.Path]::GetTempPath(),
+ [switch]$Launcher
 )
 $ErrorActionPreference='Stop'
 $exe=Join-Path (Resolve-Path -LiteralPath $Client).Path 'Equator\Binaries\Win64\Equator-Win64-Shipping.exe'
 if(!(Test-Path -LiteralPath $exe -PathType Leaf)){throw 'Expected an installed Windows game'}
+# Optional end-to-end run through the public entry point. This can check
+# for and install signed updates. Use a disposable, verified installation.
+$entry=$exe
+if($Launcher){
+ $entry=Join-Path (Resolve-Path -LiteralPath $Client).Path 'Equator.exe'
+ if(!(Test-Path -LiteralPath $entry -PathType Leaf)){throw 'Missing launcher'}
+ if(Get-Process -Name 'Equator-Win64-Shipping' -ErrorAction SilentlyContinue | Where-Object Path -eq $exe){
+  throw 'A game is already running from this folder'
+ }
+}
 $code=[Guid]::NewGuid().ToString("N")
 $root=Join-Path (Resolve-Path -LiteralPath $Output).Path "EquatorRender-$code"
 if(Test-Path -LiteralPath $root){throw 'Expected a fresh profile'}
@@ -24,8 +35,31 @@ $flags=@(('-UserDir="{0}/"' -f $root),'-NoSound','-NoAnalytics','-NoSplash','-No
 $prior=$env:EQUATOR_RENDER_CHECK
 try{
  $env:EQUATOR_RENDER_CHECK=$code
- $p=Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList $flags -WindowStyle Hidden -PassThru
+ $p=Start-Process -FilePath $entry -WorkingDirectory (Split-Path $entry) -ArgumentList $flags -WindowStyle Hidden -PassThru
 }finally{$env:EQUATOR_RENDER_CHECK=$prior}
+if($Launcher){
+ if(!$p.WaitForExit(900000)){throw 'Launcher still busy'}
+ if($p.ExitCode -ne 0){throw "Launcher returned $($p.ExitCode)"}
+ $parent=$p.Id
+ # At process creation WMI may not expose the image path and command line yet.
+ # Match the installation and the fresh profile before claiming a process.
+ $clock=[Diagnostics.Stopwatch]::StartNew()
+ $attempts=0
+ do {
+  $attempts++
+  $children=@(Get-CimInstance Win32_Process -Filter "Name = 'Equator-Win64-Shipping.exe'" |
+   Where-Object { $_.ExecutablePath -eq $exe -and $_.CommandLine -and $_.CommandLine.Contains($code) })
+  if($children.Count){break}
+  Start-Sleep -Milliseconds 175
+ }while($clock.Elapsed.TotalSeconds -lt 20)
+ if($children.Count -ne 1){throw "Expected one game process with the isolated profile, found $($children.Count) for launcher $parent in $attempts checks"}
+ if($children[0].ParentProcessId -ne $parent){throw "Unexpected parent $($children[0].ParentProcessId) for launcher $parent"}
+ Write-Output "Matched isolated player on check $attempts"
+ $p=Get-Process -Id $children[0].ProcessId
+ if($p.Path -ne $exe){throw 'Unexpected game path'}
+ $null=$p.Handle
+ Write-Output "Launcher $parent -> player $($p.Id)"
+}
 if(!$p.WaitForExit(430000)){
  if(!$p.HasExited -and $p.Path -eq $exe){$p.Kill()}
  throw 'Player did not finish its route within the test limit'
@@ -45,7 +79,11 @@ $list=for($i=0;$i -lt $photos.Count;$i++){
  $w=[Net.IPAddress]::NetworkToHostOrder([BitConverter]::ToInt32($bytes,16))
  $h=[Net.IPAddress]::NetworkToHostOrder([BitConverter]::ToInt32($bytes,20))
  if($w -ne $Width -or $h -ne $Height){throw "Unexpected $w x $h"}
- $digest=(Get-FileHash -LiteralPath $pic.FullName -Algorithm SHA256).Hash
+ # Hash exactly the bytes checked above, including on Windows PowerShell
+ # when its script-based Get-FileHash command is unavailable.
+ $hasher=[Security.Cryptography.SHA256]::Create()
+ try{$digest=[BitConverter]::ToString($hasher.ComputeHash($bytes)).Replace('-','')}
+ finally{$hasher.Dispose()}
  if($seen.ContainsKey($digest)){throw "Repeated image $pic"}
  $seen[$digest]=$true
  [pscustomobject]@{Scene=$gallery[$i];File=$pic.Name;Width=$w;Height=$h;Bytes=$bytes.Length;SHA256=$digest}

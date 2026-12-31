@@ -7,11 +7,11 @@ import {MotorPool} from '../Sim/motor'
 import type {Traveller} from '../../src/sg/traveller'
 import type {Mode} from '../../src/motion'
 
-test('all 17 driver rigs rest in bind orientation, follow steering and resolve the right-hand cabin camera',()=>{
+test('all 21 driver rigs rest in bind orientation, follow steering and resolve the right-hand cabin camera',()=>{
  const pool=new MotorPool(join(process.env.EQUATOR_WORK!,'..','Equator','Content','IsleData'))
  const camera=new PerspectiveCamera(),pilot=new Motion(0)
  let count=0
- for(let id=-3;id<=13;id++){
+ for(let id=-3;id<=17;id++){
   const mode:Mode=id===-3?'plane':id===-2?'heli':id===-1?'boat':'car'
   const ride=pool.variant(id)
   const bind=ride.bones()
@@ -35,7 +35,7 @@ test('all 17 driver rigs rest in bind orientation, follow steering and resolve t
   assert.ok(posed.some((v,j)=>j%7===6&&Math.abs(v)<.998))
   count++
  }
- assert.equal(count,17)
+ assert.equal(count,21)
  pilot.stand()
  assert.equal(pilot.actor.group.parent,null)
  assert.equal(pilot.actor.group.scale.x,pilot.actor.scale)

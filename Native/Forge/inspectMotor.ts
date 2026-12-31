@@ -10,7 +10,7 @@ import * as T from 'three'
 
 const faces=unpackFaces(new Uint8Array(readFileSync('assets/sg/portraits.mesh')))
 const {words}=signage(loadCity())
-for(let id=-2;id<=13;id++){
+for(let id=-3;id<=17;id++){
  try{
   const vehicle:any=vehicleRig({u:{weather:{value:new T.Vector4()}},maps:{},time:0} as unknown as Optics,words,id,0x777777,0,faces)
   vehicle.pose({speed:0,steering:0,wheel:0})

@@ -8,7 +8,8 @@ import {cuts} from '../../src/wardrobe'
 import {wardrobe} from '../../src/sg/parade'
 import {Footfalls,levelAt,engineMix,passing,roomSound} from '../../src/sg/foley'
 
-type Bed=Cue|'alarm'|'rotor'
+import type {OwnerCue} from '../../src/sg/ownerCalls'
+type Bed=Cue|OwnerCue|'alarm'|'rotor'
 export type MixCue=[Bed,number,number,number,number,number,number,number]
 const precision=(n:number)=>Math.round(n*10000)*.0001
 /** Only control changes and event identities cross the game pipe. All
@@ -31,7 +32,7 @@ class Mix{
   }
   this.beds.push([name,id,precision(gain),precision(rate),precision(pan),Math.round(low),0,slew])
  }
- shot(name:Cue,gain:number,rate=1,pan=0,delay=0){
+ shot(name:Cue|OwnerCue,gain:number,rate=1,pan=0,delay=0){
   if(this.shots.length>=16||gain<.001)return
   this.shots.push([name,0,precision(gain),precision(rate),precision(pan),18900,precision(delay),.006])
  }
@@ -58,6 +59,7 @@ export class Listener{
  private lastHit=-10
  private gaspAfter=-1
  private lastFoot=-10
+ private accessAt=-1
  private lastStep=0
  private inspectAt=0
  private shore=0
@@ -114,6 +116,18 @@ export class Listener{
   const d=this.desk
   if(!this.active)return
   const i=this.a.i,p=i.p,t=i.clock,room=this.a.room
+  const scene=i.takeover
+  if(scene){
+   const u=scene.time
+   const cross=(at:number)=>u>=at&&this.accessAt<at
+   if(!scene.bike&&cross(.121))d.shot('unlock',.442,.94,.15)
+   if(cross(scene.transfer-.083))d.shot('swish',.26,.822,-.12)
+   if(cross(scene.voiceAt))d.shot(scene.call.cue,.66,scene.call.rate,.13)
+   if(cross(scene.finish-.13))d.shot('boot3',.53,.867,.23)
+   if(cross(scene.finish+.087))d.shot('boot8',.366,.953,.29)
+   if(cross(scene.bike?1.664:2.054))d.shot('latch2',.237,.889,-.076)
+   this.accessAt=u
+  }else this.accessAt=-1
   const foot=room?room.walk:undefined
   const pace=room?(foot?.pace??0):p.speed
   const walk=room?!!foot:p.mode==='foot'&&!p.air&&!this.a.tour?.jetSki

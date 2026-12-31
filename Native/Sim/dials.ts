@@ -92,11 +92,11 @@ export class Dials {
    this.sector=g.warp;this.next=i.clock+.154
    this.road=location(g)
    const c=foot&&!p.air&&!room?i.nearest():undefined
-   this.ride=c?('mode' in c?'乘坐 ':'驾驶 ')+(cars[c.model]?.cn||'附近车辆'):''
+   this.ride=c?('mode' in c?'乘坐 ':c.damage&&c.damage.empty&1?'驾驶 ':'抢下 ')+(cars[c.model]?.cn||'附近车辆'):''
    this.neighbour=foot&&!room&&!!i.street.neighbour()
   }
   let key='',use=''
-  if(g.career.custody){use='';key=''}
+  if(g.career.custody||i.takeover){use='';key=''}
   else if(room){
    use=roomKey[room.action];key='E'
   }else if(stop){use=stop.title;key='E'}

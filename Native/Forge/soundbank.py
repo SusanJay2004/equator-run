@@ -2,7 +2,7 @@
 The native mixer never needs a browser, a codec installation or a URL.
 """
 from pathlib import Path
-import os, struct, subprocess, re
+import os, struct, subprocess, re, sys
 import numpy as np
 import imageio_ffmpeg
 
@@ -50,6 +50,23 @@ def read():
     y=blade**2*(.385*np.sin(w*92)+.245*np.sin(w*273)+.217*np.sin(w*487))+.146*np.sin(w*49)
     yield 'rotor',np.column_stack([y,y]),True
 
+    # The dry voice master contains two groups of eight three-second takes.
+    # Trim only the room before and after each shout, keeping a short attack
+    # and the decay. In-game panning and distance are applied at playback.
+    calls=subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-nostdin',
+        '-i',str(ROOT/'assets'/'sg'/'owners.flac'),'-ar',str(RATE),'-ac','1','-f','f32le','pipe:1'],
+        check=True,stdout=subprocess.PIPE).stdout
+    voices=np.frombuffer(calls,'<f4').reshape(16,3*RATE)
+    for j,speech in enumerate(voices):
+        live=np.flatnonzero(np.abs(speech)>.0032)
+        if len(live)<RATE*.103: raise ValueError('short owner call')
+        a=max(0,live[0]-1440)
+        b=min(len(speech),live[-1]+4608)
+        line=speech[a:b].copy()
+        line[:432]*=np.linspace(0,1,432)
+        line[-960:]*=np.linspace(1,0,960)
+        yield 'owner'+('f' if j>=8 else 'm')+str(j%8),np.column_stack([line,line]),False
+
 def build():
     items=list(read())
     seen=set()
@@ -58,7 +75,7 @@ def build():
     with out.open('wb') as handle:
         handle.write(struct.pack('<4sII',b'EQS6',RATE,len(items)))
         for name,y,loop in items:
-            if name in seen or not(1<=len(name)<=15): raise ValueError(name)
+            if name in seen or not re.fullmatch(r'[a-z0-9]{1,15}',name): raise ValueError(name)
             seen.add(name)
             if not np.isfinite(y).all() or np.max(abs(y))<.001: raise ValueError('empty '+name)
             handle.write(struct.pack('<16sII',name.encode('ascii'),len(y),int(loop)))
@@ -67,4 +84,25 @@ def build():
         handle.flush()
     out.replace(OUT)
     print(len(seen),'cues,',sum(m[2] for m in items),'loops,',OUT.stat().st_size,'bytes')
-if __name__=='__main__': build()
+def articulation():
+    """One jaw key every 40 ms, before the actor's per-take pitch offset."""
+    alphabet='0123456789abcdefghijklmnopqrstuvwxyz'
+    rows=['// Generated from the dry owner takes by soundbank.py --articulation.',
+          "import type {OwnerCue} from './ownerCalls'",'', 'export const envelopes={']
+    for name,y,_ in read():
+        if not name.startswith('owner'): continue
+        mono=y[:,0]
+        window=RATE//25
+        chunks=np.pad(mono,(0,-len(mono)%window)).reshape(-1,window)
+        rms=np.mean(chunks.astype(np.float64)**2,axis=1)**.5
+        # Compress the loud vowels and leave the pauses fully closed.
+        shape=np.clip((rms-.0025)/max(.14,np.quantile(rms,.975)),0.,1.)**.61
+        keys=''.join(alphabet[int(k)] for k in np.rint(34*shape))
+        rows.append(f" {name}:'{keys}',")
+    rows.append('} as const satisfies Record<OwnerCue,string>')
+    (ROOT/'src'/'sg'/'ownerEnvelope.ts').write_bytes(('\n'.join(rows)+'\n').encode('utf8'))
+
+if __name__=='__main__':
+    if sys.argv[1:]==['--articulation']: articulation()
+    elif len(sys.argv)==1: build()
+    else: raise SystemExit('Usage: soundbank.py [--articulation]')

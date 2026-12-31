@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Text;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
@@ -36,6 +37,8 @@ namespace EquatorRun {
         internal float Fraction(int stage,long done,long total) {
             float part=total<=0?0:Math.Min(1,Math.Max(0,(float)((double)done/total)));
             float p=stage==4?part:stage==3?.72f+.28f*part:.72f*part;
+            if(stage>=6)p=stage==6?0:stage==7?.5f*part:stage==8?.5f+.12f*part:
+                stage==9?.62f+.19f*part:stage==10?.81f+.04f*part:.85f+.15f*part;
             return bar=Math.Max(bar,p);
         }
         internal string Speed(int stage,long done,long now) {
@@ -79,6 +82,26 @@ namespace EquatorRun {
     }
 
     internal static class Shortcut {
+        internal static HashSet<string> Installed() {
+            var locations=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var desk=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            foreach(var leaf in new[]{"赤道 2070.lnk","赤道 2070 · DX11.lnk","Equator Run 2070.lnk"}) {
+                string path=Path.Combine(desk,leaf);
+                if(!File.Exists(path))continue;
+                ILink link=null;
+                try {
+                    link=(ILink)new ShellLink();
+                    ((IPersistFile)link).Load(path,0);
+                    var target=new StringBuilder(520);
+                    link.GetPath(target,target.Capacity,IntPtr.Zero,4);
+                    string exe=target.ToString();
+                    if(!String.Equals(Path.GetFileName(exe),Catalog.Exe,StringComparison.OrdinalIgnoreCase))continue;
+                    string dir=Path.GetDirectoryName(exe);
+                    if(SafePaths.LooksLike(dir))locations.Add(Path.GetFullPath(dir));
+                }catch(Exception){}finally{if(link!=null)Marshal.FinalReleaseComObject(link);}
+            }
+            return locations;
+        }
         static string Option(bool compatible) {return compatible?"-dx11":"";}
         internal static string Write(string destination,string root,bool compatible) {
             var exe=Catalog.PathUnder(root,Catalog.Exe);

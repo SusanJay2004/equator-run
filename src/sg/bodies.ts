@@ -1,5 +1,6 @@
 import type {Mount} from '../separate'
 import {cabin} from './trafficCabin'
+import {frontLatch} from './trafficSeats'
 import {roadPlate} from './roadPlate'
 import {crest} from './carDetails'
 import {lights} from './vehicleLamps'
@@ -73,7 +74,7 @@ export function plate(b:Batch,_w:Lettering,x:number,y:number,z:number,sign:numbe
  roadPlate(b,[x,y,z],sign,false,slim)
 }
 export function composite(d:Envelope,w:Lettering,lod:number,omitRubber=false,faces?:Faces){
- const b=new Batch()
+ const b=new Batch(false)
  if(!omitRubber)tyres(b,d,lod)
  if(d.model===8){if(lod===2)coach(b,w,d,lod);else vista(b,w,d,lod,false,faces)}
  else touring(b,w,d,lod,faces)
@@ -82,7 +83,7 @@ export function composite(d:Envelope,w:Lettering,lod:number,omitRubber=false,fac
 /** The close player shell and traffic instances start from the same stations.
  * A separate interior keeps the steering wheel, upholstery and rider dynamic. */
 export function streetShell(d:Envelope,w:Lettering){
- const b=new Batch()
+ const b=new Batch(false)
  return {b,...touring(b,w,d,0,undefined,true)!}
 }
 export const frontScreen=32
@@ -371,8 +372,10 @@ function touring(b:Batch,w:Lettering,d:Envelope,lod:number,faces?:Faces,boarding
      pipe(b,cut,10,.0043,black,G.dark,4)
      pipe(b,edge,7,.0041,black,G.dark,4)
      if(j>0){
-      const z=offsetZ(.817)-.157
-      const stud=(t:number,up=0)=>side(k,z+(t-.5)*.167,lerp(D+.06,shoulder(z),.851)+up,.009)
+      const latch=j===1&&!opens?frontLatch(d):undefined
+      const z=latch?.z??offsetZ(.817)-.157
+      const y=latch?.y??lerp(D+.06,shoulder(z),.851)
+      const stud=(t:number,up=0)=>side(k,z+(t-.5)*.167,y+up,.009)
       pipe(b,t=>stud(t),7,.019,black,G.dark,6)
       pipe(b,t=>offset(stud(.062+.87*t,.001),.013*k),5,.013,alloy,G.silver,7)
       b.oval(...offset(stud(.23,.002),.022*k),.006,.008,.013,sky,G.lamp,7,4)

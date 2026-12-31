@@ -23,6 +23,7 @@ import {roofLevel} from '../../src/sg/impulse'
 import {Planted,JumpTrack} from '../../src/sg/stride'
 import {rememberGuest} from '../../src/sg/inbetween'
 import {beside} from './clearance'
+import {AccessCamera,takePose} from './takeoverRig'
 import {Motion,FLOATS} from './actor'
 import {reply} from './sightline'
 import {Residence} from './residence'
@@ -51,6 +52,7 @@ export class Driver{
  readonly nav:Guidance
  readonly log:DriveLog
  readonly camera=new PerspectiveCamera(56,16/9,.045,15500)
+ private accessView=new AccessCamera()
  readonly models=new Map<number,Motion>()
  readonly planted=new Planted()
  readonly jump=new JumpTrack()
@@ -130,6 +132,7 @@ export class Driver{
   save.actor=i.active
   save.updated=Date.now()
   if(this.career.custody)save.last={...this.career.custody.exit,mode:'foot',model:p.model,hp:100,boost:100}
+  else if(i.takeover)save.last={...i.takeover.path[0],mode:'foot',model:p.model,hp:p.durability,boost:p.boost}
   else if(!this.tour&&!this.shifts.run&&!p.air&&!p.drowned)save.last={x:p.x,y:p.y,z:p.z,yaw:p.yaw,mode:p.mode,model:p.model,hp:p.durability,boost:p.boost}
   return JSON.stringify(save)
  }
@@ -143,7 +146,7 @@ export class Driver{
  }
  key(k:string){
   const {i,career}=this,p=i.p
-  if(career.custody)return
+  if(career.custody||i.takeover)return
   if(this.tour){
    if(k==='Escape'||k==='R'&&!this.tour.retry||k==='Back')this.endTour()
    else this.tour.key(k)
@@ -164,6 +167,9 @@ export class Driver{
    return
   }
   if(k==='F'||k==='B'||k==='R'){
+   if(k!=='F'&&career.patrol.heat&&!career.playing){
+    this.notify('先摆脱追踪再叫车');return
+   }
    if(k==='B'&&p.flying)return
    if(k==='B'&&(career.live||p.mode==='boat'||p.flying)){
     this.notify('自由探索时可以叫摩托');return
@@ -175,9 +181,9 @@ export class Driver{
     if(p.mode==='boat'||p.flying){this.notify('请前往接驳点');return}
    }
    const result=k==='F'?i.toggle():i.recall(k==='B'?bikeModel:undefined)
-   if(result.hot){
-    if(career.playing)career.patrol.start(1)
-    else career.patrol.alert(p.model===6?3:1,'patrol')
+   if(i.takeover){this.attack=false;this.routine=this.until=0;return}
+   if(k==='F'&&career.patrol.heat&&p.mode==='foot'&&!result.effect&&result.message?.includes('按 R')){
+    this.notify('靠近停下或慢行的车，再按 F');return
    }
    if(result.effect){
     this.planted.reset();this.jump.reset()
@@ -241,7 +247,15 @@ export class Driver{
   const vehicles=r?.cars??career.patrol.cars
   for(const c of vehicles)rememberGuest(c,i.clock+fixed)
   if(r instanceof Strait)for(const e of r.rivals)rememberGuest(e.body,i.clock+fixed)
+  const grab=i.takeover
   i.advance(r?r.control(a):a,fixed,!r?.locked,!r&&!career.playing)
+  if(grab&&!i.takeover&&i.p.mode==='car'){
+   const patrol=career.patrol,n=Math.min(5,patrol.heat+1)
+   if(career.playing)patrol.start(n)
+   else patrol.alert(n,'patrol')
+   this.planted.reset();this.jump.reset()
+   this.changes++
+  }
   if(this.nourished>0&&!r&&!career.live&&i.p.mode==='car'&&!a.boost)i.p.boost=Math.min(100,i.p.boost+5.6*fixed)
   this.log.step(fixed,i.p.odometer-before,!!r?.locked,!r&&!career.live)
   if(r)this.shifts.step(fixed,a)
@@ -257,7 +271,7 @@ export class Driver{
   else{
    if(f.dx||f.dy)follow.look(f.dx,f.dy,p.mode==='foot')
    if(f.scroll)follow.scroll(f.scroll)
-   if(f.held&Keys.Attack)this.attack=true
+   if(!i.takeover&&f.held&Keys.Attack)this.attack=true
   }
   i.sky.step(p,dt)
   this.index.tick(p)
@@ -275,7 +289,7 @@ export class Driver{
   }
   if(dt>0&&!this.tour)this.nav.update(dt)
   camera.aspect=clamp(f.aspect,.64,3.56)
-  const view=i.sampleDriver(Math.max(0,this.remainder/fixed))
+  const view=i.takeover?i.p:i.sampleDriver(Math.max(0,this.remainder/fixed))
   if(this.room){
    const hide=this.room.sample(this,dt,Math.max(0,this.remainder/fixed))
    return {lens:this.lens,rig:this.rig,place:this.place,view,foot:true,motor:undefined,cockpit:false,helmet:false,hide}
@@ -298,6 +312,7 @@ export class Driver{
   follow.frame(camera,view,dt,rear,motor?.pilot,this.motion,traffic)
   if(foot&&!rear)hands.sight(camera.position,camera.getWorldDirection(this.ray))
   cameraLens(this.lens,camera.position,camera.rotation,camera.fov)
+  this.accessView.sample(this)
   const performer=this.resolve()
   const group=performer.actor.group
   const y=view.y-view.swim*(.663-.208*smooth(.262,1.927,view.stride))
@@ -322,7 +337,7 @@ export class Driver{
    }
    this.air=lerp(this.air,p.air?1:0,1-Math.exp(-17*dt))
    const a=wrap(follow.yaw-view.yaw)
-   const wall=!gesture&&!this.routine&&!halt&&!this.tour&&!this.room&&!p.air&&!p.roof&&
+   const wall=!i.takeover&&!gesture&&!this.routine&&!halt&&!this.tour&&!this.room&&!p.air&&!p.roof&&
     view.swim<.045&&view.duck<.16&&this.air<.16?beside(view,i.mesh,i.blockers,i.traffic.cars):undefined
    this.rig.set(performer.sample({
     street:true,routine:this.routine,gesture,halt,eye:gesture&&follow.inside&&!rear?camera:undefined,
@@ -334,6 +349,7 @@ export class Driver{
     left:rise(0),right:rise(1),floorAt,onRoof:!!p.roof&&!p.air,kerb:view.kerb,lean:view.lean,
     look:lerp(clamp(a,-1,1)*.551*(1-smooth(1.5,2.62,Math.abs(a))),i.street.gaze,Math.abs(i.street.conversation)),
     pitch:.346*follow.tilt},wall))
+   if(i.takeover){takePose(this,i.takeover,performer,stamp);this.rig.set(performer.pack())}
   }else{
    this.planted.reset();this.jump.reset();this.air=0
    motor!.seat(performer,stamp,view.steering,cockpit,this.place)

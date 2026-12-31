@@ -29,6 +29,15 @@ test('hinges split only the panel itself and move its window without taking seat
  for(const id of [2,5,1,4,15,16,17,7,6,14,0,3,8])for(let lod=0;lod<=2;lod++){
   const d=dimensions(id),src=composite(d,words,lod,false,faces).pack()
   const mesh=accessPanels(src,d),key=id+' @ '+lod
+  if(!lod&&id!==8){
+   const {tags,coords}=src
+   for(let j=0;j<tags.length/4;j++){
+    if(tags[j*4+3]!==24)continue
+    const z=coords[j*5+2]
+    assert.ok(Math.min(Math.abs(z-d.front),Math.abs(z-d.back))<d.radius+.027,
+     key+' rolling tyre material on a fixed panel at '+z)
+   }
+  }
   assert.ok(Math.abs(area(mesh)-area(src))<.001,key+' changed body area')
   const parts=trafficShell(id,mesh)
   const saved=new Set<number>()

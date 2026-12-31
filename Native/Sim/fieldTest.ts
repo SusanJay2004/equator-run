@@ -1,6 +1,7 @@
 import {heading,offset,dist,type P} from '../../src/math'
 import {byId,landing} from '../../src/sg/places'
 import {busStops} from '../../src/sg/life/courses'
+import {takeoverCue} from './takeoverCue'
 import {incidentCue,incidentFrame} from './incidentCue'
 import {cabCue} from './cabCue'
 import {crossingCue,crossingFrame} from './crossing'
@@ -102,6 +103,7 @@ export function districtCue(g:Driver,c:Command){
   if(k<1227&&t>163&&t<594)c.held=Keys.Forward|(t<261?0:Keys.Run)
   return
  }
+ if(k>=1172&&k<=1179)return takeoverCue(g,c)
  if(k>=1180&&k<=1199)return roadCue(g,c)
  if(k===1170||k===1171){
   if(t===1){

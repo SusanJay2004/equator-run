@@ -22,6 +22,8 @@
 namespace
 {
 constexpr int32 PersonStride=120;
+// Five regular props and one high bit around two nine-bit hand poses.
+constexpr int32 RiderShell=1<<23;
 void StreetComponent(UMeshComponent* Mesh)
 {
     Mesh->SetMobility(EComponentMobility::Movable);
@@ -116,6 +118,7 @@ void FStreetPeople::FEntry::Release()
     if (Cut.IsValid()) Cut->DestroyComponent();
     if (Cameo.IsValid()) Cameo->DestroyComponent();
     if (Hand.IsValid()) Hand->DestroyComponent();
+    if (Helmet.IsValid()) Helmet->DestroyComponent();
     if (Uniform.IsValid()) Uniform->DestroyComponent();
     if (Face.IsValid()) Face->DestroyComponent();
     if (Body.IsValid()) Body->DestroyComponent();
@@ -281,7 +284,22 @@ bool FStreetPeople::Accessories(FEntry& P,int32 Flags)
         P.Uniform=Uniform;
     }
     if (P.Uniform.IsValid()) P.Uniform->SetVisibility((Flags&4)!=0);
-    P.Wardrobe->SetVectorParameterValue(TEXT("Features"),FLinearColor(Flags&4?1.f:0.f,P.bFibreVisible?1.f:0.f,0,0));
+    const bool bHelmet=(Flags&RiderShell)!=0;
+    if (bHelmet && !P.Helmet.IsValid())
+    {
+        if (!JetShell) JetShell.Reset(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Generated/Prop/SM_StreetHelmet.SM_StreetHelmet")));
+        if (!JetShell) return false;
+        auto* Shell=NewObject<UStaticMeshComponent>(Parent.Get());
+        StreetComponent(Shell);
+        Shell->SetupAttachment(P.Body.Get(),TEXT("skull"));
+        Shell->SetStaticMesh(JetShell.Get());
+        Shell->SetMaterial(0,P.Wardrobe.Get());
+        Shell->RegisterComponent();
+        P.Helmet=Shell;
+    }
+    if (P.Helmet.IsValid()) P.Helmet->SetVisibility(bHelmet);
+    P.Wardrobe->SetVectorParameterValue(TEXT("Features"),FLinearColor(
+        Flags&4?1.f:0.f,(P.bFibreVisible||bHelmet)?1.f:0.f,0,0));
     if (Flags&3)
     {
         const int32 Id=(Flags&1)?0:1;
@@ -310,7 +328,7 @@ bool FStreetPeople::Accessories(FEntry& P,int32 Flags)
 // visible during I/O and PSO creation. No callbacks own actor pointers.
 bool FStreetPeople::Coiffure(FEntry& P,const float* D)
 {
-    const bool bRequest=bFibreEnabled&&P.Model>=32&&(P.Flags&8)&&!(P.Flags&4);
+    const bool bRequest=bFibreEnabled&&P.Model>=32&&(P.Flags&8)&&!(P.Flags&(4|RiderShell));
     bool bVisible=false;
     if (bRequest)
     {
@@ -375,7 +393,7 @@ bool FStreetPeople::Coiffure(FEntry& P,const float* D)
     {
         P.bFibreVisible=bVisible;
         P.Wardrobe->SetVectorParameterValue(TEXT("Features"),FLinearColor(
-            (P.Flags&4)?1.f:0.f,bVisible?1.f:0.f,0,0));
+            (P.Flags&4)?1.f:0.f,(bVisible||(P.Flags&RiderShell))?1.f:0.f,0,0));
     }
     return true;
 }
@@ -419,7 +437,7 @@ bool FStreetPeople::Frame(TConstArrayView<float> Data,int32 Count,const FVector&
         if (DetailOverride>=0) Level=DetailOverride;
 #endif
         if (P.Model!=int32(D[1])+16*Level && !Dress(P,D,Pose)) return false;
-        const int32 Equipment=int32(D[4])&31;
+        const int32 Equipment=int32(D[4])&(31|RiderShell);
         if (P.Flags!=Equipment && !Accessories(P,Equipment)) return false;
         if (((P.Flags&8)||P.Cut.IsValid()||P.bFibreVisible) && !Coiffure(P,D)) return false;
         auto* Mesh=P.Body.Get();

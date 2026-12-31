@@ -28,6 +28,11 @@ function attempt(i:Island,w:Walker,r:Response,x:number,z:number,down:boolean){
  if(!down){
   for(const a of i.playerGroup)if(closerToCar(w,x,z,a,.271))return false
   for(const a of i.traffic.cars)if(closerToCar(w,x,z,a,.32))return false
+  // Officers and people already running use this path instead of kerb
+  // avoidance. Respect both doors and the place needed to step back.
+  if(i.takeover){
+   for(const zone of i.takeover.space)if(closerToCar(w,x,z,zone,.248))return false
+  }
   for(const a of i.street.near)if(w!==a&&a.response?.kind!=='fall'&&Math.abs(w.y-a.y)<1.55){
    const d=(x-a.x)**2+(z-a.z)**2
    if(d<.483**2&&d<dist2(w,a))return false

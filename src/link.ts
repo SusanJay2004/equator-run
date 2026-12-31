@@ -1,6 +1,6 @@
 import {limits} from './sg/extent'
 import {clamp,cos,dist,lerp,P,Pose,sin,wrap} from './math'
-import type {Mode} from './motion'
+import {cars,type Mode} from './motion'
 import {validFinish,type Dent} from './finish'
 export const calls=['赤隼','海燕','云豹','鲸鲨','金鸢','青鹭','白鹳','黑鳍']
 export const badges=['#ff885f','#5cefc8','#d5a4ff','#66c6ff','#ffce62','#fa95b6','#bcf270','#e0eafd']
@@ -45,7 +45,7 @@ export function packet(p:NetPose,kit=p.kit??0,dance=p.dance??0):NetPose{
  return state
 }
 export function validState(v:any):v is NetPose{
- return v&&carTypes.includes(v.mode)&&Number.isInteger(v.model)&&v.model>=0&&v.model<=13&&Number.isInteger(v.color)&&v.color>=0&&v.color<12&&
+ return v&&carTypes.includes(v.mode)&&Number.isInteger(v.model)&&v.model>=0&&v.model<cars.length&&Number.isInteger(v.color)&&v.color>=0&&v.color<12&&
    (v.actor===undefined||Number.isInteger(v.actor)&&v.actor>=0&&v.actor<=3)&&
    (v.tone===undefined||Number.isInteger(v.tone)&&v.tone>=0&&v.tone<=0xffffff)&&
    (v.stop===undefined||Number.isFinite(v.stop)&&v.stop>=0&&v.stop<=1)&&

@@ -176,5 +176,5 @@ export function footwear(c:Cut,dir:number,dyes?:readonly number[]){
    pipe(b,f,11,.00223,pale?0xcdc7ba:iron,C.knit,6)
   }
  }
- c.add(dir>0?B.ankleR:B.ankleL,b)
+ c.add('boot',b)
 }

@@ -40,7 +40,7 @@ private:
     };
     TWeakObjectPtr<AIsleDirector> Parent;
     TStrongObjectPtr<UMaterialInterface> Traffic,Machine,Window;
-    TStrongObjectPtr<USkeletalMesh> Rigs[17];
+    TStrongObjectPtr<USkeletalMesh> Rigs[21];
     TStrongObjectPtr<UStaticMesh> Autos[18];
     TMap<int32,FEntry> Live;
     TStrongObjectPtr<class UTextureRenderTarget2D> RearSource;

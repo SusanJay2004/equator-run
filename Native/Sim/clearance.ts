@@ -41,11 +41,15 @@ export function shorten(p:Action,w:Barrier,id:number):Action{
  const along=Math.abs(x*side-z*front)
  const close=pressure*(.28+.72*smooth(.125,.821,along))
  const speed=lerp(p.speed,Math.min(1.082,p.speed),close)
+ // Release the change of bearing while the avoiding foot is still
+ // raised. When a vehicle clears the boot in one frame, the sole should
+ // already be settling over its original contact, not twisting on it.
+ const tuck=close*smooth(0,.38,close)
  const feet=[-1,1].map((sign,i)=>{
   const f:Footing=p.feet?.[i]??footing(p.phase,p.speed,sign,id,side,front)
   const idle=footing(p.phase,0,sign,id,side,front)
-  const a=lerp(f.x,idle.x,close),b=lerp(f.ankle,idle.ankle,close)
-  const open=lerp(f.open,idle.open,close)
+  const a=lerp(f.x,idle.x,tuck),b=lerp(f.ankle,idle.ankle,tuck)
+  const open=lerp(f.open,idle.open,tuck)
   const toe=x*Math.sin(open)-z*Math.cos(open)
   const extra=Math.max(.149*toe,-.047*toe)+.061
   const over=Math.max(0,a*x+b*z+extra-range+.01)

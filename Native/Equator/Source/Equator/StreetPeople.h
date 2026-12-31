@@ -32,7 +32,7 @@ private:
         int32 Model=-1,FaceId=-1,Flags=-1;
         TWeakObjectPtr<UPoseableMeshComponent> Body;
         TWeakObjectPtr<USkeletalMeshComponent> Face,Uniform;
-        TWeakObjectPtr<UStaticMeshComponent> Hand,Cameo;
+        TWeakObjectPtr<UStaticMeshComponent> Hand,Cameo,Helmet;
         TWeakObjectPtr<UGroomComponent> Cut;
         FGroomCover Cover;
         bool bFibreVisible=false;
@@ -52,7 +52,7 @@ private:
     int32 DetailOverride=INDEX_NONE;
 #endif
     TStrongObjectPtr<UTexture2D> Portraits[4];
-    TStrongObjectPtr<UStaticMesh> Carry[2];
+    TStrongObjectPtr<UStaticMesh> Carry[2],JetShell;
     TMap<int32,FEntry> Live;
     uint32 Stamp=0;
     USkeletalMesh* Suit(int32 Id);

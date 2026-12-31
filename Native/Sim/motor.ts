@@ -3,6 +3,7 @@ import {join} from 'node:path'
 import * as T from 'three'
 import {Motion,converted} from './actor'
 import {Carrier} from '../../src/sg/carrier'
+import {cars,motorSlot} from '../../src/motion'
 import {frameFor} from '../../src/sg/cast'
 import type {PilotRig} from '../../src/sg/touring'
 import type {Traveller} from '../../src/sg/traveller'
@@ -48,7 +49,7 @@ export class Motor{
   const shape=at(bp.shape),control=at(bp.control)
   this.root=at(0)
   const raw=this.raw=Object.create(frameFor(id).prototype)
-  const sport=id===0||id===3,tour=!sport&&id>=0&&(id<8||id===12)
+  const sport=id===0||id===3,tour=!sport&&id>=0&&(id<8||id===12||id>=14)
   const signals=new T.Vector4(),damage=signals.clone(),washer=signals.clone()
   const paint={signals,damage,washer}
   const helmet=new T.Group()
@@ -118,12 +119,12 @@ export class MotorPool{
  private items=new Map<number,Motor>()
  constructor(dir:string){
   this.blueprints=JSON.parse(readFileSync(join(dir,'Fleet.json'),'utf8'))
-  if(this.blueprints.length!==17)throw Error('Incomplete vehicle library')
+  if(this.blueprints.length!==cars.length+3)throw Error('Incomplete vehicle library')
  }
  variant(id:number){
   let item=this.items.get(id)
   if(!item){
-   const bp=this.blueprints[id===-3?16:id+2]
+   const bp=this.blueprints[motorSlot(id)]
    if(!bp||bp.id!==id||bp.nodes.length>160)throw Error('Unknown model '+id)
    item=new Motor(bp)
    this.items.set(id,item)

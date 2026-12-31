@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {rider} from '../../src/sg/takeover'
 import {join} from 'node:path'
 import {readFileSync} from 'node:fs'
 import {Parade,room,wardrobe,type Walker} from '../../src/sg/parade'
@@ -24,6 +25,7 @@ const grey=new Set([2,4,9,14])
  * around each LOD keeps a conversation from switching faces as we breathe.
  * Resolve local motion around zero before reducing the transforms to f32. */
 export class Residents{
+ private readonly riders:Walker[]=[]
  private readonly pose=new Parade()
  private readonly frame=new Float32Array(room*PERSON)
  private readonly prev=new WeakMap<Walker,Stamp>()
@@ -51,7 +53,11 @@ export class Residents{
   const {i,lens}=g
   const t=i.clock+g.remainder
   const view=motionTime(i.clock,1/60,clamp(g.remainder*60))
-  const street=[i.crowd.people,i.street.responders,i.street.casualties,...(i.street.hosts??[])]
+  this.riders.length=0
+  for(const c of i.traffic.cars)if(c.model===9&&c!==i.takeover?.car&&!((c.damage?.empty??0)&1)){
+   this.riders.push(rider(c,c.samplePose(clamp(g.remainder*60))))
+  }
+  const street=[this.riders,i.crowd.people,i.street.responders,i.street.casualties,i.street.displaced,i.takeover?.actors??[],...(i.street.hosts??[])]
   const list=g.room?[g.room.patrons,...street.map(group=>group.filter(p=>!g.room!.contains(p))),...extra]:[...street,...extra]
   // Rooms, telephoto views, stage and chase cameras can be kilometres
   // from the follow camera. Use the lens actually delivered to Unreal.
@@ -124,12 +130,12 @@ export class Residents{
      cot:{x:b.x-w.x,y:b.y-w.y,z:b.z-w.z,yaw:b.yaw}}
    }else actor.care=undefined
    const talk=w.seat?tableBeat(person,clock):undefined
-   actor.talk=talk
+   actor.talk=talk;actor.ride=w.ride;actor.speech=w.speech
    const fallen=w.response?.kind==='fall'
    actor.phone=!fallen&&!w.swim&&!w.umbrella&&w.phone
    actor.umbrella=!fallen&&!w.swim&&w.umbrella
    const inFront=(w.x-pos.x)*dir.x+(w.y+1.439-pos.y)*dir.y+(w.z-pos.z)*dir.z
-   stamp.fibre=lod===2&&places>0&&!w.officer&&inFront>.184*d&&
+   stamp.fibre=lod===2&&places>0&&!w.officer&&!w.helmet&&inFront>.184*d&&
     d<limit*(stamp.fibre&&last===2?1.247:1.)&&uncovered.includes(model)
    if(stamp.fibre)places--
    const flags=Number(!!actor.umbrella)+2*Number(!!actor.phone)+4*Number(!!w.officer)+8*Number(stamp.fibre)+16*Number(!!w.swim)
@@ -139,10 +145,10 @@ export class Residents{
    const watch=lod===2||d<12.7?stamp.attention??=new Regard():undefined
    watch?.follow(a,w,clock,talk?.focus??partner,!!actor.phone,talk?.attend)
    const o=PERSON*r
-   // 5 equipment bits + two signed 9-bit hand poses are exact in a float.
+   // Equipment, two 9-bit hand poses and the helmet occupy exactly 24 bits.
    const palm=this.pose.gesture
    const left=Math.round(palm[0]*255)&511,right=Math.round(palm[1]*255)&511
-   f[o]=stamp.id;f[o+1]=model;f[o+2]=lod;f[o+3]=stamp.face;f[o+4]=flags|(left<<5)|(right<<14)
+   f[o]=stamp.id;f[o+1]=model;f[o+2]=lod;f[o+3]=stamp.face;f[o+4]=flags|(left<<5)|(right<<14)|(w.helmet?1<<23:0)
    f[o+5]=-w.z*100-base[0];f[o+6]=w.x*100-base[1];f[o+7]=w.y*100-base[2]
    const size=Math.hypot(a[0],a[4],a[8])
    f[o+8]=size;f[o+9]=a[200]

@@ -14,15 +14,19 @@ const material={
  4:[0x90302b,0x321518,0xe0c291,0xff6a45],
  5:[0x31626b,0x14292d,0x98cabd,0x62edd7],
  6:[0x243545,0x101924,0x7396c0,0x409aff],
- 7:[0x3d4957,0x1e2229,0x8a9da5,0xacc5ee]
+ 7:[0x3d4957,0x1e2229,0x8a9da5,0xacc5ee],
+ 14:[0x464f59,0x232931,0x96adb6,0x72d8ee],
+ 15:[0xa47753,0x362222,0xe8cba5,0xffbd72],
+ 16:[0x394843,0x171f20,0x8dbb86,0x9df8cd],
+ 17:[0x7d2432,0x26151e,0xffac7e,0xff7041]
 } as Record<number,number[]>
 export function placement(d:Envelope){
  const {model:id,beam,height:h}=d
- const van=id===7,suv=id===1,retro=id===4
+ const van=id===7,suv=id===1||id===16,retro=id===4||id===17
  const fit=van||suv?.976:retro?.902:.931
  const x=beam*(van?.469:retro?.424:.442)
  const z=van?-.808:suv?.021:retro?.124:.074
- const hip=van?.974:suv?.677:retro?.416:.476+(h-1.416)*.42
+ const hip=van?.974:id===16?.62:id===17?.393:suv?.677:retro?.416:.476+(h-1.416)*.42
  const wheel:V=[x,hip+(van?.353:.398)*fit,z-fit*(van?.468:.446)]
  const eye:V=[x,hip+.684*fit,z+.029]
  const cluster:V=[0,wheel[1]-.011,wheel[2]-.183]
@@ -35,7 +39,7 @@ export function placement(d:Envelope){
 // The squab and backrest have closed, rounded bolsters. The welts, seams
 // and perforated centre panels follow the same profile as the seat foam.
 function bucket(b:Batch,x:number,y:number,z:number,d:Envelope,rear=false){
- const [hide,side,stitch]=material[d.model],sport=d.model===4
+ const [hide,side,stitch]=material[d.model],sport=d.model===4||d.model===17
  const width=rear?.243:sport?.274:.261
  const height=rear?.492:sport?.598:.552
  const bulge=(u:number)=>Math.exp(-((Math.abs(u)-.775)**2)/.032)

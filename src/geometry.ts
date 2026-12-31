@@ -97,6 +97,9 @@ function recycle(positions:Float32Array,faces:Uint32Array){
 
 // A batch is uploaded once per city sector. The material code and atlas UVs travel with the vertices.
 export class Batch {
+ // Towers use material IDs 1..4 for their facades and 24 for flat caps.
+ // A fleet mesh has its own material table, including 24 for rolling rubber.
+ constructor(private readonly wallCaps=true){}
  private a:Float32Array=emptyPositions
  private size=0
  private idx:Uint32Array=emptyFaces
@@ -189,7 +192,7 @@ export class Batch {
   this.quad([r,a,f],[l,a,f],[l,b,f],[r,b,f],c,s,[0,0,w,h],[0,0,-1])
   this.quad([l,a,f],[l,a,k],[l,b,k],[l,b,f],c,s,[0,0,d,h],[-1,0,0])
   this.quad([r,a,k],[r,a,f],[r,b,f],[r,b,k],c,s,[0,0,d,h],[1,0,0])
-  const surface=s>=1&&s<=4?S.wall:s
+  const surface=this.wallCaps&&s>=1&&s<=4?S.wall:s
   this.quad([l,b,k],[r,b,k],[r,b,f],[l,b,f],c,surface,[0,0,w,d],up)
   if(closed)this.quad([l,a,f],[r,a,f],[r,a,k],[l,a,k],c,surface,[0,0,w,d],[0,-1,0])
  }

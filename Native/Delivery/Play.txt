@@ -5,6 +5,8 @@ Windows 版使用说明
 
 游戏中的角色、事件和未来城市均为虚构。地图经过简化，天气包含艺术模拟，不可用于导航或灾害预警。存档保存在本机。联机仅向受邀的玩家分享加入信息。选择实况天气会从 data.gov.sg 获取公开数据。
 
+通过桌面快捷方式或游戏目录的 Equator.exe 启动时，游戏会向 GitHub 请求公开版本清单。发现更新后只下载当前版本需要的补丁，支持暂停和续传。更新程序在本机核对游戏文件，不上传存档或照片。游戏过程中不会检查更新，离线时可继续使用本机版。
+
 随游戏提供的 Unreal Engine 技术仅可作为本游戏不可分割的已编译组件使用，且限于运行本游戏所需。不得依据本许可将其提取给其他产品、服务或项目使用。在适用法律允许的最大范围内，本游戏按现状提供。作者及其许可方不对随附引擎技术作任何陈述、担保或附加条件，亦不承担与该技术有关的责任。本说明不影响依法不可排除的权利。
 
 The bundled Unreal Engine technology is licensed only in object code as an inseparable part of this game and only as needed to play it. This permission does not extend to incorporating that technology into other products, projects or services. To the fullest extent applicable law allows, the game is provided as is. The developer and licensors expressly disclaim all representations, warranties, conditions and liabilities relating to the licensed engine technology. Existing third-party licenses remain in effect.

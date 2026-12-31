@@ -41,6 +41,18 @@
 
 衣橱有 32 套日常造型和 38 套运动及专用造型。骑车遇到雨，头盔会替脸挡掉一部分雨水。走进店里，[脸和外套各自晾干](../Native/Sim/weathering.ts)，取景暂停也会暂停这个过程
 
+## 打开右前门
+
+[![在海湾舫道拉开车门，警员从右侧离座](native/kerb.webp)](https://susanjay2004.github.io/equator-run/#street)
+
+从副驾驶那边按 **F**，看主角绕过车头或车尾。手先找到把手，门向外转，身体退半步给门让路。司机收回方向盘上的手，屈膝转身，被拽到路边。另一侧如果坐着乘客，车门能开多大，还得看离旁边的车有多远
+
+[![主角伸手拉住骑手，骑手开始下车](native/bars.webp)](https://susanjay2004.github.io/equator-run/#street)
+
+换成摩托，注意骑手的手肘和靴子。双手离开车把，腿跨过车座，落地才站稳。骑手戴的[开面盔](../src/sg/riderHelmet.ts)在耳边装了两颗铆钉，后脑勺有一条反光带。听见车主开骂时看他的嘴，张合幅度跟着录音的音量走。出租车司机惦记着订单，货车司机担心那一车东西
+
+[看 24 秒实机回放](https://github.com/SusanJay2004/equator-run/releases/download/v8.0.0/EquatorRun-8.0.0-Street.mp4)　·　[开门和下车](../src/sg/takeover.ts)　·　[手脚与跟拍镜头](../Native/Sim/takeoverRig.ts)　·　[车主台词](../src/sg/ownerCalls.ts)
+
 ## 把相机降到水面
 
 [![自由泳的换气和水面反光](native/swell.webp)](https://susanjay2004.github.io/equator-run/?frame=swell#frames)
@@ -73,4 +85,4 @@
 
 [看 80 秒实机短片](https://github.com/SusanJay2004/equator-run/releases/download/v7.0.0/EquatorRun-7.0.0-Film.mp4)　[下载 48 张 PNG](https://github.com/SusanJay2004/equator-run/releases/download/v7.0.0/EquatorRun-7.0.0-Portraits.zip)　[性能和验证](testing.md)　[模型与材质来源](../THIRD_PARTY_NOTICES.md)
 
-相册保留 UE 客户端原始截图。短片使用开发版的固定步长回放和专用机位剪辑，配乐《Sunline》由 OpenAI Sound 生成。短片帧率不能用于衡量电脑的实时性能。
+24 秒的街头片段采用 v8 客户端的跟拍镜头和游戏原声。80 秒短片与 48 张相册原图摄于 v7，短片配乐《Sunline》由 OpenAI Sound 生成。两段视频都采用固定步长回放，帧率不能用于衡量电脑的实时性能

@@ -6,7 +6,7 @@ import {rememberWalk} from './inbetween'
 import {StreetHands,unobstructed} from './streetHands'
 import {contactAt,flinchTime} from './counter'
 import type {Body,TrafficPose} from './traffic'
-import {passengerLook,type Seat} from './trafficSeats'
+import {passengerLook,seatOutfit,type Seat} from './trafficSeats'
 import type {Walker} from './parade'
 import type {Visitor} from './pedestrians'
 import type {Island} from './island'
@@ -16,7 +16,7 @@ import {clearMotor,deflect,moveBystander,rejoin,sidestep} from './escapePath'
 export type Cause='collision'|'strike'|'shot'|'fire'|'patrol'
 export type ResponseKind='hello'|'flee'|'fall'|'return'|'chase'
 export type Response={
- kind:ResponseKind;age:number;duration:number;delay:number
+ kind:ResponseKind;protest?:boolean;age:number;duration:number;delay:number
  home:Pose;source:P;direction:number;turn:number;power:number
  distance:number;air:number;lift:number;vx:number;vz:number
  impactYaw?:number;slopeX?:number;slopeZ?:number;stepX?:number;stepZ?:number
@@ -128,6 +128,7 @@ export class StreetEncounter{
  // On foot the radio only carries the last point somebody actually
  // observed. The street officer must still reach the player to stop them.
  readonly responders:Walker[]=[]
+ readonly displaced:Walker[]=[]
  private serial=0
  standDown(){
   for(const c of this.i.traffic.cars)if(c.model===6)c.siren=false
@@ -179,6 +180,7 @@ export class StreetEncounter{
   }
   for(const w of this.i.crowd.people)append(w)
   for(const w of this.responders)append(w)
+  for(const w of this.displaced)append(w)
   for(const w of this.casualties)if(!w.response?.cabin)append(w)
   if(this.hosts)for(const group of this.hosts)for(const w of group)append(w)
   return bodies
@@ -191,6 +193,11 @@ export class StreetEncounter{
   }
   for(const w of i.crowd.people)visit(w)
   for(const w of this.casualties)if(!w.response?.cabin)visit(w)
+  for(let j=this.displaced.length-1;j>=0;j--){
+   const w=this.displaced[j]
+   if(w.removed||dist2(w,i.p)>58**2)this.displaced.splice(j,1)
+   else visit(w)
+  }
   for(let j=this.responders.length-1;j>=0;j--){
    const w=this.responders[j]
    if(dist2(w,i.p)>52**2)this.responders.splice(j,1)
@@ -205,7 +212,7 @@ export class StreetEncounter{
   this.wallets.length=0;this.grumble=0
   for(const w of this.active)this.release(w,true)
   this.injuries=new WeakMap()
-  this.responders.length=this.near.length=this.marks.length=0
+  this.displaced.length=this.responders.length=this.near.length=this.marks.length=0
   this.wave=this.talking=0;this.reply=''
   this.last.x=this.last.z=Infinity
  }
@@ -361,9 +368,9 @@ export class StreetEncounter{
    if(!access&&!(d.killed&bit))continue
    const q=access?.point??this.i.access.exit(car,occupied)
    if(!q)continue
-   const passenger=passengerLook(car.model,seat)
+   const passenger=passengerLook(car.model,seat,car.id)
    const w:Walker={...q,speed:0,phase:0,look:0,seed:5021+car.id*37+seat.index,
-    passenger,style:passenger.face,
+    passenger,helmet:car.model===9,style:seatOutfit(car.model,passenger.face),
     officer:car.model===6,role:car.model===6?'security':car.model===7?'delivery':undefined,
     means:[4,15,17].includes(car.model)?'executive':undefined}
    const r=this.react(w,'fall',car,1e6)
@@ -531,6 +538,11 @@ export class StreetEncounter{
    if(w.seat===undefined)moveBystander(i,w,r,dt)
    if(r.age>=r.duration)this.react(w,'return',r.source,15)
   }else if(r.kind==='chase'){
+   if(r.protest){
+    w.yaw=turn(w.yaw,heading(w,i.p),6.2,dt)
+    if(r.age<r.delay)return
+    if(dist2(i.p,w)<18**2){r.source.x=i.p.x;r.source.z=i.p.z}
+   }
    if(r.retaliate&&Math.abs(w.y-i.p.y)<1.93&&visible(i,w,i.p)){
     r.source.x=i.p.x;r.source.z=i.p.z
    }

@@ -30,7 +30,14 @@ namespace EquatorRun {
             return size<(1L<<30)?(size/1048576d).ToString("0.0")+" MiB":(size/1073741824d).ToString("0.00")+" GiB";
         }
         internal static string Suggested(Catalog c) {
+            var found=Shortcut.Installed();
+            if(found.Count==1)return found.First();
             string parent=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            foreach(string home in new[]{@"D:\Games",parent,@"C:\Games"}) {
+                string candidate=Path.Combine(home,"Equator Run 2070");
+                if(SafePaths.LooksLike(candidate))found.Add(candidate);
+            }
+            if(found.Count==1)return found.First();
             long need=c.Packed+c.Unpacked+1073741824L;
             foreach(var disk in DriveInfo.GetDrives())try{
                 if(disk.DriveType==DriveType.Fixed && disk.IsReady && disk.Name.StartsWith("D:",StringComparison.OrdinalIgnoreCase) &&
@@ -38,8 +45,28 @@ namespace EquatorRun {
             }catch(IOException){}
             return Destination(c,parent);
         }
-        // A matching simulation is a hint for the folder picker. Run()
-        // still verifies every file and never replaces an existing game.
+        // Recognition only suggests a directory. The signed route must match
+        // both installed binaries before staging any changed files.
+        internal static bool NeedsUpdate(Catalog c,string folder) {
+            try {
+                if(!SafePaths.LooksLike(folder))return false;
+                return !SafePaths.Matches(SafePaths.Under(folder,UpdateChannel.Script),c.Files[UpdateChannel.Script]) ||
+                    !SafePaths.Matches(SafePaths.Under(folder,Catalog.Exe),c.Files[Catalog.Exe]);
+            }catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}
+        }
+
+        void Upgrade() {
+            using(var update=new UpdateTransfer(root)) {
+                update.Recover();
+                if(!NeedsUpdate(catalog,root))return;
+                progress(6,"正在检查更新",0,0);
+                if(!update.CheckForUpdate(false,catalog.Version))return;
+                if(update.Channel.ScriptSha!=catalog.Files[UpdateChannel.Script].Sha ||
+                   update.Channel.LauncherSha!=catalog.Files[Catalog.Exe].Sha)
+                    throw new InvalidDataException("更新内容与安装器不匹配");
+                update.Run(stop,(i,s,n,m)=>progress(6+i,s,n,m));
+            }
+        }
         internal static string Destination(Catalog c,string parent) {
             const string script="Equator/Content/Runtime/equator.cjs";
             var basis=Path.Combine(parent,"Equator Run 2070");
@@ -54,7 +81,8 @@ namespace EquatorRun {
                     Record item;
                     if(!File.Exists(Catalog.PathUnder(candidate,Catalog.Exe)) ||
                        !c.Files.TryGetValue(script,out item))continue;
-                    if(new Archive(c,CancellationToken.None).Matches(Catalog.PathUnder(candidate,script),item,null))
+                    if(SafePaths.LooksLike(candidate) ||
+                       new Archive(c,CancellationToken.None).Matches(Catalog.PathUnder(candidate,script),item,null))
                         return candidate;
                 }catch(IOException){}catch(UnauthorizedAccessException){}
             }
@@ -92,10 +120,7 @@ namespace EquatorRun {
             return end;
         }
         void Download(Record part,string partial,long done,int which) {
-            if(File.Exists(partial)) {
-                CheckFolder(partial);
-                if(Existing(partial)>part.Size)File.Delete(partial);
-            }
+            SafePaths.PrivatePartial(partial,part.Size);
             string url=Page+"/download/v"+catalog.Version+"/"+Uri.EscapeDataString(part.Name);
             int failures=0;
             while(Existing(partial)<part.Size) {
@@ -114,10 +139,11 @@ namespace EquatorRun {
                         if(response.ResponseUri.Scheme!=Uri.UriSchemeHttps)throw new InvalidDataException("下载地址不安全");
                         long expected=Bounds(response.StatusCode,response.Headers[HttpResponseHeader.ContentRange],
                                                response.ContentLength,part.Size,ref offset);
+                        SafePaths.Ordinary(partial);
+                        if(offset==0 && File.Exists(partial))File.Delete(partial);
                         using(Stream input=response.GetResponseStream())
-                        using(var file=new FileStream(partial,FileMode.OpenOrCreate,FileAccess.Write,FileShare.Read,131072)) {
-                            file.SetLength(offset);
-                            file.Position=offset;
+                        using(var file=new FileStream(partial,offset==0?FileMode.CreateNew:FileMode.Append,FileAccess.Write,FileShare.Read,131072)) {
+                            if(file.Length!=offset)throw new IOException("下载缓存已被修改");
                             byte[] data=new byte[131072];
                             int n;
                             while((n=input.Read(data,0,data.Length))>0) {
@@ -164,7 +190,10 @@ namespace EquatorRun {
             if(Directory.Exists(root)) {
                 CheckFolder(root);
                 if(File.Exists(Catalog.PathUnder(root,Catalog.Exe))) {
-                    reader.Verify(root,(n,s)=>progress(4,"校验已安装的游戏",n,catalog.Unpacked));
+                    bool upgrade=!offline && SafePaths.LooksLike(root) && (NeedsUpdate(catalog,root) ||
+                        Directory.Exists(Path.Combine(root,".equator-update")));
+                    if(upgrade)Upgrade();
+                    reader.Verify(root,(n,s)=>progress(upgrade?11:4,"校验已安装的游戏",n,catalog.Unpacked));
                     return;
                 }
                 if(Directory.EnumerateFileSystemEntries(root).Any())

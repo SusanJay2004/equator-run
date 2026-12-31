@@ -1,4 +1,5 @@
 import './paper'
+import {motorSlot,streetModels} from '../../src/motion'
 import * as T from 'three'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
@@ -20,6 +21,7 @@ const other:Record<number,[V,number]>={
  13:[[.665,1.912,-4.216],.549]
 }
 for(const {id,view} of rigs){
+ if(process.argv.includes('street')&&!streetModels.includes(id))continue
  if(id>=9&&id<=11||process.argv.includes('plane')&&id!==-3)continue
  const dials=new Batch(),glass=new Batch()
  function add(pos:V,w:number,h:number,code:number,yaw=0,pitch=0){
@@ -52,5 +54,5 @@ for(const {id,view} of rigs){
  }
  const parts=[{name:'Cluster',mesh:dials.pack()}]
  if(!other[id])parts.push({name:'Rear',mesh:glass.pack()})
- saveProp('Panels'+(id===-3?16:id+2),[{screen:1,parts}])
+ saveProp('Panels'+motorSlot(id),[{screen:1,parts}])
 }

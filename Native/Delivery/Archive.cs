@@ -9,11 +9,15 @@ using System.Threading;
 using System.Globalization;
 
 [assembly: AssemblyTitle("赤道 2070 · Equator Run")]
+#if LAUNCHER
+[assembly: AssemblyDescription("赤道 2070 · 启动与增量更新")]
+#else
 [assembly: AssemblyDescription("Windows 游戏安装器")]
+#endif
 [assembly: AssemblyCompany("Equator Run")]
 [assembly: AssemblyProduct("Equator Run 2070")]
-[assembly: AssemblyVersion("7.0.0.0")]
-[assembly: AssemblyFileVersion("7.0.0.0")]
+[assembly: AssemblyVersion("8.0.0.0")]
+[assembly: AssemblyFileVersion("8.0.0.0")]
 
 namespace EquatorRun {
     internal sealed class Record {
@@ -80,11 +84,11 @@ namespace EquatorRun {
         FileStream active;
         int index=-1;
         long pos;
-        public PartsStream(Catalog catalog, IList<string> paths) {
+        public PartsStream(IList<Record> parts, IList<string> paths) {
             this.paths=paths;
-            if(paths.Count != catalog.Parts.Count) throw new InvalidDataException("分卷不完整");
+            if(paths.Count != parts.Count) throw new InvalidDataException("分卷不完整");
             offsets=new long[paths.Count+1];
-            for(int i=0;i<paths.Count;i++)offsets[i+1]=offsets[i]+catalog.Parts[i].Size;
+            for(int i=0;i<paths.Count;i++)offsets[i+1]=offsets[i]+parts[i].Size;
         }
         public override bool CanRead { get { return true; } }
         public override bool CanWrite { get { return false; } }
@@ -132,7 +136,7 @@ namespace EquatorRun {
         readonly byte[] buffer=new byte[262144];
         public Archive(Catalog catalog, CancellationToken stop) { this.catalog=catalog; this.stop=stop; }
         string Transfer(Stream input, Stream output, long limit, Action<long> tick) {
-            using(SHA256 sha=SHA256.Create()) {
+            using(SHA256 sha=new SHA256CryptoServiceProvider()) {
                 int n;
                 long at=0;
                 while((n=input.Read(buffer,0,buffer.Length))>0) {
@@ -165,7 +169,7 @@ namespace EquatorRun {
         internal void Expand(IList<string> files,string staging,Action<long,string> progress) {
             long at=0;
             var todo=new Dictionary<string,Record>(catalog.Files,StringComparer.OrdinalIgnoreCase);
-            using(var zip=new ZipArchive(new PartsStream(catalog,files),ZipArchiveMode.Read,false,Encoding.UTF8)) {
+            using(var zip=new ZipArchive(new PartsStream(catalog.Parts,files),ZipArchiveMode.Read,false,Encoding.UTF8)) {
                 foreach(ZipArchiveEntry e in zip.Entries) {
                     stop.ThrowIfCancellationRequested();
                     Record rec;

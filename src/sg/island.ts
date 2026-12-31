@@ -1,3 +1,4 @@
+import {Takeover} from './takeover'
 import {slideVehicles,parkedPitch} from './impulse'
 import {Mode,CarPose,Input,paint,neutral,cars} from '../motion'
 import {P,Pose,dist2,abs,min,max,smooth,sin,cos,wrap,lerp,clamp} from '../math'
@@ -29,7 +30,7 @@ export const demoAccount=()=>({model:0,colors:cars.map(c=>+c.color),tune:cars.ma
 export const goldenShoe={x:-412.46,z:887.10,yaw:.555}
 export const avatarPaint=(n:number)=>parseInt((paint[n]||paint[0]).slice(1),16)
 const groundPose=(p:Pose)=>({x:p.x,z:p.z,y:p.y,yaw:p.yaw})
-export interface TripResult{message?:string;vehicle?:string;effect?:'enter'|'exit'|'snap';hot?:boolean}
+export interface TripResult{message?:string;vehicle?:string;effect?:'enter'|'exit'|'snap'}
 /** Geographic state is independent of the renderer, so the same fixed-rate
  * integrator can be exercised with the headless road and traffic tests. */
 const channels=['x','y','z','step','stride','axisX','axisF','ankleTurn','driveLean','crossLean','kerb','lean','grade','heave','bank','radioHeight','wheel','pitch','roll','steering','frontWheel','sideWheel','wheelie','duck','swim'] as const
@@ -67,6 +68,7 @@ export class Island{
  lastTick=1/60
  revision=0
  active=0
+ takeover?:Takeover
  door=0
  doorSpace?:readonly Body[]
  boarding=0
@@ -219,6 +221,7 @@ export class Island{
     spot=b
    }
   }
+  this.cancelTakeover()
   this.parked.length=0
   this.fieldSupplied=false
   this.street.clear()
@@ -269,15 +272,29 @@ export class Island{
    const d=range(b,b.half,b.width)*(c.mode==='boat'?.382:1)
    if(d<best&&reachable(c)){best=d;ride=c}
   }
-  if(ride)return ride
   for(const c of this.traffic.cars){
-   if(Math.abs(c.speed)>3.69||(c.damage&&c.damage.wounded&~c.damage.empty)||c.slide&&Math.hypot(c.slide.x,c.slide.z)>3.69||c.model===8||abs(p.y-c.y)>1.56)continue
+   if(c.held||Math.abs(c.speed)>4.85||(c.damage&&c.damage.wounded&~c.damage.empty)||c.slide&&Math.hypot(c.slide.x,c.slide.z)>3.69||c.model===8||abs(p.y-c.y)>1.56)continue
    const d=range(c,c.half,c.width)
    if(d<best&&reachable(c)){best=d;ride=c}
   }
   return ride
  }
+ cancelTakeover(){
+  const a=this.takeover
+  if(!a)return
+  a.release(this,false)
+  this.takeover=undefined
+  this.crowd.kerb=this.doorSpace
+ }
+ private accept(c:Commuter){
+  const v=c.model
+  this.traffic.cars.splice(this.traffic.cars.indexOf(c),1)
+  this.take({...groundPose(c),id:this.parkedId++,plate:c.id,damage:c.damage,mode:'car',model:v,color:cars[v].color,
+   paintCode:c.color,durability:100,power:0,boost:100})
+  this.p.wheel=c.wheel;this.p.steering=c.steering
+ }
  toggle():TripResult{
+  if(this.takeover)return {}
   const p=this.p
   if(p.mode==='foot'){
    const c=this.nearest()
@@ -287,11 +304,17 @@ export class Island{
     this.take(c)
     return {message:p.flying?'已登机':'已上车',vehicle:p.name,effect:'enter'}
    }
-   const v=c.model===17?3:c.model===16?1:c.model>=14?0:c.model
-   this.traffic.cars.splice(this.traffic.cars.indexOf(c),1)
-   this.take({...groundPose(c),id:this.parkedId++,plate:c.id,damage:c.damage,mode:'car',model:v,color:cars[v].color,
-    paintCode:c.color,durability:100,power:0,boost:100})
-   return {message:'已上车',vehicle:p.name,effect:'enter',hot:true}
+   if(c.damage&&c.damage.empty&1){
+    this.accept(c)
+    return {message:'已上车',vehicle:p.name,effect:'enter'}
+   }
+   if(p.roof||p.swim>.14)return {message:'站到车旁再按 F'}
+   const a=Takeover.plan(this,c)
+   if(!a)return {message:'主驾旁没有空位，等车挪开再试'}
+   this.takeover=a
+   this.street.hands.clear()
+   p.crouch=false
+   return {}
   }
   if(p.flying&&!p.grounded)return {message:'先找一块空地降落'}
   if(p.kmh>35||p.air)return {message:'减到 35 km/h 以下再下车'}
@@ -355,8 +378,9 @@ export class Island{
   const rush=1-.228*(1-day)
   const count=this.population*(.387+.613*day)
   this.refresh()
-  this.crowd.kerb=this.doorSpace
-  const group=this.doorSpace?[...this.playerGroup,...this.doorSpace]:this.playerGroup
+  const space=this.takeover?.space??this.doorSpace
+  this.crowd.kerb=space
+  const group=space?[...this.playerGroup,...space]:this.playerGroup
   const protectedSpace=this.street.medical.protectedSpace
   const blocks=[...group,...this.crowd.obstacles,...protectedSpace]
   const ride=p.roof
@@ -394,8 +418,17 @@ export class Island{
   // Side-by-side traffic shares the player's fixed tick. Decisions
   // for pedestrians can remain at 30 Hz without judder in car motion.
   const people=this.cityTick>=1/30-.00001?min(this.cityTick,.05):0
-  this.flow(dt,people,drive?control:undefined)
+  const a=this.takeover
+  const status=drive&&a?a.tick(this,dt):undefined
+  this.flow(dt,people,drive&&!a?control:undefined)
   if(people)this.cityTick=0
-  this.street.step(dt,this.previous,street&&drive,control)
+  this.street.step(dt,a?undefined:this.previous,street&&drive&&!a,a?undefined:control)
+  if(a&&status==='complete'){
+   a.release(this,true)
+   this.takeover=undefined
+   this.crowd.kerb=this.doorSpace
+   this.accept(a.car)
+   this.previous=undefined
+  }else if(status==='abort')this.cancelTakeover()
  }
 }

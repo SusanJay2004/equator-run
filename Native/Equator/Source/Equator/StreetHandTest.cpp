@@ -14,6 +14,9 @@ bool FEquatorStreetHand::RunTest(const FString&)
         TestEqual(TEXT("Signal"),EquatorStreetHand::Read(Bits,I),1.);
         TestEqual(TEXT("Other hand at rest"),EquatorStreetHand::Read(Bits,1-I),0.);
         TestEqual(TEXT("Fist"),EquatorStreetHand::Read((257<<Shift)|3,I),-1.);
+        const int32 Equipped=int32(float((1<<23)|(257<<Shift)|(255<<(5+(1-I)*9))));
+        TestEqual(TEXT("Rider pulling hand"),EquatorStreetHand::Read(Equipped,I),-1.);
+        TestEqual(TEXT("Rider open hand"),EquatorStreetHand::Read(Equipped,1-I),1.);
         for(int32 Step=0;Step<29;++Step)
         {
             const FQuat Chest=FRotator(6.,Step*13.,-1.).Quaternion();

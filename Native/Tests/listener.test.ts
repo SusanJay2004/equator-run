@@ -12,7 +12,7 @@ import {type MixCue} from '../Sim/listener'
 
 const dir=join(process.env.EQUATOR_WORK!,'..','Equator','Content','IsleData')
 test('stereo effects bank is complete, reachable by name and safe for looping',()=>{
- const bank=readFileSync(join(dir,'Foley.eqs')),expected=new Set([...Object.keys(clips),'alarm','rotor'])
+ const bank=readFileSync(join(dir,'Foley.eqs')),expected=new Set([...Object.keys(clips),'alarm','rotor',...['m','f'].flatMap(sex=>Array.from({length:8},(_,j)=>'owner'+sex+j))])
  assert.equal(bank.toString('ascii',0,4),'EQS6')
  assert.equal(bank.readUInt32LE(4),48000)
  assert.equal(bank.readUInt32LE(8),expected.size)
@@ -20,6 +20,7 @@ test('stereo effects bank is complete, reachable by name and safe for looping',(
  while(n<bank.length){
   const size=bank.readUInt32LE(n+16),loop=bank.readUInt32LE(n+20)
   const name=bank.toString('ascii',n,n+16).replace(/\0.*/,'')
+  assert.match(name,/^[a-z0-9]{1,15}$/,'native cue identifiers')
   assert.ok(expected.delete(name),name)
   n+=24
   assert.ok(size>5000&&size<1e6&&n+size*4<=bank.length)

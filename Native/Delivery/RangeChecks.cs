@@ -30,7 +30,8 @@ namespace EquatorRun {
                 throw new Exception("local volumes counted as network bytes");
             var root=Path.Combine(scratch,"Win64");
             // The default location can already hold a complete previous release.
-            // Reuse only a matching edition, never overwrite another copy.
+            // A lone launcher is not a game. A valid legacy installation
+            // can be offered in place, subject to the signed patch check.
             var manifest=new Catalog();
             var old=Path.Combine(scratch,"Equator Run 2070");
             var side=old+" ("+manifest.Version+")";
@@ -53,7 +54,24 @@ namespace EquatorRun {
                 throw new Exception("same version must use full verification");
             File.WriteAllText(Path.Combine(old,js),"1.0.0");
             if(Installer.Destination(manifest,scratch)==old)
-                throw new Exception("same bootstrap, different version");
+                throw new Exception("partial game without the native executable");
+            var game=Catalog.PathUnder(old,UpdateChannel.Game);
+            Directory.CreateDirectory(Path.GetDirectoryName(game));
+            File.WriteAllText(game,"native");
+            if(Installer.Destination(manifest,scratch)!=old || !Installer.NeedsUpdate(manifest,old))
+                throw new Exception("existing installation needs an upgrade instead of a sibling");
+            if(File.ReadAllText(Path.Combine(old,js))!="1.0.0")
+                throw new Exception("finder changed existing files");
+            var upgrading=new InstallMeter();
+            float floor=0;
+            foreach(int stage in new[]{6,7,8,9,10,11}) {
+                for(int i=0;i<=10;i++){
+                    float p=upgrading.Fraction(stage,i,10);
+                    if(p<floor || p>1 || (stage<11 && p==1))throw new Exception("early update completion");
+                    floor=p;
+                }
+            }
+            if(floor!=1)throw new Exception("final verification must fill the bar");
             var folder=Path.Combine(scratch,"赤道 2070");
             Directory.CreateDirectory(folder);
             foreach(bool legacy in new[]{false,true}){
